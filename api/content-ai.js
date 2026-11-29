@@ -114,7 +114,7 @@ const PHOTO_MAX_N = 12;
 const PHOTO_TIMEOUT_MS = 12000;
 const PHOTO_DL_MAX_BYTES = 15 * 1024 * 1024;
 // 사진 다운로드 프록시가 받아도 되는 호스트만 (열린 프록시·SSRF 방지)
-const PHOTO_DL_HOSTS = ['upload.wikimedia.org', 'thumb.wikimedia.org', 'commons.wikimedia.org', 'cdn.pixabay.com', 'pixabay.com'];
+const PHOTO_DL_HOSTS = ['upload.wikimedia.org', 'thumb.wikimedia.org', 'commons.wikimedia.org', 'cdn.pixabay.com', 'pixabay.com', 'api.openverse.org'];
 
 function stripTags(v) {
   return String(v == null ? '' : v)
@@ -216,9 +216,18 @@ async function handlePhotos(res, u) {
   if (!q) {
     return send(res, 400, { ok: false, reason: 'missing_query', message: '검색어(q)가 필요합니다. 예: ?action=photos&q=hanok village' });
   }
-  const out = { ok: true, query: q, n, source: '', photos: [], tried: [] };
-  const pixabayReady = !!(process.env.PIXABAY_API_KEY && String(process.env.PIXABAY_API_KEY).trim());
+  const out = await collectFreePhotos(q, n);
+  if (!(out.photos || []).length) {
+    out.message = '이 검색어로 무료 사진을 찾지 못했습니다. 영어 명사 위주(예: hanok village, autumn park)로 바꿔 다시 찾아보세요.';
+  }
+  return send(res, 200, out);
+}
 
+/** 🖼️ 저작권 무료 실사 사진 — Pixabay → Wikimedia Commons → Openverse 순으로 실패하지 않게.
+ *   · Pixabay 는 키가 있을 때만. 키가 없거나 0건이면 Commons, 그것도 0건이면 Openverse 를 침다. */
+async function collectFreePhotos(q, n) {
+  const out = { ok: true, query: q, n, source: '', photos: [], tried: [], note: '' };
+  const pixabayReady = !!(process.env.PIXABAY_API_KEY && String(process.env.PIXABAY_API_KEY).trim());
   if (pixabayReady) {
     try {
       const px = await searchPixabay(q, n);
@@ -226,7 +235,7 @@ async function handlePhotos(res, u) {
       if (px && px.length) {
         out.source = 'pixabay';
         out.photos = px;
-        return send(res, 200, out);
+        return out;
       }
     } catch (e) {
       out.tried.push({ source: 'pixabay', ok: false, error: String((e && e.message) || '').slice(0, 120) });
@@ -234,29 +243,147 @@ async function handlePhotos(res, u) {
   } else {
     out.tried.push({ source: 'pixabay', ok: false, error: 'PIXABAY_API_KEY 없음 → Wikimedia Commons 로 대체' });
   }
-
   const queries = [q];
   const shortQ = q.split(/\s+/).slice(0, 2).join(' ');
   if (shortQ && shortQ !== q) queries.push(shortQ);
-
+  let bestList = [];
+  let bestSource = '';
+  let bestQuery = '';
+  let bestNote = '';
   for (const query of queries) {
     try {
       const wm = await searchCommons(query, n);
       out.tried.push({ source: 'wikimedia', query, ok: !!(wm && wm.length), count: wm ? wm.length : 0 });
-      if (wm && wm.length) {
-        out.source = 'wikimedia';
-        out.query = query;
-        out.photos = wm;
-        out.note = '사진마다 라이선스가 다릅니다 — 표기된 라이선스를 확인하세요.';
-        return send(res, 200, out);
+      if (wm && wm.length && !bestList.length) {
+        bestList = wm.slice();
+        bestSource = 'wikimedia';
+        bestQuery = query;
+        bestNote = '사진마다 라이선스가 다릅니다 — 표기된 라이선스를 확인하세요.';
       }
     } catch (e) {
       out.tried.push({ source: 'wikimedia', query, ok: false, error: String((e && e.message) || '').slice(0, 120) });
     }
   }
+  /* Commons 결과가 n장보다 적으면 Openverse(CC)를 더 찾아 합친다 — 0건·2장에서 멈추지 않게. */
+  if (bestList.length < n) {
+    for (const query of queries) {
+      if (/[가-힣]/.test(query)) { out.tried.push({ source: 'openverse', query, ok: false, error: '한글 검색어는 Openverse 에서 엉뚱한 사진이 나와 건너뜀(영어 검색어로 재시도)' }); continue; }
+      try {
+        const ov = await searchOpenverse(query, n);
+        out.tried.push({ source: 'openverse', query, ok: !!(ov && ov.length), count: ov ? ov.length : 0 });
+        if (ov && ov.length) {
+          const merged = bestList.slice();
+          ov.forEach((p) => { if (!merged.some((x) => x.id === p.id || x.thumb === p.thumb)) merged.push(p); });
+          if (merged.length > bestList.length) {
+            bestList = merged.slice(0, n);
+            bestSource = bestSource || 'openverse';
+            bestQuery = bestQuery || query;
+            bestNote = '사진마다 라이선스가 다릅니다(Commons·Openverse CC) — 표기된 라이선스를 확인하세요.';
+          }
+          if (bestList.length >= n) break;
+        }
+      } catch (e) {
+        out.tried.push({ source: 'openverse', query, ok: false, error: String((e && e.message) || '').slice(0, 120) });
+      }
+    }
+  }
+  if (bestList.length) {
+    out.source = bestSource;
+    out.query = bestQuery;
+    out.photos = bestList.slice(0, n);
+    out.note = bestNote;
+  }
+  return out;
+}
 
-  out.message = '이 검색어로 무료 사진을 찾지 못했습니다. 영어 명사 위주(예: hanok village, autumn park)로 바꿔 다시 찾아보세요.';
-  return send(res, 200, out);
+/** Openverse — 키 없이 동작하는 3순위(CC 라이선스 사진). 저장은 Openverse 600px 썸네일을 프록시한다. */
+async function searchOpenverse(q, n) {
+  const url = 'https://api.openverse.org/v1/images/?q=' + encodeURIComponent(q) +
+    '&page_size=' + Math.max(3, Math.min(20, n)) + '&license_type=all-cc&mature=false';
+  const j = await fetchJsonTimed(url, { 'User-Agent': PHOTO_UA, Accept: 'application/json' }, 12000);
+  const rows = (j && Array.isArray(j.results)) ? j.results : [];
+  return rows.map((r) => {
+    const id = String(r.id || '').trim();
+    const thumb = s(r.thumbnail, 400) || ('https://api.openverse.org/v1/images/' + encodeURIComponent(id) + '/thumb/');
+    const lic = ('CC ' + String(r.license || '').toUpperCase() + (r.license_version ? ' ' + r.license_version : '')).trim();
+    return {
+      id: 'ov' + id,
+      source: 'openverse',
+      title: s(r.title, 90) || 'openverse photo',
+      thumb: thumb,
+      preview: thumb,
+      full: s(r.url, 400) || thumb,
+      save: 'https://api.openverse.org/v1/images/' + encodeURIComponent(id) + '/thumb/',
+      width: num(r.width, 0),
+      height: num(r.height, 0),
+      page: s(r.foreign_landing_url, 400),
+      author: s(r.creator, 40),
+      license: lic || 'Openverse CC',
+    };
+  }).filter((p) => p.id !== 'ov' && p.thumb && p.full);
+}
+
+/** 🖼️ POST photo_search — 주제(한국어)를 영어 사진 검색어로 돌려 무료 실사 사진 6장을 찾는다.
+ *   · 첫 검색이 0건이고 검색어에 한글이 있으면 Gemini 로 영어 명사 2~3개를 만들어 한 번 더 찾는다. */
+async function handlePhotoSearch(res, body, keyConfigured) {
+  const raw = s(body && (body.q || body.query || body.keyword), 120).replace(/[<>"\\]/g, ' ').replace(/\s+/g, ' ').trim();
+  const n = Math.min(6, Math.max(4, parseInt(body && body.n, 10) || 6));
+  if (!raw) return send(res, 400, { ok: false, action: 'photo_search', reason: 'missing_query', message: '사진으로 찾을 키워드를 넣어 주세요(예: 독서, 연말정산).' });
+  const t0 = Date.now();
+  let out = await collectFreePhotos(raw, n);
+  let queryEn = '';
+  /* 결과가 n장보다 적고 검색어에 한글이 있으면, 영어 검색어로 한 번 더 찾아 합친다(0건 방지 + 장수 채우기). */
+  if ((out.photos || []).length < n && /[가-힣]/.test(raw) && keyConfigured) {
+    try {
+      queryEn = await koPhotoKeywords(raw);
+      if (queryEn && queryEn.toLowerCase() !== raw.toLowerCase()) {
+        const out2 = await collectFreePhotos(queryEn, n);
+        const merged = (out.photos || []).slice();
+        (out2.photos || []).forEach((p) => { if (!merged.some((x) => x.id === p.id || x.thumb === p.thumb)) merged.push(p); });
+        if (merged.length > (out.photos || []).length) {
+          out = {
+            ok: true, query: out.query, queryKo: raw, n,
+            source: (out.photos || []).length ? out.source : out2.source,
+            photos: merged.slice(0, n),
+            note: out.note || out2.note || '',
+            tried: (out.tried || []).concat(out2.tried || []),
+          };
+        } else {
+          out.tried = (out.tried || []).concat(out2.tried || []);
+        }
+      }
+    } catch (e) {
+      out.tried.push({ source: 'ko_en', ok: false, error: String((e && e.message) || '').slice(0, 80) });
+    }
+  }
+  const photos = (out.photos || []).slice(0, n);
+  return send(res, 200, {
+    ok: true,
+    action: 'photo_search',
+    q: raw,
+    queryEn,
+    source: out.source || '',
+    photos,
+    note: out.note || '',
+    tried: out.tried || [],
+    elapsedMs: Date.now() - t0,
+    message: photos.length ? '' : '이 검색어로 무료 사진을 찾지 못했습니다 — 영어로 바꿔 보거나 다른 키워드(예: reading book, finance)로 다시 찾아보세요.',
+  });
+}
+
+/** 한국어 키워드 → 영어 사진 검색어 2~3개(짧은 호출). 실패하면 ''. */
+async function koPhotoKeywords(q) {
+  const p = {
+    system: 'You turn a Korean blog topic into 2-3 common English photo-search nouns that stock photo sites actually have. Reply with the English words only.',
+    user: '한국어 주제: ' + q,
+    schema: { type: 'object', properties: { en: { type: 'string', description: '영어 사진 검색어 2~3단어 (예: reading book)' } }, required: ['en'] },
+    maxTokens: 40,
+    temperature: 0.2,
+    fastFirst: true,
+  };
+  const out = await generate(p, Date.now() + 9000);
+  const j = extractJson(out.text) || {};
+  return s(j.en, 60).replace(/[^A-Za-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 function safePhotoName(raw) {
@@ -2569,11 +2696,13 @@ function styleBlock(st, soft) {
   const rules = arr(st.rules, 8).map((x) => `- ${s(x, 160)}`).join('\n');
   const blocks = arr(st.blocks, 12).map((x) => `- ${s(x, 240)}`).join('\n');
   return [
-    `\n[블로그 양식 — 「${name}」 스타일 · ${soft ? '말투·호흡·기호만 따른다(소제목 구조는 카테고리 구성을 따른다)' : '구조·호흡·기호·말투만 따른다'}]`,
-    soft ? '- 분량: 이 양식에서는 말투·호흡·기호만 빌린다. 호흡이 짧아도 [분량] 규칙(2,400~3,200자·소제목 6개 이상)은 양보하지 않는다. 짧은 호흡은 짧은 글이 아니다.' : '',
+    `\n[블로그 양식 — 「${name}」 스타일 · ${soft ? '구성·호흡·기호·말투를 이 글의 1순위 규칙으로 따른다' : '구조·호흡·기호·말투만 따른다'}]`,
+    soft ? '- 우선순위: 이 양식의 구성 순서·문단 호흡·기호·말투가 [카테고리 구성]·[글쓰기 톤]·[블로그 구조]보다 먼저다. 충돌하면 이 양식을 따른다. 다만 분량·소제목 수 계약은 양보하지 않는다.' : '',
+    soft ? '- 분량: 이 양식에서는 호흡과 순서를 빌린다. 호흡이 짧아도 [분량] 규칙은 양보하지 않는다. 짧은 호흡은 짧은 글이 아니다.' : '',
+    st.prose ? '- 이 양식은 산문이다: "① ② ③" 번호 라벨·"💡 예를 들면" 라벨·체크리스트·비교표로 끊지 않는다. 같은 내용을 이야기 문단으로 푼다.' : '',
     st.who ? `- 이 글이 왜 읽히는가: ${s(st.who, 200)}` : '',
-    struct ? (soft ? '' : `- 구성 뼈대(위에서부터 이 순서대로 "## " 소제목을 만든다. 번호는 붙이지 않는다):\\n${struct}`) : '',
-    st.rhythm ? `- 문단 호흡(문장 길이만): ${s(st.rhythm, 320)}${soft ? ' — 이 호흡은 문장을 짧게 끊으라는 규칙일 뿐, 글을 짧게 쓰거나 소제목을 적게 쓰라는 뜻이 아니다.' : ''}` : '',
+    struct ? `- 구성 뼈대(위에서부터 이 순서대로 "## " 소제목을 만든다. 번호는 붙이지 않는다):\n${struct}` : '',
+    st.rhythm ? `- 문단 호흡${soft ? '' : '(문장 길이만)'}: ${s(st.rhythm, 320)}${soft ? ' — 이 호흡은 문장을 짧게 끊으라는 규칙일 뿐, 글을 짧게 쓰거나 소제목을 적게 쓰라는 뜻이 아니다.' : ''}` : '',
     symbols ? `- 쓰는 기호·박스(본문에 실제로 넣는다):\n${symbols}` : '',
     st.voice ? `- 말투 DNA: ${s(st.voice, 320)}` : '',
     rules ? `- 지킬 규칙:\n${rules}` : '',
@@ -2709,13 +2838,13 @@ function blogToneBlock(b){
   const t = s(b && b.toneChoice, 40);
   if (!t) return '';
   const g = BLOG_TONE_MAP[t] || '이 톤을 문장마다 유지한다.';
-  return `\n[글쓰기 톤 — 이 말투로] ${t}\n- ${g}\n- 위 톤이 [내 문체 샘플]과 충돌하면 톤을 우선하고, 어미·호흡만 샘플을 따른다.`;
+  return `\n[글쓰기 톤 — 이 말투로] ${t}\n- ${g}\n- 위 톤이 [블로그 양식]과 충돌하면 [블로그 양식]을 따른다. 톤은 양식이 비워 둔 자리만 채운다.`;
 }
 function blogStructBlock(b){
   const st = s(b && b.blogStructure, 40);
   if (!st) return '';
   const g = BLOG_STRUCTURE_MAP[st] || '이 구조에 맞는 순서로 전개한다.';
-  return `\n[블로그 구조 — 이 뼈대로 쓴다] ${st}\n- ${g}\n- 위 섹션 순서와 충돌하면 이 구조를 우선한다(구조가 글의 뼈대다).`;
+  return `\n[블로그 구조 — 이 뼈대로 쓴다] ${st}\n- ${g}\n- 위 섹션 순서와 충돌하면 [블로그 양식]의 구성 순서를 우선한다(양식이 있으면 구조의 뼈대는 양식이 정한다).`;
 }
 
 /* 🗂️ 생활·수익 5개 전용 카테고리 — 문체·구성·오늘의 추천 검색 (2026-11-29)
@@ -2949,11 +3078,14 @@ function introBlock(intro){
 function catBlock(b){
   const c = lifeCat(b && b.category);
   if (!c) return '';
+  const hasStyle = !!(b && b.stylePreset && s(b.stylePreset.name, 60));
   return [
     `\n[카테고리 — 「${c.label}」 전용 구성. 이 글은 이 카테고리 독자만 상대한다]`,
     `- 문체: ${c.tone}`,
-    `- 구성(이 순서를 뼈대로 쓴다): ${c.structure}`,
-    '- 위 구성과 [블로그 양식]의 섹션 순서가 부딪히면 이 카테고리 구성을 우선한다(무엇을 말할지가 먼저다).',
+    `- 구성(소재 범위·무엇을 말할지): ${c.structure}`,
+    hasStyle
+      ? '- [블로그 양식]이 켜져 있다 — 말할 소재(무엇을)는 이 카테고리에서 가져오고, 순서·호흡·기호·말투는 [블로그 양식]을 따른다.'
+      : '- 위 구성과 [블로그 양식]의 섹션 순서가 부딪히면 이 카테고리 구성을 우선한다(무엇을 말할지가 먼저다).',
     '- 이 카테고리에 맞지 않는 화제(예: 특가 글이 아닌데 매수·매도 타점)를 섞지 않는다.',
     '- 주식 시황 용어(시초가·갭상승·갭하락·종가베팅·수급·거래대금·코스피·주도주·매수 타점)를 쓰지 않는다. 이 글은 주식 글이 아니다.',
     '- 글 끝에 주식용 꼬리말(「내일 09:00 시초가 대응」·「오늘 바로 써볼 무료 도구」·1초 체커·특가 레이더·유튜브 @폭스시그널 박스)을 절대 붙이지 않는다. 그 블록은 시스템이 주식 글에만 따로 붙인다.',
@@ -3043,10 +3175,28 @@ function appendBeforeTags(body, extra){
   return src.replace(/\s+$/, '') + '\n\n' + extra;
 }
 
+/* 보강 문단을 본문 끝이 아니라 「마무리·다짐」 소제목 앞에 꺼워 넣는다 — 마무리가 마지막 문단으로 남게. */
+function insertBeforeClosingSection(body, extra){
+  const src = String(body == null ? '' : body);
+  const lines = src.split('\n');
+  const re = /마무리|다짐|마치며|마치고|끝으로|닫는|정리하며|한 줄|한줄/;
+  let at = -1;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (/^##\s+/.test(lines[i]) && re.test(lines[i])) { at = i; break; }
+  }
+  if (at < 0) return src.replace(/\s+$/, '') + '\n\n' + extra;
+  const head = lines.slice(0, at).join('\n').replace(/\s+$/, '');
+  const tail = lines.slice(at).join('\n');
+  return head + '\n\n' + extra + '\n\n' + tail;
+}
+
 function promptBlog(b) {
   if (s(b && b.category, 12) === 'daily') return promptDailyEssay(b);
   const form = b.form || {};
   const life = isLifePost(b);   /* 생활·수익 5개 카테고리 글 — 분량·깊이·양식 기준이 다르다 */
+  const hasStyle = !!(b && b.stylePreset && s(b.stylePreset.name, 60));   /* 블로거 양식이 켜졌는가 — 켜지면 전체 규칙의 1순위 */
+  const proseStyle = !!(hasStyle && b.stylePreset.prose);                 /* 산문형 양식(브리 등) — 기계적 ① ② ③ 라벨 금지 */
+  const longMode = s(b && b.lengthMode, 8) === 'long';                    /* 📏 장문(4,500자+) 모드 */
   /* 생활·수익 글은 테마 양식의 섹션 목록(책 서평 뼈대)을 쓰지 않는다 — 카테고리 구성이 뼈대다(2026-11-29)
      단, 6개 전용 카테고리가 없는 생활 글(카테고리·페르소나 OS · 테마 직접 선택)은 그 테마 양식의 섹션을 뼈대로 쓴다. */
   const catLife = !!(b && lifeCat(b.category));
@@ -3076,20 +3226,51 @@ function promptBlog(b) {
   const rule5 = life
     ? '5) 이 글은 리뷰가 아니다 — "아쉬운 점:"·"아쉬웠던 점:" 같은 자가평 줄을 넣지 않는다. 대신 독자가 실제로 밟기 쉬운 함정 1개를 구체 사례로 짚고 넘어간다.'
     : '5) 솔직한 단점을 최소 1줄 쓴다. ("아쉬운 점:" 으로 시작)' + (punch ? ' 시황 글에서는 "아쉬웠던 점:"(놓친 신호·빗나간 예상)으로 바꿔 쓴다.' : '');
-  const lenRule = punch ? '1,400~1,900자' : (life ? '2,400~3,200자(공백 포함)' : '900~1300자');
-  const depthBlock = life ? `\n[깊이·구체성 — 이걸 어기면 실패다]\n- 소제목마다 아래 3가지를 다 넣는다. 요약 2줄로 끝내면 실패다.\n  ① 왜 그런지 — 원리·이유를 독자 언어로 2~3문장\n  ② 당장 확인할 것 — 구체적 기준·체크리스트·실전 방법(표 1개 또는 3~4개 항목, 숫자·조건 포함)\n  ③ 💡 예를 들면 — 독자(직장인·가계·아이 동반 가족)의 실제 장면에 그대로 대입되는 시뮬레이션 2~3문장\n- 소제목은 6개 이상, 소제목마다 문단 4~6개(문단당 2~3문장). 이 구조면 자연히 2,400자 이상이 된다.\n- 다 쓰고 나서 스스로 글자수를 세어 2,200자 미만이면 가장 얇은 소제목에 실제 사례·수치·체크 항목을 더 써서 채운다. 분량 부족은 실패다.\n- 금지 문장(내용 없는 추상 문장): "확인하는 것이 필수적입니다" · "살펴보는 것이 현명합니다" · "추가로 챙길 수 있는 요건을 확인해야 합니다" · "중요합니다" · "신경 쓰셔야 합니다". 모든 문장은 숫자·조건·행동 중 하나를 담는다.\n- 널리 알려진 제도·공식 기준은 정확히 써도 된다: 연말정산은 총급여의 25%를 넘는 사용액부터 소득공제가 시작되고, 공제율은 체크카드·현금영수증 30% vs 신용카드 15%다. 연금저축·IRP는 합산 900만원까지 세액공제 대상이다. 이런 기준은 조건(대상·한도)을 함께 적는다.\n- 다만 최근 보도·기사에서 본 듯한 변동 수치(개정안·발표 금액)는 확인된 것만 쓰고, 확실하지 않으면 "[확인 필요]"로 남긴다.\n- "✍️ 내 경험 한 줄:" 같은 자리표시자 줄을 절대 쓰지 않는다. [내 경험 메모]가 비어 있으면 경험담 자체를 쓰지 않는다.\n- "아쉬운 점:"·"아쉬웠던 점:" 같은 자가평 줄을 쓰지 않는다.` : '';
+  const lenRule = punch ? '1,400~1,900자' : (life ? (longMode ? '4,500~5,500자(공백 포함)' : '2,400~3,200자(공백 포함)') : '900~1300자');
+  /* 🏆 블로거 양식이 켜지면 공통 깊이 뼈대(① ② ③·표 강제)를 완전히 끄고, 양식의 구성·호흡을 1순위로 둔다.
+     양식이 없을 때만 기존 깊이 3종 뼈대를 쓴다(2026-11-29). */
+  const depthBlock = life ? (hasStyle
+    ? `\n[깊이 — 공통 라벨을 쓰지 않는다 · 블로거 양식이 1순위다]\n`
+      + `- 위 [블로그 양식]의 구성 순서·문단 호흡·기호·말투·금지 규칙을 이 글의 1순위 규칙으로 삼는다.\n`
+      + `- "① 왜 그런지 / ② 당장 확인할 것 / ③ 💡 예를 들면" 같은 번호·라벨·고정 항목 뼈대·체크리스트 박스를 기계적으로 붙이지 않는다. 양식이 그 기호를 쓰라고 한 경우에만 쓴다.\n`
+      + `- 양식의 호흡대로 소제목마다 문단 4~6개를 채운다. 요약 2줄로 끝내면 실패다.\n`
+      + `- 금지 문장(내용 없는 추상 문장): "확인하는 것이 필수적입니다" · "살펴보는 것이 현명합니다" · "중요합니다" · "신경 쓰셔야 합니다". 모든 문장은 숫자·조건·행동·장면 중 하나를 담는다.\n`
+      + (note
+        ? `- [내 경험 메모]가 있다 — 그 내용만 1인칭으로 살리고, 메모에 없는 디테일은 붙이지 않는다.\n`
+        : `- [내 경험 메모]가 없다 — 없는 1인칭 경험담을 지어내지 않는다. "나는 ~했다" · "읽기 전에는 ~였는데 적용한 뒤로는 ~했다" · "내가 겪어보니" 같은 과거 경험·전후 비교 서술 금지. 대신 "요즘 ~한 사람들이 많다" · "이렇게 해보면 ~하게 된다"처럼 읽는 사람의 장면과 조건으로 쓴다.\n`)
+      + `- "✍️ 내 경험 한 줄:" 자리표시자·"아쉬운 점:" 자가평 줄을 쓰지 않는다.\n`
+      + `- 널리 알려진 제도·공식 기준은 정확히 써도 되지만 조건(대상·한도)을 함께 적는다. 변동 수치는 확인된 것만 쓰고 모르면 "[확인 필요]".`
+    : `\n[깊이·구체성 — 이걸 어기면 실패다]\n- 소제목마다 아래 3가지를 다 넣는다. 요약 2줄로 끝내면 실패다.\n  ① 왜 그런지 — 원리·이유를 독자 언어로 2~3문장\n  ② 당장 확인할 것 — 구체적 기준·체크리스트·실전 방법(표 1개 또는 3~4개 항목, 숫자·조건 포함)\n  ③ 💡 예를 들면 — 독자(직장인·가계·아이 동반 가족)의 실제 장면에 그대로 대입되는 시뮬레이션 2~3문장\n- 소제목은 6개 이상, 소제목마다 문단 4~6개(문단당 2~3문장). 이 구조면 자연히 2,400자 이상이 된다.\n- 다 쓰고 나서 스스로 글자수를 세어 2,200자 미만이면 가장 얇은 소제목에 실제 사례·수치·체크 항목을 더 써서 채운다. 분량 부족은 실패다.\n- 금지 문장(내용 없는 추상 문장): "확인하는 것이 필수적입니다" · "살펴보는 것이 현명합니다" · "추가로 챙길 수 있는 요건을 확인해야 합니다" · "중요합니다" · "신경 쓰셔야 합니다". 모든 문장은 숫자·조건·행동 중 하나를 담는다.\n- 널리 알려진 제도·공식 기준은 정확히 써도 된다: 연말정산은 총급여의 25%를 넘는 사용액부터 소득공제가 시작되고, 공제율은 체크카드·현금영수증 30% vs 신용카드 15%다. 연금저축·IRP는 합산 900만원까지 세액공제 대상이다. 이런 기준은 조건(대상·한도)을 함께 적는다.\n- 다만 최근 보도·기사에서 본 듯한 변동 수치(개정안·발표 금액)는 확인된 것만 쓰고, 확실하지 않으면 "[확인 필요]"로 남긴다.\n- "✍️ 내 경험 한 줄:" 같은 자리표시자 줄을 절대 쓰지 않는다. [내 경험 메모]가 비어 있으면 경험담 자체를 쓰지 않는다.\n- "아쉬운 점:"·"아쉬웠던 점:" 같은 자가평 줄을 쓰지 않는다.`) : '';
+  const longBlock = (life && longMode)
+    ? `\n[📏 장문 모드 — 4,500자 이상. 이걸 어기면 실패다]\n`
+      + `- body 는 공백 포함 4,500~5,500자. "## " 소제목 7개 이상, 소제목마다 문단 5~7개(문단당 2~4문장).\n`
+      + `- 각 소제목 안에서 [개념·원리 → 일상 사례 1~2개 → 독자가 바로 해볼 한 가지]를 모두 담는다.\n`
+      + `- 분량을 늘리려고 같은 말을 반복하지 않는다. 사례·조건·숫자·장면을 더한다.\n`
+      + `- 다 쓰고 글자수를 세어 4,200자 미만이면 가장 얇은 소제목을 사례로 더 채운 뒤 출력한다.`
+    : '';
+  const lenContract = life
+    ? (longMode
+      ? '[분량 계약 — 이걸 어기면 실패다] body 는 공백 포함 4,500~5,500자 · "## " 소제목 7개 이상 · 소제목마다 문단 5개 이상. 이 계약을 채우기 전에는 결과를 내지 않는다.'
+      : '[분량 계약 — 이걸 어기면 실패다] body 는 공백 포함 2,400~3,200자 · "## " 소제목 6개 이상 · 소제목마다 문단 3개 이상. 이 계약을 채우기 전에는 결과를 내지 않는다.')
+    : '';
+  const selfCheck = life
+    ? (longMode
+      ? '[출력 전 자체 점검 — 어긴 채로 내면 실패다]\n- body 의 글자수(공백 포함)를 센다. 4,200자 미만이면 "## " 소제목을 2개 더 만들어 각 5~7문단으로 채운 뒤 출력한다.\n- "## " 소제목이 7개 미만이면 실패다.\n- 같은 문장·같은 사례를 두 번 쓰지 않는다. 분량은 사례·조건·장면으로 만든다.'
+      : '[출력 전 자체 점검 — 어긴 채로 내면 실패다]\n- body 의 글자수(공백 포함)를 세라. 2,400자 미만이면 "## " 소제목을 2개 더 만들어 각 4~6문단으로 채운 뒤 출력한다.\n- "## " 소제목이 6개 미만이면 실패다. 먼저 소제목 6개를 정하고 하나씩 채운다.\n- 문단 호흡은 짧게 유지하되, 소제목·문단 개수로 분량을 만든다(늘어진 문장으로 늘리지 않는다).')
+    : '';
   const foxBlock = `\n[여우 스티커 — 본문에 정확히 2~3장. 이 목록의 id 만 쓴다]\n${foxStickerLines(foxIds)}\n- 넣는 자리: 소제목과 소제목 사이(그 섹션 마지막 문단 다음 줄). **반드시 단독 줄로** \`[FOX_STICKER:id]\` 만 쓴다. 다른 말·이모지를 같은 줄에 붙이지 않는다.\n- 도입부 1장 + 중간(핵심) 1장 + 마무리 1장 이하. 같은 id 를 두 번 쓰지 않는다. 표 안에는 넣지 않는다.\n- 결과 JSON 의 stickers 배열에 넣은 id 와 자리(where)를 적는다.`;
   const user = [
     `주제: ${s(b.topic, 200)}`,
-    life ? '[분량 계약 — 이걸 어기면 실패다] body 는 공백 포함 2,400~3,200자 · "## " 소제목 6개 이상 · 소제목마다 문단 3개 이상. 이 계약을 채우기 전에는 결과를 내지 않는다.' : '',
+    life ? lenContract : '',
     form.name ? `양식: ${s(form.name, 40)} / 말투: ${s(form.tone, 40)}` : `말투: ${s(form.tone, 40) || '친근한 리뷰형'}`,
     sections ? `\n[반드시 이 순서로 섹션을 구성 — 소제목에 1) 같은 번호를 붙이지 않는다]\n${sections}` : '',
     form.highlight ? `\n[강조 포인트 — 이걸 지켜야 통과]\n${s(form.highlight, 400)}` : '',
-    blogToneBlock(b),
-    blogStructBlock(b),
+    proseStyle ? '' : blogToneBlock(b),
+    hasStyle ? '' : blogStructBlock(b),
     catBlock(b),
     depthBlock,
-    introBlock(intro),
+    longBlock,
+    hasStyle ? '' : introBlock(intro),
     foxBlock,
     style,
     punch ? FOX_BLOG_PUNCH : '',
@@ -3113,16 +3294,16 @@ function promptBlog(b) {
 - "내돈내산", "협찬 없음", "직접 써본" 표현은 경험 메모가 있을 때만 쓴다.
 
 [본문 작성 규칙]
-1) 첫 3줄이 훅이다. 인사말("안녕하세요") 없이 결론·숫자·상황으로 바로 시작한다.
-2) 위 섹션 순서를 그대로 쓰고 각 섹션 제목은 "## " 마크다운 소제목으로 단다.${punch ? ' 소제목은 질문형(\'왜?\')으로 쓴다.' : ''}
-3) 조건 비교용 마크다운 표를 최소 1개 넣는다. ( | 구분 | A | B | 형식, 헤더 구분선 포함)
+1) ${hasStyle ? '첫 3줄은 [블로그 양식]이 정한 방식으로 연다(양식이 인용구·장면·질문으로 열라고 하면 그렇게). 인사말("안녕하세요")·자기소개는 쓰지 않는다.' : '첫 3줄이 훅이다. 인사말("안녕하세요") 없이 결론·숫자·상황으로 바로 시작한다.'}
+2) ${hasStyle ? '소제목은 "## " 마크다운으로 달고, 구성 순서·호흡은 [블로그 양식]을 따른다.' : '위 섹션 순서를 그대로 쓰고 각 섹션 제목은 "## " 마크다운 소제목으로 단다.'}${punch ? ' 소제목은 질문형(\'왜?\')으로 쓴다.' : ''}
+3) ${hasStyle ? (proseStyle ? '[블로그 양식]이 산문 글이다 — 비교표·체크리스트 박스를 넣지 않는다. 비교가 꼭 필요하면 문단으로 풀어 쓴다.' : '표는 [블로그 양식]의 기호 규칙을 따른다 — 양식이 표를 쓰라고 했을 때만 넣는다.') : '조건 비교용 마크다운 표를 최소 1개 넣는다. ( | 구분 | A | B | 형식, 헤더 구분선 포함)'}
 4) 사진이 들어가면 글이 자연스러워지는 지점에 정확히 "[📸 사진: 구체적 묘사 | search: 영문검색어]" 형식으로 넣는다.
    단 [내 사진]이 첨부된 경우에는 내 사진 태그를 우선하고, 남은 자리에만 0~2곳 넣는다.
    - 묘사는 한국어 20자 내외(무엇이 보여야 하는지), search 는 무료 사진 DB에서 실제로 검색될 영어 명사 2~4단어.
    - search 에 브랜드·상호·사람 이름·연도·한글을 넣지 않는다(그런 사진은 무료 DB에 없다). "street food", "autumn park", "hotel lobby" 처럼 보편 명사만.
    - 사진 태그는 그 줄 하나로 끝낸다(같은 줄에 다른 문장을 붙이지 않는다). 표 안에는 넣지 않는다.
 ${rule5}
-6) 분량 ${lenRule}. ${life ? '2,000자 미만이면 실패다 — 소제목마다 문단을 하나씩 더 써서 채운다. 숫자·조건·행동이 없는 문장으로 분량을 늘리지 말고, 실제 사례·표·체크 항목으로 늘린다.' : '이 길이를 넘기면 출력이 잘려 실패한다 — 짧고 밀도 있게.'}
+6) 분량 ${lenRule}. ${life ? ('2,000자 미만이면 실패다 — 소제목마다 문단을 하나씩 더 써서 채운다. 숫자·조건·행동이 없는 문장으로 분량을 늘리지 말고, ' + (proseStyle ? '실제 사례·장면·조건으로 늘린다.' : '실제 사례·표·체크 항목으로 늘린다.')) : '이 길이를 넘기면 출력이 잘려 실패한다 — 짧고 밀도 있게.'}
 7) 확인 못 한 값은 "[확인 필요]"로 남긴다. (지어내면 안 된다)
 8) 제목 3종은 각각 32자 이내 — 네이버 모바일 검색 결과에서 잘리지 않게. 반드시 서로 다른 각도로 쓴다.
    - 호기심형: 궁금증을 남기는 질문·반전 (예: "왜 이 시간엔 아무도 안 알려줄까")
@@ -3137,7 +3318,7 @@ ${rule5}
    - 그날 급등 테마·종목이 [참고 자료]에 있으면 그 이름을 검색어로 먼저 쓴다. 자료에 없는 테마·종목명을 만들지 않는다.
 [말투 — 어기면 실패다] "알아보겠습니다"·"결론적으로"·"~하는 것이 중요합니다" 같은 설명문 상투어를 쓰지 않는다. 문장을 짧게 끊고, 사람이 말하듯 쓴다.
 [출력] titles(3개: 호기심형·SEO형·친근형) · tags(10개) · seoKeywords(5~7개) · gaps(2개) · stickers(2~3개) · body(마크다운) · warnings(확인 필요 목록) 만 JSON 으로.`,
-    life ? '[출력 전 자체 점검 — 어긴 채로 내면 실패다]\n- body 의 글자수(공백 포함)를 세라. 2,400자 미만이면 "## " 소제목을 2개 더 만들어 각 4~6문단으로 채운 뒤 출력한다.\n- "## " 소제목이 6개 미만이면 실패다. 먼저 소제목 6개를 정하고 하나씩 채운다.\n- 문단 호흡은 짧게 유지하되, 소제목·문단 개수로 분량을 만든다(늘어진 문장으로 늘리지 않는다).' : '',
+    selfCheck,
   ]
     .filter(Boolean)
     .join('\n');
@@ -3145,11 +3326,12 @@ ${rule5}
     system: `너는 한국어 블로그를 직접 운영하는 사람이다. 검색 상위 글을 베끼지 않고, 내 경험과 실측값으로 쓴다. ${VOICE} ${HONESTY}`,
     user,
     schema: SCHEMA_BLOG,
-maxTokens: life ? 7000 : 3600,
+    maxTokens: life ? (longMode ? 12000 : 7000) : 3600,
     temperature: 0.95,
     images: photos.map((p) => ({ mimeType: p.mime, data: p.data })),
-    meta: { introStyle: intro.key, category: s(b.category, 12), foxIds, foxPunch: punch },
+    meta: { introStyle: intro.key, category: s(b.category, 12), foxIds, foxPunch: punch, lengthMode: longMode ? 'long' : 'base', styleName: hasStyle ? s(b.stylePreset.name, 40) : '' },
     longForm: life,   /* 긴 글 — 모델 시도 시간을 더 준다(생성기에서 사용) */
+    reserveMs: (life && longMode) ? 18000 : 0,   /* 장문: 보강 패스 몫을 남겨 둔다 */
   };
 }
 
@@ -3157,20 +3339,37 @@ maxTokens: life ? 7000 : 3600,
    사실·수치·소제목 순서는 그대로 두고 ① 원리 ② 기준·체크 ③ 예시만 보강한다. 실패하면 원문 유지. */
 function promptAppendLife(b, cur){
   const cat = lifeCat(b && b.category);
+  const longMode = s(b && b.lengthMode, 8) === 'long';
+  const hasStyle = !!(b && b.stylePreset && s(b.stylePreset.name, 60));
+  const prose = !!(hasStyle && b.stylePreset.prose);
+  const styleName = hasStyle ? s(b.stylePreset.name, 40) : '';
+  const styleHint = hasStyle
+    ? `[문체 — 「${styleName}」 양식 그대로]\n- 새 소제목도 같은 양식으로 쓴다: ${s(b.stylePreset.rhythm, 240) || '앞 문단과 같은 호흡'}${prose ? '\n- "① ② ③" 번호 라벨·"💡 예를 들면" 라벨·체크리스트·비교표 금지. 이야기 문단으로 푼다.' : ''}\n- 위 양식의 말투: ${s(b.stylePreset.voice, 240) || '앞 문단과 같은 말투'}\n`
+    : '';
   return {
     system: '너는 한국어 생활·수익 블로그 편집자다. 이미 쓴 본문에 없는 내용만 새 소제목으로 덧붙인다. 없는 수치를 만들지 않는다.',
     user: `[이미 쓴 본문 — 이 내용과 겹치면 실패다]\n"""${s(cur, 14000)}"""\n\n`
       + `[주제] ${s(b && b.topic, 160)}\n`
       + (cat ? `[카테고리] ${cat.label}\n` : '')
-      + '[덧붙일 것 — 본문에 아직 없는 것만 2개 소제목]\n'
-      + '- 예: 자주 하는 실수 / 대상별 대응(신규·기존, 직장인·자영업자) / 준비 서류·확인 순서 / 12월 남은 기간 일정표 / 숫자로 보는 손익 계산 예시\n'
-      + '- 소제목은 "## " 로 시작하고, 각 소제목마다 문단 4~6개(문단당 2~3문장). 두 소제목 합쳐 900자 이상.\n'
-      + '- 모든 문장에 숫자·조건·행동 중 하나를 담는다. "확인하는 것이 필수적입니다" 같은 빈 문장 금지.\n'
-      + '- 표는 최대 1개. 결론 요약·해시태그·인사말은 쓰지 않는다(이미 본문에 있다).\n'
+      + styleHint
+      + '- 1인칭 경험담(내가 겪은 일·기억·과거 회상)을 새로 만들지 않는다. 경험 메모에 없는 “나의 과거 장면”은 쓰지 않고, “요즘 ~한 사람들이 많다 · 누군가는 이렇게 한다”처럼 읽는 사람의 장면으로 쓴다.\n'
+      + (longMode
+        ? '[덧붙일 것 — 본문에 아직 없는 소제목 2~3개, 합쳐 1,400자 이상]\n'
+          + (prose
+            ? '- 예: 흔히 놓치는 지점과 그 이유 / 일주일쯤 지나면 달라지는 것 / 가족·직장에서 같이 해보기 / 처음 시작한 날의 장면 / 이 습관이 오래 버티지 못하는 순간\n'
+            : '- 예: 자주 하는 실수와 그 이유 / 대상별 대응 / 확인 순서 / 남은 기간 일정 / 숫자로 보는 계산 예시 / 일상 장면에 대입한 사례\n')
+          + '- 소제목은 "## " 로 시작하고, 각 소제목마다 문단 5~7개(문단당 2~4문장). 사례·조건·장면으로 분량을 만든다.\n'
+          + '- 같은 말·같은 사례를 반복하지 않는다. 모든 문장에 숫자·조건·행동·장면 중 하나를 담는다.\n'
+          + '- 결론 요약·해시태그·인사말은 쓰지 않는다(이미 본문에 있다).\n'
+        : '[덧붙일 것 — 본문에 아직 없는 것만 2개 소제목]\n'
+          + '- 예: 자주 하는 실수 / 대상별 대응(신규·기존, 직장인·자영업자) / 준비 서류·확인 순서 / 12월 남은 기간 일정표 / 숫자로 보는 손익 계산 예시\n'
+          + '- 소제목은 "## " 로 시작하고, 각 소제목마다 문단 4~6개(문단당 2~3문장). 두 소제목 합쳐 900자 이상.\n'
+          + '- 모든 문장에 숫자·조건·행동 중 하나를 담는다. "확인하는 것이 필수적입니다" 같은 빈 문장 금지.\n')
+      + (prose ? '- 표는 넣지 않는다(산문 양식). 주식 시황 용어 금지.\n' : '- 표는 최대 1개.\n')
       + '- 주식 시황 용어(시초가·갭상승·수급·코스피) 금지. "아쉬운 점:"·"✍️ 내 경험 한 줄:" 금지.\n'
-      + '[출력] extra 필드에 덧붙일 마크다운만(소제목 2개).',
-    schema: { type: 'object', properties: { extra: { type: 'string', description: '덧붙일 마크다운 — ## 소제목 2개' } }, required: ['extra'] },
-    maxTokens: 2600,
+      + (longMode ? '[출력] extra 필드에 덧붙일 마크다운만(소제목 2~3개).' : '[출력] extra 필드에 덧붙일 마크다운만(소제목 2개).'),
+    schema: { type: 'object', properties: { extra: { type: 'string', description: '덧붙일 마크다운 — ## 소제목 2~3개' } }, required: ['extra'] },
+    maxTokens: longMode ? 3600 : 2600,
     temperature: 0.8,
     fastFirst: true,
     longForm: true,
@@ -4160,7 +4359,8 @@ async function generate(prompt, deadline) {
       const isLast = i === order.length - 1;
       // 3.8 Flash 가 완전히 멈춘 상태에서 시간을 다 쓰지 않도록 뒤 모델 몫을 남겨 둔다.
       const capBase = (prompt && prompt.longForm) ? 40000 : (model === PRIMARY_MODEL ? 30000 : 25000);
-  const cap = isLast ? remaining : Math.min(capBase, Math.max(8000, remaining - 12000));
+      const reserve = Math.max(12000, Number(prompt && prompt.reserveMs) || 0);   /* 장문: 보강 패스 몫 */
+  const cap = isLast ? remaining : Math.min(capBase, Math.max(8000, remaining - reserve));
       const attemptDeadline = Date.now() + Math.max(8000, cap);
       try {
         const out = await callModel(model, prompt, attemptDeadline);
@@ -5426,6 +5626,7 @@ const GEN_ACTIONS = [
   'seo_tags',
   'closing_box',
   'analyze_blogger_style',
+  'analyze_style',
   'proofread_draft',
   'analyze_shorts_style',
   'shorts_script',
@@ -9160,7 +9361,8 @@ async function handleBrief(res, body, keyConfigured) {
     });
   }
   const started = Date.now();
-  const deadline = started + DEADLINE_MS;
+  /* 📏 장문(4,500자+) 글은 보강 패스 몫까지 필요해 55.5초를 쓴다(Vercel maxDuration 60s 안) */
+  const deadline = started + ((action === 'blog' && s(body.lengthMode, 8) === 'long') ? 55500 : DEADLINE_MS);
   const banPhrases = arr(body.banPhrases, 30).map((x) => s(x, 30)).filter(Boolean);
 
   /* ---------- 이어서 묻기 ---------- */
@@ -9432,6 +9634,10 @@ module.exports = async function handler(req, res) {
   if (reqMode === 'battery_research' || action === 'battery_research') {
     return handleBatteryResearch(res, body, keyConfigured);
   }
+  // 🖼️ 무료 실사 사진 검색 — 키가 없어도(영어 검색어면) 동작한다. 한글 검색어만 Gemini 로 영어 번역을 시도한다.
+  if (action === 'photo_search' || action === 'photos' || reqMode === 'photo_search') {
+    return handlePhotoSearch(res, body, keyConfigured);
+  }
   // 🌐 공식 페이지 사진 — Gemini 키와 무관하게 먼저 처리한다(키 없이도 동작).
   if (action === 'fetch_official_photos' || action === 'official_photos') {
     const qp = new URLSearchParams();
@@ -9571,7 +9777,7 @@ module.exports = async function handler(req, res) {
       return send(res, 400, { ok: false, reason: 'missing_body', message: '검수할 본문이 필요합니다(80자 이상).' });
     }
     prompt = promptProofread({ ...body, banPhrases, body: draft });
-  } else if (action === 'analyze_blogger_style') {
+  } else if (action === 'analyze_blogger_style' || action === 'analyze_style') {
     let srcText = s(body.sourceText || body.pastedText, 20000);
     let title = s(body.title, 120);
     if (srcText.trim().length < 200) {
@@ -9888,15 +10094,20 @@ module.exports = async function handler(req, res) {
       }
       /* 📝 분량 보강 — 2,400자 미만이면 최대 2번 더 채운다(남은 시간이 있을 때만, 전체 52초 한도).
          ☕ 일상·에세이는 정보글 분량(2,200자)을 강요하지 않는다 — 짧고 여운 있는 글이 기준이다. */
+      /* 📏 분량 보강 — 기본은 2,400자, 장문 모드는 4,200자 미만이면 최대 2번 더 채운다(남은 시간이 있을 때만).
+         ☕ 일상·에세이는 정보글 분량을 강요하지 않는다 — 짧고 여운 있는 글이 기준이다. */
+      const longBlog = s(body.lengthMode, 8) === 'long';
+      const needLen = longBlog ? 4200 : 2400;
       let best = String(result.body);
       let tried = 0;
-      while (s(body.category, 12) !== 'daily' && best.length < 2400 && tried < 2 && deadline - Date.now() > 8000) {
+      while (s(body.category, 12) !== 'daily' && best.length < needLen && tried < 2 && deadline - Date.now() > 9000) {
         tried++;
         try {
-          const ex = await generate(promptAppendLife(body, best), Math.min(deadline, Date.now() + 17000));
+          const slice = longBlog ? 20000 : 17000;
+          const ex = await generate(promptAppendLife(body, best), Math.min(deadline, Date.now() + slice));
           const ed = extractJson(ex.text) || {};
           const extra = cleanBlogBody(String(ed.extra || '').trim(), true);
-          if (extra.length > 250 && best.indexOf(extra.slice(0, 60)) < 0) best = best.replace(/\s+$/, '') + '\n\n' + extra;
+          if (extra.length > 250 && best.indexOf(extra.slice(0, 60)) < 0) best = insertBeforeClosingSection(best, extra);
           else break;
         } catch (eEx) {
           notes.push('보강 호출이 실패했습니다: ' + String((eEx && eEx.message) || eEx).slice(0, 80));
@@ -9907,7 +10118,7 @@ module.exports = async function handler(req, res) {
         result.body = best;
         notes.push('분량을 채우려고 보강했습니다(' + best.length + '자).');
       } else if (s(body.category, 12) !== 'daily' && String(result.body).length < 2000) {
-        notes.push('본문이 ' + String(result.body).length + '자로 짧습니다 — [다시 생성]을 누르면 더 길게 나옵니다.');
+        notes.push('본문이 ' + String(result.body).length + '자로 짧습니다 — [다시 생성]을 누르면 더 길게 나옵니다.' + (longBlog ? ' (장문 목표 4,500자)' : ''));
       }
       /* ☕ 일상·에세이는 정보글 2,400자를 강요하지 않지만, 스스로 정한 1,200~1,800자보다 짧게 끝나면
          같은 날의 다른 장면 문단만 덧붙여 채운다(표·수치로 늘리지 않는다). */
@@ -9941,7 +10152,7 @@ module.exports = async function handler(req, res) {
   else if (action === 'idea_sources') result = normIdeaSources(data);
   else if (action === 'closing_box') result = normClosing(data);
   else if (action === 'proofread_draft') result = normProof(data, banPhrases);
-  else if (action === 'analyze_blogger_style') result = normStyle(data);
+  else if (action === 'analyze_blogger_style' || action === 'analyze_style') result = normStyle(data);
   else if (action === 'analyze_shorts_style') result = normShortsStyle(data);
   else if (action === 'shorts_script') result = normShortsScript(data);
   else if (action === 'cut_rewrite') result = normCutRewrite(data);
@@ -9968,7 +10179,7 @@ module.exports = async function handler(req, res) {
     (action === 'analyze_shorts_style' && !s(result.hook, 3)) ||
     (action === 'shorts_script' && !(result.beats || []).length) ||
     (action === 'cut_rewrite' && !s(result.narration, 3)) ||
-    (action === 'analyze_blogger_style' && !(result.structure || []).length) ||
+    ((action === 'analyze_blogger_style' || action === 'analyze_style') && !(result.structure || []).length) ||
     (action === 'summarize' && !((result.three || []).length || s(result.headline, 3)));
   if (truncated || emptyMain) {
     return send(res, 200, {
