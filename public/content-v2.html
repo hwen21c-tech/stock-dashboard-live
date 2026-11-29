@@ -4271,7 +4271,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
     </div>
   </div><!-- /#shortsMain -->
 
-<!-- ================= 🎬 웹 쇼츠 영상 생성기 (Canvas 1080×1920 + MediaRecorder · 크레딧 0) ================= -->
+<!-- ================= 🎬 웹 쇼츠 영상 생성기 (Canvas 1080×1920 + WebCodecs 정식 MP4 · MediaRecorder 폴백 · 크레딧 0) ================= -->
 <details class="shelf" id="wvPanel">
   <summary><span>🎬 웹 영상 생성기 — 대본 → 🦊 폭스시그널 → 1080×1920 완성 · 크레딧 0</span><span class="n" id="wvState">대기</span><span class="arw">▾</span></summary>
   <div class="shelfbody">
@@ -4394,6 +4394,10 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
           <label class="aftoggle" for="wvWordHL" title="성우가 지금 말하는 단어를 자막에서 실시간으로 칠합니다 — ElevenLabs 단어 타이밍(실측), 없으면 글자 비율로 추정합니다."><input type="checkbox" id="wvWordHL" checked> ✨ 단어별 하이라이트 자막</label>
         </div>
         <div class="wvrow">
+          <label class="aftoggle" for="wvMp4" title="켜 두면 WebCodecs(VideoEncoder·AudioEncoder)로 회전 태그가 없는 진짜 1080×1920 세로 · 고정 30fps · faststart MP4를 만듭니다(유튜브 쇼츠 업로드용). 끄면 예전 MediaRecorder 녹화로 만듭니다."><input type="checkbox" id="wvMp4" checked> 🎞 정식 세로 MP4 (회전 태그 0 · 30fps)</label>
+          <span class="hint" id="wvMp4State" style="margin:0;flex:1 1 160px;min-width:0">인코더 지원 여부는 [▶ 생성] 때 자동으로 판별합니다.</span>
+        </div>
+        <div class="wvrow">
           <label class="flabel" for="wvAccent" style="flex:0 0 auto">테마색</label>
           <input type="color" id="wvAccent" aria-label="테마 강조색">
           <label class="flabel" for="wvCap" style="flex:0 0 auto">자막색</label>
@@ -4442,7 +4446,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
           <button class="btn small" id="wvSrtBtn" type="button" title="지금 컷들의 타임스탬프·자막을 표준 .srt 형식으로 복사 — 캡컷·프리미어에서 바로 불러옵니다">📝 자막 SRT 복사</button>
           <a class="btn small ghost" id="wvDl" hidden download>⬇ 영상 저장</a>
         </div>
-        <div class="hint">MP4 우선, 브라우저가 못 만들면 WebM으로 저장합니다. 생성 중에는 이 탭을 닫지 마세요.</div>
+        <div class="hint">🎞 <b>정식 세로 MP4</b> — 회전 태그 없는 1080×1920 · 고정 30fps · faststart(유튜브 쇼츠 업로드용). 인코더가 없는 브라우저만 예전 녹화(WebM)로 대체합니다. 생성 중에는 이 탭을 닫지 마세요.</div>
       </div>
     </div>
     <video id="wvVideo" controls playsinline hidden></video>
@@ -4659,6 +4663,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
 <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.2 — 🦊 <b>주말 전용 공식 2종</b>: 토요일 <b>📘 30초 증시 사전</b>(정의→실제 사례→체크 3 · 사이드카·VIX·대금 300억·NXT) · 일요일 <b>📊 주간 오답노트</b>(성적표→맞춘 판단→빗나간 점→다음 주 if→then · 브리핑·관제탑 기록만) — 쇼츠 스튜디오·⚡ 원클릭 세팅·🎬 웹 영상 생성기에서 바로 선택·5컷 미리보기·생성 · ✍️ 블로그 <b>🟢 네이버용 톤 변환</b>(말투·도입부·소제목 구성을 바꾼 구어체 요약본 · AI 재작성/로컬 변환 폴백) · 블로그 본문 끝·쇼츠 고정댓글에 <b>무료 도구 유입 링크</b>(1초 체커·특가 레이더) + <b>티스토리↔네이버 상호 링크</b>(티스토리 하단엔 네이버 블로그, 네이버 요약본 하단엔 티스토리) 자동 포함</div>
   <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.1 — ✨ 3차 최종 연출·블로그 고도화: ① <b>대본 키워드 자동 연출</b>(급락·사이드카·위험 → 미세 흔들림+빨간 점멸 / 신고가·돌파·우위 → 상승 화살표 파티클) ② <b>경고 컷 1컷만 딥네이비 속보 스킨</b> 반전 후 다음 컷 크림 복귀 ③ <b>0~1초 날짜 스탬프</b> <code>🦊 MM/DD 장전</code> ④ 얇은 <b>3단계 진행 바</b>(현황 → 머니무브 → 대응 기준) ⑤ <b>자막 핵심 숫자·키워드 자동 컬러</b>(버건디/네이비/형광) ⑥ <b>엔딩 시그니처 + NEXT 다음 방송</b> ⑦ <b>🖼️ 쇼츠 대표 썸네일 저장</b>(1080×1920) · ✍️ 블로그 5·6번에 <b>시장 온도·50초 쇼츠 바로가기·10초 정리·머니무브·함정/생존·300억↑ 대장주·예상 vs 실제·신호등·D-day</b> 박스 자동 서식</div>
   <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.1 — 🎨 <b>내용 맞춤(스마트) 전환</b>: 쇼츠 양식 <b>🎨 내용 맞춤</b>에서 컷마다 <b>지수→실측 꺾은선 · 테마 이동→이탈/유입 비교 · 수급·대금→가로 막대표 · 대응·조건→1·2·3 번호 카드</b>로 자동 분기(⚡ 원클릭 세팅·?go=shorts 기본 양식 그대로 · 세이프 존 위반 0)</div>
+  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.1 — 🎞 <b>정식 세로 MP4 인코더</b>: WebCodecs(VideoEncoder·AudioEncoder) + mp4-muxer 로 <b>회전 태그 없는 진짜 1080×1920 · 고정 30fps · faststart</b> MP4를 만듭니다(안드로이드 크롬 MediaRecorder 가 1280×720 가로 + -90° 회전 태그로 저장해 유튜브 쇼츠 업로드가 막히던 문제). 오디오는 성우+BGM+효과음을 오프라인 믹싱 → <b>AAC-LC</b>(없는 브라우저는 Opus) 48kHz. 인코더가 없을 때만 예전 녹화로 폴백 · ⚙ 옵션에서 켜고 끄기</div>
   <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.0 — 🦊 2차 고퀄 연출 6종: ① <b>실제 지수 꺾은선</b>(/api/index-chart) 왼→오 드로잉 + 변곡점 Ring·화살표·2.2배 줌인 렌즈(API 실패 시 컷 수치 흐름 폴백) ② 상단 <b>시장 위험 게이지</b> HUD(신호·등락률 → 빨강/노랑/초록으로 차오름) ③ 핵심 숫자 <b>펀치 줌 1.12→1.00 + 효과음 싱크</b>(0.58초) ④ 여우 <b>눈 깜빡임·호흡·흔들림·점프·끄덕임</b> ⑤ 컷 사이 <b>0.30초 여백 + BGM 덕킹(0.12/0.28)</b> ⑥ 블로그 <b>'3초 요약 대표 카드' PNG</b>(1080×1080 · 1200×675)</div>
   <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v2.9 — ✍️ <b>쇼츠 대본 영역 접기</b>(기본 접힘 · [🎬 쇼츠 대본 생성]·[📱 쇼츠로 변환] 때 자동 펼침) · 🎬 웹 영상 생성기 <b>📝 컷별 화면 배치 메모 + 📋 피클 수정요청 복사</b> · 🦊 폭스시그널에서 <b>📈 모션 차트/비교표형이 실제 막대 차트</b>로 그려짐(수치 없으면 빅넘버 카드) · 녹화 <b>진행률 %</b> 0.5초 갱신 · <b>📝 자막 SRT 복사</b>(캡컷용)</div>
   <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v2.8 — ✍️ 블로그 <b>2종</b>(🌅 장전 · 🌙 통합 마감(정규+애프터): ① 정규장 결산 → ② NXT 애프터장 15:30~20:00 유지/이탈·신규 재료 → ③ 야간선물·미 선물·환율 → ④ 중요 일정 → ⑤ 리스크 괄호 표기) · 📱 쇼츠·🎬 영상 생성기 <b>4종</b>(🌅 장전 · ☀️ 점심 · 🌆 정규마감 · 🌙 애프터장) <b>1클릭</b> — 실측·NXT·뉴스로 공식·레이아웃 자동 전환, 블로그 글 없이도 동작</div>
@@ -22685,7 +22690,7 @@ var CSVoice = (function () {
 <script>
 /* ============================================================
    🎬 WVID — 웹 쇼츠 영상 생성기 (크레딧 0) · v3
-   Canvas 1080×1920 · Web Audio API · MediaRecorder · ElevenLabs TTS
+   Canvas 1080×1920 · Web Audio API · WebCodecs(정식 MP4) + MediaRecorder 폴백 · ElevenLabs TTS
    v3 추가: 쇼츠 세이프 존 잠금(상단 180·하단 380·좌 60·우 120)
             · 글자 폭 실측(ctx.measureText) 자동 줄바꿈 + 자동 축소
             · 3단 고정 그리드 슬롯(훅 320 · 메인 672 · 자막 312, gap 28)
@@ -22882,7 +22887,7 @@ var CSVoice = (function () {
   };
   var DEF = { preset: '', design: 'dark', formula: null, tpl: 'card', chartData: '', accent: '#38bdf8', cap: '#fde047', bgm: 'news', sfx: true,
     sfxKind: 'whoosh', duck: true, wordHL: true,
-    voice: 'ko:ko-KR-SunHiNeural', speed: 1, wm: '연오랑의 3분 시황', numNorm: true };
+    voice: 'ko:ko-KR-SunHiNeural', speed: 1, wm: '연오랑의 3분 시황', numNorm: true, mp4: true };
   function clampSpeed(v) { var n = Number(v); if (!isFinite(n)) n = 1; return Math.min(1.25, Math.max(0.90, Math.round(n * 100) / 100)); }
   function voiceOf() { return window.CSVoice ? CSVoice.resolve(S.cfg.voice) : null; }
 
@@ -27118,6 +27123,8 @@ var CSVoice = (function () {
     var s = $('#wvSfx'); if (s) s.checked = !!c.sfx;
     var sk = $('#wvSfxKind'); if (sk) sk.value = (c.sfxKind === 'pop' ? 'pop' : 'whoosh');
     var dk = $('#wvDuck'); if (dk) dk.checked = c.duck !== false;
+    var m4s = $('#wvMp4'); if (m4s) m4s.checked = c.mp4 !== false;
+    var m4n = $('#wvMp4State'); if (m4n) m4n.innerHTML = mp4SupportNote();
     var wh = $('#wvWordHL'); if (wh) wh.checked = c.wordHL !== false;
     var a = $('#wvAccent'); if (a) a.value = /^#[0-9a-f]{6}$/i.test(c.accent) ? c.accent : '#38bdf8';
     var cp = $('#wvCap'); if (cp) cp.value = /^#[0-9a-f]{6}$/i.test(c.cap) ? c.cap : '#fde047';
@@ -28287,6 +28294,304 @@ var CSVoice = (function () {
     });
   }
 
+  /* ══════════════════════════════════════════════════════════════════════════
+     🎞️ 정식 세로 MP4 인코더 — WebCodecs(VideoEncoder · AudioEncoder) + mp4-muxer
+     ─ 안드로이드 크롬의 MediaRecorder 는 1080×1920 세로로 요청해도 1280×720 가로
+       버퍼에 담은 뒤 Display Matrix '-90도' 회전 태그와 VFR(29.85fps)를 붙여 저장해
+       유튜브 쇼츠 업로드가 거부됐다. 여기서는 프레임을 직접 1080×1920 으로 그리고,
+       회전 태그가 없는 고정 30fps · faststart(moov 앞) MP4 로 먹싱한다.
+     ─ 오디오는 OfflineAudioContext 로 성우+BGM+효과음을 PCM 한 덩어리로 믹싱한 뒤
+       AudioEncoder 로 인코딩한다(실시간 재생 대기 없음 → 컷·자막과 완벽한 싱크).
+     ─ VideoEncoder/AudioEncoder·mp4-muxer 가 없거나 실패하면 기존 MediaRecorder 로 폴백.
+     ══════════════════════════════════════════════════════════════════════════ */
+  var MP4FPS = 30, MP4_SR = 48000;
+  var MUX_LOCAL = 'assets/vendor/mp4-muxer.js';
+  var MUX_CDN = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js';
+  var MUX_ST = { state: 0, pend: null };   /* 0 없음 · 1 불러오는 중 · 2 준비 */
+
+  function muxLib() {
+    var M = W.Mp4Muxer;
+    if (!M) return null;
+    if (typeof M.Muxer === 'function') return M;
+    if (M.default && typeof M.default.Muxer === 'function') return M.default;
+    return null;
+  }
+  function muxLoadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = D.createElement('script');
+      s.src = src; s.async = true;
+      s.onload = function () { res(true); };
+      s.onerror = function () { rej(new Error('불러오기 실패: ' + src)); };
+      D.head.appendChild(s);
+    });
+  }
+  /* mp4-muxer 는 로컬 assets/vendor 를 먼저, 없으면 CDN — 오프라인·CSP·CORS 안전 */
+  function loadMuxer() {
+    var L = muxLib();
+    if (L) { MUX_ST.state = 2; return Promise.resolve(L); }
+    if (MUX_ST.pend) return MUX_ST.pend;
+    MUX_ST.state = 1;
+    MUX_ST.pend = muxLoadScript(MUX_LOCAL).catch(function () { return muxLoadScript(MUX_CDN); }).then(function () {
+      var M = muxLib();
+      if (!M) throw new Error('mp4-muxer 를 읽지 못했습니다(라이브러리 응답 없음).');
+      MUX_ST.state = 2;
+      return M;
+    }).catch(function (e) {
+      MUX_ST.state = 0; MUX_ST.pend = null;
+      throw e;
+    });
+    return MUX_ST.pend;
+  }
+  function wcReady() {
+    return !!(W.VideoEncoder && W.AudioEncoder && W.VideoFrame && W.AudioData &&
+      (W.OfflineAudioContext || W.webkitOfflineAudioContext));
+  }
+  /* H.264 레벨 — 1080×1920(매크로블록 8160)은 레벨 4.0 이상이 필요하다 */
+  function wcPickVideo() {
+    var list = ['avc1.640028', 'avc1.4d0028', 'avc1.42E028', 'avc1.640033', 'avc1.4d0033', 'avc1.42E033', 'avc1.64001f', 'avc1.4d001f', 'avc1.42E01E'];
+    var i = 0;
+    function next() {
+      if (i >= list.length) return Promise.resolve('');
+      var c = list[i++];
+      return W.VideoEncoder.isConfigSupported({ codec: c, width: CW, height: CH, bitrate: 6000000, framerate: MP4FPS })
+        .then(function (r) { return (r && r.supported) ? c : next(); })
+        .catch(function () { return next(); });
+    }
+    return next();
+  }
+  /* 오디오 — AAC 우선(유튜브 권장 · 안드로이드·윈도우·맥), 데스크톱 리눅스처럼 AAC 인코더가
+     없는 브라우저는 Opus 로 간다(유튜브 권장 목록에 AAC-LC 와 함께 들어 있는 코덱). */
+  function wcPickAudio() {
+    var list = [{ codec: 'mp4a.40.2', mux: 'aac', label: 'AAC' }, { codec: 'opus', mux: 'opus', label: 'Opus' }];
+    var i = 0;
+    function next() {
+      if (i >= list.length) return Promise.resolve(null);
+      var c = list[i++];
+      return W.AudioEncoder.isConfigSupported({ codec: c.codec, sampleRate: MP4_SR, numberOfChannels: 2, bitrate: 128000 })
+        .then(function (r) { return (r && r.supported) ? c : next(); })
+        .catch(function () { return next(); });
+    }
+    return next();
+  }
+  /* 성우 · BGM · 효과음을 오프라인에서 한 번에 PCM 으로 믹싱한다(실시간 재생 없음) */
+  function mixOffline(plan, durSec) {
+    var OAC = W.OfflineAudioContext || W.webkitOfflineAudioContext;
+    if (!OAC) return Promise.reject(new Error('OfflineAudioContext 가 없습니다.'));
+    var oc;
+    try { oc = new OAC(2, Math.max(1, Math.round(durSec * MP4_SR)), MP4_SR); }
+    catch (e) { return Promise.reject(e); }
+    var out = oc.destination, lead = S.sigLead || 0, buses = [];
+    plan.cuts.forEach(function (c) {
+      if (!c.buf) return;
+      var src = oc.createBufferSource(); src.buffer = c.buf;
+      try { if (c.pbr && Math.abs(c.pbr - 1) > 0.001) src.playbackRate.value = c.pbr; } catch (e) {}
+      var vg = oc.createGain(); vg.gain.value = 1;
+      src.connect(vg); vg.connect(out);
+      try { src.start(lead + c.start); } catch (e) {}
+      buses.push({ c: c, g: vg });
+    });
+    if (S.cfg.sfx) {
+      try { popSfx(oc, out, lead, .14); } catch (e) {}
+      plan.cuts.forEach(function (c, i) {
+        if (i > 0) { try { playTransitionSfx(oc, out, lead + c.start - .21); } catch (e) {} }
+      });
+      try { punchCuts(plan).forEach(function (c) { punchSfx(oc, out, lead + c.start + .58, .20); }); } catch (e) {}
+    }
+    if (S.cfg.bgm !== 'none') {
+      try {
+        var g = bgm(oc, out, S.cfg.bgm, lead, plan.total);
+        if (g) duckUnderVoice(oc, g, 0, buses);
+      } catch (e) {}
+    }
+    return oc.startRendering();
+  }
+  /* AudioBuffer → AudioEncoder(48kHz) → EncodedAudioChunk 목록 */
+  function encodeAudio(buf, pick) {
+    return new Promise(function (resolve, reject) {
+      if (!buf) { resolve(null); return; }
+      var sr = Math.round(buf.sampleRate || MP4_SR), ch = Math.max(1, Math.min(2, buf.numberOfChannels || 2));
+      var chunks = [], meta = null, err = null, enc;
+      try {
+        enc = new W.AudioEncoder({
+          output: function (chunk, m) { if (m && m.decoderConfig) meta = m; chunks.push(chunk); },
+          error: function (e) { err = e || new Error('AudioEncoder 오류'); }
+        });
+      } catch (e) { reject(e); return; }
+      try { enc.configure({ codec: pick.codec, sampleRate: sr, numberOfChannels: ch, bitrate: 128000 }); }
+      catch (e) { try { enc.close(); } catch (e2) {} reject(e); return; }
+      var planes = [], c;
+      for (c = 0; c < ch; c++) planes.push(buf.getChannelData(Math.min(c, buf.numberOfChannels - 1)));
+      var total = buf.length, at = 0, BLK = 4096;
+      function pump() {
+        if (err) { try { enc.close(); } catch (e) {} reject(err); return; }
+        if (S.abort) { try { enc.close(); } catch (e) {} reject(new Error('중지')); return; }
+        var n = Math.min(BLK, total - at);
+        if (n > 0) {
+          var data = new Float32Array(n * ch);
+          for (var k = 0; k < ch; k++) data.set(planes[k].subarray(at, at + n), k * n);
+          var ad = new W.AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: ch,
+            timestamp: Math.round(at / sr * 1e6), data: data });
+          try { enc.encode(ad); } catch (e) { err = e; }
+          try { ad.close(); } catch (e) {}
+          at += n;
+        }
+        if (at < total) {
+          if (enc.encodeQueueSize > 24) setTimeout(pump, 0); else pump();
+          return;
+        }
+        enc.flush().then(function () {
+          try { enc.close(); } catch (e) {}
+          if (err) { reject(err); return; }
+          resolve({ codec: pick.codec, mux: pick.mux, label: pick.label, sampleRate: sr, channels: ch, chunks: chunks, meta: meta });
+        }, function (e) { reject(e); });
+      }
+      pump();
+    });
+  }
+  /* 여우·캐릭터 PNG 가 준비될 때까지 잠깐 기다린다(빠른 인코딩에서 첫 컷이 비지 않게) */
+  function waitDesignImages() {
+    return new Promise(function (res) {
+      var d = designOf(), t0 = Date.now();
+      try { if (d === 'fox') foxLoad(); else if (ROLE[d]) charLoad(d); } catch (e) {}
+      function chk() {
+        var ok = true;
+        try {
+          if (d === 'fox') ok = !!(FOX.img && FOX.img.main);
+          else if (ROLE[d]) ok = Object.keys(charSt(d).img || {}).length > 0;
+        } catch (e) { ok = true; }
+        if (ok || S.abort || Date.now() - t0 > 1600) { res(); return; }
+        setTimeout(chk, 60);
+      }
+      chk();
+    });
+  }
+
+  /* ── 본체: 정식 MP4 생성 ──────────────────────────────────────────────── */
+  function renderMp4(actx, plan) {
+    var cv = $('#wvCanvas');
+    if (!cv) return Promise.reject(new Error('미리보기 캔버스가 없습니다.'));
+    var lead = S.sigLead || 0;
+    var totalSec = Math.max(1.2, lead + plan.total);
+    var frames = Math.max(2, Math.ceil(totalSec * MP4FPS));
+    var durSec = frames / MP4FPS;
+    var vCodec = '', aPick = null, M = null, audio = null, muxer = null, venc = null, vErr = null, inited = false;
+
+    function cleanup() {
+      try { if (venc && venc.state !== 'closed') venc.close(); } catch (e) {}
+      venc = null;
+    }
+    setState2('MP4 준비');
+    say('🎞 정식 MP4 준비 중 — 1080×1920 세로 · 30fps · 회전 태그 없음');
+
+    return loadMuxer().then(function (lib) {
+      M = lib;
+      return Promise.all([wcPickVideo(), wcPickAudio()]);
+    }).then(function (got) {
+      vCodec = got[0]; aPick = got[1];
+      if (!vCodec) throw new Error('이 브라우저에 H.264 인코더(avc1)가 없습니다');
+      var fontsReady = (D.fonts && D.fonts.ready) ? D.fonts.ready.catch(function () {}) : Promise.resolve();
+      return fontsReady.then(function () { return waitDesignImages(); });
+    }).then(function () {
+      if (S.abort) throw new Error('중지');
+      say('🎙 성우·BGM·효과음을 한 번에 믹싱하는 중…');
+      return mixOffline(plan, durSec);
+    }).then(function (buf) {
+      if (S.abort) throw new Error('중지');
+      if (!aPick) return null;
+      say('🔉 오디오 인코딩 — ' + aPick.label + ' 48kHz (영상과 함께 먹싱)');
+      /* AAC 를 고른 기기에서 실제 인코딩이 실패하면(하드웨어 세션 한도 등) Opus 로 한 번 더 */
+      return encodeAudio(buf, aPick).catch(function (e) {
+        if (S.abort || aPick.mux !== 'aac') throw e;
+        return W.AudioEncoder.isConfigSupported({ codec: 'opus', sampleRate: MP4_SR, numberOfChannels: 2, bitrate: 128000 })
+          .then(function (r) {
+            if (!r || !r.supported) throw e;
+            say('🔉 AAC 인코딩이 되지 않아 Opus 로 다시 인코딩합니다…');
+            return encodeAudio(buf, { codec: 'opus', mux: 'opus', label: 'Opus' });
+          });
+      });
+    }).then(function (a) {
+      if (S.abort) throw new Error('중지');
+      audio = a;
+      inited = true;
+      var target = new M.ArrayBufferTarget();
+      var opts = {
+        target: target,
+        video: { codec: 'avc', width: CW, height: CH, frameRate: MP4FPS },
+        fastStart: 'in-memory',
+        firstTimestampBehavior: 'strict'
+      };
+      if (audio && audio.chunks.length) opts.audio = { codec: audio.mux, numberOfChannels: audio.channels, sampleRate: audio.sampleRate };
+      muxer = new M.Muxer(opts);
+      venc = new W.VideoEncoder({
+        output: function (chunk, meta) {
+          try { muxer.addVideoChunk(chunk, meta); } catch (e) { vErr = e; }
+        },
+        error: function (e) { vErr = e || new Error('VideoEncoder 오류'); }
+      });
+      venc.configure({ codec: vCodec, width: CW, height: CH, bitrate: 6000000, framerate: MP4FPS,
+        latencyMode: 'quality', avc: { format: 'avc' } });
+      /* 프레임을 직접 그려 넣는다 — 1080×1920 고정 · 30fps 고정 · 회전 메타 없음 */
+      var i = 0;
+      return new Promise(function (resolve, reject) {
+        function step() {
+          if (vErr) { reject(vErr); return; }
+          if (S.abort) { reject(new Error('중지')); return; }
+          var stop = Math.min(frames, i + 5);
+          for (; i < stop; i++) {
+            try { drawFrame(Math.min(i / MP4FPS, totalSec)); } catch (e) {}
+            var vf;
+            try {
+              vf = new W.VideoFrame(cv, { timestamp: Math.round(i * 1e6 / MP4FPS), duration: Math.round(1e6 / MP4FPS) });
+            } catch (e) { reject(e); return; }
+            try { venc.encode(vf, { keyFrame: (i % (MP4FPS * 2)) === 0 }); } catch (e) { vErr = e; }
+            try { vf.close(); } catch (e) {}
+          }
+          var frac = i / frames, pct = Math.round(frac * 100);
+          setBar(frac * 0.97);
+          setState2('MP4 인코딩 ' + pct + '%');
+          if (!(i % 15) || i >= frames) {
+            say('🎞 MP4 인코딩 — ' + pct + '% (' + i + ' / ' + frames + '프레임) · 이 탭을 닫지 마세요.');
+          }
+          if (vErr) { reject(vErr); return; }
+          if (i < frames) { setTimeout(step, 0); return; }
+          venc.flush().then(resolve, reject);
+        }
+        step();
+      });
+    }).then(function () {
+      if (S.abort) throw new Error('중지');
+      if (audio && audio.chunks.length) {
+        setState2('먹싱 99%');
+        say('📦 영상 · 오디오를 한 파일로 먹싱하는 중…');
+        audio.chunks.forEach(function (ch, k) {
+          try { muxer.addAudioChunk(ch, k === 0 ? audio.meta : undefined); } catch (e) {}
+        });
+      }
+      muxer.finalize();
+      var ab = null;
+      try { ab = muxer.target.buffer; } catch (e) { ab = null; }
+      if (!ab || !ab.byteLength) throw new Error('MP4 결과가 비어 있습니다');
+      cleanup();
+      if (S.actx) { try { S.actx.close(); } catch (e) {} S.actx = null; }
+      S.sigLead = 0;
+      var blob = new Blob([ab], { type: 'video/mp4' });
+      S.mime = 'video/mp4';
+      S.mp4info = {
+        width: CW, height: CH, fps: MP4FPS, video: vCodec,
+        audio: audio ? audio.codec : '', audioLabel: audio ? audio.label : '',
+        mux: audio ? audio.mux : '', sec: +durSec.toFixed(2), frames: frames, bytes: blob.size, fastStart: true, rotation: 0
+      };
+      var info = '정식 MP4 · 1080×1920 · 고정 30fps · H.264' +
+        (audio ? ' + ' + audio.label + ' 48kHz' : ' · 무음') + ' · faststart';
+      say('🎞 정식 MP4 완성 — ' + info);
+      finishUi(blob, 'mp4', info);
+      return true;
+    }).catch(function (e) {
+      if (inited) cleanup();
+      throw e;
+    });
+  }
+
   /* ---------- render ---------- */
   function pickMime() {
     /* MP4는 H.264/AAC일 때만 고른다 — VP9이 들어간 MP4는 유튜브·일부 플레이어가 거부한다.
@@ -28362,10 +28667,16 @@ var CSVoice = (function () {
       }
       return renderAll(actx, plan);
     }).catch(function (err) {
+      try { console.error('[wvid] 생성 실패', (err && (err.stack || err)) || err); } catch (e0) {}
       fail((err && err.message ? err.message : '영상 생성 중 오류가 발생했습니다.') + ' — 대본·키를 확인해 주세요.');
     });
   }
   function setState2(t) { var s = $('#wvState'); if (s) { s.textContent = t; s.style.color = '#fbbf24'; } }
+  /* ⚙ 옵션의 안내 — 이 브라우저가 정식 MP4 인코더를 쓸 수 있는지 미리 보여 준다 */
+  function mp4SupportNote() {
+    if (!wcReady()) return '이 브라우저에는 <b>WebCodecs 인코더가 없어</b> 예전 녹화로 저장합니다 — Chrome·삼성 인터넷 최신 버전을 권장합니다.';
+    return '✅ 이 브라우저는 정식 MP4 인코더를 지원합니다 — 회전 태그 없는 <b>1080×1920 · 30fps</b>.';
+  }
 
   function buildPlan(actx) {
     var spec = S.spec, hasVoice = window.CSVoice ? CSVoice.ready(S.cfg.voice) : !!elKey(), failed = [], out = [], t = 0;
@@ -28399,7 +28710,23 @@ var CSVoice = (function () {
     });
   }
 
+  /* ▶ 생성은 정식 MP4(WebCodecs)를 먼저 시도하고, 안 되면 기존 MediaRecorder 녹화로 폴백한다 */
   function renderAll(actx, plan) {
+    if (S.cfg && S.cfg.mp4 === false) return renderAllRec(actx, plan);
+    if (!wcReady()) {
+      try { say('이 브라우저에는 정식 MP4 인코더(WebCodecs)가 없어 <b>기존 녹화</b>로 만듭니다 — 저장 형식이 WebM일 수 있습니다.'); } catch (e) {}
+      return renderAllRec(actx, plan);
+    }
+    return renderMp4(actx, plan).catch(function (e) {
+      var why = (e && e.message) || String(e);
+      if (S.abort || /중지/.test(why)) return;
+      try { say('⚠️ 정식 MP4 인코딩이 되지 않아 <b>기존 녹화</b>로 대신합니다 — ' + esc(why) + ' (영상은 정상 저장됩니다)', 'bad'); } catch (e2) {}
+      try { if (S.actx && S.actx.state === 'suspended') S.actx.resume(); } catch (e3) {}
+      return renderAllRec(actx, plan);
+    });
+  }
+
+  function renderAllRec(actx, plan) {
     var cv = $('#wvCanvas');
     var vStream = cv.captureStream(30);
     var dest = actx.createMediaStreamDestination();
@@ -28493,20 +28820,28 @@ var CSVoice = (function () {
     }
     var mime = (rec && rec.mimeType) || S.mime || 'video/webm';
     var blob = new Blob(S.chunks, { type: mime });
+    var ext = /mp4/i.test(mime) ? 'mp4' : 'webm';
+    finishUi(blob, ext, '');
+  }
+
+  /* 결과 화면(재생기 · 저장 버튼 · 완료 문구 · 보관함 기록) — 정식 MP4 와 기존 녹화가 함께 쓴다 */
+  function finishUi(blob, ext, info) {
     S.blob = blob;
     if (S.url) { try { URL.revokeObjectURL(S.url); } catch (e) {} }
     S.url = URL.createObjectURL(blob);
-    var ext = /mp4/i.test(mime) ? 'mp4' : 'webm';
     var vEl = $('#wvVideo');
     if (vEl) { vEl.hidden = false; vEl.src = S.url; vEl.load(); }
     var dl = $('#wvDl');
     if (dl) { dl.hidden = false; dl.href = S.url; dl.download = 'shorts_' + stamp() + '.' + ext; dl.textContent = '⬇ 영상 저장 (' + ext.toUpperCase() + ')'; }
+    var st2 = $('#wvStop'); if (st2) st2.disabled = true;
+    var go2 = $('#wvStart'); if (go2) go2.disabled = false;
     var mb = (blob.size / 1048576).toFixed(1);
     setBar(1); setState('완성', true);
     say('✅ 완성 — ' + Math.round(S.total) + '초 · ' + mb + 'MB · ' + ext.toUpperCase() + ' · ' +       designName() + (ROLE[designOf()] && formulaOf() ? ' · ' + formulaOf().tag + ' ' + formulaOf().name : '') +
       (S.photos.length ? ' · 사진 ' + S.photos.length + '장' : '') +
       ' · ' + ((window.CSVoice && CSVoice.ready(S.cfg.voice)) ? ('성우 ' + CSVoice.label(S.cfg.voice) + ' ' + clampSpeed(S.cfg.speed).toFixed(2) + 'x') : '성우 없음(ElevenLabs 키 없음 · 한국어 무료 성우를 고르면 키 없이 됩니다)') +
       (S.cfg.bgm !== 'none' ? ' · BGM 포함' : '') +
+      (info ? ' · ' + info : '') +
       '. 아래 [⬇ 영상 저장]으로 내려받으세요.', 'good');
     S.running = false; S.abort = false;
     try { recordMake(blob, ext); } catch (e) {}
@@ -29345,6 +29680,12 @@ var CSVoice = (function () {
         ? '🔉 BGM 자동 덕킹 ON — 성우가 말하는 동안 BGM이 부드럽게 낮아지고 무음 구간에서 되돌아옵니다.'
         : '🔉 BGM 자동 덕킹 OFF — BGM을 한 볼륨으로 깔고 성우 목소리를 그대로 겹칩니다.');
     });
+    var m42 = $('#wvMp4'); if (m42) m42.addEventListener('change', function () {
+      S.cfg.mp4 = !!m42.checked; saveCfg();
+      say(S.cfg.mp4
+        ? '🎞 정식 세로 MP4 ON — 회전 태그 없는 1080×1920 · 고정 30fps MP4로 저장합니다.'
+        : '🎞 정식 세로 MP4 OFF — 예전 MediaRecorder 녹화로 저장합니다(안드로이드에서 세로가 가로+회전 태그로 나올 수 있음).');
+    });
     var wh2 = $('#wvWordHL'); if (wh2) wh2.addEventListener('change', function () {
       S.cfg.wordHL = !!wh2.checked; saveCfg(); redraw();
       say(S.cfg.wordHL
@@ -29759,6 +30100,8 @@ var CSVoice = (function () {
     macroRows: function () { return foxMacroRows(); },
     macroLoad: macLoad,
     macroRaw: function () { return MAC; },
+    mp4info: function () { return S.mp4info || null; },
+    mp4support: function () { return { wc: wcReady(), muxer: !!muxLib(), note: mp4SupportNote() }; },
     render: function (t) { if (t == null) redraw(); else { try { drawFrame(t); } catch (e) {} } },
     audit: audit,
     auditBoxes: function (opt) {
