@@ -33,6 +33,7 @@ const MAX_INLINE_IMAGES = 4;
 const MAX_INLINE_ONE = 2000 * 1024;
 const MAX_INLINE_TOTAL = 3600 * 1024;
 const FIRST_TOKEN_MS = 16000; // 첫 토큰이 이 시간 안에 안 오면 그 모델은 죽은 것으로 보고 다음 모델로
+const LONG_FIRST_TOKEN_MS = 9000; // 긴 글(생활·수익 블로그)은 대기 예산이 크니 첫 토큰 대기를 줄여 보강 패스 시간을 남긴다
 //                     (실측: 3 Flash 는 schema 응답에서 첫 토큰이 13.6초까지 걸렸다 → 16초로 잡는다)
 const PRIMARY_COOLDOWN_MS = 90000; // 3.8 Flash 가 밀린 걸 확인한 뒤 90초는 대체 모델 우선
 
@@ -3900,7 +3901,7 @@ async function callModel(model, prompt, attemptDeadline, thinkingOff) {
     timer = setTimeout(() => {
       phase = 'first';
       ctrl.abort(Object.assign(new Error('첫 토큰 대기 초과'), { code: 'FIRST_TOKEN' }));
-    }, Math.max(2500, Math.min(FIRST_TOKEN_MS, attemptDeadline - Date.now())));
+    }, Math.max(2500, Math.min((prompt && prompt.longForm) ? LONG_FIRST_TOKEN_MS : FIRST_TOKEN_MS, attemptDeadline - Date.now())));
   };
   const armBody = () => {
     clearTimeout(timer);
