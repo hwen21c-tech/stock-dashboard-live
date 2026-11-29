@@ -2943,7 +2943,8 @@ function catBlock(b){
 function promptBlog(b) {
   const form = b.form || {};
   const life = isLifePost(b);   /* 생활·수익 5개 카테고리 글 — 분량·깊이·양식 기준이 다르다 */
-  const sections = arr(form.sections, 8).map((x, i) => `${i + 1}) ${s(x, 80)}`).join('\n');
+  /* 생활·수익 글은 테마 양식의 섹션 목록(책 서평 뼈대)을 쓰지 않는다 — 카테고리 구성이 뼈대다(2026-11-29) */
+  const sections = life ? '' : arr(form.sections, 8).map((x, i) => `${i + 1}) ${s(x, 80)}`).join('\n');
   const sample = s(b.toneSample, 4000);
   const note = s(b.experienceNote, 2000);
   const src = s(b.sourceMaterial, 8000);
