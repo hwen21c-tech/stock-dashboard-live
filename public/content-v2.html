@@ -7483,7 +7483,7 @@ var CSVoice = (function () {
       var thumb = v.thumb
         ? '<img src="' + esc(v.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
         : '<span class="vph">▶</span>';
-      var badge = v.shorts ? '📱 쇼츠' : (v.dur || '🎬 일반');
+      var badge = v.shorts ? '📱 쇼츠' : (v.dur ? '🎬 ' + v.dur : '🎬 일반');
       var sub = [];
       if (v.ch) sub.push(v.ch);
       if (v.views) sub.push(v.views);
