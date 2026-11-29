@@ -15318,7 +15318,7 @@ var CSVoice = (function () {
         return;
       }
       list.hidden = false;
-      list.innerHTML = '<div class="hint" style="font-size:10px;font-weight:800;margin:0 0 4px">' + (note || '후보 ' + items.length + '개 — 누르면 주제·참고 자료가 채워집니다') + '</div>' +
+      list.innerHTML = (note ? '<div class="hint" style="font-size:10px;font-weight:800;margin:0 0 4px">' + note + '</div>' : '') +
         items.map(lc5CardHtml).join('');
     }
 
@@ -15439,8 +15439,8 @@ var CSVoice = (function () {
           note = tag + ' ' + items.length + '개 — 누르면 주제·참고 자료가 채워집니다';
           if (api && api.grounded === false) note += ' · ⚠️ 검색 미확인(날짜·가격은 글에서 다시 확인)';
         }
-        lc5Show(items.slice(0, 8), note);
-        if (items.length) lc5Msg('✅ <b>' + esc(d.label) + '</b> — 후보 ' + items.length + '개를 찾았습니다. 카드를 누르면 주제·참고 자료가 채워집니다.', 'ok');
+        lc5Show(items.slice(0, 8), '');
+        if (items.length) lc5Msg('✅ <b>' + esc(d.label) + '</b> — ' + items.length + '개 찾음 · ' + esc(note) + ' · 카드를 누르면 주제·참고 자료가 채워집니다.', 'ok');
         else lc5Msg('⚠️ ' + (r.err ? ('후보를 받지 못했습니다 — ' + esc(r.err)) : '후보가 비었습니다. 한 번 더 눌러 주세요.'), 'bad');
         return items.length > 0;
       }).catch(function(e){

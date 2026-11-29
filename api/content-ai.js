@@ -4029,7 +4029,16 @@ function parseJsonArray(text){
 }
 function normTopicItems(list, max){
   const n = Math.min(6, Math.max(1, Number(max) || 5));
-  return arr(list, n)
+  /* 같은 사건을 두 번 담은 후보는 하나만 — 앞 12자가 같으면 중복으로 본다 */
+  const seen = [];
+  const rows = arr(list, n * 2).filter((x) => {
+    const key = s(x && x.title, 80).replace(/[\s\[\]()·,.'"~-]/g, '').slice(0, 12);
+    if (!key) return false;
+    if (seen.indexOf(key) > -1) return false;
+    seen.push(key);
+    return true;
+  });
+  return rows
     .map((x) => ({
       title: s(x && x.title, 70),
       subtitle: s(x && x.subtitle, 110),
