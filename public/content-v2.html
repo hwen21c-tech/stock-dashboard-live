@@ -28553,7 +28553,11 @@ var CSVoice = (function () {
             say('🎞 MP4 인코딩 — ' + pct + '% (' + i + ' / ' + frames + '프레임) · 이 탭을 닫지 마세요.');
           }
           if (vErr) { reject(vErr); return; }
-          if (i < frames) { setTimeout(step, 0); return; }
+          if (i < frames) {
+            /* 인코더 큐가 밀리면(모바일 메모리 보호) 조금 쉬었다 이어간다 — 프레임은 그대로 */
+            var wait = (venc.encodeQueueSize > 12) ? 6 : 0;
+            setTimeout(step, wait); return;
+          }
           venc.flush().then(resolve, reject);
         }
         step();
