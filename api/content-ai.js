@@ -2569,11 +2569,9 @@ function styleBlock(st, soft) {
   const rules = arr(st.rules, 8).map((x) => `- ${s(x, 160)}`).join('\n');
   const blocks = arr(st.blocks, 12).map((x) => `- ${s(x, 240)}`).join('\n');
   return [
-    `\n[블로그 양식 — 「${name}」 스타일 · 구조·호흡·기호·말투만 따른다]`,
+    `\n[블로그 양식 — 「${name}」 스타일 · ${soft ? '말투·호흡·기호만 따른다(소제목 구조는 카테고리 구성을 따른다)' : '구조·호흡·기호·말투만 따른다'}]`,
     st.who ? `- 이 글이 왜 읽히는가: ${s(st.who, 200)}` : '',
-    struct ? (soft
-      ? `- 이 양식의 구성(참고만 한다 — 소제목은 [카테고리] 구성과 주제에 맞게 새로 만든다. 이 목록의 제목을 그대로 쓰지 않는다):\\n${struct}`
-      : `- 구성 뼈대(위에서부터 이 순서대로 "## " 소제목을 만든다. 번호는 붙이지 않는다):\\n${struct}`) : '',
+    struct ? (soft ? '' : `- 구성 뼈대(위에서부터 이 순서대로 "## " 소제목을 만든다. 번호는 붙이지 않는다):\\n${struct}`) : '',
     st.rhythm ? `- 문단 호흡: ${s(st.rhythm, 320)}` : '',
     symbols ? `- 쓰는 기호·박스(본문에 실제로 넣는다):\n${symbols}` : '',
     st.voice ? `- 말투 DNA: ${s(st.voice, 320)}` : '',
@@ -9664,7 +9662,7 @@ module.exports = async function handler(req, res) {
       /* 📝 분량 보강 — 2,000자 미만이면 최대 2번 더 채운다(남은 시간이 있을 때만, 전체 52초 한도). */
       let best = String(result.body);
       let tried = 0;
-      while (best.length < 2000 && tried < 2 && deadline - Date.now() > 14000) {
+      while (best.length < 2200 && tried < 2 && deadline - Date.now() > 14000) {
         tried++;
         try {
           const ex = await generate(promptExpandLife(body, best), Math.min(deadline, Date.now() + 22000));
