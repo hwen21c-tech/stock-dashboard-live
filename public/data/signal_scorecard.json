@@ -1,17 +1,17 @@
 {
  "schema": "fox-signal-scorecard/v1",
- "updatedAt": "2026-11-29T18:12:13+09:00",
+ "updatedAt": "2026-11-30T07:10:14+09:00",
  "asOfTradingDay": "2026-11-27",
  "basis": "네이버 일봉(OHLC) 실측 · 브리핑·초안에 적힌 종목·기준선만 채점(해석 없음)",
  "headline": "코스모로보틱스 352억 +30.00% · 클로봇 681억 +29.87% · 에이비엘바이오 693억 +26.52%",
  "summary": {
-  "measured": 9,
-  "up": 7,
-  "down": 1,
+  "measured": 4,
+  "up": 3,
+  "down": 0,
   "held": 1,
   "broken": 0,
   "pending": 2,
-  "items": 11
+  "items": 6
  },
  "items": [
   {
@@ -100,116 +100,6 @@
     "held": true,
     "verdict": "유지",
     "gapPct": 4.64
-   }
-  },
-  {
-   "id": "stock:263860:2026-11-26:07:30 장전 시황 브리핑",
-   "kind": "stock",
-   "name": "지니언스",
-   "code": "263860",
-   "source": "briefings/2026-11-26_0730.md",
-   "sourceLabel": "07:30 장전 시황 브리핑",
-   "signalAt": "2026-11-26T07:30:00+09:00",
-   "targetTradeDate": "2026-11-26",
-   "valueEok": 3562.0,
-   "verdict": "하락",
-   "result": {
-    "tradeDate": "2026-11-26",
-    "prevClose": 41750.0,
-    "open": 40300.0,
-    "high": 42700.0,
-    "low": 39300.0,
-    "close": 40100.0,
-    "changePct": -3.95,
-    "verdict": "하락"
-   }
-  },
-  {
-   "id": "stock:278470:2026-11-26:07:30 장전 시황 브리핑",
-   "kind": "stock",
-   "name": "에이피알",
-   "code": "278470",
-   "source": "briefings/2026-11-26_0730.md",
-   "sourceLabel": "07:30 장전 시황 브리핑",
-   "signalAt": "2026-11-26T07:30:00+09:00",
-   "targetTradeDate": "2026-11-26",
-   "valueEok": 2521.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-11-26",
-    "prevClose": 291500.0,
-    "open": 292500.0,
-    "high": 343000.0,
-    "low": 292500.0,
-    "close": 324000.0,
-    "changePct": 11.15,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "stock:053800:2026-11-26:07:30 장전 시황 브리핑",
-   "kind": "stock",
-   "name": "안랩",
-   "code": "053800",
-   "source": "briefings/2026-11-26_0730.md",
-   "sourceLabel": "07:30 장전 시황 브리핑",
-   "signalAt": "2026-11-26T07:30:00+09:00",
-   "targetTradeDate": "2026-11-26",
-   "valueEok": 2743.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-11-26",
-    "prevClose": 157900.0,
-    "open": 154700.0,
-    "high": 174900.0,
-    "low": 154300.0,
-    "close": 163300.0,
-    "changePct": 3.42,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "stock:257720:2026-11-26:07:30 장전 시황 브리핑",
-   "kind": "stock",
-   "name": "실리콘투",
-   "code": "257720",
-   "source": "briefings/2026-11-26_0730.md",
-   "sourceLabel": "07:30 장전 시황 브리핑",
-   "signalAt": "2026-11-26T07:30:00+09:00",
-   "targetTradeDate": "2026-11-26",
-   "valueEok": 888.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-11-26",
-    "prevClose": 28900.0,
-    "open": 28250.0,
-    "high": 31350.0,
-    "low": 28100.0,
-    "close": 30300.0,
-    "changePct": 4.84,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "stock:042510:2026-11-26:07:30 장전 시황 브리핑",
-   "kind": "stock",
-   "name": "라온시큐어",
-   "code": "042510",
-   "source": "briefings/2026-11-26_0730.md",
-   "sourceLabel": "07:30 장전 시황 브리핑",
-   "signalAt": "2026-11-26T07:30:00+09:00",
-   "targetTradeDate": "2026-11-26",
-   "valueEok": 886.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-11-26",
-    "prevClose": 14850.0,
-    "open": 14700.0,
-    "high": 16150.0,
-    "low": 14520.0,
-    "close": 15880.0,
-    "changePct": 6.94,
-    "verdict": "상승"
    }
   }
  ],
@@ -526,9 +416,7 @@
   ],
   "briefings": [
    "briefings/2026-11-27_0730.md",
-   "briefings/2026-11-27_2000.md",
-   "briefings/2026-11-26_0730.md",
-   "briefings/2026-11-26_2000.md"
+   "briefings/2026-11-27_2000.md"
   ]
  }
 }
