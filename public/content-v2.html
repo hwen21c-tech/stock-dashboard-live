@@ -12676,6 +12676,22 @@ var CSVoice = (function () {
     var body = String(currentDraftText() || '').trim();
     if (body.length < 80){ toast('먼저 블로그 본문을 만들거나 [✎ 편집]에서 붙여넣어 주세요.'); return; }
     var topic = ((state.lastDraft && state.lastDraft.topic) || (topicEl && topicEl.value) || '').trim();
+    /* 🗞️ 주말 뉴스 초안을 불러온 그 글 그대로면 — Gemini 5컷 변환 대신 피클이 써 둔 주말 6컷 대본을 올린다.
+       (본문을 직접 고쳤으면 아래 일반 변환으로 넘어간다. 초안 6컷이 5컷으로 덮여 사라지던 문제 차단) */
+    var wkF = window.CS2_FEED_WEEKEND;
+    if (wkF && wkF.shorts && String(wkF.shorts.script || '').trim() && String(wkF.blog || '').trim() === body){
+      try {
+        var rsW = feedApplyShorts({ slot: 'weekend', date: wkF.date, shorts: wkF.shorts }, true, false);
+        if (rsW && rsW.ok){
+          setTab('shorts');
+          setTimeout(function(){
+            try { var cw = $('#shOutCard'); if (cw) cw.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+          }, 160);
+          toast('🗞️ 주말 뉴스 ' + rsW.cuts + '컷 대본을 그대로 올렸습니다 — 일반 5컷 변환 대신 피클이 쓴 주말 뉴스 공식(6컷)을 씁니다.');
+          return;
+        }
+      } catch (eW) {}
+    }
     var d = null, usedAI = false, note = '';
     if (b2sCanAI()){
       try {
@@ -13914,6 +13930,15 @@ var CSVoice = (function () {
        (직접 써 둔 문장·표지 제목은 그대로 둔다) */
     try { sum3SyncDraft(prevTitle); } catch (e) {}
     var tt = $('#thumbTitle'); if (tt && title) tt.value = title;
+    /* 🗞️ 주말 뉴스 초안이면 다음 [이 글로 쇼츠 만들기]가 이 6컷 대본을 그대로 쓰도록 표시해 둔다
+       (본문을 고치면 표시가 무효가 되고 일반 변환으로 돌아간다) */
+    try {
+      var wsh = (slot === 'weekend' && node.shorts && String(node.shorts.script || '').trim()) ? node.shorts : null;
+      /* 화면에 실제로 올라간 본문을 그대로 기억한다 — 나중에 글을 고쳤는지 이 값과 비교한다 */
+      var curSnap = '';
+      try { curSnap = String(currentDraftText() || ''); } catch (eSnap) { curSnap = String(body || ''); }
+      window.CS2_FEED_WEEKEND = wsh ? { date: String(node.date || ''), blog: curSnap, title: title, shorts: wsh } : null;
+    } catch (eWk) { window.CS2_FEED_WEEKEND = null; }
     return { ok: true, slot: slot, title: title, chars: body.length, tags: tags.length, charts: (b.chartFiles || []) };
   }
   function feedApplyShorts(node, force, quiet){
