@@ -3046,20 +3046,22 @@ maxTokens: life ? 7000 : 3600,
 
 /* 📝 생활·수익 글 분량 보강 — 2,000자 미만이면 한 번 더 채운다(모델이 짧게 끝내는 경우 대비).
    사실·수치·소제목 순서는 그대로 두고 ① 원리 ② 기준·체크 ③ 예시만 보강한다. 실패하면 원문 유지. */
-function promptExpandLife(b, cur){
+function promptAppendLife(b, cur){
+  const cat = lifeCat(b && b.category);
   return {
-    system: '너는 한국어 생활·수익 블로그 편집자다. 주어진 본문의 사실·수치·소제목 순서를 그대로 두고, 빠진 설명·기준·예시만 보강한다. 없는 수치를 만들지 않는다.',
-    user: `[보강할 본문]\n"""${s(cur, 12000)}"""\n\n[보강 규칙 — 어기면 실패다]\n`
-      + '1) 기존 ## 소제목의 순서·제목, 표, 결론 문단은 그대로 둔다.\n'
-      + '2) 소제목마다 빠진 것을 채운다 — ① 왜 그런지(원리·이유) ② 당장 확인할 기준·체크리스트·실전 방법(숫자·조건) ③ 💡 예를 들면 실생활 시뮬레이션.\n'
-      + '3) 주제에 실제로 도움이 되는 소제목을 2~3개 더 만들어도 된다(예: 자주 하는 실수, 12월 남은 기간 일정, 대상별 대응).\n'
-      + '4) 전체 분량 2,400자 이상(공백 포함). 지금보다 반드시 길어야 한다 — 빠진 소제목마다 2문단 이상씩 더 쓴다.\n'
-      + '5) "확인하는 것이 필수적입니다" 같은 내용 없는 문장 금지. 모든 문장에 숫자·조건·행동 중 하나를 담는다.\n'
-      + '6) 주식 시황 용어(시초가·갭상승·갭하락·수급·코스피)와 "아쉬운 점:"·"✍️ 내 경험 한 줄:" 줄을 쓰지 않는다.\n'
-      + '7) 널리 알려진 제도 기준(총급여 25% 초과분부터 신용카드 소득공제, 체크카드·현금영수증 30% vs 신용카드 15%, 연금저축·IRP 합산 900만원)은 정확히 쓰고 조건을 함께 적는다. 최근 개정·발표 수치는 확인된 것만.\n'
-      + '[출력] body 만 JSON 으로.',
-    schema: { type: 'object', properties: { body: { type: 'string', description: '보강된 완성 마크다운 본문' } }, required: ['body'] },
-    maxTokens: 7000,
+    system: '너는 한국어 생활·수익 블로그 편집자다. 이미 쓴 본문에 없는 내용만 새 소제목으로 덧붙인다. 없는 수치를 만들지 않는다.',
+    user: `[이미 쓴 본문 — 이 내용과 겹치면 실패다]\n"""${s(cur, 14000)}"""\n\n`
+      + `[주제] ${s(b && b.topic, 160)}\n`
+      + (cat ? `[카테고리] ${cat.label}\n` : '')
+      + '[덧붙일 것 — 본문에 아직 없는 것만 2개 소제목]\n'
+      + '- 예: 자주 하는 실수 / 대상별 대응(신규·기존, 직장인·자영업자) / 준비 서류·확인 순서 / 12월 남은 기간 일정표 / 숫자로 보는 손익 계산 예시\n'
+      + '- 소제목은 "## " 로 시작하고, 각 소제목마다 문단 4~6개(문단당 2~3문장). 두 소제목 합쳐 900자 이상.\n'
+      + '- 모든 문장에 숫자·조건·행동 중 하나를 담는다. "확인하는 것이 필수적입니다" 같은 빈 문장 금지.\n'
+      + '- 표는 최대 1개. 결론 요약·해시태그·인사말은 쓰지 않는다(이미 본문에 있다).\n'
+      + '- 주식 시황 용어(시초가·갭상승·수급·코스피) 금지. "아쉬운 점:"·"✍️ 내 경험 한 줄:" 금지.\n'
+      + '[출력] extra 필드에 덧붙일 마크다운만(소제목 2개).',
+    schema: { type: 'object', properties: { extra: { type: 'string', description: '덧붙일 마크다운 — ## 소제목 2개' } }, required: ['extra'] },
+    maxTokens: 2600,
     temperature: 0.8,
     fastFirst: true,
     longForm: true,
@@ -9662,13 +9664,13 @@ module.exports = async function handler(req, res) {
       /* 📝 분량 보강 — 2,000자 미만이면 최대 2번 더 채운다(남은 시간이 있을 때만, 전체 52초 한도). */
       let best = String(result.body);
       let tried = 0;
-      while (best.length < 2200 && tried < 2 && deadline - Date.now() > 14000) {
+      while (best.length < 2200 && tried < 2 && deadline - Date.now() > 10000) {
         tried++;
         try {
-          const ex = await generate(promptExpandLife(body, best), Math.min(deadline, Date.now() + 22000));
+          const ex = await generate(promptAppendLife(body, best), Math.min(deadline, Date.now() + 18000));
           const ed = extractJson(ex.text) || {};
-          const nb = cleanBlogBody(String(ed.body || '').trim(), true);
-          if (nb.length > best.length + 100) best = nb;
+          const extra = cleanBlogBody(String(ed.extra || '').trim(), true);
+          if (extra.length > 250 && best.indexOf(extra.slice(0, 60)) < 0) best = best.replace(/\s+$/, '') + '\n\n' + extra;
           else break;
         } catch (eEx) {
           notes.push('보강 호출이 실패했습니다: ' + String((eEx && eEx.message) || eEx).slice(0, 80));
