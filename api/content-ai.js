@@ -2559,7 +2559,7 @@ function banLine(banPhrases) {
 
 /* ---------------------------------------------------------------- 프롬프트 */
 
-function styleBlock(st) {
+function styleBlock(st, soft) {
   if (!st || typeof st !== 'object') return '';
   const name = s(st.name, 60);
   if (!name) return '';
@@ -2570,7 +2570,9 @@ function styleBlock(st) {
   return [
     `\n[블로그 양식 — 「${name}」 스타일 · 구조·호흡·기호·말투만 따른다]`,
     st.who ? `- 이 글이 왜 읽히는가: ${s(st.who, 200)}` : '',
-    struct ? `- 구성 뼈대(위에서부터 이 순서대로 "## " 소제목을 만든다. 번호는 붙이지 않는다):\n${struct}` : '',
+    struct ? (soft
+      ? `- 이 양식의 구성(참고만 한다 — 소제목은 [카테고리] 구성과 주제에 맞게 새로 만든다. 이 목록의 제목을 그대로 쓰지 않는다):\\n${struct}`
+      : `- 구성 뼈대(위에서부터 이 순서대로 "## " 소제목을 만든다. 번호는 붙이지 않는다):\\n${struct}`) : '',
     st.rhythm ? `- 문단 호흡: ${s(st.rhythm, 320)}` : '',
     symbols ? `- 쓰는 기호·박스(본문에 실제로 넣는다):\n${symbols}` : '',
     st.voice ? `- 말투 DNA: ${s(st.voice, 320)}` : '',
@@ -2634,12 +2636,11 @@ function blogExtraBlocks(b) {
         '- 소리·냄새·온도·무게 같은 감각은 [내 경험 메모]·사진·[참고 자료]에서 확인된 것만 쓴다. 지어내지 않는다.'
     );
   }
-  if (b && b.slots) {
+  if (b && b.slots && s(b.experienceNote, 2000)) {
     out.push(
       '\n[사람 슬롯 — 정확히 2곳]\n' +
-        '- 본문 중간 두 곳에 아래 문구를 "단독 줄"로 정확히 2번 넣는다. 1번만 넣거나 3번 넣으면 실패다. 다른 말을 덧붙이지 않는다.\n' +
-        HUMAN_SLOT_LINE + '\n' +
-        '- 이 줄은 사용자가 자기 경험 한 줄로 직접 바꿔 넣는 자리다. 바로 앞 문단에서 그 자리에 경험이 들어갈 상황·조건을 말해 둔다.'
+        '- [내 경험 메모]의 실제 장면·수치를 본문 두 곳에 자연스럽게 녹인다(별도 안내 줄·자리표시자를 만들지 않는다).\n' +
+        '- 메모에 없는 디테일을 덧붙이지 않는다.'
     );
   }
   const af = (b && b.affiliate) || null;
@@ -2763,6 +2764,51 @@ const LIFE_CATS = {
   },
 };
 function lifeCat(key){ return LIFE_CATS[s(key, 12)] || null; }
+/* 🚦 이 글은 '생활·수익' 글인가 — true 면 주식 시황 전용 꼬리말·프롬프트를 절대 붙이지 않는다(2026-11-29) */
+function isLifePost(b){
+  if (lifeCat(b && b.category)) return true;
+  return false;
+}
+/* 🧹 생활·수익 본문에 섞여 들어온 주식 시황 전용 꼬리말을 걷어낸다.
+   대상: 「내일 09:00 시초가 대응」·「오늘 바로 써볼 무료 도구」·「더 볼 만한 곳」 블록과
+   그 안의 갭상승/갭하락·1초 체커 줄. 소제목 단위로 잘라 내고 나머지 본문은 건드리지 않는다. */
+const STOCK_FOOTER_RE = /^#{2,4}\s*.*(시초가\s*대응|무료\s*도구|더\s*볼\s*만한\s*곳)/;
+/* 🧽 본문 청소 — 자리표시자 줄과 자가평 줄은 남기지 않는다(2026-11-29) */
+function cleanBlogBody(body, life){
+  const src = String(body == null ? '' : body);
+  if (!src) return src;
+  const out = src.split('\n').filter((line) => {
+    const t = String(line).trim();
+    if (!t) return true;
+    if (/^>?\s*✍️?\s*내 경험 한 줄/.test(t)) return false;
+    if (/^\(?여기에 직접 겪은/.test(t)) return false;
+    if (life && /^(아쉬운 점|아쉬웠던 점)\s*[:：]/.test(t)) return false;
+    return true;
+  }).join('\n');
+  return out.replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '');
+}
+function scrubStockFooter(body){
+  const src = String(body == null ? '' : body);
+  if (!src) return { body: src, removed: 0 };
+  const lines = src.split('\n');
+  const out = [];
+  let removed = 0;
+  let skipLevel = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const h = /^(#{2,4})\s+/.exec(line.trim());
+    if (skipLevel) {
+      if (h && h[1].length <= skipLevel) skipLevel = 0;
+      else continue;
+    }
+    if (h && STOCK_FOOTER_RE.test(line.trim())) { skipLevel = h[1].length; removed++; continue; }
+    if (/갭상승일\s*때|갭하락일\s*때|1초\s*체커|특가\s*레이더|@폭스시그널/.test(line)) { removed++; continue; }
+    out.push(line);
+  }
+  let txt = out.join('\n');
+  txt = txt.replace(/\n+---\s*$/g, '').replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '');
+  return { body: txt, removed };
+}
 
 /* 🦊 여우 스티커 16장 — assets/fox/*.png (740×640 투명 PNG). id는 본문 마커 [FOX_STICKER:id] 와 같은 값. */
 const FOX_STICKERS = {
@@ -2784,7 +2830,7 @@ const FOX_STICKERS = {
   cook_ok:    { file: 'cook_ok.png',     label: '홈쿡성공!✨',   when: '요리 결과·성공' },
 };
 const FOX_CAT_IDS = {
-  econ: ['stock_chart', 'stock_wait', 'best', 'work'],
+  econ: ['work', 'best', 'thanks', 'cheer'],   /* 생활·수익 글에 주식 스티커(매수대기)가 붙지 않게 */
   book: ['hi', 'best', 'thanks'],
   deals: ['ship', 'unbox', 'best'],
   revu: ['unbox', 'ship', 'best'],
@@ -2889,18 +2935,21 @@ function catBlock(b){
     `- 구성(이 순서를 뼈대로 쓴다): ${c.structure}`,
     '- 위 구성과 [블로그 양식]의 섹션 순서가 부딪히면 이 카테고리 구성을 우선한다(무엇을 말할지가 먼저다).',
     '- 이 카테고리에 맞지 않는 화제(예: 특가 글이 아닌데 매수·매도 타점)를 섞지 않는다.',
+    '- 주식 시황 용어(시초가·갭상승·갭하락·종가베팅·수급·거래대금·코스피·주도주·매수 타점)를 쓰지 않는다. 이 글은 주식 글이 아니다.',
+    '- 글 끝에 주식용 꼬리말(「내일 09:00 시초가 대응」·「오늘 바로 써볼 무료 도구」·1초 체커·특가 레이더·유튜브 @폭스시그널 박스)을 절대 붙이지 않는다. 그 블록은 시스템이 주식 글에만 따로 붙인다.',
     '- [참고 자료]가 이 카테고리와 다른 분야(예: 도서 글에 증시 시황, 여행 글에 종목 수급)면 그 자료를 인용하지 않는다. 그럴 땐 주제와 이 카테고리 구성만으로 쓰고, 자료 속 수치·종목·지수를 옮겨 오지 않는다.',
   ].join('\n');
 }
 
 function promptBlog(b) {
   const form = b.form || {};
+  const life = isLifePost(b);   /* 생활·수익 5개 카테고리 글 — 분량·깊이·양식 기준이 다르다 */
   const sections = arr(form.sections, 8).map((x, i) => `${i + 1}) ${s(x, 80)}`).join('\n');
   const sample = s(b.toneSample, 4000);
   const note = s(b.experienceNote, 2000);
   const src = s(b.sourceMaterial, 8000);
   const gaps = arr(b.gaps, 6).map((x) => `- ${s(x, 120)}`).join('\n');
-  const style = styleBlock(b.stylePreset);
+  const style = styleBlock(b.stylePreset, life);   /* 생활·수익 글은 양식의 말투·호흡만 빌리고 소제목은 카테고리 구성을 따른다 */
   const photos = blogPhotos(b);
   const photoList = photos.map((p) => `${p.n}) ${p.name}${p.memo ? ' — 메모: ' + p.memo : ''}`).join('\n');
   const photoRule = photos.length
@@ -2915,6 +2964,14 @@ function promptBlog(b) {
     : '';
   const intro = pickIntro(b.category, b.introStyle);
   const foxIds = foxIdsFor(b);
+  /* 🦊 폭스시그널 펀치력은 '주식 시황 글' 전용 — 생활·수익 글에는 프롬프트 자체를 붙이지 않는다.
+     (탭을 오가며 남아 있던 foxPunch 값이 생활 글에 새어 들어오던 원인 차단) */
+  const punch = !!b.foxPunch && !isLifePost(b);
+  const rule5 = life
+    ? '5) 이 글은 리뷰가 아니다 — "아쉬운 점:"·"아쉬웠던 점:" 같은 자가평 줄을 넣지 않는다. 대신 독자가 실제로 밟기 쉬운 함정 1개를 구체 사례로 짚고 넘어간다.'
+    : '5) 솔직한 단점을 최소 1줄 쓴다. ("아쉬운 점:" 으로 시작)' + (punch ? ' 시황 글에서는 "아쉬웠던 점:"(놓친 신호·빗나간 예상)으로 바꿔 쓴다.' : '');
+  const lenRule = punch ? '1,400~1,900자' : (life ? '2,400~3,200자(공백 포함)' : '900~1300자');
+  const depthBlock = life ? `\n[깊이·구체성 — 이걸 어기면 실패다]\n- 소제목마다 아래 3가지를 다 넣는다. 요약 2줄로 끝내면 실패다.\n  ① 왜 그런지 — 원리·이유를 독자 언어로 2~3문장\n  ② 당장 확인할 것 — 구체적 기준·체크리스트·실전 방법(표 1개 또는 3~4개 항목, 숫자·조건 포함)\n  ③ 💡 예를 들면 — 독자(직장인·가계·아이 동반 가족)의 실제 장면에 그대로 대입되는 시뮬레이션 2~3문장\n- 소제목은 6개 이상, 소제목마다 문단 4~6개(문단당 2~3문장). 이 구조면 자연히 2,400자 이상이 된다.\n- 다 쓰고 나서 스스로 글자수를 세어 2,200자 미만이면 가장 얇은 소제목에 실제 사례·수치·체크 항목을 더 써서 채운다. 분량 부족은 실패다.\n- 금지 문장(내용 없는 추상 문장): "확인하는 것이 필수적입니다" · "살펴보는 것이 현명합니다" · "추가로 챙길 수 있는 요건을 확인해야 합니다" · "중요합니다" · "신경 쓰셔야 합니다". 모든 문장은 숫자·조건·행동 중 하나를 담는다.\n- 널리 알려진 제도·공식 기준은 정확히 써도 된다: 연말정산은 총급여의 25%를 넘는 사용액부터 소득공제가 시작되고, 공제율은 체크카드·현금영수증 30% vs 신용카드 15%다. 연금저축·IRP는 합산 900만원까지 세액공제 대상이다. 이런 기준은 조건(대상·한도)을 함께 적는다.\n- 다만 최근 보도·기사에서 본 듯한 변동 수치(개정안·발표 금액)는 확인된 것만 쓰고, 확실하지 않으면 "[확인 필요]"로 남긴다.\n- "✍️ 내 경험 한 줄:" 같은 자리표시자 줄을 절대 쓰지 않는다. [내 경험 메모]가 비어 있으면 경험담 자체를 쓰지 않는다.\n- "아쉬운 점:"·"아쉬웠던 점:" 같은 자가평 줄을 쓰지 않는다.` : '';
   const foxBlock = `\n[여우 스티커 — 본문에 정확히 2~3장. 이 목록의 id 만 쓴다]\n${foxStickerLines(foxIds)}\n- 넣는 자리: 소제목과 소제목 사이(그 섹션 마지막 문단 다음 줄). **반드시 단독 줄로** \`[FOX_STICKER:id]\` 만 쓴다. 다른 말·이모지를 같은 줄에 붙이지 않는다.\n- 도입부 1장 + 중간(핵심) 1장 + 마무리 1장 이하. 같은 id 를 두 번 쓰지 않는다. 표 안에는 넣지 않는다.\n- 결과 JSON 의 stickers 배열에 넣은 id 와 자리(where)를 적는다.`;
   const user = [
     `주제: ${s(b.topic, 200)}`,
@@ -2924,10 +2981,11 @@ function promptBlog(b) {
     blogToneBlock(b),
     blogStructBlock(b),
     catBlock(b),
+    depthBlock,
     introBlock(intro),
     foxBlock,
     style,
-    b.foxPunch ? FOX_BLOG_PUNCH : '',
+    punch ? FOX_BLOG_PUNCH : '',
     sample ? `\n[내 문체 샘플 — 문장 길이·어미·말버릇을 이 사람처럼]\n"""${sample}"""` : '',
     note ? `\n[내 경험 메모 — 사용자가 직접 적은 사실. 1인칭 경험은 여기 있는 내용만 쓴다]\n"""${note}"""` : '',
     src ? `\n[참고 자료 — 남이 말한 내용(유튜브 자막·기사·시황 요약). 사실 근거로만 인용하고 내 경험으로 쓰지 않는다]\n"""${src}"""` : '',
@@ -2949,15 +3007,15 @@ function promptBlog(b) {
 
 [본문 작성 규칙]
 1) 첫 3줄이 훅이다. 인사말("안녕하세요") 없이 결론·숫자·상황으로 바로 시작한다.
-2) 위 섹션 순서를 그대로 쓰고 각 섹션 제목은 "## " 마크다운 소제목으로 단다.${b.foxPunch ? ' 소제목은 질문형(\'왜?\')으로 쓴다.' : ''}
+2) 위 섹션 순서를 그대로 쓰고 각 섹션 제목은 "## " 마크다운 소제목으로 단다.${punch ? ' 소제목은 질문형(\'왜?\')으로 쓴다.' : ''}
 3) 조건 비교용 마크다운 표를 최소 1개 넣는다. ( | 구분 | A | B | 형식, 헤더 구분선 포함)
 4) 사진이 들어가면 글이 자연스러워지는 지점에 정확히 "[📸 사진: 구체적 묘사 | search: 영문검색어]" 형식으로 넣는다.
    단 [내 사진]이 첨부된 경우에는 내 사진 태그를 우선하고, 남은 자리에만 0~2곳 넣는다.
    - 묘사는 한국어 20자 내외(무엇이 보여야 하는지), search 는 무료 사진 DB에서 실제로 검색될 영어 명사 2~4단어.
    - search 에 브랜드·상호·사람 이름·연도·한글을 넣지 않는다(그런 사진은 무료 DB에 없다). "street food", "autumn park", "hotel lobby" 처럼 보편 명사만.
    - 사진 태그는 그 줄 하나로 끝낸다(같은 줄에 다른 문장을 붙이지 않는다). 표 안에는 넣지 않는다.
-5) 솔직한 단점을 최소 1줄 쓴다. ("아쉬운 점:" 으로 시작)${b.foxPunch ? ' 시황 글에서는 "아쉬웠던 점:"(놓친 신호·빗나간 예상)으로 바꿔 쓴다.' : ''}
-6) 분량 ${b.foxPunch ? '1,400~1,900자' : '900~1300자'}. 이 길이를 넘기면 출력이 잘려 실패한다 — 짧고 밀도 있게.
+${rule5}
+6) 분량 ${lenRule}. ${life ? '2,000자 미만이면 실패다 — 소제목마다 문단을 하나씩 더 써서 채운다. 숫자·조건·행동이 없는 문장으로 분량을 늘리지 말고, 실제 사례·표·체크 항목으로 늘린다.' : '이 길이를 넘기면 출력이 잘려 실패한다 — 짧고 밀도 있게.'}
 7) 확인 못 한 값은 "[확인 필요]"로 남긴다. (지어내면 안 된다)
 8) 제목 3종은 각각 32자 이내 — 네이버 모바일 검색 결과에서 잘리지 않게. 반드시 서로 다른 각도로 쓴다.
    - 호기심형: 궁금증을 남기는 질문·반전 (예: "왜 이 시간엔 아무도 안 알려줄까")
@@ -2979,10 +3037,33 @@ function promptBlog(b) {
     system: `너는 한국어 블로그를 직접 운영하는 사람이다. 검색 상위 글을 베끼지 않고, 내 경험과 실측값으로 쓴다. ${VOICE} ${HONESTY}`,
     user,
     schema: SCHEMA_BLOG,
-    maxTokens: 3600,
+maxTokens: life ? 7000 : 3600,
     temperature: 0.95,
     images: photos.map((p) => ({ mimeType: p.mime, data: p.data })),
-    meta: { introStyle: intro.key, category: s(b.category, 12), foxIds },
+    meta: { introStyle: intro.key, category: s(b.category, 12), foxIds, foxPunch: punch },
+    longForm: life,   /* 긴 글 — 모델 시도 시간을 더 준다(생성기에서 사용) */
+  };
+}
+
+/* 📝 생활·수익 글 분량 보강 — 2,000자 미만이면 한 번 더 채운다(모델이 짧게 끝내는 경우 대비).
+   사실·수치·소제목 순서는 그대로 두고 ① 원리 ② 기준·체크 ③ 예시만 보강한다. 실패하면 원문 유지. */
+function promptExpandLife(b, cur){
+  return {
+    system: '너는 한국어 생활·수익 블로그 편집자다. 주어진 본문의 사실·수치·소제목 순서를 그대로 두고, 빠진 설명·기준·예시만 보강한다. 없는 수치를 만들지 않는다.',
+    user: `[보강할 본문]\n"""${s(cur, 12000)}"""\n\n[보강 규칙 — 어기면 실패다]\n`
+      + '1) 기존 ## 소제목의 순서·제목, 표, 결론 문단은 그대로 둔다.\n'
+      + '2) 소제목마다 빠진 것을 채운다 — ① 왜 그런지(원리·이유) ② 당장 확인할 기준·체크리스트·실전 방법(숫자·조건) ③ 💡 예를 들면 실생활 시뮬레이션.\n'
+      + '3) 주제에 실제로 도움이 되는 소제목을 2~3개 더 만들어도 된다(예: 자주 하는 실수, 12월 남은 기간 일정, 대상별 대응).\n'
+      + '4) 전체 분량 2,400자 이상(공백 포함). 지금보다 반드시 길어야 한다 — 빠진 소제목마다 2문단 이상씩 더 쓴다.\n'
+      + '5) "확인하는 것이 필수적입니다" 같은 내용 없는 문장 금지. 모든 문장에 숫자·조건·행동 중 하나를 담는다.\n'
+      + '6) 주식 시황 용어(시초가·갭상승·갭하락·수급·코스피)와 "아쉬운 점:"·"✍️ 내 경험 한 줄:" 줄을 쓰지 않는다.\n'
+      + '7) 널리 알려진 제도 기준(총급여 25% 초과분부터 신용카드 소득공제, 체크카드·현금영수증 30% vs 신용카드 15%, 연금저축·IRP 합산 900만원)은 정확히 쓰고 조건을 함께 적는다. 최근 개정·발표 수치는 확인된 것만.\n'
+      + '[출력] body 만 JSON 으로.',
+    schema: { type: 'object', properties: { body: { type: 'string', description: '보강된 완성 마크다운 본문' } }, required: ['body'] },
+    maxTokens: 7000,
+    temperature: 0.8,
+    fastFirst: true,
+    longForm: true,
   };
 }
 
@@ -3249,7 +3330,7 @@ function promptShorts(b) {
     `\n[완성된 블로그 본문]\n"""${body}"""`,
     banLine(b.banPhrases),
     lifeCat(b && b.category) ? `\n[이 글이 속한 카테고리 — 「${lifeCat(b.category).label}」. 쇼츠도 같은 결로 만든다]\n- 구성 뼈대: ${lifeCat(b.category).structure}\n- 말투: ${lifeCat(b.category).tone}` : '',
-    b.foxPunch ? FOX_SHORTS_PUNCH : '',
+    (b.foxPunch && !isLifePost(b)) ? FOX_SHORTS_PUNCH : '',
     `
 [해야 할 일 — 이 글을 45~60초 쇼츠 대본으로]
 1) 포맷 선택(7가지 적응형 · 고정 6칸 틀 금지): 아래 중 이 글의 성격에 가장 맞는 1개를 골라 format 에 적고 그 구조로 전개한다.
@@ -3348,6 +3429,13 @@ function promptRewrite(b) {
    같은 글을 두 채널에 그대로 올리면 중복 문서로 노출이 떨어질 수 있어
    도입부·소제목 구성·문장 길이를 실제로 바꾸고, 분량은 55~75%로 줄인다. */
 function promptNaverNote(b) {
+  const lc = lifeCat(b && b.category);
+  const openLine = lc
+    ? '1) 첫 문단: 인사·자기소개 없이 이 글을 왜 쓰는지 1~2문장으로 연다. \"안녕하세요\"·\"폭스시그널입니다\" 같은 인사로 시작하지 않는다. 그 다음 1~2줄 안에 이 글의 결론과 핵심 답을 확인된 숫자 1개와 함께 먼저 제시한다(답을 뒤로 숨기지 않는다).'
+    : '1) 첫 문단: 반드시 \"안녕하세요, 폭스시그널입니다.\"로 시작하고, 이어서 왜 이 글을 쓰는지 1~2문장. \"오늘은 ~를 짧게 정리해 볼게요\"처럼 말하듯 쓴다. 원문 첫 문단을 그대로 쓰지 않는다. 그 다음 1~2줄 안에 오늘 장의 결론과 핵심 답을 실측 숫자 1개와 함께 먼저 제시한다(답을 뒤로 숨기지 않는다).';
+  const exLine = lc
+    ? '6) 💡 예를 들면 이런 상황이에요: 번호 전개 중간에 \"## 💡 예를 들면 이런 상황이에요\" 소제목을 한 번 넣고, 독자(직장인·가계·아이 동반 가족)의 실제 생활 장면에 그대로 대입되는 예시 1개를 2~3문장으로 쓴다. 예시에는 원문에 있는 사실·수치만 쓰고, 새 숫자·가정 수익률·없는 상호를 만들지 않는다. 예시는 딱 1번만, 다른 소제목에서 반복하지 않는다. 이 글은 주식 글이 아니므로 종목·지수·수급·시초가 같은 시황 용어를 쓰지 않는다.'
+    : '6) 💡 예를 들면 이런 상황이에요(폭스시그널 시그니처): 번호 전개 중간(표 바로 뒤나 2번째 이야기 뒤)에 \"## 💡 예를 들면 이런 상황이에요\" 소제목을 한 번 넣고, 오늘 장 종목 비교나 투자자 계좌에 그대로 대입되는 실전 예시 1개를 2~3문장으로 쓴다. 예시에는 원문에 있는 실측값(종목명·등락률·금액)만 쓰고, 새 숫자·가정 수익률·없는 종목을 만들지 않는다. 예시는 딱 1번만, 다른 소제목에서 반복하지 않는다.';
   const user = [
     b.topic ? `글 주제: ${s(b.topic, 200)}` : '',
     `\n[티스토리 원고 — 이 글을 네이버용 요약본으로 다시 쓴다]\n"""${s(b.body, 14000)}"""`,
@@ -3355,13 +3443,12 @@ function promptNaverNote(b) {
     `
 [해야 할 일 — 🟢 네이버용 톤 변환 · 메르 스타일]
 같은 소재를 네이버 블로그에 올릴 '결이 다른 요약본'으로 다시 쓴다. 원문을 그대로 옮기면 두 채널 모두 노출이 떨어질 수 있으니 문장·도입부·소제목 구성을 실제로 바꾼다.
-1) 첫 문단: 반드시 "안녕하세요, 폭스시그널입니다."로 시작하고, 이어서 왜 이 글을 쓰는지 1~2문장. "오늘은 ~를 짧게 정리해 볼게요"처럼 말하듯 쓴다. 원문 첫 문단을 그대로 쓰지 않는다.
-   그 다음 1~2줄 안에 오늘 장의 결론과 핵심 답을 실측 숫자 1개와 함께 먼저 제시한다(답을 뒤로 숟기지 않는다).
+${openLine}
 2) 문단 호흡(가장 중요): 한 문단은 1~2문장. 문단과 문단 사이는 반드시 빈 줄 하나. 한 문장은 40자 안팎으로 끊는다. 모바일에서 스크롤하며 숨 쉬듯 읽히게 한다.
 3) 구성: 보고서 목차(서론·본론·결론)를 세우지 않는다. "1. … 2. … 3. …" 번호로 인과를 따라 전개한다 — 결론 → 이유 → 숫자 → 다음 관전 순서. 소제목은 원문을 복사하지 말고 3~5개로 새로 묶어 "1. 외국인이 왜 샀을까?"처럼 질문형·말하듯 단다.
 4) 3단 도미노(팩트 나열 금지): "금리가 올랐습니다"처럼 사실만 던지고 끝내지 않는다. 각 이야기는 ① 사건 → ② 사람·시장 심리 변화 → ③ 그래서 시장과 내 계좌에 어떤 결과로 이어지나, 3단으로 풀어 쓴다. 예: "금리가 올랐습니다(사건) → 빚으로 산 사람과 예금한 사람의 마음이 갈립니다(심리) → 성장주보다 배당주로 돈이 옮겨 갑니다(결과)". 숫자는 ①에만 두지 말고 ③의 결과까지 따라가게 쓴다.
 5) 표·수치 보존(절대 규칙): 원고에 마크다운 표(| … |)가 있으면 핵심 지수·주도주 요약 표 1개는 표 그대로 살린다 — 헤더·행·칸 값을 유지하고, 행이 많으면 주요 행만 남겨 6행 이내로 줄여도 되지만 남긴 칸의 숫자는 그대로 쓴다. 표 안팎의 실측 수치(지수·등락률·거래대금·수급 금액·계약 수·비율)는 지우거나 반올림·어림수("약 4천억")로 바꾸지 않는다. 표는 1개만, 개념 설명은 줄글로 풀고 표를 여러 개로 늘리지 않는다.
-6) 💡 예를 들면 이런 상황이에요(폭스시그널 시그니처): 번호 전개 중간(표 바로 뒤나 2번째 이야기 뒤)에 "## 💡 예를 들면 이런 상황이에요" 소제목을 한 번 넣고, 오늘 장 종목 비교나 투자자 계좌에 그대로 대입되는 실전 예시 1개를 2~3문장으로 쓴다. 예시에는 원문에 있는 실측값(종목명·등락률·금액)만 쓰고, 새 숫자·가정 수익률·없는 종목을 만들지 않는다. 예시는 딱 1번만, 다른 소제목에서 반복하지 않는다.
+${exLine}
 7) 쉬운 비유: 어려운 경제·수급 용어에는 일상 비유를 한 번만 곁들인다(예: 외국인 수급 — "장바구니 큰손이 먼저 들어오는 날", 거래대금 — "오늘 시장에 오간 돈의 총액", 프로그램 매매 — "기계가 정해 둔 자동 주문"). 비유는 1문단에 하나까지, 원문에 없는 사례를 만들지 않는다.
 8) 숫자·날짜·업체명·종목명·[확인 필요]는 절대 바꾸거나 새로 만들지 않는다. 원문에 있는 실측 수치(금액·계약 수·비율·등락률)는 하나도 빠뜨리지 말고 요약본 어딘가에 최소 한 번씩 그대로 남긴다 — 빠뜨리면 실패다. 문장을 줄일 때도 숫자가 든 문장을 먼저 살린다. 원문에 없는 사실·사례·수치를 추가해도 실패다.
 9) 1인칭 경험(가봤다·써봤다·내돈내산)은 원문에 있을 때만 남기고 새로 만들지 않는다.
@@ -3375,7 +3462,7 @@ function promptNaverNote(b) {
     .filter(Boolean)
     .join('\n');
   return {
-    system: `너는 같은 소재를 채널에 맞게 다시 쓰는 한국어 블로그 작가다. 네이버 블로그 독자에게 말 걸듯 친근한 구어체로, 원문의 사실은 그대로 두고 구성과 문장만 새로 짠다. 문단은 1~2문장으로 짧게 끊고, 딱딱한 목차 대신 번호로 결론→이유→숫자→다음 관전을 잇고, 어려운 용어엔 일상 비유를 하나 곁들이고, 마지막은 "한줄 코멘트." 한 단락으로 닫는다. 원고의 핵심 표 1개와 실측 수치는 줄이거나 지우지 않고 그대로 살린다. 사실을 그냥 나열하지 않고 사건 → 사람·시장 심리 변화 → 시장·내 계좌의 결과로 3단 도미노처럼 이어 쓴다. 중간에 "💡 예를 들면 이런 상황이에요" 소제목으로 독자 계좌·오늘 장 종목에 대입되는 실전 예시를 원문 실측값만으로 딱 한 번 넣는다. ${VOICE} ${HONESTY}`,
+    system: (lc ? '너는 생활·수익 블로그를 운영하는 한국어 작가다. 주식 시황·종목·수급·시초가 용어를 쓰지 않는다. ' : '') + `너는 같은 소재를 채널에 맞게 다시 쓰는 한국어 블로그 작가다. 네이버 블로그 독자에게 말 걸듯 친근한 구어체로, 원문의 사실은 그대로 두고 구성과 문장만 새로 짠다. 문단은 1~2문장으로 짧게 끊고, 딱딱한 목차 대신 번호로 결론→이유→숫자→다음 관전을 잇고, 어려운 용어엔 일상 비유를 하나 곁들이고, 마지막은 "한줄 코멘트." 한 단락으로 닫는다. 원고의 핵심 표 1개와 실측 수치는 줄이거나 지우지 않고 그대로 살린다. 사실을 그냥 나열하지 않고 사건 → 사람·시장 심리 변화 → 시장·내 계좌의 결과로 3단 도미노처럼 이어 쓴다. 중간에 "💡 예를 들면 이런 상황이에요" 소제목으로 독자 계좌·오늘 장 종목에 대입되는 실전 예시를 원문 실측값만으로 딱 한 번 넣는다. ${VOICE} ${HONESTY}`,
     user,
     schema: SCHEMA_NAVER,
     maxTokens: 3600,
@@ -3621,7 +3708,7 @@ e) 숫자: spoken 안의 숫자는 자막과 똑같이 숫자로 쓴다(예: "5,
     src ? `\n[참고 자료 — 사실 근거로만 인용. 내 경험처럼 쓰지 않는다]\n"""${src}"""` : '',
     note ? `\n[내 경험 메모 — 1인칭 경험은 여기 있는 것만]\n"""${note}"""` : '\n[내 경험 메모 — 없음. 1인칭 경험담은 쓰지 않는다]',
     banLine(b.banPhrases),
-    b.foxPunch ? FOX_SHORTS_PUNCH : '',
+    (b.foxPunch && !isLifePost(b)) ? FOX_SHORTS_PUNCH : '',
     `
 [해야 할 일 — ${duration}초 세로 쇼츠 대본]
 1) 첫 3초 훅: 인사·자기소개 없이 결론·숫자·반전 중 하나로 바로 시작한다. 위 양식의 훅 패턴을 그대로 따른다. hook 은 말할 문장, hookCaption 은 화면 자막(공백 포함 15~20자)이다.
@@ -3962,7 +4049,8 @@ async function generate(prompt, deadline) {
       }
       const isLast = i === order.length - 1;
       // 3.8 Flash 가 완전히 멈춘 상태에서 시간을 다 쓰지 않도록 뒤 모델 몫을 남겨 둔다.
-      const cap = isLast ? remaining : Math.min(model === PRIMARY_MODEL ? 30000 : 25000, Math.max(8000, remaining - 12000));
+      const capBase = (prompt && prompt.longForm) ? 40000 : (model === PRIMARY_MODEL ? 30000 : 25000);
+  const cap = isLast ? remaining : Math.min(capBase, Math.max(8000, remaining - 12000));
       const attemptDeadline = Date.now() + Math.max(8000, cap);
       try {
         const out = await callModel(model, prompt, attemptDeadline);
@@ -4068,6 +4156,128 @@ function groundingSources(g){
   return out.slice(0, 8);
 }
 
+/* 🟢 네이버 블로그 후보 — PC 검색(blog 탭)은 서버에서 읽히고, 모바일(m.)은 봇 차단이 잦다.
+   결과 카드에는 제목·블로그명·요약 스니펫·글 주소만 담는다(문장은 글 쓸 때 참고 자료로만 쓰고 베끼지 않는다). */
+const BLOG_SEARCH_Q = {
+  econ: '연말정산 환급금 금리 대출 재테크',
+  book: '신간 책 추천 서평',
+  travel: '주말 나들잇감 국내여행 아이와',
+  deals: '특가 할인 숙소 가전',
+  revu: '내돈내산 후기 리뷰',
+};
+const NAVER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+function spanText(m){
+  if (!m) return '';
+  return htmlUnesc(String(m[1] || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+}
+function parseNaverBlogSearch(html){
+  const blocks = String(html || '').split('data-template-id="ugcItem"').slice(1);
+  const out = [];
+  const seen = {};
+  blocks.forEach((b) => {
+    const um = /href="(https:\/\/blog\.naver\.com\/[A-Za-z0-9_\-]+\/\d+)"/.exec(b);
+    if (!um) return;
+    const url = um[1];
+    if (seen[url]) return;
+    seen[url] = 1;
+    const title = spanText(/class="sds-comps-text[^"]*text-type-headline1[^"]*"[^>]*>([\s\S]*?)<\/span>/i.exec(b));
+    if (!title) return;
+    const snippet = spanText(/class="sds-comps-text[^"]*text-type-body1[^"]*"[^>]*>([\s\S]*?)<\/span>/i.exec(b));
+    let blogName = spanText(/class="sds-comps-text[^"]*profile-info-title-text[^"]*"[^>]*>([\s\S]*?)<\/span>/i.exec(b));
+    if (!blogName){
+      const pm = /class="sds-comps-profile-info-title-text[\s\S]{0,600}?<span[^>]*>([^<]{1,40})<\/span>/i.exec(b);
+      blogName = spanText(pm);
+    }
+    const time = spanText(/class="sds-comps-text[^"]*profile-info-subtext[^"]*"[^>]*>([\s\S]*?)<\/span>/i.exec(b))
+      || (/(\d{4}\.\s?\d{1,2}\.\s?\d{1,2}\.?)/.exec(b) || [])[1] || '';
+    const idm = /blog\.naver\.com\/([A-Za-z0-9_\-]+)\/\d+/.exec(url);
+    out.push({
+      title: s(title, 90),
+      subtitle: [s(blogName, 30) || (idm ? idm[1] : ''), s(time, 20)].filter(Boolean).join(' · '),
+      whyNow: s(snippet.replace(/\.\.\.\s*$/, '') + (snippet ? '…' : ''), 220),
+      keywords: [],
+      points: [],
+      meta: s(time, 20),
+      link: url,
+      blogName: s(blogName, 30) || (idm ? idm[1] : ''),
+      source: 'naver_blog',
+      srcLabel: '🟢 네이버 블로그',
+      grounded: true,
+    });
+  });
+  return out;
+}
+async function fetchNaverBlogSearch(query, max){
+  const q = s(query, 80) || '오늘 인기 블로그';
+  const url = 'https://search.naver.com/search.naver?ssc=tab.blog.all&sm=tab_jum&query=' + encodeURIComponent(q);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 11000);
+  let html = '';
+  try {
+    const r = await fetch(url, {
+      headers: { 'User-Agent': NAVER_UA, 'Accept-Language': 'ko-KR,ko;q=0.9', Accept: 'text/html,application/xhtml+xml' },
+      signal: ctrl.signal,
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    html = await r.text();
+  } finally {
+    clearTimeout(timer);
+  }
+  const items = parseNaverBlogSearch(html);
+  if (!items.length) {
+    const e = new Error('네이버 블로그 검색 결과를 읽지 못했습니다(차단 또는 화면 형식 변경).');
+    e.code = 'blog_search_empty';
+    throw e;
+  }
+  return items.slice(0, Math.max(3, Math.min(8, Number(max) || 6)));
+}
+
+/* 엔티티만 풀고 줄바꿈은 살린다(문단 구조가 모델에 그대로 전달되게) */
+function decodeEntitiesKeepLines(v){
+  return String(v == null ? '' : v)
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&middot;/g, '·').replace(/&hellip;/g, '…').replace(/&ldquo;/g, '“').replace(/&rdquo;/g, '”').replace(/&lsquo;/g, '‘').replace(/&rsquo;/g, '’')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/gi, "'").replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-f]+;)/gi, (_m, h) => String.fromCharCode(parseInt(h.replace(';', ''), 16)))
+    .replace(/&#(\d+);/g, (_m, d) => String.fromCharCode(parseInt(d, 10)))
+    .replace(/&amp;/g, '&');
+}
+
+/* 📄 원문 딥 리서치 — 카드의 글 주소를 서버가 직접 읽어 실제 본문(팩트·수치)을 참고 자료로 넘긴다.
+   · 네이버 블로그는 모바일 PostView 파서, 뉴스·티스토리는 article/본문 문단 파서를 쓴다.
+   · 저작권: 문장을 그대로 옮겨 쓰지 말고 팩트·수치·흐름만 재구성하라고 프롬프트가 지시한다. */
+async function handleDeepFetch(res, body){
+  const url = s(body && body.url, 800);
+  if (!/^https?:\/\//i.test(url)) {
+    return send(res, 400, { ok: false, action: 'deep_fetch', reason: 'bad_url', message: '읽을 글 주소(http…)가 필요합니다.' });
+  }
+  const started = Date.now();
+  try {
+    const r = await readBloggerSource(url);
+    return send(res, 200, {
+      ok: true,
+      action: 'deep_fetch',
+      url,
+      finalUrl: r.finalUrl,
+      title: decodeEntitiesKeepLines(r.title),
+      author: decodeEntitiesKeepLines(r.author || ''),
+      chars: r.chars,
+      text: decodeEntitiesKeepLines(r.text),
+      converted: r.converted,
+      elapsedMs: Date.now() - started,
+    });
+  } catch (e) {
+    return send(res, 200, {
+      ok: false,
+      action: 'deep_fetch',
+      url,
+      reason: (e && e.code) || 'fetch_failed',
+      message: String((e && e.message) || e).slice(0, 200),
+      elapsedMs: Date.now() - started,
+    });
+  }
+}
+
 /* 📰 Google News KR RSS — 무료로 '오늘 실제 기사'를 받아온다(검색 그라운딩 쿼터가 없어도 실시간 근거 확보) */
 const NEWS_RSS_Q = {
   econ: '연말정산 OR 기준금리 OR 환율 OR 물가 OR 대출금리 OR 지원금',
@@ -4154,6 +4364,34 @@ async function handleTopicSearch(res, body, keyConfigured){
   const started = Date.now();
   const query = s(body.query, 80);
   const date = kstYmd();
+  const mode = s(body.mode, 8) === 'blog' ? 'blog' : 'news';
+  const notesEarly = [];
+  /* 🟢 블로그 후보 모드 — 네이버 블로그 검색 결과를 그대로 카드로 준다(모델 없이 실측). 실패하면 기사 후보로 폴백. */
+  if (mode === 'blog') {
+    try {
+      const bq = query || BLOG_SEARCH_Q[catKey] || cat.label;
+      const blogItems = await fetchNaverBlogSearch(bq, 6);
+      return send(res, 200, {
+        ok: true,
+        action: 'topic_search',
+        mode: 'blog',
+        category: catKey,
+        label: cat.label,
+        date,
+        query: bq,
+        grounded: true,
+        source: 'naver_blog',
+        items: blogItems,
+        news: [],
+        sources: [],
+        model: '',
+        notes: ['네이버 블로그 검색 상위 ' + blogItems.length + '건을 실제로 읽었습니다.', '카드를 누르면 그 글 본문을 서버가 직접 읽어 [참고 자료]에 넣습니다.'],
+        elapsedMs: Date.now() - started,
+      });
+    } catch (eBlog) {
+      notesEarly.push('블로그 후보를 못 읽었습니다(' + String((eBlog && eBlog.message) || eBlog).slice(0, 90) + ') — 기사 후보로 대신 찾았습니다.');
+    }
+  }
   /* ① 오늘 실제 기사 — RSS */
   let news = [];
   let rssErr = '';
@@ -4192,7 +4430,7 @@ async function handleTopicSearch(res, body, keyConfigured){
     fastFirst: true,
   };
   const tries = [];
-  const notes = [];
+  const notes = notesEarly.slice();
   let out = null;
   let grounded = false;
   let toolBlocked = '';
@@ -4277,6 +4515,7 @@ async function handleTopicSearch(res, body, keyConfigured){
   return send(res, 200, {
     ok: true,
     action: 'topic_search',
+    mode,
     category: catKey,
     label: cat.label,
     date,
@@ -4862,7 +5101,7 @@ async function handleWork(res, body, keyConfigured) {
   }
 
   const started = Date.now();
-  const deadline = started + (media ? 52000 : 45000);
+  const deadline = started + (media ? 52000 : ((prompt && prompt.longForm) ? 52000 : 45000));
   let out;
   try {
     out = await generate(prompt, deadline);
@@ -9007,6 +9246,8 @@ module.exports = async function handler(req, res) {
   if (action === 'emoticon_image') return handleEmoticonImage(res, body);
   if (action === 'aura_compose') return handleAuraCompose(res, body, keyConfigured);
   // 🔍 생활·수익 5개 카테고리 — 오늘의 추천 후보(Google Search 그라운딩, 실패는 정직하게 알림)
+  // 📄 원문 딥 리서치 — 후보 카드의 글 주소를 서버가 읽어 실제 본문을 참고 자료로 넘긴다
+  if (action === 'deep_fetch') return handleDeepFetch(res, body);
   if (action === 'topic_search') return handleTopicSearch(res, body, keyConfigured);
   // 📋 업무 대시보드 — 보고서 문구 정리 · 자연어 분류 · 회의 녹음 전사/요약
   if (action === 'work_polish' || action === 'work_parse' || action === 'work_meeting') {
@@ -9411,6 +9652,37 @@ module.exports = async function handler(req, res) {
     const fx = placeStickers(result.body, result.stickers, (prompt.meta && prompt.meta.foxIds) || []);
     result.body = fx.body;
     result.stickers = fx.stickers;
+    result.body = cleanBlogBody(result.body, isLifePost(body));
+    /* 🧹 생활·수익 글에는 주식 시황 전용 꼬리말이 한 줄도 남지 않게 서버가 직접 걷어낸다 */
+    if (isLifePost(body)) {
+      const sc = scrubStockFooter(result.body);
+      if (sc.removed) {
+        result.body = sc.body;
+        notes.push('생활·수익 글이라 주식 시황 전용 꼬리말 ' + sc.removed + '줄을 걷어냈습니다.');
+      }
+      /* 📝 분량 보강 — 2,000자 미만이면 최대 2번 더 채운다(남은 시간이 있을 때만, 전체 52초 한도). */
+      let best = String(result.body);
+      let tried = 0;
+      while (best.length < 2000 && tried < 2 && deadline - Date.now() > 14000) {
+        tried++;
+        try {
+          const ex = await generate(promptExpandLife(body, best), Math.min(deadline, Date.now() + 22000));
+          const ed = extractJson(ex.text) || {};
+          const nb = cleanBlogBody(String(ed.body || '').trim(), true);
+          if (nb.length > best.length + 100) best = nb;
+          else break;
+        } catch (eEx) {
+          notes.push('보강 호출이 실패했습니다: ' + String((eEx && eEx.message) || eEx).slice(0, 80));
+          break;
+        }
+      }
+      if (best !== String(result.body)) {
+        result.body = best;
+        notes.push('분량을 채우려고 보강했습니다(' + best.length + '자).');
+      } else if (String(result.body).length < 2000) {
+        notes.push('본문이 ' + String(result.body).length + '자로 짧습니다 — [다시 생성]을 누르면 더 길게 나옵니다.');
+      }
+    }
     if (prompt.meta && prompt.meta.introStyle) result.introStyle = prompt.meta.introStyle;
     if (prompt.meta && prompt.meta.category) result.category = prompt.meta.category;
     if ((!result.seoKeywords || !result.seoKeywords.length) && result.tags && result.tags.length) result.seoKeywords = result.tags.slice(0, 7);
