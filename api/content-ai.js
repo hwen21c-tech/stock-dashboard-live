@@ -1464,14 +1464,31 @@ const SCHEMA_BLOG = {
   properties: {
     titles: {
       type: 'array',
-      description: '제목 3종 — 호기심형 / 숫자 직격형 / 비교형 순서, 각 32자 이내',
+      description: '제목 3종 — 호기심형 / SEO형(네이버 검색어 앞쪽) / 친근형(일상 말투) 순서, 각 32자 이내',
       items: {
         type: 'object',
         properties: {
-          type: { type: 'string', enum: ['호기심형', '숫자 직격형', '비교형'] },
+          type: { type: 'string', enum: ['호기심형', 'SEO형', '친근형'] },
           text: { type: 'string' },
         },
         required: ['type', 'text'],
+      },
+    },
+    tags: {
+      type: 'array',
+      description: '핵심 태그 정확히 10개 — 네이버·티스토리 태그칸에 그대로 넣을 수 있는 짧은 명사구(공백 없이, # 없이, 2~14자)',
+      items: { type: 'string' },
+    },
+    stickers: {
+      type: 'array',
+      description: '본문에 넣은 여우 스티커 2~3개 (id는 지정 목록 중 하나, where는 들어간 자리 설명)',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', description: '여우 스티커 id (허용 목록 중 하나)' },
+          where: { type: 'string', description: '어느 소제목 앞/뒤에 넣었는지 20자 내외' },
+        },
+        required: ['id'],
       },
     },
     seoKeywords: {
@@ -2700,6 +2717,178 @@ function blogStructBlock(b){
   return `\n[블로그 구조 — 이 뼈대로 쓴다] ${st}\n- ${g}\n- 위 섹션 순서와 충돌하면 이 구조를 우선한다(구조가 글의 뼈대다).`;
 }
 
+/* 🗂️ 생활·수익 5개 전용 카테고리 — 문체·구성·오늘의 추천 검색 (2026-11-29)
+   · econ(경제·재테크) · book(도서) · deals(특가) · revu(리뷰) · travel(여행·라이프)
+   · 블로그·쇼츠 프롬프트와 topic_search(검색 그라운딩)가 같은 정의를 같이 쓴다. */
+const LIFE_CATS = {
+  econ: {
+    label: '폭스 경제·재테크',
+    search:
+      '한국 시간 오늘 기준으로 직장인·가계가 지금 실제로 검색하고 읽을 만한 경제·재테크 이슈 — 금리·환율·물가·세금·연말정산·연금·대출·청약·정부 지원금·정책 발표 중 최근 1~2주 안에 보도된 것',
+    tone: '숫자와 조건을 먼저 말하고 감정 표현은 뒤로 미룬다. ~입니다체로 담백하게, 단정할 수 없는 것은 조건으로 쓴다.',
+    structure:
+      '내 지갑 영향 3단 도미노 — ① 무슨 일이 있었나(확인된 사실·수치) → ② 그래서 내 통장·대출·연금·생활비가 어떻게 흔들리나 → ③ 지금 확인하거나 바꿔 볼 것 3가지',
+  },
+  book: {
+    label: '폭스 도서',
+    search:
+      '오늘 기준 서점가에서 실제로 화제이거나 새로 나온 책 — 경제·자기계발·에세이·소설 중 블로그 서평으로 읽을 만한 것(제목·저자·출간 정보가 확인되는 책만)',
+    tone: '책을 권하는 사람의 담백한 어조. 감탄사와 과장을 줄이고, 읽는 사람의 상황을 먼저 그린다.',
+    structure:
+      '핵심 메시지 3가지 → 메시지마다 "내 삶에 어떻게 적용할지" 적용팁 1개 → 이 책이 맞는 사람 / 맞지 않는 사람',
+  },
+  deals: {
+    label: '폭스 특가',
+    search:
+      '오늘 기준 진행 중인 가족·생활 특가 — 숙소·키즈·레저·생활가전·식품 할인 중 판매 조건(가격·기간·대상)이 확인되는 것',
+    tone: '가격과 조건을 먼저 말하고 과장하지 않는다. "최저가"는 확인된 범위 안에서만 쓰고, 추가 비용은 반드시 밝힌다.',
+    structure:
+      '가성비 비교표(정가 / 할인가 / 실제 결제 총액 / 추가 비용) → 조건 함정 3가지 → 이 조건이면 이득, 아니면 손해',
+  },
+  revu: {
+    label: '폭스 리뷰',
+    search:
+      '오늘 기준 체험단·내돈내산 리뷰 소재로 쓸 만한 생활·육아·뷰티·식품·가전 아이템과 그 실사용 포인트',
+    tone: '솔직한 내돈내산 리뷰 톤. 장점만 늘어놓지 않고 아쉬운 점을 먼저 말한다.',
+    structure:
+      '장단점 표(같은 기준으로 나란히) → 실사용 팁 3개 → 이건 사지 마세요(비추천 대상)',
+  },
+  travel: {
+    label: '폭스 여행·라이프',
+    search:
+      '오늘 기준 11월 말~12월에 실제로 가볼 만한 국내 여행·나들이 — 축제·전시·눈꽃·온천·실내 키즈 명소 중 운영 기간·요금·예약 정보가 확인되는 것',
+    tone: '동행자(아이·부모) 눈높이의 친근한 구어체. 현장에서 겪을 일을 먼저 짚는다.',
+    structure:
+      '준비물 체크 → 시간대별 동선 → 주차·입장료·예약 팁 → 비·한파일 때 대안',
+  },
+};
+function lifeCat(key){ return LIFE_CATS[s(key, 12)] || null; }
+
+/* 🦊 여우 스티커 16장 — assets/fox/*.png (740×640 투명 PNG). id는 본문 마커 [FOX_STICKER:id] 와 같은 값. */
+const FOX_STICKERS = {
+  hello:      { file: 'official_1.png', label: '안녕!',        when: '도입부 첫 인사' },
+  best:       { file: 'official_2.png', label: '최고👍',       when: '결론·칭찬·정리' },
+  hi:         { file: 'season_1.png',   label: '안녕!(니트)',   when: '가벼운 시작·일상' },
+  thanks:     { file: 'season_2.png',   label: '감사합니다',     when: '마무리 감사' },
+  work:       { file: 'it_1.png',       label: '출근완료💻',    when: '직장·업무·루틴' },
+  cheer:      { file: 'it_2.png',       label: '칼퇴기원🙌',    when: '응원·마무리·격려' },
+  ship:       { file: 'shop_1.png',     label: '배송왔다📦',    when: '특가·도착·구매' },
+  unbox:      { file: 'shop_2.png',     label: '언박싱!🎁',     when: '리뷰·개통·선물' },
+  go:         { file: 'travel_1.png',   label: '출발!✈️',       when: '여행·나들이 시작' },
+  excited:    { file: 'travel_2.png',   label: '두근두근',       when: '여행 준비·설램' },
+  weekend:    { file: 'family_1.png',   label: '주말나들이🚗',  when: '가족·주말·차량' },
+  kids:       { file: 'family_2.png',   label: '키즈카페🎈',    when: '아이·놀이·체험' },
+  stock_chart:{ file: 'stock_chart.png', label: '차트보는중',    when: '시황·분석·수치' },
+  stock_wait: { file: 'stock_wait.png',  label: '매수대기',      when: '관망·대기·조건' },
+  cook_start: { file: 'cook_start.png',  label: '요리시작!🍳',   when: '요리·리시피 시작' },
+  cook_ok:    { file: 'cook_ok.png',     label: '홈쿡성공!✨',   when: '요리 결과·성공' },
+};
+const FOX_CAT_IDS = {
+  econ: ['stock_chart', 'stock_wait', 'best', 'work'],
+  book: ['hi', 'best', 'thanks'],
+  deals: ['ship', 'unbox', 'best'],
+  revu: ['unbox', 'ship', 'best'],
+  travel: ['go', 'excited', 'weekend', 'kids'],
+  signal: ['stock_chart', 'stock_wait', 'best', 'cheer'],
+};
+const FOX_MARK_RE = /\[FOX_STICKER:([a-z0-9_]+)\]/g;
+function foxIdsFor(b){
+  const c = s(b && b.category, 12);
+  return FOX_CAT_IDS[c] || ['hello', 'best', 'thanks', 'cheer'];
+}
+function foxStickerLines(ids){
+  return (ids || []).map((id) => `- ${id} → ${FOX_STICKERS[id].label} (${FOX_STICKERS[id].when})`).join('\n');
+}
+/** 본문에 스티커 마커가 없으면 소제목 사이에 직접 끼워 넣는다 — 렌더링이 비지 않게. */
+function placeStickers(body, stickers, ids){
+  let txt = String(body || '');
+  const allowed = (ids || []).filter((x) => FOX_STICKERS[x]);
+  const found = [];
+  txt.replace(FOX_MARK_RE, (m, id) => { if (FOX_STICKERS[id] && found.indexOf(id) < 0) found.push(id); return m; });
+  const want = (arr(stickers, 3).map((x) => s(x && x.id, 20)).filter((id) => FOX_STICKERS[id])).slice(0, 3);
+  const use = (found.length ? found : want.length ? want : allowed.slice(0, 2)).slice(0, 3);
+  if (!use.length) return { body: txt, stickers: [] };
+  const lines = txt.split('\n');
+  const heads = [];
+  lines.forEach((l, i) => { if (/^##\s+/.test(l.trim())) heads.push(i); });
+  const marks = use.slice();
+  if (!found.length && heads.length >= 2) {
+    /* 1장은 첫 섹션 끝, 남은 장은 뒤쪽 섹션 사이에 끼워 넣는다 */
+    const slots = [];
+    for (let k = 0; k < heads.length - 1 && slots.length < marks.length; k++) {
+      const end = (k + 1 < heads.length ? heads[k + 1] : lines.length) - 1;
+      /* 섹션 끝의 빈 줄 바로 앞 */
+      let p = end;
+      while (p > heads[k] && !lines[p].trim()) p--;
+      slots.push(p + 1);
+    }
+    slots.sort((a, b) => b - a).forEach((pos, idx) => {
+      const id = marks[marks.length - 1 - idx] || marks[0];
+      lines.splice(pos, 0, '', `[FOX_STICKER:${id}]`, '');
+    });
+    txt = lines.join('\n');
+  }
+  return { body: txt, stickers: use.map((id) => ({ id, label: FOX_STICKERS[id].label, file: FOX_STICKERS[id].file })) };
+}
+
+/* 🎬 도입부 5종 — 매 생성마다 다르게 연다(카테고리 성격 우선). */
+const INTRO_STYLES = [
+  {
+    key: '생활 경험담형',
+    hint: '오늘 내 주변에서 있었던 작은 장면 하나로 연다(예: 장바구니 영수증, 아이가 물어본 말). 단, [내 경험 메모]에 없는 일을 지어내지 않고 "요즘 자주 보는 장면" 처럼 일반화할 수 있는 것만 쓴다.',
+  },
+  {
+    key: '질문 던지기형',
+    hint: '독자가 검색창에 실제로 치는 질문 하나를 첫 문장으로 던지고, 바로 다음 줄에서 짧게 답한다. 인사·배경 설명 없이 시작한다.',
+  },
+  {
+    key: '톡·대화체형',
+    hint: '누군가에게 말을 거는 짧은 대화로 연다(“이거 알아?", "잠깐만, 이거 먼저 봐"). 2~3마디 안에 끝내고 바로 본론으로 간다.',
+  },
+  {
+    key: '핵심 요약 선제시형',
+    hint: '결론·가장 센 숫자를 첫 문장에 박고 시작한다. 그 다음에 이유를 푼다.',
+  },
+  {
+    key: '체크리스트형',
+    hint: '확인할 항목 3개를 번호로 먼저 던지고 시작한다(결론은 마지막에). 표·불릿으로 바로 들어간다.',
+  },
+];
+const INTRO_CAT = {
+  econ: ['핵심 요약 선제시형', '질문 던지기형', '체크리스트형'],
+  book: ['생활 경험담형', '톡·대화체형', '질문 던지기형'],
+  deals: ['핵심 요약 선제시형', '체크리스트형', '질문 던지기형'],
+  revu: ['생활 경험담형', '톡·대화체형', '질문 던지기형'],
+  travel: ['생활 경험담형', '체크리스트형', '질문 던지기형'],
+};
+function pickIntro(category, requested){
+  const req = s(requested, 30);
+  if (req) {
+    const hit = INTRO_STYLES.filter((x) => x.key === req)[0];
+    if (hit) return hit;
+  }
+  const pool = INTRO_CAT[s(category, 12)] || INTRO_STYLES.map((x) => x.key);
+  const key = pool[Math.floor(Math.random() * pool.length)];
+  return INTRO_STYLES.filter((x) => x.key === key)[0] || INTRO_STYLES[0];
+}
+function introBlock(intro){
+  if (!intro) return '';
+  return `\n[도입부 — 이번 글은 「${intro.key}」로 연다. 매 글 같은 도입을 쓰지 않는다]\n- ${intro.hint}\n- 첫 3줄 안에 이 방식이 드러나야 한다. "안녕하세요" 인사·자기소개·"요즘 많은 분들이"로 시작하지 않는다.`;
+}
+
+/** 블로그·blog_to_shorts 프롬프트에 붙는 카테고리 전용 문체·구성 블록. */
+function catBlock(b){
+  const c = lifeCat(b && b.category);
+  if (!c) return '';
+  return [
+    `\n[카테고리 — 「${c.label}」 전용 구성. 이 글은 이 카테고리 독자만 상대한다]`,
+    `- 문체: ${c.tone}`,
+    `- 구성(이 순서를 뼈대로 쓴다): ${c.structure}`,
+    '- 위 구성과 [블로그 양식]의 섹션 순서가 부딪히면 이 카테고리 구성을 우선한다(무엇을 말할지가 먼저다).',
+    '- 이 카테고리에 맞지 않는 화제(예: 특가 글이 아닌데 매수·매도 타점)를 섞지 않는다.',
+  ].join('\n');
+}
+
 function promptBlog(b) {
   const form = b.form || {};
   const sections = arr(form.sections, 8).map((x, i) => `${i + 1}) ${s(x, 80)}`).join('\n');
@@ -2720,6 +2909,9 @@ function promptBlog(b) {
 - 사진과 맞지 않는 자리에 억지로 넣지 않는다. 사진에 맞는 섹션으로 옮긴다.
 - 사진으로 채우지 못한 곳이 필요하면 "[📸 사진: 묘사 | search: 영문검색어]"를 최대 2곳만 쓴다. (사진이 있는 주제에 없는 사진을 지어내지 않는다)`
     : '';
+  const intro = pickIntro(b.category, b.introStyle);
+  const foxIds = foxIdsFor(b);
+  const foxBlock = `\n[여우 스티커 — 본문에 정확히 2~3장. 이 목록의 id 만 쓴다]\n${foxStickerLines(foxIds)}\n- 넣는 자리: 소제목과 소제목 사이(그 섹션 마지막 문단 다음 줄). **반드시 단독 줄로** \`[FOX_STICKER:id]\` 만 쓴다. 다른 말·이모지를 같은 줄에 붙이지 않는다.\n- 도입부 1장 + 중간(핵심) 1장 + 마무리 1장 이하. 같은 id 를 두 번 쓰지 않는다. 표 안에는 넣지 않는다.\n- 결과 JSON 의 stickers 배열에 넣은 id 와 자리(where)를 적는다.`;
   const user = [
     `주제: ${s(b.topic, 200)}`,
     form.name ? `양식: ${s(form.name, 40)} / 말투: ${s(form.tone, 40)}` : `말투: ${s(form.tone, 40) || '친근한 리뷰형'}`,
@@ -2727,6 +2919,9 @@ function promptBlog(b) {
     form.highlight ? `\n[강조 포인트 — 이걸 지켜야 통과]\n${s(form.highlight, 400)}` : '',
     blogToneBlock(b),
     blogStructBlock(b),
+    catBlock(b),
+    introBlock(intro),
+    foxBlock,
     style,
     b.foxPunch ? FOX_BLOG_PUNCH : '',
     sample ? `\n[내 문체 샘플 — 문장 길이·어미·말버릇을 이 사람처럼]\n"""${sample}"""` : '',
@@ -2760,17 +2955,19 @@ function promptBlog(b) {
 5) 솔직한 단점을 최소 1줄 쓴다. ("아쉬운 점:" 으로 시작)${b.foxPunch ? ' 시황 글에서는 "아쉬웠던 점:"(놓친 신호·빗나간 예상)으로 바꿔 쓴다.' : ''}
 6) 분량 ${b.foxPunch ? '1,400~1,900자' : '900~1300자'}. 이 길이를 넘기면 출력이 잘려 실패한다 — 짧고 밀도 있게.
 7) 확인 못 한 값은 "[확인 필요]"로 남긴다. (지어내면 안 된다)
-8) 제목 3종은 각각 32자 이내 — 네이버 모바일 검색 결과에서 잘리지 않게. 세 유형을 반드시 서로 다른 각도로 쓴다.
+8) 제목 3종은 각각 32자 이내 — 네이버 모바일 검색 결과에서 잘리지 않게. 반드시 서로 다른 각도로 쓴다.
    - 호기심형: 궁금증을 남기는 질문·반전 (예: "왜 이 시간엔 아무도 안 알려줄까")
-   - 숫자 직격형: 가장 센 숫자 1개를 앞세운다 (예: "3곳 비교 12,000원 차이")
-   - 비교형: A vs B 구도를 제목에 드러낸다 (예: "주말 vs 평일, 2만원 차이")
+   - SEO형: 네이버에서 실제로 검색할 명사구를 앞쪽에 둔다 (예: "연말정산 환급금, 12월에 해야 바뀐다")
+   - 친근형: 옆사람에게 말 걸 듯한 일상 말투 (예: "이번 주말, 이거 하나만 챙겨보자")
+8-1) tags 는 정확히 10개. 네이버·티스토리 태그칸에 그대로 넣을 수 있는 짧은 명사구(공백·# 없는 2~14자). 서로 겹치는 말은 넣지 않는다.
 9) gaps 에는 "같은 주제 인기 글들이 비워 둔 지점" 2개를, 각각 왜 비었는지 + 내가 무엇으로 채울지 1~2문장으로.
 10) 네이버 검색 유입(SEO): seoKeywords 5~7개를 먼저 정하고, 그 표현을 본문에 자연스럽게 배치한다.
    - 도입 첫 3줄 안에 1개, 소제목 2~3개에 각 1개(가능하면 그대로), 마지막 문단에 1개.
    - 태그를 나열하듯 끼워 넣지 않는다. 문장이 어색해지면 그 검색어는 버리고 다른 표현을 쓴다.
    - 본문 맨 끝에 "#검색어1 #검색어2 …" 형태로 5~7개 해시태그 줄을 한 줄 넣는다(공백 없는 형태).
    - 그날 급등 테마·종목이 [참고 자료]에 있으면 그 이름을 검색어로 먼저 쓴다. 자료에 없는 테마·종목명을 만들지 않는다.
-[출력] titles(3개) · seoKeywords(5~7개) · gaps(2개) · body(마크다운) · warnings(확인 필요 목록) 만 JSON 으로.`,
+[말투 — 어기면 실패다] "알아보겠습니다"·"결론적으로"·"~하는 것이 중요합니다" 같은 설명문 상투어를 쓰지 않는다. 문장을 짧게 끊고, 사람이 말하듯 쓴다.
+[출력] titles(3개: 호기심형·SEO형·친근형) · tags(10개) · seoKeywords(5~7개) · gaps(2개) · stickers(2~3개) · body(마크다운) · warnings(확인 필요 목록) 만 JSON 으로.`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -2781,6 +2978,7 @@ function promptBlog(b) {
     maxTokens: 3600,
     temperature: 0.95,
     images: photos.map((p) => ({ mimeType: p.mime, data: p.data })),
+    meta: { introStyle: intro.key, category: s(b.category, 12), foxIds },
   };
 }
 
@@ -3046,6 +3244,7 @@ function promptShorts(b) {
     b.topic ? `블로그 주제: ${s(b.topic, 160)}` : '',
     `\n[완성된 블로그 본문]\n"""${body}"""`,
     banLine(b.banPhrases),
+    lifeCat(b && b.category) ? `\n[이 글이 속한 카테고리 — 「${lifeCat(b.category).label}」. 쇼츠도 같은 결로 만든다]\n- 구성 뼈대: ${lifeCat(b.category).structure}\n- 말투: ${lifeCat(b.category).tone}` : '',
     b.foxPunch ? FOX_SHORTS_PUNCH : '',
     `
 [해야 할 일 — 이 글을 45~60초 쇼츠 대본으로]
@@ -3412,6 +3611,7 @@ e) 숫자: spoken 안의 숫자는 자막과 똑같이 숫자로 쓴다(예: "5,
   const user = [
     themeName ? `테마: ${themeName}` : '',
     `주제: ${s(b.topic, 160)}`,
+    lifeCat(b && b.category) ? `카테고리: ${lifeCat(b.category).label} — 구성은 "${lifeCat(b.category).structure}", 말투는 ${lifeCat(b.category).tone}` : '',
     style,
     formula ? `\n${formula}` : '',
     src ? `\n[참고 자료 — 사실 근거로만 인용. 내 경험처럼 쓰지 않는다]\n"""${src}"""` : '',
@@ -3570,9 +3770,12 @@ async function callModel(model, prompt, attemptDeadline, thinkingOff) {
   const gen = {
     temperature: prompt.temperature,
     maxOutputTokens: prompt.maxTokens,
-    responseMimeType: 'application/json',
-    responseSchema: prompt.schema,
   };
+  /* plain: JSON 스키마 없이 자유 텍스트로 받는다 — Google Search 그라운딩(tools)과 함께 쓸 때 */
+  if (!prompt.plain) {
+    gen.responseMimeType = 'application/json';
+    gen.responseSchema = prompt.schema;
+  }
   const wantThinkingOff = thinkingOff !== false && THINKING_UNSUPPORTED.indexOf(model) < 0;
   if (wantThinkingOff) gen.thinkingConfig = THINKING_OFF;
   // 📷 내 사진 — Gemini 멀티모달(inlineData). 본문 텍스트보다 앞에 두고 같이 보낸다.
@@ -3596,6 +3799,8 @@ async function callModel(model, prompt, attemptDeadline, thinkingOff) {
     contents: [{ role: 'user', parts: userParts }],
     generationConfig: gen,
   };
+  /* 🔍 Google Search 그라운딩 — prompt.tools 가 있으면 tools 를 그대로 싣는다. */
+  if (Array.isArray(prompt.tools) && prompt.tools.length) body.tools = prompt.tools;
   const ctrl = new AbortController();
   let phase = 'first'; // first | body
   let timer = null;
@@ -3659,6 +3864,7 @@ async function callModel(model, prompt, attemptDeadline, thinkingOff) {
     let text = '';
     let finish = '';
     let usage = null;
+    let grounding = null;
     let firstAt = 0;
     while (true) {
       const { value, done } = await reader.read();
@@ -3692,6 +3898,7 @@ async function callModel(model, prompt, attemptDeadline, thinkingOff) {
         const cand = (j.candidates && j.candidates[0]) || null;
         if (cand) {
           if (cand.finishReason) finish = cand.finishReason;
+          if (cand.groundingMetadata) grounding = cand.groundingMetadata;
           const parts = (cand.content && cand.content.parts) || [];
           parts.forEach((p) => {
             if (p && p.text) text += p.text;
@@ -3708,7 +3915,7 @@ async function callModel(model, prompt, attemptDeadline, thinkingOff) {
       throw e;
     }
     clearTimeout(timer);
-    return { model, text: text.trim(), finish, usage: usage || {}, firstMs: firstAt ? firstAt - t0 : 0, elapsed: Date.now() - t0 };
+    return { model, text: text.trim(), finish, usage: usage || {}, grounding, firstMs: firstAt ? firstAt - t0 : 0, elapsed: Date.now() - t0 };
   } catch (err) {
     if (err && (err.name === 'AbortError' || err.code === 'FIRST_TOKEN' || err.code === 'BODY_TIMEOUT')) {
       const first = err.code !== 'BODY_TIMEOUT';
@@ -3790,6 +3997,291 @@ async function generate(prompt, deadline) {
   throw e;
 }
 
+/* ---------------------------------------------------------------- 🔍 오늘의 추천 후보 (생활·수익 5개 카테고리) */
+
+function kstYmd(){
+  return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function kstDayName(){
+  return ['일', '월', '화', '수', '목', '금', '토'][new Date(Date.now() + 9 * 3600 * 1000).getUTCDay()];
+}
+function parseJsonArray(text){
+  const t = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim();
+  const asArr = (x) => {
+    try {
+      const j = JSON.parse(x);
+      if (Array.isArray(j)) return j;
+      if (j && Array.isArray(j.items)) return j.items;
+      if (j && Array.isArray(j.candidates)) return j.candidates;
+      return null;
+    } catch (_) { return null; }
+  };
+  let j = asArr(t);
+  if (j) return j;
+  const a = t.indexOf('['), b = t.lastIndexOf(']');
+  if (a >= 0 && b > a) { j = asArr(t.slice(a, b + 1)); if (j) return j; }
+  const o = extractJson(t);
+  if (o) {
+    if (Array.isArray(o)) return o;
+    if (Array.isArray(o.items)) return o.items;
+  }
+  return null;
+}
+function normTopicItems(list, max){
+  const n = Math.min(6, Math.max(1, Number(max) || 5));
+  return arr(list, n)
+    .map((x) => ({
+      title: s(x && x.title, 70),
+      subtitle: s(x && x.subtitle, 110),
+      whyNow: s(x && x.whyNow, 180),
+      keywords: arr(x && x.keywords, 6).map((k) => s(k, 30)).filter(Boolean),
+      points: arr(x && x.points, 5).map((k) => s(k, 130)).filter(Boolean),
+      toneHint: s(x && x.toneHint, 60),
+      sourceNo: Number(x && x.sourceNo) || 0,
+    }))
+    .filter((x) => x.title)
+    .slice(0, n);
+}
+function groundingSources(g){
+  const chunks = g && Array.isArray(g.groundingChunks) ? g.groundingChunks : [];
+  const out = [];
+  chunks.forEach((c) => {
+    const w = (c && c.web) || null;
+    if (!w) return;
+    const uri = s(w.uri, 400);
+    if (!uri || out.some((x) => x.uri === uri)) return;
+    out.push({ title: s(w.title, 120) || uri, uri });
+  });
+  return out.slice(0, 8);
+}
+
+/* 📰 Google News KR RSS — 무료로 '오늘 실제 기사'를 받아온다(검색 그라운딩 쿼터가 없어도 실시간 근거 확보) */
+const NEWS_RSS_Q = {
+  econ: '연말정산 OR 기준금리 OR 환율 OR 물가 OR 대출금리 OR 지원금',
+  book: '신간 OR 베스트셀러 OR 책 추천 OR 서점',
+  travel: '주말 나들이 OR 국내여행 OR 축제 OR 눈꽃 OR 온천 OR 가볼만한곳',
+  deals: '특가 OR 할인 OR 숙소 특가 OR 프로모션',
+  revu: '체험단 OR 내돈내산 OR 리뷰',
+};
+function rssText(v){
+  return String(v == null ? '' : v)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function rssField(item, tag){
+  const m = new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>').exec(item);
+  return m ? rssText(m[1]) : '';
+}
+async function fetchNewsRss(catKey, query, max){
+  const base = NEWS_RSS_Q[catKey];
+  if (!base) return [];
+  const q = encodeURIComponent(query ? `${query} ${base}` : base);
+  const url = `https://news.google.com/rss/search?q=${q}&hl=ko&gl=KR&ceid=KR:ko`;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 9000);
+  let xml = '';
+  try {
+    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; foxsignal-studio/1.0)', Accept: 'application/rss+xml,text/xml' }, signal: ctrl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    xml = await r.text();
+  } finally {
+    clearTimeout(timer);
+  }
+  const raw = xml.match(/<item>[\s\S]*?<\/item>/g) || [];
+  const now = Date.now();
+  const out = [];
+  raw.forEach((it) => {
+    const rawTitle = rssField(it, 'title');
+    const link = rssField(it, 'link');
+    const pub = rssField(it, 'pubDate');
+    const src = rssField(it, 'source');
+    if (!rawTitle) return;
+    const ts = pub ? Date.parse(pub) : NaN;
+    /* 최근 5일 안 것만 — 오래된 기사로 '오늘'을 꾸미지 않는다 */
+    if (Number.isFinite(ts) && now - ts > 5 * 24 * 3600 * 1000) return;
+    const parts = rawTitle.split(' - ');
+    const media = src || (parts.length > 1 ? parts[parts.length - 1] : '');
+    const title = (parts.length > 1 ? parts.slice(0, -1).join(' - ') : rawTitle).slice(0, 120);
+    if (!title) return;
+    if (out.some((x) => x.title === title)) return;
+    out.push({
+      title,
+      media: s(media, 40),
+      link: /^https?:\/\//.test(link) ? link.slice(0, 400) : '',
+      date: pub ? new Date(ts).toISOString().slice(0, 16).replace('T', ' ') + 'Z' : '',
+    });
+  });
+  return out.slice(0, Math.min(10, Math.max(4, Number(max) || 8)));
+}
+
+/**
+ * POST { action: 'topic_search', category: 'econ'|'book'|'deals'|'revu'|'travel', query? }
+ *  → 오늘 날짜 기준 후보 4~5개. Google News KR RSS 로 실제 기사를 먼저 받아 근거로 넣고(source:'google_news_rss'),
+ *    RSS 가 실패하면 Google Search 그라운딩 → 검색 없이 순으로 폴백한다(grounded:false, source:'model').
+ *  · deals/revu 는 프런트가 data/*.json 실측을 먼저 읽으므로, 여기는 '키워드 추가 서치' 역할도 겸한다.
+ */
+async function handleTopicSearch(res, body, keyConfigured){
+  const catKey = s(body && body.category, 12);
+  const cat = lifeCat(catKey);
+  if (!cat) {
+    return send(res, 400, {
+      ok: false,
+      action: 'topic_search',
+      reason: 'bad_category',
+      message: 'category 는 econ / book / deals / revu / travel 중 하나여야 합니다.',
+    });
+  }
+  if (!keyConfigured) return send(res, 503, noKeyBody());
+  if (process.env.DISABLE_GEMINI === '1') {
+    return send(res, 503, { ok: false, reason: 'disabled', message: '이 환경에서는 Gemini 호출이 꺼져 있습니다(DISABLE_GEMINI=1).', keyConfigured: true, model: PRIMARY_MODEL });
+  }
+  const started = Date.now();
+  const query = s(body.query, 80);
+  const date = kstYmd();
+  /* ① 오늘 실제 기사 — RSS */
+  let news = [];
+  let rssErr = '';
+  try {
+    news = await fetchNewsRss(catKey, query, 8);
+  } catch (e) {
+    rssErr = String((e && e.message) || e).slice(0, 90);
+  }
+  const newsBlock = news.length
+    ? `\n[오늘 실제 기사 — Google News KR RSS · ${date} 수집 ${news.length}건. 이 목록에 있는 것만 소재로 쓴다]\n` +
+      news.map((n, i) => `${i + 1}) ${n.title}${n.media ? ' (' + n.media + ')' : ''}${n.date ? ' · ' + n.date : ''}`).join('\n') +
+      '\n- 위 제목 중에서만 고른다. 목록에 없는 새 이슈·가격·수치를 지어내지 않는다.\n- 후보마다 근거 기사 번호를 sourceNo 에 적는다(1부터).'
+    : '';
+  const user = [
+    `오늘 날짜: ${date} (${kstDayName()}요일, 한국 시간 KST)`,
+    `카테고리: ${cat.label}`,
+    `찾을 것: ${cat.search}`,
+    query ? `사용자가 준 검색 힌트: ${query}` : '',
+    newsBlock,
+    news.length ? '' : `\n[주의] 오늘 기사 목록을 못 받았습니다. 확인된 일반 지식 범위에서만 제안하고, 특정 날짜·가격·사건은 쓰지 않는다.`,
+    `\n[고르는 기준]\n1) 오늘을 기준으로 "지금" 의미가 있는 것만 — 이미 끝났거나(마감·종료) 시기가 지난 것은 뺄다.\n2) 실제로 확인되는 이름(이슈·책·상품·장소)을 쓴다. 확인이 안 되면 후보에서 빼고 다른 후보를 넣는다.\n3) 4~5개를 고르고, 서로 다른 각도로 만든다(같은 얘기 반복 금지).\n4) 왜 지금 이걸 써야 하는지(whyNow)는 독자가 얻는 것 중심으로 한두 문장.\n5) 확인되지 않은 숫자·가격·날짜·상호는 쓰지 않는다. 모르면 숫자 대신 조건으로 쓴다.`,
+    `\n[출력 — JSON 배열만. 설명·인사·코드블록 금지]\n[{"title":"후보 제목(45자 내외)","subtitle":"한 줄 각도(60자 내외)","whyNow":"왜 지금인지 2문장","keywords":["검색 키워드","..."],"points":["글에 넣을 포인트","..."],"toneHint":"어울리는 말투 한 줄","sourceNo":근거 기사 번호(없으면 0)}]`,
+    '- title 은 블로그 글 제목이 아니라 소재 제목이다(제목 3안은 본문을 쓰면서 따로 만든다).',
+    `- 카테고리 기본 구성: ${cat.structure}`,
+    `- 카테고리 기본 말투: ${cat.tone}`,
+    '- 배열 길이는 4~5개. 각 항목 keywords 3~5개, points 2~3개.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const base = {
+    system: `너는 한국 생활·수익 블로그의 오늘 소재를 고르는 편집자다. 주어진 기사 목록·검색 결과로 확인된 것만 쓰고, 확인되지 않은 수치·가격·날짜·상호·책 제목을 만들지 않는다. 확신이 없으면 그 후보를 버리고 다른 후보를 넣는다. ${HONESTY}`,
+    user,
+    maxTokens: 1600,
+    temperature: 0.85,
+    plain: true,
+    fastFirst: true,
+  };
+  const tries = [];
+  const notes = [];
+  let out = null;
+  let grounded = false;
+  let toolBlocked = '';
+  const variants = news.length
+    ? [{ tools: null, tag: 'news_rss' }]                     /* RSS 로 실제 기사가 있으면 검색 도구는 안 씨도 된다 */
+    : [
+        { tools: [{ google_search: {} }], tag: 'google_search' },
+        { tools: [{ googleSearch: {} }], tag: 'googleSearch' },
+        { tools: null, tag: 'no_tools' },
+      ];
+  const hardEnd = started + Math.min(DEADLINE_MS, 46000); /* Vercel 60s 안 그늘 — 시도 합계 상한 */
+  for (let i = 0; i < variants.length; i++) {
+    const v = variants[i];
+    const remain = hardEnd - Date.now();
+    if (remain < 7000) { tries.push({ model: v.tag, status: 0, message: '건너뜀(남은 시간 부족)' }); continue; }
+    const deadline = Date.now() + Math.min(remain, i === 0 ? 20000 : 22000);
+    try {
+      out = await generate(v.tools ? Object.assign({}, base, { tools: v.tools }) : Object.assign({}, base), deadline);
+      grounded = !!(v.tools && out.grounding);
+      if (v.tools && !out.grounding) notes.push('모델이 검색 근거(grounding)를 돌려주지 않았습니다 — 모델 지식 기반 제안입니다.');
+      break;
+    } catch (err) {
+      tries.push({ model: v.tag, status: (err && err.status) || 0, message: String((err && err.message) || '').slice(0, 160) });
+      out = null;
+      /* 검생 도구는 모델과 별도 쿼터다 → 도구 쪽 실패로 포기하지 않고 '검색 없이' 다시 시도한다. */
+      if (v.tools) {
+        toolBlocked = (err && err.code === 'quota_exceeded') ? '검색 도구(Google Search) 무료 쿼터가 없음' : String((err && err.message) || '').slice(0, 90);
+        continue;
+      }
+      if (err && err.code === 'quota_exceeded') {
+        notes.push(toolBlocked ? `검색 도구를 쓸 수 없었습니다(${toolBlocked}).` : '');
+      }
+      const status = err && err.status === 429 ? 429 : 503;
+      const hours = err && err.retryDelaySec ? Math.round(err.retryDelaySec / 360) / 10 : null;
+      return send(res, 200, {
+        ok: false,
+        action: 'topic_search',
+        category: catKey,
+        label: cat.label,
+        reason: err && err.code === 'quota_exceeded' ? 'quota_exceeded' : 'all_models_busy',
+        message:
+          err && err.code === 'quota_exceeded'
+            ? 'Gemini 무료 티어의 모델별 하루 요청 한도를 다 썼습니다.' + (hours ? ` 약 ${hours}시간 뒤 자동으로 풀립니다.` : '')
+            : 'Gemini가 지금 답하지 않았습니다(검색 포함 → 미포함 순으로 시도). 1~2분 뒤 다시 눌러 주세요.',
+        keyConfigured: true,
+        model: PRIMARY_MODEL,
+        tries,
+        elapsedMs: Date.now() - started,
+        status,
+      });
+    }
+  }
+  if (toolBlocked && out) {
+    notes.push(`이 키로는 Google 검색 그라운딩을 쓸 수 없어(${toolBlocked}) 검색 없이 제안했습니다 — 가격·날짜·제목은 글에 쓰기 전에 다시 확인하세요.`);
+  }
+  const list = parseJsonArray(out && out.text);
+  const items = normTopicItems(list, 5);
+  const sources = groundingSources(out && out.grounding);
+  if (!items.length) {
+    return send(res, 200, {
+      ok: false,
+      action: 'topic_search',
+      category: catKey,
+      label: cat.label,
+      reason: 'empty_result',
+      message: '후보를 JSON 배열로 받지 못했습니다. 한 번 더 누르면 다시 시도합니다.',
+      keyConfigured: true,
+      model: (out && out.model) || PRIMARY_MODEL,
+      grounded,
+      newsCount: news.length,
+      rssError: rssErr || undefined,
+      notes,
+      tries,
+      elapsedMs: Date.now() - started,
+      __raw: String((out && out.text) || '').slice(0, 1500),
+    });
+  }
+  if (sources.length) notes.push(`검색 근거 ${sources.length}건을 함께 붙였습니다.`);
+  if (news.length) notes.push(`오늘 Google News 기사 ${news.length}건을 근거로 골랐습니다.`);
+  if (rssErr && !news.length) notes.push(`기사 목록을 못 받았습니다(${rssErr}).`);
+  const src = news.length ? 'google_news_rss' : grounded ? 'search' : 'model';
+  return send(res, 200, {
+    ok: true,
+    action: 'topic_search',
+    category: catKey,
+    label: cat.label,
+    date,
+    query,
+    grounded: news.length > 0 || grounded,
+    source: src,
+    items,
+    news: news.map((n, i) => ({ no: i + 1, title: n.title, media: n.media, link: n.link, date: n.date })),
+    sources,
+    model: (out && out.model) || PRIMARY_MODEL,
+    primaryModel: PRIMARY_MODEL,
+    fellBack: !!(out && out.fellBack),
+    notes,
+    tries,
+    elapsedMs: Date.now() - started,
+  });
+}
+
 /* ---------------------------------------------------------------- 결과 정규화 */
 
 function normBlog(data, banPhrases) {
@@ -3798,13 +4290,21 @@ function normBlog(data, banPhrases) {
     .filter((t) => t.text);
   const gaps = arr(data.gaps, 3).map((g) => (typeof g === 'string' ? g : JSON.stringify(g))).map((g) => s(g, 300)).filter(Boolean);
   const seoKeywords = arr(data.seoKeywords, 8).map((k) => s(k, 40).replace(/^#/, '').trim()).filter(Boolean);
+  const tags = arr(data.tags, 12)
+    .map((t) => s(t, 20).replace(/^#/, '').replace(/[\s]+/g, '').trim())
+    .filter((t) => t.length >= 2 && t.length <= 14)
+    .filter((t, i, a) => a.indexOf(t) === i)
+    .slice(0, 10);
+  const stickers = arr(data.stickers, 3)
+    .map((x) => ({ id: s(x && x.id, 20), where: s(x && x.where, 40) }))
+    .filter((x) => x.id);
   const body = s(data.body, 20000);
   const warnings = arr(data.warnings, 10).map((w) => s(w, 200)).filter(Boolean);
   const banHits = scanBans(body, banPhrases);
   if (!body) warnings.push('본문이 비어 있습니다. 다시 생성해 주세요.');
   const photoSlots = (body.match(/\[(?:📸|📷)\s*사진[^\]]*\]/g) || []).length;
   const myPhotoSlots = (body.match(/\[(?:📸|📷)\s*내 사진\s*\d+[^\]]*\]/g) || []).length;
-  return { titles, seoKeywords, gaps, body, warnings, banHits, needsCheck: (body.match(/\[확인 필요\]/g) || []).length, photoSlots, myPhotoSlots };
+  return { titles, tags, stickers, seoKeywords, gaps, body, warnings, banHits, needsCheck: (body.match(/\[확인 필요\]/g) || []).length, photoSlots, myPhotoSlots };
 }
 
 function scanBans(text, banPhrases) {
@@ -8493,6 +8993,8 @@ module.exports = async function handler(req, res) {
   if (action === 'emoticon_plan') return handleEmoticonPlan(res, body, keyConfigured);
   if (action === 'emoticon_image') return handleEmoticonImage(res, body);
   if (action === 'aura_compose') return handleAuraCompose(res, body, keyConfigured);
+  // 🔍 생활·수익 5개 카테고리 — 오늘의 추천 후보(Google Search 그라운딩, 실패는 정직하게 알림)
+  if (action === 'topic_search') return handleTopicSearch(res, body, keyConfigured);
   // 📋 업무 대시보드 — 보고서 문구 정리 · 자연어 분류 · 회의 녹음 전사/요약
   if (action === 'work_polish' || action === 'work_parse' || action === 'work_meeting') {
     return handleWork(res, body, keyConfigured);
@@ -8891,6 +9393,15 @@ module.exports = async function handler(req, res) {
   const data = parsed || {};
   let result;
   if (action === 'blog') result = normBlog(data, banPhrases);
+  /* 🦊 스티커 자동 배치 — 모델이 마커를 빼먹어도 본문 렌더링이 비지 않게 서버가 직접 끼워 넣는다. */
+  if (action === 'blog' && result && result.body) {
+    const fx = placeStickers(result.body, result.stickers, (prompt.meta && prompt.meta.foxIds) || []);
+    result.body = fx.body;
+    result.stickers = fx.stickers;
+    if (prompt.meta && prompt.meta.introStyle) result.introStyle = prompt.meta.introStyle;
+    if (prompt.meta && prompt.meta.category) result.category = prompt.meta.category;
+    if ((!result.seoKeywords || !result.seoKeywords.length) && result.tags && result.tags.length) result.seoKeywords = result.tags.slice(0, 7);
+  }
   else if (action === 'video_plan') result = normVideo(data, arr(body.clips, 6));
   else if (action === 'youtube_analyze') result = normYt(data);
   else if (action === 'rewrite_tone') result = normRewrite(data, banPhrases);

@@ -2490,6 +2490,61 @@ html[data-theme="light"] .pcatcard .tone{color:#15803d}
   .trkg-i{padding:4px 6px}
   .trkg-i .btn{padding:3px 6px;font-size:9px}
 }
+/* 🗂️ 생활·수익 5개 전용 카테고리 — 2026-11-29 */
+.lc5{margin:4px 0 10px;border:1px solid rgba(56,189,248,.26);border-radius:16px;padding:10px;
+  background:linear-gradient(160deg,rgba(56,189,248,.10),rgba(168,85,247,.07))}
+.lc5head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.lc5head b{font-size:12px;font-weight:900;letter-spacing:-.2px}
+.lc5now{margin-left:auto;font-size:9.5px;font-weight:900;padding:2px 8px;border-radius:999px;
+  background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.35);color:#7dd3fc}
+html[data-theme="light"] .lc5now{color:#0369a1;background:#e0f2fe;border-color:#7dd3fc}
+.lc5chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lc5chip{display:flex;align-items:center;gap:5px;justify-content:flex-start;text-align:left;
+  border:1px solid var(--line);border-radius:12px;background:rgba(148,163,184,.08);
+  padding:9px 8px;font-size:11px;font-weight:900;color:var(--tx);cursor:pointer;line-height:1.2;
+  min-height:44px;transition:background .15s,border-color .15s,transform .12s}
+.lc5chip .e{font-size:15px;line-height:1}
+.lc5chip:hover{background:rgba(148,163,184,.18)}
+.lc5chip.on{border-color:#38bdf8;background:linear-gradient(135deg,rgba(56,189,248,.30),rgba(168,85,247,.22));
+  box-shadow:0 0 0 1px rgba(56,189,248,.35) inset}
+.lc5chip:last-child{grid-column:1 / -1}
+html[data-theme="light"] .lc5chip{color:#0f172a;background:#fff}
+html[data-theme="light"] .lc5chip.on{color:#0b1220;background:linear-gradient(135deg,#bae6fd,#e9d5ff)}
+.lc5search{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+.lc5search input{flex:1 1 118px;min-width:0;font-size:11px;padding:8px 9px;border-radius:10px;
+  border:1px solid var(--line);background:rgba(15,23,42,.35);color:var(--tx)}
+html[data-theme="light"] .lc5search input{background:#fff;color:#0f172a}
+.lc5search .btn{flex:0 0 auto;font-size:11px;font-weight:900;padding:8px 10px}
+.lc5state{margin-top:6px;font-size:10px;font-weight:700;color:var(--sub);line-height:1.5;word-break:keep-all}
+.lc5state.ok{color:#86efac}
+.lc5state.bad{color:#fca5a5}
+.lc5list{margin-top:8px;display:flex;flex-direction:column;gap:6px;max-height:none}
+.lc5card{text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 9px;
+  background:rgba(148,163,184,.07);cursor:pointer;transition:border-color .15s,background .15s}
+.lc5card:hover{border-color:#38bdf8;background:rgba(56,189,248,.12)}
+.lc5card .t{font-size:11.5px;font-weight:900;line-height:1.35;color:var(--tx);word-break:keep-all}
+.lc5card .s{font-size:10px;font-weight:700;color:var(--sub);margin-top:2px;line-height:1.45;word-break:keep-all}
+.lc5card .w{font-size:10px;color:var(--faint);margin-top:3px;line-height:1.5;word-break:keep-all}
+.lc5card .m{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px}
+.lc5card .m span{font-size:8.5px;font-weight:900;padding:1px 6px;border-radius:999px;
+  background:rgba(148,163,184,.16);color:var(--sub)}
+.lc5card .m span.src{background:rgba(34,197,94,.16);color:#86efac}
+.lc5card .m span.guess{background:rgba(245,158,11,.16);color:#fbbf24}
+html[data-theme="light"] .lc5card{background:#fff}
+html[data-theme="light"] .lc5card .t{color:#0f172a}
+/* 🦊 여우 스티커 미리보기 + 저장 */
+.foxstrip{margin:8px 0 4px;border:1px solid rgba(249,115,22,.30);border-radius:12px;padding:8px;
+  background:rgba(249,115,22,.07)}
+.foxstrip .h{font-size:10.5px;font-weight:900;color:#fdba74;margin-bottom:6px;display:flex;align-items:center;gap:5px}
+html[data-theme="light"] .foxstrip .h{color:#c2410c}
+.foxrow{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px}
+.foxitem{flex:0 0 116px;border:1px solid var(--line);border-radius:11px;background:#fff;padding:5px;text-align:center}
+.foxitem img{width:106px;height:92px;object-fit:contain;display:block;margin:0 auto}
+.foxitem .cap{font-size:9px;font-weight:900;color:#0f172a;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foxitem .dl{margin-top:4px;width:100%;font-size:9px;font-weight:900;padding:4px 0;border-radius:7px;
+  border:1px solid #ea580c;background:#fff7ed;color:#c2410c;cursor:pointer}
+.foxitem .dl:hover{background:#ffedd5}
+.out-card .outact #copyFoxBtn{background:linear-gradient(135deg,#f97316,#ea580c);border-color:#ea580c;color:#fff}
 </style>
 </head>
 <body>
@@ -2919,6 +2974,20 @@ html[data-theme="light"] .pcatcard .tone{color:#15803d}
 
     <!-- ✍️ 생활·수익 전용 — 카테고리 · 페르소나 OS (creator-studio 이식) -->
     <div class="life-only" id="lifeStep1Cat">
+  <!-- ===== 🗂️ 생활·수익 전용 카테고리 5종 + 오늘의 추천 후보 (2026-11-29) ===== -->
+  <div class="lc5" id="lc5">
+    <div class="lc5head">
+      <b>🗂️ 생활·수익 5개 전용 카테고리</b>
+      <span class="lc5now" id="lc5Now">아직 안 고름</span>
+    </div>
+    <div class="lc5chips" id="lc5Chips" role="group" aria-label="생활·수익 전용 카테고리 5종"></div>
+    <div class="lc5search">
+      <input type="text" id="lc5Q" maxlength="40" placeholder="(선택) 검색어 — 비우면 오늘 기준으로 찾습니다" aria-label="오늘의 추천 검색어">
+      <button class="btn primary" id="lc5SearchBtn" type="button">🔍 오늘의 추천 후보 찾기</button>
+    </div>
+    <div class="lc5state" id="lc5State">카테고리를 고르면 오늘 기준 후보 4~5개를 찾아 드립니다 — 카드를 누르면 주제·참고 자료가 채워집니다.</div>
+    <div class="lc5list" id="lc5List" hidden></div>
+  </div>
   <!-- ===== 🧩 카테고리 · 페르소나 OS + 추천 키워드 (creator-studio 이식 · 2026-11-28) ===== -->
   <details class="pcat" id="pCat" open>
     <summary>
@@ -3027,6 +3096,7 @@ html[data-theme="light"] .pcatcard .tone{color:#15803d}
       </div>
       <p class="hint" id="step2Hint">주식 = <b>📥 피클 초안</b>(크레딧 0) · 생활·수익 = <b>🤖 AI 본문 생성</b>(10~25초)</p>
       <div id="aiNoteBlog"></div>
+      <div class="foxstrip" id="foxStrip" hidden></div>
     </div>
       <div class="card" id="titleCard" hidden>
         <div class="card-head"><span class="num">7</span><h2>제목 3종 세트</h2><span class="bdg real">✓ 이 화면에서 생성</span></div>
@@ -3054,6 +3124,7 @@ html[data-theme="light"] .pcatcard .tone{color:#15803d}
             <button class="btn small" id="editOutBtn">✎ 편집</button>
             <button class="btn small ghost" id="saveBlogBtn">보관함에 저장</button>
             <button class="btn small primary" id="copyBtn">복사</button>
+            <button class="btn small" id="copyFoxBtn" type="button" title="본문 서식 + 본문에 배치된 여우 스티커 이미지까지 한 번에 복사합니다(네이버·티스토리 에디터에 붙여넣기)">📋 글+이모티콘 복사</button>
             <button class="btn small naver" id="copyHtmlBtn" title="네이버 스마트에디터에 붙여넣으면 굵은 소제목·인용구·표·형광펜·수치 색이 그대로 살아 있는 HTML로 복사합니다">📋 네이버 서식 복사</button>
             <button class="btn small tistory" id="copyTistoryBtn" title="티스토리 글쓰기(HTML 모드·기본 모드)에 붙여넣어도 색·형광펜·표·인용구가 깨지지 않도록 인라인 스타일을 맞춘 HTML로 복사합니다">📋 티스토리 서식 복사</button>
             <a class="btn small ghost wlink" href="https://foxsignal.tistory.com/manage/newpost" target="_blank" rel="noopener noreferrer" title="내 티스토리 글쓰기 페이지를 새 창으로 엽니다">🦊 티스토리 글쓰기 ↗</a>
@@ -3064,6 +3135,7 @@ html[data-theme="light"] .pcatcard .tone{color:#15803d}
             <button class="btn small naver" id="naverToneBtn" type="button" title="티스토리 원고를 말투·도입부·소제목 구성을 바꾼 네이버용 요약본으로 다시 씁니다(같은 글 그대로 올리면 중복 문서로 노출이 떨어질 수 있음). 원본은 그대로 두고 새 카드에 만듭니다.">🟢 네이버용 톤 변환</button>
             <button class="btn small" id="pickleCopyBtn" type="button" title="본문 + 테마·블로거 양식 정보를 피클 채팅에 붙여넣을 수 있게 복사합니다">📋 피클 점검용 복사</button>
             <button class="btn small mon" id="affilBtn" type="button" title="저장한 제휴 링크와 필수 고지 문구를 본문 끝에 넣습니다(다시 누르면 뺍니다)">💰 제휴 링크·고지 넣기</button>
+            <button class="btn small primary" id="blogShortsCatBtn" type="button" title="이 글을 50초 쇼츠로 바꾸면서 지금 고른 생활·수익 카테고리(경제·도서·특가·리뷰·여행)도 함께 넘깁니다">🎬 이 글로 쇼츠 만들기</button>
             <button class="btn small primary" id="blogOneShotBtn" type="button" title="이 글 하나로 쇼츠 v3 대본·MP3·MP4 JSON·추천 차트 PNG를 한 번에 뽑습니다">🎬 이 글로 쇼츠 JSON·제목 한 번에</button>
             <button class="btn small primary" id="msBtn" type="button" title="이 한 편을 네이버·티스토리·인스타·쇼츠 4채널로 한 번에 바꿉니다">🚀 4채널 동시 변환</button>
             <button class="btn small primary" id="blogToShortsBtn" type="button" title="이 글을 50초 5컷 쇼츠 대본으로 바꿔 복사하고, 📱 쇼츠 스튜디오 대본 칸과 🎬 웹 영상 생성기에 바로 넣습니다">📱 쇼츠로 변환</button>
@@ -8076,6 +8148,7 @@ var CSVoice = (function () {
       foxPunch: (window.FOXPUNCH ? '1' : ''),
       toneChoice: lifeTonePick(th),
       blogStructure: lifeStructPick(th),
+      category: (window.CS2_LC5 ? window.CS2_LC5.current() : ''),
       photos: MINE.list.map(function(p){ return { name: p.name, mime: p.mime, data: p.b64, memo: p.memo || '' }; })
     };
   }
@@ -8156,8 +8229,10 @@ var CSVoice = (function () {
       if (!state.titles.length) state.titles = makeTitles(topic, f);
       state.titleIdx = 0;
       renderTitles();
-      renderSeoAuto(d.seoKeywords);
+      renderSeoAuto((d.tags && d.tags.length) ? d.tags : d.seoKeywords);
       $('#titleCard').hidden = false;
+      try { if (window.CS2_LC5) window.CS2_LC5.renderFox(text); } catch(e){}
+      if (d.introStyle){ var ino = $('#aiNoteBlog'); if (ino){ var pp = document.createElement('div'); pp.className = 'ainote'; pp.innerHTML = '🎬 이번 글 도입부 — <b>' + esc(d.introStyle) + '</b> (매 생성마다 바뀝니다)'; ino.appendChild(pp); } }
       if ((d.gaps || []).length) setAiGaps('blog:' + f.id, d.gaps);
       renderAiNotes(note, j, d);
       $('#titleCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -10039,6 +10114,14 @@ var CSVoice = (function () {
       while (i < lines.length){
         var t = lines[i].trim();
         if (!t){ i++; continue; }
+        var fx = /^\[FOX_STICKER:([a-z0-9_]+)\]$/.exec(t);
+        if (fx){
+          var fst = (window.CS2_LC5 && window.CS2_LC5.sticker) ? window.CS2_LC5.sticker(fx[1]) : null;
+          if (fst){
+            out.push('<p style="margin:16px 0;text-align:center;background-color:#ffffff"><img src="' + fst.url + '" alt="' + fst.label + '" width="300" style="width:300px;max-width:100%;border:0;background-color:#ffffff"></p>');
+          }
+          i++; continue;
+        }
         if (PHOTO_LINE_RE.test(t)){
           var pslot = parsePhotoTag(t);
           out.push(photoSlotRich(pslot));
@@ -10113,6 +10196,7 @@ var CSVoice = (function () {
       var body = lines.map(function(raw){
         var t = raw.trim();
         if (!t) return '';
+        if (/^\[FOX_STICKER:[a-z0-9_]+\]$/.test(t)) return '';
         if (PHOTO_LINE_RE.test(t)){
           var ps = parsePhotoTag(t);
           if (ps.mine){
@@ -10227,6 +10311,19 @@ var CSVoice = (function () {
     renderWhitePreview();
   }
   $('#copyHtmlBtn').addEventListener('click', function(){ copyDraftRich('naver'); });
+  (function(){
+    var fb = $('#copyFoxBtn');
+    if (!fb) return;
+    fb.addEventListener('click', function(){
+      var txt = currentDraftText();
+      if (!txt || !txt.trim()){ toast('복사할 내용이 없습니다. 먼저 본문을 생성해 주세요.'); return; }
+      var ids = (window.CS2_LC5 && window.CS2_LC5.foxIds) ? window.CS2_LC5.foxIds(txt) : [];
+      copyDraftRich('naver');
+      toast(ids.length
+        ? '📋 글 + 여우 스티커 ' + ids.length + '장을 함께 복사했습니다 — 네이버·티스토리 에디터에 붙여넣으면 이미지도 들어갑니다.'
+        : '📋 글을 복사했습니다(스티커는 본문에 없음) — 네이버·티스토리 에디터에 붙여넣으세요.', 4200);
+    });
+  })();
   (function(){
     var t = $('#copyTistoryBtn');
     if (t) t.addEventListener('click', function(){ copyDraftRich('tistory'); });
@@ -12433,7 +12530,7 @@ var CSVoice = (function () {
     var d = null, usedAI = false, note = '';
     if (b2sCanAI()){
       try {
-        var j = await callAI('blog_to_shorts', { topic: topic, body: affilStrip(body), banPhrases: banAll() }, btn, '50초 5컷으로 바꾸는 중…');
+        var j = await callAI('blog_to_shorts', { topic: topic, body: affilStrip(body), banPhrases: banAll(), category: (window.CS2_LC5 ? window.CS2_LC5.current() : '') }, btn, '50초 5컷으로 바꾸는 중…');
         d = (j && j.data) || {};
         usedAI = !!((d.scenes || []).length || d.hook);
         if (!usedAI) note = '결과가 비어 핵심 문단으로 만듦';
@@ -12466,6 +12563,12 @@ var CSVoice = (function () {
   }
   var b2sBtn = $('#blogToShortsBtn');
   if (b2sBtn) b2sBtn.addEventListener('click', function () { blogToShortsRun(b2sBtn); });
+  var b2sCatBtn = $('#blogShortsCatBtn');
+  if (b2sCatBtn) b2sCatBtn.addEventListener('click', function(){
+    var cat = (window.CS2_LC5 && window.CS2_LC5.def) ? window.CS2_LC5.def() : null;
+    blogToShortsRun(b2sCatBtn);
+    if (cat) setTimeout(function(){ toast('🎬 쇼츠 대본에 카테고리 「' + cat.label + '」 구성·말투를 함께 넘겼습니다.', 3600); }, 300);
+  });
 
   $('#copyShortsBtn').addEventListener('click', function(){
     var d = state.shorts || {};
@@ -14654,14 +14757,17 @@ var CSVoice = (function () {
     function sendPro(title, text, src){
       text = String(text == null ? '' : text).trim();
       if (!text){ say('먼저 대본을 만들어 주세요.'); return; }
+      var cat = (window.CS2_LC5 ? window.CS2_LC5.current() : '');
       var payload = {
         v: 1, kind: 'content_to_shorts', from: 'content-v2', source: String(src || ''),
         title: String(title || '').slice(0, 120), script: text,
+        category: cat || '', categoryLabel: (cat && window.CS2_LC5.def() ? window.CS2_LC5.def().label : ''),
         at: new Date().toISOString()
       };
       try { localStorage.setItem(KEY_PRO, JSON.stringify(payload)); } catch(e){}
       copyText(text).then(function(ok){
-        try { window.open(PRO_URL, '_blank', 'noopener'); } catch(e){}
+        var u = PRO_URL + (cat ? ('&cat=' + encodeURIComponent(cat)) : '');
+        try { window.open(u, '_blank', 'noopener'); } catch(e){}
         say(ok
           ? '🎬 대본을 복사하고 쇼츠 스튜디오를 열었습니다 — [💡 아이디어로 제작] 칸에 붙여넣으면 5컷이 됩니다.'
           : '🎬 대본을 저장하고 쇼츠 스튜디오를 열었습니다 — 대본 카드의 [복사]로 다시 담아 붙여넣으세요.');
@@ -15061,6 +15167,390 @@ var CSVoice = (function () {
     });
 
     renderCats();
+
+    /* ==================================================================
+       🗂️ 생활·수익 5개 전용 카테고리 + 🔍 오늘의 추천 후보 (2026-11-29)
+       · 카테고리를 고르면 검색 버튼·placeholder·예시칩·테마·톤·구조가 한 번에 바뀐다.
+       · econ/book/travel = 서버 topic_search(Google News RSS 근거 → Gemini)
+       · deals/revu = data/*.json 실측을 먼저 읽고, 검색어가 있으면 API를 더한다.
+       ================================================================== */
+    var LC5_ORIGIN = 'https://stock-dashboard-live-bice.vercel.app';
+    var LC5_THEME_NAME = { economy:'도서·경제', selfhelp:'도서·자기계발', hottem:'SNS 핫템 가격비교', living:'생활지혜', travel:'여행(특가)' };
+    var LC5_DEF = {
+      econ: { label:'폭스 경제·재테크', emoji:'💰', theme:'economy', tone:'정보 전달 전문가 톤', struct:'비교분석형',
+        ph:'예) 연말정산 환급금, 12월에 확인할 것',
+        btn:'🔍 오늘의 경제·재테크 후보 찾기',
+        q:['연말정산 환급 체크리스트','금리 바뀌면 예적금·대출은','월급 관리 통장 쪼개기','물가 오를 때 장바구니 확인법'] },
+      book: { label:'폭스 도서', emoji:'📚', theme:'selfhelp', tone:'깔끔한 정보 요약형', struct:'체크리스트형',
+        ph:'예) 이번 주 읽을 만한 신간 3권',
+        btn:'🔍 오늘의 도서 후보 찾기',
+        q:['이번 주 신간 3권 요약','경제 책 한 권 3줄 정리','아이와 읽을 그림책','자기계발서 적용 팁'] },
+      deals: { label:'폭스 특가', emoji:'🛍️', theme:'hottem', tone:'직설적 비교 분석 톤', struct:'비교분석형',
+        ph:'예) 이번 주말 근교 숙소 특가 (실결제 총액)',
+        btn:'🔍 오늘의 특가 후보 찾기',
+        q:['이번 주말 근교 숙소 특가','겨울 캠핑 장비 할인','생활가전 특가 비교','연말 식품 특가'] },
+      revu: { label:'폭스 리뷰', emoji:'🎁', theme:'living', tone:'솔직한 내돈내산 리뷰 톤', struct:'경험공감형',
+        ph:'예) 체험단으로 받은 텀블러 2주 써보니',
+        btn:'🔍 오늘의 리뷰 후보 찾기',
+        q:['체험단 후기 쓸 때 꼭 넣는 항목','주방 살림템 3주 실사용','아이 간식 내돈내산','가전 3주 써본 장단점'] },
+      travel: { label:'폭스 여행·라이프', emoji:'✈️', theme:'travel', tone:'친근한 육아/생활 구어체', struct:'체크리스트형',
+        ph:'예) 12월 아이와 당일치기 눈꽃 나들이',
+        btn:'🔍 오늘의 여행·라이프 후보 찾기',
+        q:['12월 아이와 눈꽃 나들이','실내 키즈 명소 3곳','온천 가족 여행 준비물','주차·입장료까지 정리'] }
+    };
+    var LC5_ORDER = ['econ','book','deals','revu','travel'];
+    var LC5_FOX = {
+      hello:{ file:'official_1.png', label:'안녕!' },
+      best:{ file:'official_2.png', label:'최고👍' },
+      hi:{ file:'season_1.png', label:'안녕!(니트)' },
+      thanks:{ file:'season_2.png', label:'감사합니다' },
+      work:{ file:'it_1.png', label:'출근완료💻' },
+      cheer:{ file:'it_2.png', label:'칼퇴기원🙌' },
+      ship:{ file:'shop_1.png', label:'배송왔다📦' },
+      unbox:{ file:'shop_2.png', label:'언박싱!🎁' },
+      go:{ file:'travel_1.png', label:'출발!✈️' },
+      excited:{ file:'travel_2.png', label:'두근두근' },
+      weekend:{ file:'family_1.png', label:'주말나들이🚗' },
+      kids:{ file:'family_2.png', label:'키즈카페🎈' },
+      stock_chart:{ file:'stock_chart.png', label:'차트보는중' },
+      stock_wait:{ file:'stock_wait.png', label:'매수대기' },
+      cook_start:{ file:'cook_start.png', label:'요리시작!🍳' },
+      cook_ok:{ file:'cook_ok.png', label:'홈쿡성공!✨' }
+    };
+    var KEY_LC5 = 'content_lc5_active_v1';
+    var LC5 = { key: lsGet(KEY_LC5, ''), items: [], at: 0, busy: false, src: '' };
+
+    function lc5Def(k){ return LC5_DEF[k] || null; }
+    function lc5Base(){ try { return (window.CSAI && typeof window.CSAI.run === 'function') ? LC5_ORIGIN : ''; } catch(e){ return ''; } }
+    function lc5Json(url, ms){
+      var ctrl = new AbortController();
+      var timer = setTimeout(function(){ ctrl.abort(); }, ms || 12000);
+      return fetch(url, { cache:'no-store', signal: ctrl.signal }).then(function(r){
+        clearTimeout(timer);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }, function(e){ clearTimeout(timer); throw e; });
+    }
+    function lc5Post(url, body, ms){
+      var ctrl = new AbortController();
+      var timer = setTimeout(function(){ ctrl.abort(); }, ms || 60000);
+      return fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body), signal: ctrl.signal })
+        .then(function(r){
+          clearTimeout(timer);
+          return r.text().then(function(t){
+            var j = null;
+            try { j = JSON.parse(t); } catch(e){}
+            if (!j) throw new Error('서버 응답을 읽지 못했습니다');
+            if (!r.ok || j.ok === false) throw new Error(String(j.message || j.reason || ('HTTP ' + r.status)));
+            return j;
+          });
+        }, function(e){ clearTimeout(timer); throw e; });
+    }
+    function lc5FoxUrl(file){
+      try { return new URL('assets/fox/' + file, location.href).href; } catch(e){ return 'assets/fox/' + file; }
+    }
+
+    function lc5Render(){
+      var host = q('#lc5Chips');
+      if (!host) return;
+      host.innerHTML = LC5_ORDER.map(function(k){
+        var d = LC5_DEF[k];
+        return '<button class="lc5chip' + (k === LC5.key ? ' on' : '') + '" type="button" data-lc5="' + k + '" aria-pressed="' + (k === LC5.key ? 'true' : 'false') + '"><span class="e">' + d.emoji + '</span><span>' + esc(d.label) + '</span></button>';
+      }).join('');
+    }
+    function lc5Sync(soft){
+      var d = lc5Def(LC5.key);
+      var sb = q('#lc5SearchBtn'), qi = q('#lc5Q'), tp = q('#topic'), tq = q('#topicQuick'), nx = q('#lc5Now');
+      if (!d){
+        if (nx) nx.textContent = '아직 안 고름';
+        return;
+      }
+      if (sb) sb.textContent = d.btn;
+      if (qi) qi.placeholder = '(선택) ' + d.ph;
+      if (tp) tp.placeholder = d.ph;
+      if (tq) tq.innerHTML = d.q.map(function(x){ return '<button class="qchip" type="button" data-topic="' + esc(x) + '">' + esc(x) + '</button>'; }).join('');
+      if (nx) nx.textContent = d.emoji + ' ' + d.label + ' · ' + (LC5_THEME_NAME[d.theme] || d.theme);
+      /* 블로그 양식·테마 칩 + 양식(스타일)까지 실제로 그 테마로 옮긴다 */
+      if (!soft){ try { if (window.CS2_BLOG_AUTO && CS2_BLOG_AUTO.setTheme) CS2_BLOG_AUTO.setTheme(d.theme, 0); } catch(e){} }
+      var tone = q('#lifeTone'), st = q('#lifeStruct'), rnd = q('#lifeStructRand'), now = q('#lifeStructNow');
+      if (tone) tone.value = d.tone;
+      if (rnd) rnd.checked = false;      /* 카테고리 기본 구조를 쓰도록 자동 랜덤은 끈다(사용자가 다시 켤 수 있음) */
+      if (st) st.value = d.struct;
+      if (now) now.innerHTML = '이번 글 구조: <b>' + esc(d.struct) + '</b> (카테고리 기본값)';
+    }
+    function lc5Msg(html, kind){
+      var st = q('#lc5State');
+      if (!st) return;
+      st.className = 'lc5state' + (kind ? ' ' + kind : '');
+      st.innerHTML = html;
+    }
+    function lc5Pick(k){
+      if (!lc5Def(k)) return;
+      LC5.key = (LC5.key === k) ? '' : k;   /* 같은 칩을 다시 누르면 해제 */
+      lsSet2(KEY_LC5, LC5.key);
+      LC5.items = []; LC5.src = '';
+      var list = q('#lc5List'); if (list){ list.hidden = true; list.innerHTML = ''; }
+      lc5Render(); lc5Sync();
+      if (!LC5.key){ lc5Msg('카테고리를 고르면 오늘 기준 후보 4~5개를 찾아 드립니다.'); return; }
+      var d = lc5Def(LC5.key);
+      lc5Msg('✅ <b>' + esc(d.label) + '</b> 준비됨 — 「' + esc(d.btn.replace('🔍 ', '')) + '」를 누르면 오늘 후보를 찾습니다. 양식·톤·구조도 이 카테고리 기본값으로 맞춰 두었습니다.');
+      say('🗂️ ' + d.label + ' — 검색 버튼·예시·테마(' + (LC5_THEME_NAME[d.theme] || d.theme) + ')·톤·구조를 한 번에 바꿨습니다.');
+    }
+
+    function lc5CardHtml(it, i){
+      var tags = [];
+      if (it.srcLabel) tags.push('<span class="' + (it.grounded ? 'src' : 'guess') + '">' + esc(it.srcLabel) + '</span>');
+      if (it.meta) tags.push('<span>' + esc(it.meta) + '</span>');
+      return '<button class="lc5card" type="button" data-lc5i="' + i + '">' +
+        '<div class="t">' + esc(it.title) + '</div>' +
+        (it.subtitle ? '<div class="s">' + esc(it.subtitle) + '</div>' : '') +
+        (it.whyNow ? '<div class="w">' + esc(it.whyNow) + '</div>' : '') +
+        (tags.length ? '<div class="m">' + tags.join('') + '</div>' : '') +
+        '</button>';
+    }
+    function lc5Show(items, note){
+      LC5.items = items;
+      var list = q('#lc5List');
+      if (!list) return;
+      if (!items.length){
+        list.hidden = true; list.innerHTML = '';
+        lc5Msg('⚠️ ' + (note || '후보를 받지 못했습니다. 한 번 더 눌러 주세요.'), 'bad');
+        return;
+      }
+      list.hidden = false;
+      list.innerHTML = '<div class="hint" style="font-size:10px;font-weight:800;margin:0 0 4px">' + (note || '후보 ' + items.length + '개 — 누르면 주제·참고 자료가 채워집니다') + '</div>' +
+        items.map(lc5CardHtml).join('');
+    }
+
+    /* deals/revu — 로컬 data/*.json 실측을 바로 읽어 후보 5건 */
+    function lc5LocalDeals(){
+      var base = lc5Base();
+      var urls = ['./data/latest-deals.json'];
+      if (base) urls.push(base + '/data/latest-deals.json');
+      function one(i){
+        return lc5Json(urls[i], 12000).then(function(j){ return j; }, function(e){ if (i + 1 < urls.length) return one(i + 1); throw e; });
+      }
+      return one(0).then(function(j){
+        var arr = (j && j.items) || [];
+        var sorted = arr.slice().sort(function(a, b){ return (Number(b.discountPct) || 0) - (Number(a.discountPct) || 0); }).slice(0, 5);
+        return sorted.map(function(x){
+          return {
+            title: String(x.title || '').replace(/^[^\w가-힣]+/, '').slice(0, 70) || '특가 상품',
+            subtitle: [x.category, x.place].filter(Boolean).join(' · '),
+            whyNow: [x.discountPct != null ? x.discountPct + '% 할인' : '', x.price ? '판매가 ' + x.price : '', x.origPrice ? '(정가 ' + x.origPrice + ')' : '', x.note || ''].filter(Boolean).join(' · '),
+            keywords: [x.category, x.place].filter(Boolean).map(function(s){ return String(s).replace(/[^\w가-힣]/g, ''); }).filter(Boolean).slice(0, 4),
+            points: [x.note || '', x.place || '', x.url ? '예약·구매 링크 있음' : ''].filter(Boolean),
+            meta: '실측 ' + String((j && j.updatedAt) || '').slice(0, 16).replace('T', ' '),
+            link: x.url || '', srcLabel: '📊 실측 특가', grounded: true
+          };
+        });
+      });
+    }
+    function lc5LocalRevu(){
+      var base = lc5Base();
+      var urls = ['./data/revu-campaigns.json'];
+      if (base) urls.push(base + '/data/revu-campaigns.json');
+      function one(i){
+        return lc5Json(urls[i], 20000).then(function(j){ return j; }, function(e){ if (i + 1 < urls.length) return one(i + 1); throw e; });
+      }
+      return one(0).then(function(j){
+        var arr = (j && j.campaigns) || [];
+        var live = arr.filter(function(c){ return c && c.title && (c.ddayNum == null || Number(c.ddayNum) >= 0); });
+        live.sort(function(a, b){
+          var an = a.isNew ? 1 : 0, bn = b.isNew ? 1 : 0;
+          if (an !== bn) return bn - an;
+          return (Number(a.ddayNum) || 99) - (Number(b.ddayNum) || 99);
+        });
+        return live.slice(0, 5).map(function(c){
+          return {
+            title: String(c.title || '').replace(/^\[[^\]]*\]\s*/, '').slice(0, 70) || '체험단',
+            subtitle: [c.platformName, c.category, c.type].filter(Boolean).join(' · '),
+            whyNow: [c.dday || '', c.applicants ? '신청 ' + Number(c.applicants).toLocaleString('ko-KR') + '명' : '', c.offer ? String(c.offer).slice(0, 40) : ''].filter(Boolean).join(' · '),
+            keywords: (c.keywords || []).slice(0, 4),
+            points: [c.media ? c.media + ' 리뷰' : '', c.missionSummary || '', c.caution || ''].filter(Boolean),
+            meta: String((c.platformName || c.platform || '')).slice(0, 12),
+            link: c.url || c.applyUrl || '', srcLabel: '📊 실측 체험단', grounded: true
+          };
+        });
+      });
+    }
+    function lc5Search(){
+      var d = lc5Def(LC5.key);
+      if (!d){ say('카테고리를 먼저 골라 주세요.'); return Promise.resolve(false); }
+      if (LC5.busy) return Promise.resolve(false);
+      LC5.busy = true;
+      var btn = q('#lc5SearchBtn');
+      var qv = String((q('#lc5Q') || {}).value || '').trim();
+      if (btn){ btn.disabled = true; btn.dataset.orig = btn.textContent; btn.textContent = '⏳ 찾는 중…'; }
+      var localJob = Promise.resolve([]);
+      if (LC5.key === 'deals'){ lc5Msg('⏳ 특가 레이더 실측을 읽는 중…'); localJob = lc5LocalDeals().catch(function(){ return []; }); }
+      else if (LC5.key === 'revu'){ lc5Msg('⏳ 체험단 실측을 읽는 중…'); localJob = lc5LocalRevu().catch(function(){ return []; }); }
+      else lc5Msg('⏳ 오늘 기준 후보를 찾는 중… (보통 5~25초)');
+      return localJob.then(function(local){
+        var needApi = (LC5.key !== 'deals' && LC5.key !== 'revu') || !!qv;
+        if (!needApi) return { local: local, api: null, err: '' };
+        if (LC5.key === 'deals' || LC5.key === 'revu') lc5Msg('⏳ 실측 ' + local.length + '건 읽음 — 검색어로 추가 후보를 찾는 중…');
+        var url = lc5Base() + '/api/content-ai';
+        return lc5Post(url, { action:'topic_search', category: LC5.key, query: qv }, 60000)
+          .then(function(j){ return { local: local, api: j, err: '' }; },
+                function(e){ return { local: local, api: null, err: String((e && e.message) || e) }; });
+      }).then(function(r){
+        var items = (r.local || []).slice();
+        var api = r.api || null;
+        if (api && api.items && api.items.length){
+          var gl = api.source === 'google_news_rss' ? '📰 오늘 기사 기반'
+            : api.source === 'search' ? '🔎 검색 기반'
+            : '🤖 모델 제안';
+          var news = api.news || [];
+          api.items.forEach(function(it){
+            var n = Number(it.sourceNo) || 0;
+            var link = n && news[n - 1] ? news[n - 1].link : '';
+            items.push({
+              title: it.title, subtitle: it.subtitle, whyNow: it.whyNow,
+              keywords: it.keywords || [], points: it.points || [],
+              meta: api.date || '', link: link,
+              srcLabel: gl, grounded: api.grounded !== false
+            });
+          });
+        }
+        LC5.src = (api && (api.source || '')) || '';
+        LC5.at = Date.now();
+        var note = '';
+        if (items.length){
+          var tag = LC5.key === 'deals' || LC5.key === 'revu'
+            ? (qv ? '실측 + 검색 후보' : '실측 후보')
+            : (api && api.source === 'google_news_rss' ? '오늘 기사 근거 후보' : (api && api.source === 'search' ? '검색 근거 후보' : '모델 제안 후보'));
+          note = tag + ' ' + items.length + '개 — 누르면 주제·참고 자료가 채워집니다';
+          if (api && api.grounded === false) note += ' · ⚠️ 검색 미확인(날짜·가격은 글에서 다시 확인)';
+        }
+        lc5Show(items.slice(0, 8), note);
+        if (items.length) lc5Msg('✅ ' + note, 'ok');
+        else lc5Msg('⚠️ ' + (r.err ? ('후보를 받지 못했습니다 — ' + esc(r.err)) : '후보가 비었습니다. 한 번 더 눌러 주세요.'), 'bad');
+        return items.length > 0;
+      }).catch(function(e){
+        lc5Msg('⚠️ ' + esc(String((e && e.message) || e)), 'bad');
+        return false;
+      }).then(function(ok){
+        LC5.busy = false;
+        if (btn){ btn.disabled = false; if (btn.dataset.orig){ btn.textContent = btn.dataset.orig; delete btn.dataset.orig; } }
+        return ok;
+      });
+    }
+    function lc5Apply(i){
+      var it = LC5.items[i];
+      if (!it){ return; }
+      var d = lc5Def(LC5.key);
+      if (d) lc5Sync();
+      setTopic(it.title);
+      var src = q('#srcMaterial');
+      if (src){
+        var L = ['[오늘의 추천 후보] ' + it.title];
+        if (it.subtitle) L.push('- 한 줄 각도: ' + it.subtitle);
+        if (it.whyNow) L.push('- 왜 지금: ' + it.whyNow);
+        if ((it.points || []).length) L.push('- 글에 넣을 포인트: ' + it.points.join(' / '));
+        if ((it.keywords || []).length) L.push('- 키워드: ' + it.keywords.join(', '));
+        if (it.meta) L.push('- 기준: ' + it.meta + (it.srcLabel ? ' · ' + it.srcLabel : ''));
+        if (it.link) L.push('- 근거 링크: ' + it.link);
+        src.value = L.join('\n');
+        try { src.dispatchEvent(new Event('input', { bubbles:true })); } catch(e){}
+      }
+      var kws = q('#lifeKw');
+      if (kws && (it.keywords || []).length){
+        kws.hidden = false;
+        kws.innerHTML = '<span class="pkwlbl" style="margin:0;flex:1 1 100%">🔎 이 후보 키워드 — 누르면 [주제·키워드]에 들어갑니다</span>' +
+          it.keywords.map(function(k, n){ return '<button class="pkw" type="button" data-lc5kw="' + n + '">' + esc(k) + '</button>'; }).join('');
+      }
+      goBlog();
+      setTimeout(function(){
+        var g = q('#stepGenBtn') || q('#genBtn');
+        seen(g, 'center'); hi(g, 2600);
+        say('⚡ 「' + it.title.slice(0, 34) + '」 — 주제·참고 자료를 채웠습니다. [🤖 AI 본문 생성]만 누르면 됩니다.');
+      }, 180);
+    }
+
+    /* 🦊 여우 스티커 — 본문 마커를 찾아 미리보기 + 원클릭 저장 */
+    function lc5FoxIds(body){
+      var re = /\[FOX_STICKER:([a-z0-9_]+)\]/g, m, ids = [];
+      var t = String(body || '');
+      while ((m = re.exec(t))){ if (LC5_FOX[m[1]] && ids.indexOf(m[1]) < 0) ids.push(m[1]); }
+      return ids.slice(0, 4);
+    }
+    function lc5RenderFox(body){
+      var host = q('#foxStrip');
+      var ids = lc5FoxIds(body);
+      if (!host) return ids;
+      if (!ids.length){ host.hidden = true; host.innerHTML = ''; return []; }
+      host.hidden = false;
+      host.innerHTML = '<div class="h">🦊 이 글에 어울리는 여우 스티커 ' + ids.length + '장 — [⬇ PNG 저장]으로 바로 받아 네이버·티스토리에 올리세요</div>' +
+        '<div class="foxrow">' + ids.map(function(id){
+          var f = LC5_FOX[id];
+          return '<div class="foxitem"><img src="' + esc(lc5FoxUrl(f.file)) + '" alt="' + esc(f.label) + '" loading="lazy">' +
+            '<button class="dl" type="button" data-foxdl="' + esc(f.file) + '">⬇ PNG 저장</button></div>';
+        }).join('') + '</div>';
+      return ids;
+    }
+    function lc5FoxSave(file){
+      if (!file) return;
+      var a = document.createElement('a');
+      a.href = lc5FoxUrl(file);
+      a.download = 'fox_' + file;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      say('🦊 스티커를 저장했습니다 — ' + file);
+    }
+
+    /* ---------- 배선 ---------- */
+    (function(){
+      var host = q('#lc5');
+      if (!host) return;
+      host.addEventListener('click', function(ev){
+        var chip = ev.target.closest ? ev.target.closest('[data-lc5]') : null;
+        if (chip){ lc5Pick(chip.getAttribute('data-lc5')); return; }
+        if (ev.target.closest && ev.target.closest('#lc5SearchBtn')){ lc5Search(); return; }
+        var card = ev.target.closest ? ev.target.closest('[data-lc5i]') : null;
+        if (card){ lc5Apply(Number(card.getAttribute('data-lc5i'))); return; }
+      });
+      var qi = q('#lc5Q');
+      if (qi) qi.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); lc5Search(); } });
+      var tp = q('#topicQuick');
+      if (tp) tp.addEventListener('click', function(ev){
+        var c = ev.target.closest ? ev.target.closest('[data-topic]') : null;
+        if (!c) return;
+        setTopic(c.getAttribute('data-topic'));
+      });
+      var lk = q('#lifeKw');
+      if (lk) lk.addEventListener('click', function(ev){
+        var b = ev.target.closest ? ev.target.closest('[data-lc5kw]') : null;
+        if (!b) return;
+        var items = LC5.items || [];
+        var flat = [];
+        items.forEach(function(x){ (x.keywords || []).forEach(function(k){ flat.push(k); }); });
+        var k = flat[Number(b.getAttribute('data-lc5kw'))];
+        if (k) setTopic(k);
+      });
+      document.addEventListener('click', function(ev){
+        var d = ev.target.closest ? ev.target.closest('[data-foxdl]') : null;
+        if (!d) return;
+        ev.preventDefault();
+        lc5FoxSave(d.getAttribute('data-foxdl'));
+      });
+      lc5Render();
+      lc5Sync(true);   /* 페이지 로드 시엔 테마를 건드리지 않고 라벨만 맞춘다 */
+    })();
+
+    window.CS2_LC5 = {
+      current: function(){ return LC5.key; },
+      def: function(){ return lc5Def(LC5.key); },
+      pick: lc5Pick,
+      search: lc5Search,
+      renderFox: lc5RenderFox,
+      foxIds: lc5FoxIds,
+      sticker: function(id){ var f = LC5_FOX[id]; return f ? { url: lc5FoxUrl(f.file), label: f.label, file: f.file } : null; },
+      list: function(){ return LC5.items; }
+    };
+    /* 복원된 카테고리(저장된 값)는 그대로 살린다 — 칩을 다시 눌러 해제되지 않게 */
   })();
 
   (function(){
@@ -19236,7 +19726,8 @@ var CSVoice = (function () {
       v3: true,
       casual: opts.casual,
       numNormalize: opts.numbers,
-      themeName: (SH && shThemeMeta(SH.theme) && shThemeMeta(SH.theme).name) || '직장인 시황'
+      themeName: (SH && shThemeMeta(SH.theme) && shThemeMeta(SH.theme).name) || '직장인 시황',
+      category: (window.CS2_LC5 ? window.CS2_LC5.current() : '')
     }, $('#blogOneShotBtn'), '쇼츠 v3 쓰는 중…').then(function (j) {
       var d = (j && j.data) || {};
       var spec = shMp4SpecFrom({ beats: [], ending: {}, ab: {} }, d);
