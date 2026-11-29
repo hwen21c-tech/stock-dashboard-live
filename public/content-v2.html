@@ -2554,6 +2554,32 @@ html[data-theme="light"] .foxstrip .h{color:#c2410c}
 .foxitem .dl{margin-top:4px;width:100%;font-size:9px;font-weight:900;padding:4px 0;border-radius:7px;
   border:1px solid #ea580c;background:#fff7ed;color:#c2410c;cursor:pointer}
 .foxitem .dl:hover{background:#ffedd5}
+/* 🔄 스티커 바꾸기 — 카드마다 버튼 + 16장 그리드 고르기 */
+.foxitem .sw{margin-top:4px;width:100%;font-size:9px;font-weight:900;padding:4px 0;border-radius:7px;
+  border:1px solid #0891b2;background:#ecfeff;color:#0e7490;cursor:pointer}
+.foxitem .sw:hover{background:#cffafe}
+.foxpick{position:fixed;left:0;right:0;top:0;bottom:0;z-index:9998;background:rgba(2,6,23,.66);
+  display:flex;align-items:flex-end;justify-content:center}
+.foxpick .fxpk{width:100%;max-width:600px;max-height:86vh;display:flex;flex-direction:column;
+  background:#0b1220;border:1px solid rgba(249,115,22,.35);border-radius:16px 16px 0 0;padding:12px 12px 14px}
+.fxpkhead{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:900;color:#fdba74;margin-bottom:9px}
+.fxpkhead .fxpkh{font-size:10px;font-weight:900;color:#94a3b8;background:rgba(148,163,184,.16);border-radius:6px;padding:2px 6px}
+.fxpkhead .x{margin-left:auto;width:26px;height:26px;border-radius:8px;border:1px solid rgba(148,163,184,.3);
+  background:transparent;color:#cbd5e1;font-size:12px;font-weight:900;cursor:pointer;line-height:1}
+.fxpkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.fxpkitem{border:1px solid var(--line);border-radius:10px;background:#fff;padding:4px;cursor:pointer;text-align:center}
+.fxpkitem img{width:100%;height:64px;object-fit:contain;display:block}
+.fxpkitem span{display:block;font-size:9px;font-weight:900;color:#0f172a;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fxpkitem.on{border-color:#f97316;box-shadow:0 0 0 2px rgba(249,115,22,.4)}
+@media (min-width:560px){ .foxpick{align-items:center} .foxpick .fxpk{border-radius:16px} .fxpkgrid{grid-template-columns:repeat(4,1fr)} }
+html[data-theme="light"] .foxpick .fxpk{background:#fff;border-color:#fdba74}
+html[data-theme="light"] .fxpkhead{color:#c2410c}
+html[data-theme="light"] .fxpkhead .fxpkh{color:#475569;background:#f1f5f9}
+html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
+/* 2단계 안에 들어간 블로거 양식 / 🦊 생성 카드 위 자리 */
+.stylelifehost{margin-top:11px}
+#fxStyleMount{margin-bottom:10px}
+#fxStyleMount:empty{display:none}
 .out-card .outact #copyFoxBtn{background:linear-gradient(135deg,#f97316,#ea580c);border-color:#ea580c;color:#fff}
 </style>
 </head>
@@ -3078,6 +3104,45 @@ html[data-theme="light"] .foxstrip .h{color:#c2410c}
         <div class="rnote" id="lifeStructNow">이번 글 구조: —</div>
       </div>
     </div>
+    <div class="stylelifehost" id="styleLifeHost">
+    <details class="stylebox" id="styleBox">
+      <summary class="stsum">
+        <span class="stbadge">🏆 블로거 스타일 참고</span>
+        <span class="stsumtxt" id="styleSumLbl">(자동 ON · 1번 —)</span>
+        <span class="arw">▾</span>
+      </summary>
+      <div class="stbodywrap">
+      <div class="sthead">
+        <span class="stbadge">🏆 블로거 양식</span>
+        <label class="stswitch" for="styleToggle"><input type="checkbox" id="styleToggle" checked> 자동 적용 (ON)</label>
+      </div>
+      <div class="bpickrow" id="bloggerPick" role="group" aria-label="블로거 양식 선택(1·2·3번 · 폭스시그널 시간대 · 4번 내 블로거)"></div>
+      <div class="quick" style="margin-top:7px">
+        <span class="hint" style="margin:0 6px 0 0">🦊 시간대 1클릭 →</span>
+        <button class="btn small" id="slotPreBtn2" type="button">🌅 장전</button>
+        <button class="btn small" id="slotCloseBtn2" type="button">🌙 통합 마감</button>
+      </div>
+      <div class="stnow" id="styleNow">적용 중인 양식: —</div>
+      <div class="stbody" id="styleBody"></div>
+      <div class="mybox" id="myBlogBox" hidden>
+        <div class="mlabel">4번 · 내 블로거 양식 자동 분석</div>
+        <input type="text" id="myBlogUrl" placeholder="https://blog.naver.com/아이디/글번호 (내 글 주소)" maxlength="300" autocomplete="off" spellcheck="false" aria-label="내 블로거 글 링크">
+        <div class="myrow">
+          <button class="btn small primary" id="myBlogAnalyze" type="button">🔍 링크에서 양식 자동 분석</button>
+          <button class="btn small ghost" id="myBlogPasteBtn" type="button">본문 직접 붙여넣기</button>
+        </div>
+        <div id="myBlogPasteWrap" hidden>
+          <textarea id="myBlogPaste" maxlength="12000" placeholder="내 글 본문 일부(800자 이상 권장)를 붙여넣으세요. 문장은 저장되지 않고 구조·호흡·기호·말투만 뽑습니다." aria-label="내 글 본문 붙여넣기"></textarea>
+          <div class="myrow" style="margin-top:6px">
+            <button class="btn small primary" id="myBlogPasteGo" type="button">🔍 붙여넣은 글로 양식 자동 분석</button>
+          </div>
+        </div>
+        <div class="mynote" id="myBlogNote">내 글이 실제로 어떻게 구성됐는지 읽어 <b>구성·호흡·기호·말투</b>만 뽑아 4번 양식으로 저장합니다. 문장은 그대로 가져오지 않습니다.</div>
+        <div class="mystat" id="myBlogStat"></div>
+      </div>
+      </div><!-- /.stbodywrap -->
+    </details>
+    <!-- 🏆 블로거 양식 박스가 ✍️ 뷰에서 여기로 옮겨 온다 --></div>
     <div class="field" style="margin-top:11px">
       <label class="flabel" for="expNote">내 경험 2줄 메모 <span class="bdg info">AI 티 빼기 · 1인칭 경험은 이 칸만</span></label>
       <textarea id="expNote" rows="2" maxlength="2000" placeholder="직접 가본 곳·직접 써본 물건만. (예) 11/15 토 11시 방문, 주차 2시간 무료, 대기 20분"></textarea>
@@ -3101,6 +3166,7 @@ html[data-theme="light"] .foxstrip .h{color:#c2410c}
       <span class="bdg real" id="step3Stat">대기</span>
     </div>
     <div class="card" id="genCard">
+      <div class="fox-only" id="fxStyleMount"><!-- 🏆 블로거 양식 박스가 🦊 뷰에서만 여기로 옮겨 온다(한 개만 존재) --></div>
       <div class="step-actions">
         <button class="btn primary big" id="blogDraftMain" type="button" title="피클이 시간대별로 만들어 둔 최신 초안을 읽어 제목·본문·태그를 결과 카드에 채웁니다">📥 피클 초안</button>
         <button class="btn ghost big" id="stepGenBtn" type="button" title="Gemini가 선택한 테마·양식·톤·구조·내 문체로 본문을 새로 씁니다 (10~25초)">🤖 AI 본문 생성</button>
@@ -3110,23 +3176,6 @@ html[data-theme="light"] .foxstrip .h{color:#c2410c}
       <div class="ainote" id="introStyleNote" hidden></div>
       <div class="foxstrip" id="foxStrip" hidden></div>
     </div>
-      <div class="card" id="titleCard" hidden>
-        <div class="card-head"><span class="num">7</span><h2>제목 3종 세트</h2><span class="bdg real">✓ 이 화면에서 생성</span></div>
-        <div class="titlelist" id="titleList"></div>
-        <div class="naver" id="naverPrev"></div>
-        <button class="btn small ghost" id="copyTitleBtn" style="margin-top:8px">선택한 제목 복사</button>
-        <p class="hint" style="margin-top:8px">제목을 누르면 미리보기가 바뀝니다. 네이버 <b>모바일 검색 결과 제목</b>은 <b>30자</b>부터 줄어들고, PC 검색은 <b>32자</b>에서 잘립니다. 아래 막대의 <b style="color:#fb923c">주황 기준선</b>이 30자 위치입니다.</p>
-        <div class="seowrap">
-          <div class="seohead">🔍 검색 유입 해시태그 10개 <span class="bdg info" id="seoBadge">본문 기반</span></div>
-          <div class="seotags" id="seoTags"><span class="hint">본문을 만들고 [해시태그 10개 뽑기]를 누르면 검색어·해시태그 10개를 뽑습니다. 칩을 누르면 하나만 복사됩니다.</span></div>
-          <div class="quick" style="margin-top:9px">
-            <button class="btn small" id="seoBtn">🔍 해시태그 10개 뽑기</button>
-            <button class="btn small naver" id="seoCopyBtn" hidden>10개 복사</button>
-          </div>
-          <div id="seoNote"></div>
-          <div class="seoauto" id="seoAuto" hidden></div>
-        </div>
-      </div>
       <div class="card" id="outCard" hidden style="padding:0;background:none;border:none">
         <div class="out-card">
           <div class="out-head">
@@ -3165,6 +3214,23 @@ html[data-theme="light"] .foxstrip .h{color:#c2410c}
           <pre class="out" id="outText"></pre>
           <textarea class="outedit" id="outEdit" hidden aria-label="초안 직접 편집"></textarea>
           <div class="out-foot"><b>[AI 본문 생성]은 Gemini가 쓴 완성 본문입니다.</b> 값·날짜·업체명은 [확인 필요]로 남아 있을 수 있으니 발행 전에 직접 확인하세요. 여기서 고쳐 쓰면 그대로 보관함에 저장됩니다.</div>
+        </div>
+      </div>
+      <div class="card" id="titleCard" hidden>
+        <div class="card-head"><span class="num">7</span><h2>제목 3종 세트</h2><span class="bdg real">✓ 이 화면에서 생성</span></div>
+        <div class="titlelist" id="titleList"></div>
+        <div class="naver" id="naverPrev"></div>
+        <button class="btn small ghost" id="copyTitleBtn" style="margin-top:8px">선택한 제목 복사</button>
+        <p class="hint" style="margin-top:8px">제목을 누르면 미리보기가 바뀝니다. 네이버 <b>모바일 검색 결과 제목</b>은 <b>30자</b>부터 줄어들고, PC 검색은 <b>32자</b>에서 잘립니다. 아래 막대의 <b style="color:#fb923c">주황 기준선</b>이 30자 위치입니다.</p>
+        <div class="seowrap">
+          <div class="seohead">🔍 검색 유입 해시태그 10개 <span class="bdg info" id="seoBadge">본문 기반</span></div>
+          <div class="seotags" id="seoTags"><span class="hint">본문을 만들고 [해시태그 10개 뽑기]를 누르면 검색어·해시태그 10개를 뽑습니다. 칩을 누르면 하나만 복사됩니다.</span></div>
+          <div class="quick" style="margin-top:9px">
+            <button class="btn small" id="seoBtn">🔍 해시태그 10개 뽑기</button>
+            <button class="btn small naver" id="seoCopyBtn" hidden>10개 복사</button>
+          </div>
+          <div id="seoNote"></div>
+          <div class="seoauto" id="seoAuto" hidden></div>
         </div>
       </div>
       <div class="card" id="naverCard" hidden>
@@ -3439,43 +3505,6 @@ html[data-theme="light"] .foxstrip .h{color:#c2410c}
       <div class="card">
         <div class="card-head"><span class="num">2</span><h2>선택한 양식 구조</h2><span class="bdg info" id="formKind">기본 양식</span></div>
         <div class="formbox" id="formBox"></div>
-        <details class="stylebox" id="styleBox">
-          <summary class="stsum">
-            <span class="stbadge">🏆 블로거 스타일 참고</span>
-            <span class="stsumtxt" id="styleSumLbl">(자동 ON · 1번 —)</span>
-            <span class="arw">▾</span>
-          </summary>
-          <div class="stbodywrap">
-          <div class="sthead">
-            <span class="stbadge">🏆 블로거 양식</span>
-            <label class="stswitch" for="styleToggle"><input type="checkbox" id="styleToggle" checked> 자동 적용 (ON)</label>
-          </div>
-          <div class="bpickrow" id="bloggerPick" role="group" aria-label="블로거 양식 선택(1·2·3번 · 폭스시그널 시간대 · 4번 내 블로거)"></div>
-          <div class="quick" style="margin-top:7px">
-            <span class="hint" style="margin:0 6px 0 0">🦊 시간대 1클릭 →</span>
-            <button class="btn small" id="slotPreBtn2" type="button">🌅 장전</button>
-            <button class="btn small" id="slotCloseBtn2" type="button">🌙 통합 마감</button>
-          </div>
-          <div class="stnow" id="styleNow">적용 중인 양식: —</div>
-          <div class="stbody" id="styleBody"></div>
-          <div class="mybox" id="myBlogBox" hidden>
-            <div class="mlabel">4번 · 내 블로거 양식 자동 분석</div>
-            <input type="text" id="myBlogUrl" placeholder="https://blog.naver.com/아이디/글번호 (내 글 주소)" maxlength="300" autocomplete="off" spellcheck="false" aria-label="내 블로거 글 링크">
-            <div class="myrow">
-              <button class="btn small primary" id="myBlogAnalyze" type="button">🔍 링크에서 양식 자동 분석</button>
-              <button class="btn small ghost" id="myBlogPasteBtn" type="button">본문 직접 붙여넣기</button>
-            </div>
-            <div id="myBlogPasteWrap" hidden>
-              <textarea id="myBlogPaste" maxlength="12000" placeholder="내 글 본문 일부(800자 이상 권장)를 붙여넣으세요. 문장은 저장되지 않고 구조·호흡·기호·말투만 뽑습니다." aria-label="내 글 본문 붙여넣기"></textarea>
-              <div class="myrow" style="margin-top:6px">
-                <button class="btn small primary" id="myBlogPasteGo" type="button">🔍 붙여넣은 글로 양식 자동 분석</button>
-              </div>
-            </div>
-            <div class="mynote" id="myBlogNote">내 글이 실제로 어떻게 구성됐는지 읽어 <b>구성·호흡·기호·말투</b>만 뽑아 4번 양식으로 저장합니다. 문장은 그대로 가져오지 않습니다.</div>
-            <div class="mystat" id="myBlogStat"></div>
-          </div>
-          </div><!-- /.stbodywrap -->
-        </details>
         <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:9px">
           <button class="btn small ghost" id="dupFormBtn">이 양식 복제해서 수정</button>
         </div>
@@ -5319,11 +5348,26 @@ var CSVoice = (function () {
      (🎬 AI 영상 스튜디오 탭은 숨김 — 내 영상 클립 편집은 🎬 쇼츠 편집기(shorts-studio-pro)에서 한다)
      · 🦊·✍️ 는 같은 #panelBlog 를 쓰고 html[data-cs-view] 로 보이는 블록만 바꾼다(기능·아이디 그대로, 삭제 0) */
   var CS_VIEW = '';
+  /* 🏆 블로거 양식 박스는 한 개만 두고 뷰에 따라 제자리로 옮긴다 —
+     ✍️ 생활·수익 = 2단계(톤·5종 구조 아래 · 내 경험 위) / 🦊 폭스시그널 = 생성 카드 위 */
+  function mountStyleBox(){
+    try {
+      var sb = document.getElementById('styleBox');
+      if (!sb) return;
+      var fh = document.getElementById('fxStyleMount');
+      var lh = document.getElementById('styleLifeHost');
+      var fox = false;
+      try { fox = document.documentElement.getAttribute('data-cs-view') === 'fox'; } catch (e0) {}
+      var host = (fox && fh) ? fh : (lh || fh);
+      if (host && sb.parentNode !== host) host.appendChild(sb);
+    } catch (e) {}
+  }
   function csView(v, force){
     var nv = (v === 'life') ? 'life' : 'fox';
     var changed = (nv !== CS_VIEW) || !!force;
     CS_VIEW = nv;
     try { document.documentElement.setAttribute('data-cs-view', nv); } catch (e) {}
+    mountStyleBox();   /* 양식 박스도 지금 뷰의 제자리로 (✍️ 2단계 · 🦊 생성 카드) */
     if (!changed) return;
     var t1 = $('#step1Title');
     if (t1) t1.textContent = (nv === 'fox') ? '시황 재료 · 주제' : '카테고리 · 주제';
@@ -5340,6 +5384,7 @@ var CSVoice = (function () {
       }
     } catch (e2) {}
   }
+  try { mountStyleBox(); } catch (eMount) {}   /* 첫 화면(🦊)부터 양식 박스를 제자리에 둔다 */
   function setTab(which){
     /* 🎬 AI 영상 스튜디오 탭은 숨김 — 'video' 요청은 쇼츠 탭으로 보낸다 */
     var fx = (which === 'fox'), li = (which === 'life' || which === 'blog');
@@ -8254,7 +8299,7 @@ var CSVoice = (function () {
       (function(){ var ino = $('#introStyleNote'); if (ino){ if (d.introStyle){ ino.hidden = false; ino.innerHTML = '🎬 이번 글 도입부 — <b>' + esc(d.introStyle) + '</b> (매 생성마다 달라집니다)'; } else { ino.hidden = true; ino.innerHTML = ''; } } })();
       if ((d.gaps || []).length) setAiGaps('blog:' + f.id, d.gaps);
       renderAiNotes(note, j, d);
-      $('#titleCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('#outCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
       toast('AI 본문 · 제목 3종 · 빈틈 ' + (d.gaps || []).length + '개를 만들었습니다.');
       // 생성 직후 자동 연동: 공식 URL 실사진 · 책 표지(Google Books)
       autoVisuals(topic, f);
@@ -12274,6 +12319,20 @@ var CSVoice = (function () {
   function currentDraftText(){
     return editOn ? (outEdit.value || '') : (outText.textContent || '');
   }
+  /* 🦊 스티커 교체처럼 본문 한 곳만 바꿔야 하는 기능이 쓰는 공개 창구 —
+     본문·편집칸·초안·사진 자리를 한 번에 같은 값으로 맞춘다(복사·미리보기는 이 값을 읽는다) */
+  window.CS2_DRAFT = {
+    get: function(){ return currentDraftText(); },
+    set: function(t){
+      var v = String(t == null ? '' : t);
+      if (editOn) setEditMode(false);
+      outText.textContent = v;
+      outEdit.value = v;
+      if (state.lastDraft) state.lastDraft.text = v;
+      state.archiveId = null;
+      try { refreshPhotoSlots(false); } catch (e1) {}
+    }
+  };
   function setEditMode(on){
     editOn = !!on;
     outText.hidden = editOn;
@@ -15577,13 +15636,75 @@ var CSVoice = (function () {
       if (!host) return ids;
       if (!ids.length){ host.hidden = true; host.innerHTML = ''; return []; }
       host.hidden = false;
-      host.innerHTML = '<div class="h">🦊 이 글에 어울리는 여우 스티커 ' + ids.length + '장 — [⬇ PNG 저장]으로 바로 받아 네이버·티스토리에 올리세요</div>' +
-        '<div class="foxrow">' + ids.map(function(id){
+      host.innerHTML = '<div class="h">🦊 이 글에 어울리는 여우 스티커 ' + ids.length + '장 — [🔄 바꾸기]로 16장 중에서 고르고, [⬇ PNG 저장]으로 바로 받으세요</div>' +
+        '<div class="foxrow">' + ids.map(function(id, n){
           var f = LC5_FOX[id];
           return '<div class="foxitem"><img src="' + esc(lc5FoxUrl(f.file)) + '" alt="' + esc(f.label) + '" loading="lazy">' +
-            '<button class="dl" type="button" data-foxdl="' + esc(f.file) + '">⬇ PNG 저장</button></div>';
+            '<div class="cap">' + (n + 1) + '번 · ' + esc(f.label) + '</div>' +
+            '<button class="dl" type="button" data-foxdl="' + esc(f.file) + '">⬇ PNG 저장</button>' +
+            '<button class="sw" type="button" data-foxsw="' + n + '" title="보유한 여우 스티커 16장 중에서 골라 이 자리를 바꿉니다">🔄 바꾸기</button></div>';
         }).join('') + '</div>';
       return ids;
+    }
+    /* 🔄 스티커 바꾸기 — 본문 [FOX_STICKER:…] 마커를 바꾸면 미리보기·복사본까지 같은 값으로 바뀐다 */
+    var FOX_PICK_SLOT = -1;
+    function lc5FoxDraft(){
+      try { return (window.CS2_DRAFT && window.CS2_DRAFT.get) ? String(window.CS2_DRAFT.get() || '') : ''; } catch (e) { return ''; }
+    }
+    function lc5FoxPickOpen(slot){
+      var ids = lc5FoxIds(lc5FoxDraft());
+      if (!ids.length){ say('먼저 본문을 생성하면 스티커를 바꿀 수 있습니다.'); return; }
+      FOX_PICK_SLOT = Number(slot) || 0;
+      var cur = ids[FOX_PICK_SLOT];
+      var items = Object.keys(LC5_FOX).map(function(k){
+        var f = LC5_FOX[k];
+        return '<button class="fxpkitem' + (k === cur ? ' on' : '') + '" type="button" data-foxid="' + k + '" aria-pressed="' + (k === cur ? 'true' : 'false') + '">' +
+          '<img src="' + esc(lc5FoxUrl(f.file)) + '" alt="' + esc(f.label) + '" loading="lazy"><span>' + esc(f.label) + '</span></button>';
+      }).join('');
+      var old = q('#foxPick');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      var d = document.createElement('div');
+      d.className = 'foxpick';
+      d.id = 'foxPick';
+      d.innerHTML = '<div class="fxpk" role="dialog" aria-modal="true" aria-label="여우 스티커 고르기">' +
+        '<div class="fxpkhead"><span>🦊 ' + (FOX_PICK_SLOT + 1) + '번 자리 — 스티커 고르기</span>' +
+        '<span class="fxpkh">' + Object.keys(LC5_FOX).length + '장</span>' +
+        '<button class="x" type="button" id="fxPickClose" aria-label="닫기">✕</button></div>' +
+        '<div class="fxpkgrid">' + items + '</div></div>';
+      document.body.appendChild(d);
+      try { document.documentElement.style.overflow = 'hidden'; } catch (e2) {}
+    }
+    function lc5FoxPickClose(){
+      var d = q('#foxPick');
+      if (d && d.parentNode) d.parentNode.removeChild(d);
+      try { document.documentElement.style.overflow = ''; } catch (e) {}
+      FOX_PICK_SLOT = -1;
+    }
+    function lc5FoxSwap(slot, newId){
+      var md = lc5FoxDraft();
+      var ids = lc5FoxIds(md);
+      var oldId = ids[slot];
+      if (!oldId || !LC5_FOX[newId] || oldId === newId) return false;
+      var rx = function(id){ return new RegExp('\\[FOX_STICKER:' + id + '\\]', 'g'); };
+      var tmp = '__foxswap__', next;
+      if (md.indexOf('[FOX_STICKER:' + newId + ']') < 0){
+        next = md.replace(rx(oldId), '[FOX_STICKER:' + newId + ']');
+      } else {
+        /* 이미 다른 자리에 있는 스티커를 고르면 두 자리를 맞바꾼다(같은 스티커 중복 방지) */
+        next = md.replace(rx(oldId), '[FOX_STICKER:' + tmp + ']')
+                 .replace(rx(newId), '[FOX_STICKER:' + oldId + ']')
+                 .replace(rx(tmp), '[FOX_STICKER:' + newId + ']');
+      }
+      if (next === md) return false;
+      if (window.CS2_DRAFT && window.CS2_DRAFT.set) window.CS2_DRAFT.set(next);
+      else {
+        var t = q('#outText'), e = q('#outEdit');
+        if (t) t.textContent = next;
+        if (e) e.value = next;
+      }
+      lc5RenderFox(next);
+      say('🦊 ' + (slot + 1) + '번 자리를 「' + LC5_FOX[newId].label + '」로 바꿨습니다 — 본문·미리보기·복사본에 바로 반영됩니다.');
+      return true;
     }
     function lc5FoxSave(file){
       if (!file) return;
@@ -15627,10 +15748,27 @@ var CSVoice = (function () {
         if (k) setTopic(k);
       });
       document.addEventListener('click', function(ev){
+        /* 🔄 스티커 바꾸기 — 카드 버튼 · 16장 그리드 · 배경/닫기 */
+        if (ev.target && ev.target.classList && ev.target.classList.contains('foxpick')){ lc5FoxPickClose(); return; }
+        var sw = ev.target.closest ? ev.target.closest('[data-foxsw]') : null;
+        if (sw){ ev.preventDefault(); lc5FoxPickOpen(Number(sw.getAttribute('data-foxsw'))); return; }
+        var fc = ev.target.closest ? ev.target.closest('#fxPickClose') : null;
+        if (fc){ ev.preventDefault(); lc5FoxPickClose(); return; }
+        var fi = ev.target.closest ? ev.target.closest('[data-foxid]') : null;
+        if (fi){
+          ev.preventDefault();
+          var sl = FOX_PICK_SLOT;
+          if (sl >= 0) lc5FoxSwap(sl, fi.getAttribute('data-foxid'));
+          lc5FoxPickClose();
+          return;
+        }
         var d = ev.target.closest ? ev.target.closest('[data-foxdl]') : null;
         if (!d) return;
         ev.preventDefault();
         lc5FoxSave(d.getAttribute('data-foxdl'));
+      });
+      document.addEventListener('keydown', function(ev){
+        if (ev.key === 'Escape' && q('#foxPick')) lc5FoxPickClose();
       });
       lc5Render();
       lc5Sync(true);   /* 페이지 로드 시엔 테마를 건드리지 않고 라벨만 맞춘다 */
