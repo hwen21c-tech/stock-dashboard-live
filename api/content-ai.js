@@ -2794,7 +2794,10 @@ const FOX_CAT_IDS = {
 const FOX_MARK_RE = /\[FOX_STICKER:([a-z0-9_]+)\]/g;
 function foxIdsFor(b){
   const c = s(b && b.category, 12);
-  return FOX_CAT_IDS[c] || ['hello', 'best', 'thanks', 'cheer'];
+  if (FOX_CAT_IDS[c]) return FOX_CAT_IDS[c];
+  /* 폭스시그널(주식 시황) 글은 차트·관망 스티커 */
+  if (b && (b.foxPunch || s(b.theme, 20) === 'stock')) return FOX_CAT_IDS.signal;
+  return ['hello', 'best', 'thanks', 'cheer'];
 }
 function foxStickerLines(ids){
   return (ids || []).map((id) => `- ${id} → ${FOX_STICKERS[id].label} (${FOX_STICKERS[id].when})`).join('\n');
