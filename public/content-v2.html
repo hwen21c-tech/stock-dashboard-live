@@ -30259,7 +30259,8 @@ var CSVoice = (function () {
   function sigTagList(spec){
     var out = [];
     function push(x){
-      var t = String(x == null ? '' : x).replace(/^#/, '').replace(/\s+/g, '_').replace(/[^\w가-힣_·]/g, '').slice(0, 14);
+      var t = String(x == null ? '' : x).replace(/^#/, '').replace(/\s+/g, '_').replace(/[^\w가-힣_·]/g, '').slice(0, 14)
+        .replace(/^_+|_+$/g, '');   /* '🌅 장전' → '_장전' 처럼 앞뒤 밑줄이 남지 않게 */
       if (t.length >= 2 && out.indexOf(t) < 0) out.push(t);
     }
     var caps = (spec && (spec.captions || spec.platform_captions)) || {};
