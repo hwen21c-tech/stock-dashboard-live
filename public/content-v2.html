@@ -8149,7 +8149,7 @@ var CSVoice = (function () {
       foxPunch: (window.FOXPUNCH ? '1' : ''),
       toneChoice: lifeTonePick(th),
       blogStructure: lifeStructPick(th),
-      category: (window.CS2_LC5 ? window.CS2_LC5.current() : ''),
+      category: (th !== 'stock' && window.CS2_LC5 ? window.CS2_LC5.current() : ''),   /* 주식 시황 글에는 생활 카테고리를 붙이지 않는다 */
       photos: MINE.list.map(function(p){ return { name: p.name, mime: p.mime, data: p.b64, memo: p.memo || '' }; })
     };
   }
