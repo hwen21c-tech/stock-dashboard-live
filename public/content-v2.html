@@ -10110,6 +10110,8 @@ var CSVoice = (function () {
       return { html: html, next: g ? g.next : i + 1 };
     }
     function mdToHtml(md, flavor){
+      /* 인라인으로 붙은 여우 스티커 마커도 단독 줄로 옮겨 이미지로 그린다 */
+      md = String(md == null ? '' : md).replace(/[ \t]*\[FOX_STICKER:([a-z0-9_]+)\][ \t]*/g, '\n\n[FOX_STICKER:$1]\n\n');
       var lines = String(md == null ? '' : md).replace(/\r\n?/g, '\n').split('\n');
       var out = [], i = 0;
       while (i < lines.length){
@@ -10193,6 +10195,7 @@ var CSVoice = (function () {
       return out.join('\n');
     }
     function mdToPlain(md){
+      md = String(md == null ? '' : md).replace(/[ \t]*\[FOX_STICKER:[a-z0-9_]+\][ \t]*/g, '\n');
       var lines = String(md == null ? '' : md).replace(/\r\n?/g, '\n').split('\n');
       var body = lines.map(function(raw){
         var t = raw.trim();
