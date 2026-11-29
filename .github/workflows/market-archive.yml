@@ -69,7 +69,7 @@ jobs:
       - name: 배포 확인 (index.json 의 latest)
         run: |
           set -e
-          URL="https://stock-dashboard-live-6frm.vercel.app/data/archives/index.json"
+          URL="https://stock-dashboard-live-bice.vercel.app/data/archives/index.json"
           for i in $(seq 1 8); do
             CODE=$(curl -s -o /tmp/idx.json -m 30 -w '%{http_code}' "$URL" || true)
             LATEST=$(python3 -c "import json;print(json.load(open('/tmp/idx.json')).get('latest'))" 2>/dev/null || echo none)
