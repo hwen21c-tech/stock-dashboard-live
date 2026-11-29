@@ -2568,7 +2568,7 @@ html[data-theme="light"] .foxstrip .h{color:#c2410c}
   background:transparent;color:#cbd5e1;font-size:12px;font-weight:900;cursor:pointer;line-height:1}
 .fxpkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
 .fxpkitem{border:1px solid var(--line);border-radius:10px;background:#fff;padding:4px;cursor:pointer;text-align:center}
-.fxpkitem img{width:100%;height:64px;object-fit:contain;display:block}
+.fxpkitem img{width:100%;height:72px;object-fit:contain;display:block}
 .fxpkitem span{display:block;font-size:9px;font-weight:900;color:#0f172a;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fxpkitem.on{border-color:#f97316;box-shadow:0 0 0 2px rgba(249,115,22,.4)}
 @media (min-width:560px){ .foxpick{align-items:center} .foxpick .fxpk{border-radius:16px} .fxpkgrid{grid-template-columns:repeat(4,1fr)} }
@@ -15640,7 +15640,7 @@ var CSVoice = (function () {
         '<div class="foxrow">' + ids.map(function(id, n){
           var f = LC5_FOX[id];
           return '<div class="foxitem"><img src="' + esc(lc5FoxUrl(f.file)) + '" alt="' + esc(f.label) + '" loading="lazy">' +
-            '<div class="cap">' + (n + 1) + '번 · ' + esc(f.label) + '</div>' +
+            '<div class="cap">' + (n + 1) + '번 자리</div>' +
             '<button class="dl" type="button" data-foxdl="' + esc(f.file) + '">⬇ PNG 저장</button>' +
             '<button class="sw" type="button" data-foxsw="' + n + '" title="보유한 여우 스티커 16장 중에서 골라 이 자리를 바꿉니다">🔄 바꾸기</button></div>';
         }).join('') + '</div>';
@@ -15658,8 +15658,8 @@ var CSVoice = (function () {
       var cur = ids[FOX_PICK_SLOT];
       var items = Object.keys(LC5_FOX).map(function(k){
         var f = LC5_FOX[k];
-        return '<button class="fxpkitem' + (k === cur ? ' on' : '') + '" type="button" data-foxid="' + k + '" aria-pressed="' + (k === cur ? 'true' : 'false') + '">' +
-          '<img src="' + esc(lc5FoxUrl(f.file)) + '" alt="' + esc(f.label) + '" loading="lazy"><span>' + esc(f.label) + '</span></button>';
+        return '<button class="fxpkitem' + (k === cur ? ' on' : '') + '" type="button" data-foxid="' + k + '" aria-pressed="' + (k === cur ? 'true' : 'false') + '" aria-label="' + esc(f.label) + '" title="' + esc(f.label) + '">' +
+          '<img src="' + esc(lc5FoxUrl(f.file)) + '" alt="' + esc(f.label) + '" loading="lazy"></button>';
       }).join('');
       var old = q('#foxPick');
       if (old && old.parentNode) old.parentNode.removeChild(old);
