@@ -2636,6 +2636,117 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
 #fxStyleMount{margin-bottom:10px}
 #fxStyleMount:empty{display:none}
 .out-card .outact #copyFoxBtn,.out-card .outcore #copyFoxBtn{background:linear-gradient(135deg,#f97316,#ea580c);border-color:#ea580c;color:#fff}
+
+  /* ══════════════════════════════════════════════════════════════
+     🧹 2026-11-30 통합 개편 — 1층 카테고리 · 고급 설정 · 지금 할 일 · 문맥 바
+     ══════════════════════════════════════════════════════════════ */
+  /* 탭 바 + ? 도움말 한 줄 */
+  .tabrow{display:flex;align-items:stretch;gap:6px;margin-bottom:13px}
+  .tabrow .tabs{flex:1 1 auto;margin-bottom:0}
+  .tabhelp{flex:0 0 40px;width:40px;min-height:0;border-radius:12px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:16px;font-weight:900;cursor:pointer;line-height:1}
+  .tabhelp:hover{background:var(--hover);border-color:#38bdf8}
+  html[data-theme="light"] .tabhelp{background:#fff;color:#0f172a;border-color:#d9e2ee}
+  /* ⚙ 고급 설정 접힘 */
+  .advset{margin:8px 0 2px;border:1px solid var(--line);border-radius:13px;background:rgba(148,163,184,.05)}
+  .advset>summary{display:flex;align-items:center;gap:7px;padding:10px 12px;font-size:12px;font-weight:900;
+    color:#9fb3c8;cursor:pointer;list-style:none}
+  .advset>summary::-webkit-details-marker{display:none}
+  .advset>summary::after{content:'▾';margin-left:auto;color:#7dd3fc;font-size:10px;transition:transform .18s}
+  .advset[open]>summary::after{transform:rotate(180deg)}
+  .advset[open]>summary{color:#7dd3fc;border-bottom:1px solid var(--line)}
+  .advbody{padding:10px 11px 12px}
+  .advbody .pcat{margin-top:0}
+  /* 지금 할 일 1개 */
+  .nowone{margin:2px 0 8px;padding:11px;border-radius:15px;border:1px solid rgba(56,189,248,.42);
+    background:linear-gradient(135deg,rgba(56,189,248,.16),rgba(168,85,247,.10))}
+  .nowhead{display:flex;align-items:center;gap:7px;font-size:11.6px;font-weight:900;color:#7dd3fc;margin-bottom:8px}
+  .nowhead span{color:#94a3b8;font-weight:800}
+  .nowone .nowgo{width:100%;min-height:52px;font-size:15px;font-weight:900;border-radius:13px}
+  .fxslots{margin:0 0 8px;border:1px solid var(--line);border-radius:12px}
+  .fxslots>summary{display:flex;align-items:center;gap:7px;padding:9px 11px;font-size:11.6px;font-weight:900;
+    color:#9fb3c8;cursor:pointer;list-style:none}
+  .fxslots>summary::-webkit-details-marker{display:none}
+  .fxslots>summary .n{margin-left:auto;color:#64748b;font-weight:800}
+  .fxslots .fxrow{padding:0 11px 10px}
+  html[data-theme="light"] .nowone{background:linear-gradient(135deg,#e0f2fe,#f3e8ff)}
+  html[data-theme="light"] .nowhead{color:#0369a1}
+  html[data-theme="light"] .advset{background:#f8fafc}
+  /* B-버그2 · 3 — 탭 경계: ✍️ 생활·수익에서는 📈 주식 테마를 감춘다(🦊 폭스시그널 전용) */
+  html[data-cs-view="life"] #blogAutoThemes [data-bat="stock"]{display:none !important}
+  /* 카테고리 칩 6개 = 2열 3행 (예전 5개 시절 '마지막 칩 전체폭' 규칙 해제) */
+  .lc5chips .lc5chip:last-child{grid-column:auto}
+  .lc5head b{line-height:1.35}
+  /* 문맥 전환형 하단 바 */
+  .studiobar .bar-def,.studiobar .bar-ctx{display:contents}
+  #studioBar .bar-ctx{display:none}
+  html[data-bar-mode="result"] #studioBar .bar-def{display:none}
+  html[data-bar-mode="result"] #studioBar .bar-ctx{display:contents}
+  html[data-cs-tab="shorts"] #shortsBar{display:grid}
+  html[data-cs-tab="shorts"] body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+  html[data-cs-tab="shorts"] #toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+  /* 🧰 보관함 · 설정 — 헤더 ⋯ 에서 전체 화면으로 */
+  body.shelf-open{overflow:hidden}
+  body.shelf-open #toolShelf{display:block;position:fixed;inset:0;z-index:130;margin:0;border:none;
+    border-radius:0;background:var(--bg);overflow:auto;
+    padding:12px 14px calc(30px + env(safe-area-inset-bottom))}
+  body.shelf-open #toolShelf>summary{display:none}
+  .shelfbar{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:2px 0 8px;border-bottom:1px solid var(--line)}
+  .shelfbar b{font-size:14px}
+  .shelfbar .x{margin-left:auto;min-width:64px}
+  /* 결과 카드 상단 고정 자가진단 점수 */
+  .scorepin{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);
+    background:rgba(34,197,94,.10);font-size:11.6px;font-weight:900}
+  .scorepin .n{font-size:15px;font-weight:900;color:#4ade80}
+  .scorepin.warn{background:rgba(245,158,11,.12)} .scorepin.warn .n{color:#fbbf24}
+  .scorepin.bad{background:rgba(244,63,94,.12)} .scorepin.bad .n{color:#fb7185}
+  .scorepin .go{margin-left:auto}
+  /* 검수 모달 */
+  #reviewModal .gd-body{padding:10px 12px 16px;overflow:auto}
+  #reviewModal .gd-sec{display:none} #reviewModal .gd-sec.on{display:block}
+  #reviewModal .card{border:none;background:none;padding:0;margin:0 0 10px}
+  .numgate{margin:0;padding:10px 11px;border-top:1px solid var(--line);background:rgba(148,163,184,.05)}
+  .numgate h4{font-size:12px;font-weight:900;color:#7dd3fc;margin-bottom:6px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+  .numgate table{width:100%;border-collapse:collapse;font-size:11px}
+  .numgate th,.numgate td{border-bottom:1px solid var(--line);padding:4px 5px;text-align:left;vertical-align:top}
+  .numgate th{color:#94a3b8;font-weight:800;font-size:10.4px}
+  .numgate td.v{font-weight:900;white-space:nowrap}
+  .numgate tr.ok td.v{color:#4ade80} .numgate tr.miss td.v{color:#fbbf24} .numgate tr.diff td.v{color:#fb7185}
+  .numgate .sum{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:10.4px;font-weight:800}
+  .numgate .sum .c{padding:2px 7px;border-radius:999px;border:1px solid var(--line)}
+  .numgate .empty{font-size:11px;color:#94a3b8}
+  /* 쇼츠 첫3초 훅 점수 · 발행 전 게이트 */
+  .hookscore{margin:9px 11px;padding:10px;border-radius:13px;border:1px solid rgba(56,189,248,.35);background:rgba(56,189,248,.07)}
+  .hookscore .hs{display:flex;align-items:center;gap:9px}
+  .hookscore .dial{flex:0 0 56px;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;
+    border:3px solid #38bdf8;font-weight:900;font-size:14px}
+  .hookscore .dial b{font-size:17px}
+  .hookscore .dial.bad{border-color:#fb7185} .hookscore .dial.mid{border-color:#fbbf24}
+  .hookscore .meta{font-size:11px;color:#cbd5e1;line-height:1.4}
+  .hookscore .meta b{color:#e2e8f0}
+  .hookscore .rows{margin-top:7px;display:grid;gap:3px}
+  .hookscore .row{display:flex;gap:6px;font-size:10.8px;color:#94a3b8}
+  .hookscore .row i{font-style:normal}
+  .hookscore .row.ok i{color:#4ade80} .hookscore .row.no i{color:#fb7185}
+  .hookscore .alts{margin-top:8px;display:grid;gap:6px}
+  .hookscore .alt{display:flex;gap:7px;align-items:flex-start;padding:7px 8px;border-radius:10px;
+    border:1px solid var(--line);background:rgba(148,163,184,.06);font-size:11.4px;line-height:1.35}
+  .hookscore .alt .t{flex:1 1 auto;min-width:0}
+  .hookscore .alt .btn{flex:0 0 auto}
+  .shgate{margin:9px 11px;padding:10px;border-radius:13px;border:1px solid var(--line);background:rgba(148,163,184,.05)}
+  .shgate h4{font-size:12px;font-weight:900;margin-bottom:6px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+  .shgate .grow{display:flex;gap:6px;font-size:11px;padding:3px 0;border-bottom:1px dashed var(--line)}
+  .shgate .grow:last-child{border-bottom:none}
+  .shgate .grow i{font-style:normal;flex:0 0 12px}
+  .shgate .grow.ok i{color:#4ade80} .shgate .grow.no i{color:#fb7185} .shgate .grow.na i{color:#94a3b8}
+  .shgate .grow.no{color:#fecdd3}
+  .cutbadge{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:2px 7px;border-radius:999px;
+    background:rgba(244,63,94,.18);border:1px solid #fb7185;color:#fecdd3;font-size:10px;font-weight:900}
+  .cutrd{outline:2px solid #fb7185;outline-offset:3px;border-radius:6px;animation:cutflash 1.4s ease-out}
+  @keyframes cutflash{0%{background:rgba(244,63,94,.22)}100%{background:transparent}}
+  .sumtip{margin:0 0 10px;padding:9px 11px;border-radius:12px;border:1px solid rgba(56,189,248,.3);
+    background:rgba(56,189,248,.08);font-size:11.6px;color:#cbd5e1}
+  .sumtip b{color:#7dd3fc}
 </style>
 </head>
 <body>
@@ -2646,7 +2757,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
   <a class="ss-item" href="https://hwen21c-tech.github.io/shorts-studio-pro/" target="_blank" rel="noopener" title="쇼츠 편집기 — 내 영상 1개(자동 요약)·여러 개를 컷편집·자막·성우">🎬 쇼츠 편집기</a>
   <a class="ss-item" href="https://hwen21c-tech.github.io/emoticon-studio-pro/" target="_blank" rel="noopener" title="이모티콘">🎨 이모티콘</a>
   <a class="ss-item" href="https://hwen21c-tech.github.io/aura-studio-pro/" target="_blank" rel="noopener" title="작곡">🎵 작곡</a>
-  <span class="ss-item ss-money is-on"live aria-current="page" title="수익화">💰 수익화 <span class="ss-live">LIVE</span></span>
+  <span class="ss-item ss-money is-on" aria-current="page" title="수익화">💰 수익화 <span class="ss-live">LIVE</span></span>
   <a class="ss-item ss-alt" href="https://hwen21c-tech.github.io/stock-dashboard/preview-content-v2.html" target="_blank" rel="noopener" title="정적 버전 — GitHub Pages (내 Gemini 키)">🏠</a>
 </nav>
 
@@ -2665,7 +2776,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
       <summary title="도구 더보기" aria-label="도구 더보기">⋯</summary>
       <div class="tb-panel">
     <button class="btn-guide" id="apiGuideBtn" aria-expanded="false" aria-controls="apiGuide">Gemini 연결 안내 <span class="cv">▼</span></button>
-    <button class="btn-guide" id="howBtn" aria-expanded="false" aria-controls="howModal">📖 사용법</button>
+    <button class="btn-guide" id="shelfOpenBtn" type="button" title="보관함 · 설정 — 주간 루틴표 · 작업 보관함 · 제휴 · 워터마크">🧰 보관함 · 설정</button>
     <button class="btn-install" id="pwaInstallBtn" type="button" title="AI 스튜디오를 홈 화면에 앱으로 설치" hidden>📲 앱 설치</button>
     <button class="btn-guide" id="studioThemeBtn" type="button" aria-pressed="false" title="🌒 라이트 모드로 (이 브라우저에 저장)"><span class="tico" id="studioThemeIco">☀️</span><span id="studioThemeTxt">라이트</span></button>
       </div>
@@ -2748,14 +2859,15 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
   </div>
 </div>
 
+<div class="tabrow">
 <nav class="tabs" role="tablist" aria-label="모드 전환">
-  <!-- 🎬 AI 영상 스튜디오 탭은 숨김 — 내 영상 클립 편집은 상단 [🎬 쇼츠 편집기]에서 합니다 -->
-  <button class="tab" id="tabVideo" role="tab" aria-selected="false" aria-controls="panelVideo" style="display:none" aria-hidden="true" tabindex="-1" title="(숨김) 내 영상 클립 편집은 🎬 쇼츠 편집기에서 합니다"><span class="tl">🎬 영상</span></button>
   <button class="tab on" id="tabFox" role="tab" aria-selected="true" aria-controls="panelBlog" title="🦊 폭스시그널 — 시간대 1클릭 · 관제탑 실측 · 시황 블로그 · 크림 그래프 · 쇼츠 대본"><span class="tl">🦊 폭스시그널</span></button>
   <button class="tab" id="tabBlog" role="tab" aria-selected="false" aria-controls="panelBlog" title="✍️ 생활·수익 블로그 — 카테고리 → 톤·5종 구조 → 생성·발행"><span class="tl">✍️ 생활·수익</span></button>
   <button class="tab" id="tabShorts" role="tab" aria-selected="false" aria-controls="panelShorts" title="📱 쇼츠 스튜디오 — 대본 → 1080×1920 영상"><span class="tl">📱 쇼츠</span></button>
   <button class="tab" id="tabSum" role="tab" aria-selected="false" aria-controls="panelSum" title="요약 — 유튜브·문서·영상 → 3줄/타임라인/표 · 🧭 BRIEF 멀티소스 리포트(차트·3관점)"><span class="tl">📋 요약</span></button>
 </nav>
+<button class="tabhelp" id="howBtn" type="button" aria-expanded="false" aria-controls="howModal" title="📖 사용법 — 채널별 눌러야 할 순서" aria-label="사용법 열기">?</button>
+</div>
 
 <div class="feedbanner" id="feedBanner" hidden role="status" aria-live="polite">
   <span id="feedBannerText"></span>
@@ -2766,6 +2878,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
 <details class="shelf" id="toolShelf">
   <summary><span>🧰 보관함 · 설정</span><span class="n">루틴표 · 보관함 · 제휴 · 워터마크</span><span class="arw">▾</span></summary>
   <div class="shelfbody">
+    <div class="shelfbar"><b>🧰 보관함 · 설정</b><button class="btn small ghost x" id="shelfCloseBtn" type="button" aria-label="보관함 닫기">✕ 닫기</button></div>
     <details class="shelf" id="routinePanel">
       <summary><span>📅 주간 발행 루틴표 (월~일)</span><span class="n" id="routineToday">오늘</span><span class="arw">▾</span></summary>
       <div class="shelfbody">
@@ -2776,7 +2889,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
           <button class="btn small ghost" id="pubReset">이번 주 발행 기록 지우기</button>
         </div>
         <div class="rnote" id="pubWeek">이번 주 기록 · 발행 0일 · 브라우저에 저장</div>
-        <div class="rnote">🗓 요일별 테마는 이 브라우저에 저장됩니다. <b>15:45 자동 생성</b>에 이 루틴표를 연결하는 것은 <b>스케줄 연동 후</b> — 지금은 저장·불러오기까지만 실제 동작합니다.</div>
+        <div class="rnote">🗓 요일별 테마는 이 브라우저에 저장됩니다. 발행 회차는 <b>07:05 장전 · 12:20 점심 · 16:05 정규마감 · 20:05 통합마감</b>이고, 이 표는 저장·불러오기까지 실제 동작합니다.</div>
       </div>
     </details>
 
@@ -2843,192 +2956,6 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
   </div>
 </details>
 
-<!-- ================= VIDEO ================= -->
-<section id="panelVideo" role="tabpanel" aria-labelledby="tabVideo" hidden>
-  <div class="submodes">
-    <button class="submode on" id="smMerge" aria-pressed="true">
-      <span>① 내 영상 합치기</span><span class="st">2~3개 업로드</span>
-    </button>
-    <button class="submode" id="smYt" aria-pressed="false">
-      <span>② 유튜브 검색</span><span class="st">실제 검색 · 3개 선택</span>
-    </button>
-  </div>
-
-  <!-- (A) merge -->
-  <div id="modeMerge">
-    <div class="wvbridge">
-      <div class="wb-t">
-        <b>✂️ 이 화면은 컷 설계도 — 실제 영상 편집은 🎬 쇼츠 편집기에서</b>
-        <span>여기서는 <b>MP4를 실제로 자르지 않습니다</b>. 내가 올린 영상을 실제로 잘라 붙이고 성우·자막을 입혀 쇼츠로 완성하는 편집은 <b>🎬 쇼츠 전용 편집기</b>에서 바로 진행됩니다(올린 영상 1개도 3~5컷 자동 요약 · 가족 PIN 0623).</span>
-      </div>
-      <a class="btn primary" id="bridgePro" href="https://hwen21c-tech.github.io/shorts-studio-pro/" target="_blank" rel="noopener noreferrer" style="text-decoration:none">🎬 쇼츠 전용 편집기 열기 ↗</a>
-      <button class="btn small ghost" id="bridgeWv" type="button" title="카드·슬라이드형 쇼츠(폭스시그널 대본 → 1080×1920)를 만드는 곳으로 이동합니다">📱 카드·슬라이드 쇼츠 만들기 (폭스시그널)</button>
-      <button class="btn small ghost" id="bridgeWvShort" type="button">✍️ 쇼츠 대본부터 만들기</button>
-    </div>
-    <div class="merge-cols">
-      <div>
-        <div class="card">
-          <div class="card-head">
-            <span class="num">1</span><h2>영상 파일 선택</h2>
-            <span class="bdg real">✓ 이 화면에서 실제 동작</span>
-          </div>
-          <div class="drop" id="drop">
-            <div class="big-ico">🎥</div>
-            <b>내 영상 2~3개를 고르세요</b>
-            <p>파일명 · 용량 · 길이 · 미리보기를 브라우저에서 바로 읽습니다.<br>영상은 서버로 전송되지 않습니다.</p>
-            <div class="row"><button class="btn primary" id="pickBtn">영상 선택</button></div>
-            <input type="file" id="fileInput" accept="video/*" multiple hidden>
-          </div>
-          <div class="file-grid" id="fileCards"></div>
-          <div class="summary" id="fileSummary" hidden></div>
-          <div class="warnline" id="fileWarn" hidden></div>
-        </div>
-      </div>
-
-      <div>
-        <div class="card">
-          <div class="card-head"><span class="num">2</span><h2>스토리 · 편집 방향</h2></div>
-          <div class="field">
-            <label class="flabel" for="story">어떤 순서로, 어떤 느낌으로 이어 붙일까요? <span class="bdg real">✓ Gemini가 분석</span></label>
-            <textarea id="story" placeholder="예) 후렴 부분에서 두 영상을 교차하고, 마지막에 손인사 엔딩. 자막은 곡 제목과 멤버 이름만." maxlength="400"></textarea>
-            <div class="quick" id="storyQuick">
-              <button class="qchip" data-story="후렴에서 두 영상을 교차편집">후렴 교차편집</button>
-              <button class="qchip" data-story="인트로 → 핵심 장면 → 엔딩 순서로">인트로-본편-엔딩</button>
-              <button class="qchip" data-story="각 영상의 하이라이트만 짧게 모아서">하이라이트만</button>
-              <button class="qchip" data-story="시작은 세로 직캠, 후반은 무대 클로즈업">직캠→무대</button>
-            </div>
-          </div>
-          <div class="field">
-            <div class="flabel">출력 비율</div>
-            <div class="segment" id="ratioSeg">
-              <button class="seg on" data-ratio="9:16"><b>9:16 쇼츠</b><span>1080 × 1920</span></button>
-              <button class="seg" data-ratio="16:9"><b>16:9 가로</b><span>1920 × 1080</span></button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head"><span class="num">3</span><h2>편집 실행</h2></div>
-          <button class="btn primary big" id="runEdit">편집 실행 (Gemini 컷 설계)</button>
-          <p class="hint" style="margin-top:8px">누르면 Gemini가 <b>클립 구간 안에서</b> 컷 설계도 · 후킹 3종 · BGM 덕킹을 만듭니다(8~20초). 영상 파일은 서버로 올리지 않고 파일명·길이·In/Out만 보냅니다. 이 화면은 <b>설계도까지만</b> — 실제로 자르고 성우·자막을 입혀 MP4로 만드는 편집은 <b>🎬 쇼츠 전용 편집기</b>에서 합니다.</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><span class="num">4</span><h2>자막 스타일 3종</h2><span class="bdg real">✓ 선택하면 미리보기가 바로 바뀝니다</span></div>
-      <div class="preset3" id="presetSeg">
-        <button class="presh on" data-preset="info"><b>① 깔끔 정보형</b><span>흰 반토명 · 하단 정보</span></button>
-        <button class="presh" data-preset="variety"><b>② 예능 노랑 강조</b><span>핵심 단어 노랑</span></button>
-        <button class="presh" data-preset="letter"><b>③ 3단 블랙 레터박스</b><span>제목·클립·포인트</span></button>
-      </div>
-      <div class="stage"><div class="phone pv1" id="subPhone"></div></div>
-      <p class="hint" style="margin-top:9px">미리보기는 <b>선택한 비율</b>로 그려집니다. 올린 영상에 자막·성우를 실제로 입히는 렌더링은 <b>🎬 쇼츠 전용 편집기</b>에서 한 번에 끝납니다(MP4/WebM 내보내기).</p>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><span class="num">5</span><h2>첫 2초 후킹 · 음양</h2><span class="bdg real">✓ Gemini 후킹 3종</span></div>
-      <div class="hooks" id="hookList"></div>
-      <div class="mix">
-        <div class="rangelabel">🎚 BGM 덕킹 — 목소리 <b id="mixVoiceTxt">100%</b> : BGM <b id="mixBgmTxt">15%</b></div>
-        <div class="mixrow">
-          <span class="ml">목소리</span>
-          <input type="range" id="mixVoice" min="60" max="100" step="5" value="100" aria-label="목소리 볼륨">
-          <span class="mv" id="mixVoiceV">100%</span>
-        </div>
-        <div class="mixrow">
-          <span class="ml">BGM</span>
-          <input type="range" id="mixBgm" min="0" max="60" step="5" value="15" aria-label="BGM 볼륨">
-          <span class="mv" id="mixBgmV">15%</span>
-        </div>
-      </div>
-      <p class="hint" style="margin-top:9px">지금 보이는 후킹 3종은 <b>템플릿</b>입니다. [편집 실행]을 누르면 Gemini가 클립에 맞춰 새로 씁니다. 덕킹 값(목소리:BGM)은 설계도 요청에 함께 들어갑니다. <b>완성 영상은 [📱 쇼츠] 탭의 [🎬 웹 영상 생성기]에서 이 브라우저로 바로 만듭니다(크레딧 0).</b></p>
-    </div>
-
-    <div class="card" id="pipeline" hidden>
-      <div class="pipe-head">
-        <h3>🧩 편집 파이프라인</h3>
-        <span class="bdg info" id="pipeRatio">9:16</span>
-        <span class="bdg real" id="pipeAiBadge">Gemini 컷 설계</span>
-        <button class="btn small ghost" id="saveVideoBtn" style="margin-left:auto">보관함에 저장</button>
-      </div>
-      <div class="steps" id="steps"></div>
-      <div id="aiPlan"></div>
-      <div class="realbox" id="realBox"></div>
-      <div class="waitbox">🔒 <b>이 화면에서 실제로 하지 않는 것</b> — Gemini는 <b>영상 픽셀을 보지 않습니다</b>(파일명·길이·In/Out만 전달). ffmpeg.wasm 컷편집 · 자막 렌더 · BGM 합성 · MP4 저장도 이 사이트에 아직 없습니다. 위 설계도는 <b>편집 지시서</b>이고 완성 영상이 아닙니다.</div>
-      <div class="wvbridge" style="margin-top:12px;margin-bottom:0">
-        <div class="wb-t">
-          <b>🎬 이 설계도 → 실제 영상</b>
-          <span>위 설계도는 <b>지시서</b>입니다. 실제 1080×1920 영상은 <b>웹 쇼츠 생성기</b>에서 대본 + 사진으로 바로 만들고, 만들면 <b>보관함에 제작 이력(제목·생성일·컷 수)</b>이 자동으로 남습니다.</span>
-        </div>
-        <button class="btn small primary" id="bridgeWv2" type="button">🎬 웹 쇼츠 생성기 열기</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- (B) youtube -->
-  <div id="modeYt" hidden>
-    <div class="card">
-      <div class="card-head">
-        <span class="num">1</span><h2>유튜브 검색</h2>
-        <span class="bdg real" id="ytLiveBadge">✓ 실제 유튜브 검색</span>
-      </div>
-      <div class="search-row">
-        <input type="text" id="ytQuery" placeholder="검색어 (예: 동탄 아이랑 키즈카페)" maxlength="60">
-        <button class="btn ghost" id="ytSearchBtn">검색</button>
-        <button class="btn small primary" id="ytTypeAll" type="button" title="일반 영상과 쇼츠를 함께 봅니다">전체</button>
-        <button class="btn small ghost" id="ytTypeVideo" type="button" title="일반(가로·롱폼) 영상만 봅니다">🎬 일반 영상</button>
-        <button class="btn small ghost" id="ytTypeShorts" type="button" title="쇼츠만 봅니다">📱 쇼츠</button>
-      </div>
-      <div class="warnline" id="ytNotice" hidden></div>
-      <div class="hint" id="ytStatus" style="margin-top:8px">유튜브 실제 검색입니다. 검색어를 넣고 [검색]을 누르면 서버가 지금 유튜브에서 찾은 영상을 바로 가져옵니다(최대 12개 · 5분 캐시).</div>
-
-      <div id="ytResults" hidden>
-        <div class="demo-banner real" id="ytRealBanner">
-          <span class="bdg real">실제 검색 결과</span>
-          <span id="ytRealBannerText">유튜브에서 방금 검색한 결과입니다. 최대 3개까지 골라 아래 [AI 분석 + 50초 대본]의 제목·태그·스토리 참고로 넘깁니다.</span>
-        </div>
-        <div class="yt-bar">
-          <span class="counter" id="ytCounter">0 / 3 선택</span>
-          <span class="progress"><i id="ytProgress"></i></span>
-          <button class="btn small" id="ytClear">선택 초기화</button>
-        </div>
-        <div class="yt-grid" id="ytGrid"></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <span class="num">2</span><h2>AI 빈틈 분석 · 50초 대본</h2>
-        <span class="bdg real" id="ytAiBadge">✓ Gemini 호출</span>
-      </div>
-      <p class="hint">검색어(또는 주제)와 <b>고른 영상 제목</b>을 Gemini에 보내 <b>경쟁 빈틈 2가지</b>와 <b>50초 쇼츠 대본</b>을 받습니다. 영상 픽셀·조회수·댓글은 가져오지 않습니다 — 제목 문구 기준 분석입니다.</p>
-      <div class="search-row">
-        <input type="text" id="ytTopic" placeholder="주제·검색어 (예: 동탄 아이랑 실내 키즈카페)" maxlength="80">
-        <button class="btn primary" id="aiYtBtn">AI 분석 + 50초 대본</button>
-      </div>
-      <div id="ytAiOut" hidden></div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <span class="num">3</span><h2>스토리 구성안 미리보기</h2>
-        <span class="bdg violet">템플릿 자동 구성</span>
-      </div>
-      <div id="ytPlan"><div class="empty">영상을 <b>3개</b> 고르면 오프닝 → 본편 → 엔딩 구성안이 여기에 만들어집니다.</div></div>
-      <div class="gapbox">
-        <div class="gaphead">🔍 경쟁 콘텐츠 빈틈(Gap) 포인트 <span class="bdg info">직접 추가 · 🤖 Gemini 제안</span></div>
-        <div class="gaplist" id="gapYtList"></div>
-        <div class="gapadd">
-          <input type="text" id="gapYtAdd" placeholder="빈틈 메모 추가 (예: 초보자 실수 사례)" maxlength="60">
-          <button class="btn small" id="gapYtAddBtn">추가</button>
-        </div>
-        <button class="btn small ghost" id="gapYtApply" style="margin-top:8px">스토리 방향에 반영</button>
-        <div class="gapnote">기본 2가지는 <b>테마 기준 예시</b>입니다. [AI 분석 + 50초 대본]을 누르면 🤖 표시가 붙은 <b>Gemini 제안</b>이 여기에 추가됩니다.</div>
-      </div>
-    </div>
-  </div>
-</section>
 
 <!-- ================= BLOG ================= -->
 <section id="panelBlog" role="tabpanel" aria-labelledby="tabBlog">
@@ -3042,16 +2969,23 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
 
     <!-- 🦊 폭스시그널 전용 -->
     <div class="fox-only" id="fxStep1">
-      <div class="fxrow">
+      <div class="nowone" id="fxNowOne">
+        <div class="nowhead"><b>🦊 지금 할 일</b><span id="fxNowWhen">—</span></div>
+        <button class="btn primary big nowgo" id="fxNowGo" type="button" data-cs-slot="pre" data-cs-slot-mode="blog" title="지금 시각 회차의 관제탑 실측으로 주제·참고 자료·시황 양식·크림 그래프까지 한 번에 세팅합니다">🌅 장전 시황 세팅</button>
+      </div>
+      <details class="fxslots" id="fxSlots">
+        <summary><span>다른 시간대 ▾</span><span class="n" id="fxSlotsNow">—</span></summary>
+        <div class="fxrow">
         <span class="flabel">🦊 시간대 1클릭 — 관제탑 실측으로 주제·참고자료·시황 양식·크림 그래프까지</span>
-        <button class="btn small primary" type="button" data-cs-slot="pre" data-cs-slot-mode="blog" title="밤사이 미 증시·야간선물·원달러로 장전 시황을 세팅합니다">🌅 장전</button>
-        <button class="btn small primary" type="button" data-cs-slot="noon" data-cs-slot-mode="blog" title="오전장 지수·수급·주도 테마로 점심 시황을 세팅합니다">☀️ 점심</button>
-        <button class="btn small primary" type="button" data-cs-slot="close" data-cs-slot-mode="blog" title="정규장 마감 결산으로 시황을 세팅합니다">🌆 정규마감</button>
-        <button class="btn small primary" type="button" data-cs-slot="after" data-cs-slot-mode="blog" title="정규장 + NXT 애프터장 + 야간선물까지 통합 마감으로 세팅합니다">🌙 애프터장</button>
+        <button class="btn small" type="button" data-cs-slot="pre" data-cs-slot-mode="blog" title="밤사이 미 증시·야간선물·원달러로 장전 시황을 세팅합니다">🌅 장전</button>
+        <button class="btn small" type="button" data-cs-slot="noon" data-cs-slot-mode="blog" title="오전장 지수·수급·주도 테마로 점심 시황을 세팅합니다">☀️ 점심</button>
+        <button class="btn small" type="button" data-cs-slot="close" data-cs-slot-mode="blog" title="정규장 마감 결산으로 시황을 세팅합니다">🌆 정규마감</button>
+        <button class="btn small" type="button" data-cs-slot="after" data-cs-slot-mode="blog" title="정규장 + NXT 애프터장 + 야간선물까지 통합 마감으로 세팅합니다">🌙 애프터장</button>
         <button class="btn small" type="button" data-cs-slot="weekend" data-cs-slot-mode="blog" title="피클이 주말에 써 둔 주말 뉴스 초안을 불러옵니다">🗞️ 주말 뉴스</button>
         <button class="btn small" type="button" data-cs-slot="dict" data-cs-slot-mode="blog" title="토요일 에버그린 — 사이드카·VIX·거래대금 300억 같은 용어를 5컷으로">📘 30초 사전</button>
         <button class="btn small" type="button" data-cs-slot="review" data-cs-slot-mode="blog" title="일요일 복기 — 이번 주 성적표·맞춘 판단·다음 주 if→then">📊 주간 오답노트</button>
-      </div>
+        </div>
+      </details>
       <div class="fxlinks">
         <a class="btn small" href="https://hwen21c-tech.github.io/stock-dashboard/checker.html" target="_blank" rel="noopener" title="1초 체커 — 종목 진단">⚡ 1초 체커</a>
         <a class="btn small ghost" href="https://stock-dashboard-live-bice.vercel.app/" target="_blank" rel="noopener" title="관제탑 — 실시간 시황">📈 관제탑</a>
@@ -3068,7 +3002,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
   <!-- ===== 🗂️ 생활·수익 전용 카테고리 6종 + 오늘의 추천 후보 (2026-11-29) ===== -->
   <div class="lc5" id="lc5">
     <div class="lc5head">
-      <b>🗂️ 생활·수익 6개 전용 카테고리</b>
+      <b>🗂️ 카테고리 — 고르면 테마·톤·구조가 한 번에 세팅됩니다</b>
       <span class="lc5now" id="lc5Now">아직 안 고름</span>
     </div>
     <div class="lc5chips" id="lc5Chips" role="group" aria-label="생활·수익 전용 카테고리 6종"></div>
@@ -3080,6 +3014,11 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
     <div class="lc5state" id="lc5State">카테고리를 고르면 오늘 기준 후보 4~5개를 찾아 드립니다 — 카드를 누르면 주제·참고 자료가 채워집니다.</div>
     <div class="lc5list" id="lc5List" hidden></div>
   </div>
+
+  <!-- ===== ⚙ 고급 설정 — 카테고리·페르소나 · 세부 테마 · 톤/구조 (2026-11-30 한 겹 접힘) ===== -->
+  <details class="advset" id="advSet">
+    <summary><span>⚙ 고급 설정 — 카테고리·페르소나 · 세부 테마 · 톤/구조</span><span class="arw">▾</span></summary>
+    <div class="advbody">
   <!-- ===== 🧩 카테고리 · 페르소나 OS + 추천 키워드 (creator-studio 이식 · 2026-11-28) ===== -->
   <details class="pcat" id="pCat">
     <summary>
@@ -3109,12 +3048,42 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
       </div>
     </div>
   </details>
+      <div class="field" style="margin-top:11px">
+        <span class="flabel">블로그 양식 · 테마 <span class="bdg info">카테고리가 자동으로 정합니다</span></span>
+        <div class="blogauto-themes" id="blogAutoThemes" role="group" aria-label="블로그 테마 빠른 선택 9개"></div>
+        <p class="hint" id="themeViewNote" style="margin-top:6px"></p>
+      </div>
+      <div class="life2col" style="margin-top:10px">
+        <div class="field">
+          <label class="flabel" for="lifeTone">글쓰기 톤</label>
+          <select id="lifeTone" aria-label="글쓰기 톤">
+            <option value="친근한 육아/생활 구어체">친근한 육아·생활 구어체</option>
+            <option value="정보 전달 전문가 톤">정보 전달 전문가 톤</option>
+            <option value="솔직한 내돈내산 리뷰 톤">솔직한 내돈내산 리뷰 톤</option>
+            <option value="감성 스토리텔링 톤">감성 스토리텔링 톤</option>
+            <option value="직설적 비교 분석 톤">직설적 비교 분석 톤</option>
+            <option value="깔끔한 정보 요약형">깔끔한 정보 요약형</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="flabel" for="lifeStruct">블로그 구조 (6종)</label>
+          <select id="lifeStruct" aria-label="블로그 구조 6종">
+            <option value="경험공감형">① 경험공감형 — 상황 공감 · 체류시간</option>
+            <option value="비교분석형">② 비교분석형 — 기준·장단점 · 전환</option>
+            <option value="체크리스트형">③ 체크리스트형 — 실행 전 점검표</option>
+            <option value="Q&amp;A해결형">④ Q&amp;A 해결형 — 롱테일 검색</option>
+            <option value="실패→해결 반전형">⑤ 실패→해결 반전형 — 시행착오 예방</option>
+            <option value="톡·대화체형">⑥ 톡·대화체형 — 말 거는 대화로 시작(☕ 일상 기본)</option>
+          </select>
+          <label class="aftoggle" for="lifeStructRand" style="margin-top:7px"><input type="checkbox" id="lifeStructRand" checked> 자동 랜덤 로테이션</label>
+          <div class="rnote" id="lifeStructNow">이번 글 구조: —</div>
+          <div class="rnote" id="structGateNote" hidden>🏆 <b>블로거 양식 우선 적용 중</b> — 구조 6종은 양식을 끄면 적용됩니다(양식이 구성 순서를 정합니다).</div>
+        </div>
+      </div>
+    </div>
+  </details>
     </div>
 
-    <div class="field" style="margin-top:9px">
-      <span class="flabel">블로그 양식 · 테마</span>
-      <div class="blogauto-themes" id="blogAutoThemes" role="group" aria-label="블로그 테마 빠른 선택 9개"></div>
-    </div>
     <div class="field" style="margin-top:8px">
       <label class="flabel" for="topic">주제 · 키워드</label>
       <input type="text" id="topic" placeholder="예) 동탄 아이랑 갈 만한 실내 키즈카페 3곳" maxlength="80">
@@ -3132,34 +3101,10 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
   <!-- ───── 2단계 · 톤·구조·내 경험 (✍️ 생활·수익) ───── -->
   <div class="card stepcard life-only" id="step2Card" data-step="2">
     <div class="stephead">
-      <span class="stepn">2</span><h2>톤 · 5종 구조 · 내 경험</h2>
+      <span class="stepn">2</span><h2>내 경험 메모</h2>
       <span class="bdg info" id="step2Badge">—</span>
     </div>
-    <div class="life2col">
-      <div class="field">
-        <label class="flabel" for="lifeTone">글쓰기 톤</label>
-        <select id="lifeTone" aria-label="글쓰기 톤">
-          <option value="친근한 육아/생활 구어체">친근한 육아·생활 구어체</option>
-          <option value="정보 전달 전문가 톤">정보 전달 전문가 톤</option>
-          <option value="솔직한 내돈내산 리뷰 톤">솔직한 내돈내산 리뷰 톤</option>
-          <option value="감성 스토리텔링 톤">감성 스토리텔링 톤</option>
-          <option value="직설적 비교 분석 톤">직설적 비교 분석 톤</option>
-          <option value="깔끔한 정보 요약형">깔끔한 정보 요약형</option>
-        </select>
-      </div>
-      <div class="field">
-        <label class="flabel" for="lifeStruct">블로그 구조 (5종)</label>
-        <select id="lifeStruct" aria-label="블로그 구조 5종">
-          <option value="경험공감형">① 경험공감형 — 상황 공감 · 체류시간</option>
-          <option value="비교분석형">② 비교분석형 — 기준·장단점 · 전환</option>
-          <option value="체크리스트형">③ 체크리스트형 — 실행 전 점검표</option>
-          <option value="Q&amp;A해결형">④ Q&amp;A 해결형 — 롱테일 검색</option>
-          <option value="실패→해결 반전형">⑤ 실패→해결 반전형 — 시행착오 예방</option>
-        </select>
-        <label class="aftoggle" for="lifeStructRand" style="margin-top:7px"><input type="checkbox" id="lifeStructRand" checked> 자동 랜덤 로테이션</label>
-        <div class="rnote" id="lifeStructNow">이번 글 구조: —</div>
-      </div>
-    </div>
+    <div class="rnote" id="lifePickNow" style="margin:0 0 9px">✍️ 톤·구조·테마는 고른 카테고리가 정합니다 — 직접 바꾸려면 ①의 <b>⚙ 고급 설정</b>.</div>
     <div class="stylelifehost" id="styleLifeHost">
     <div class="stylebox" id="styleBox">
       <div class="sthead">
@@ -3187,11 +3132,9 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
         </div>
         <div class="stbody" id="styleBody"></div>
       <div class="mybox" id="myBlogBox" hidden>
-        <div class="mlabel">4번 · 내 블로거 양식 자동 분석</div>
-        <input type="text" id="myBlogUrl" placeholder="https://blog.naver.com/아이디/글번호 (내 글 주소)" maxlength="300" autocomplete="off" spellcheck="false" aria-label="내 블로거 글 링크">
+        <div class="mlabel">4번 · 내 블로거 양식 — 본문을 붙여넣어 분석 (링크는 위 🔗 칸)</div>
         <div class="myrow">
-          <button class="btn small primary" id="myBlogAnalyze" type="button">🔍 링크에서 양식 자동 분석</button>
-          <button class="btn small ghost" id="myBlogPasteBtn" type="button">본문 직접 붙여넣기</button>
+          <button class="btn small primary" id="myBlogPasteBtn" type="button">📄 내 글 본문 직접 붙여넣기</button>
         </div>
         <div id="myBlogPasteWrap" hidden>
           <textarea id="myBlogPaste" maxlength="12000" placeholder="내 글 본문 일부(800자 이상 권장)를 붙여넣으세요. 문장은 저장되지 않고 구조·호흡·기호·말투만 뽑습니다." aria-label="내 글 본문 붙여넣기"></textarea>
@@ -3245,54 +3188,57 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
     </div>
       <div class="card" id="outCard" hidden style="padding:0;background:none;border:none">
         <div class="out-card">
+          <div class="scorepin" id="scorePin" hidden><span class="n">—</span><span class="t">발행 전 자가진단</span><button class="btn small ghost go" id="scorePinGo" type="button">자세히</button></div>
           <div class="out-head">
             <h3>📄 생성된 본문</h3>
             <span class="bdg real" id="outStat">생성됨</span>
             <span class="spacer"></span>
             <button class="btn small" id="editOutBtn">✎ 편집</button>
             <button class="btn small ghost" id="saveBlogBtn">보관함에 저장</button>
-            <button class="btn small primary" id="copyBtn">복사</button>
+            <button class="btn small primary" id="copyBtn" title="서식 없는 평문(마크다운)으로 복사">평문 복사</button>
           </div>
           <div class="proofbadge" id="proofNote" hidden></div>
           <pre class="out" id="outText"></pre>
           <textarea class="outedit" id="outEdit" hidden aria-label="초안 직접 편집"></textarea>
           <div class="foxstrip" id="foxStrip" hidden style="margin:10px 11px 4px"></div>
           <div class="outcore" id="outCore">
-            <button class="btn small" id="copyFoxBtn" type="button" title="본문 서식 + 본문에 배치된 여우 스티커 이미지까지 한 번에 복사합니다(네이버·티스토리 에디터에 붙여넣기)">📋 글+이모티콘 복사</button>
-            <button class="btn small ghost" id="whitePrevBtn" type="button" aria-pressed="false" title="티스토리·네이버 흰 바탕에 붙여넣었을 때의 색·형광펜·표·인용구 모습을 그대로 확인합니다(복사본과 같은 HTML)">📄 흰 배경 미리보기</button>
-            <button class="btn small naver" id="naverToneBtn" type="button" title="티스토리 원고를 말투·도입부·소제목 구성을 바꾼 네이버용 요약본으로 다시 씁니다(같은 글 그대로 올리면 중복 문서로 노출이 떨어질 수 있음). 원본은 그대로 두고 새 카드에 만듭니다.">🟢 네이버용 톤 변환</button>
             <button class="btn small tistory" id="copyTistoryBtn" type="button" title="티스토리 글쓰기(HTML 모드·기본 모드)에 붙여넣어도 색·형광펜·표·인용구가 깨지지 않도록 인라인 스타일을 맞춘 HTML로 복사합니다">📋 티스토리 서식 복사</button>
-            <a class="btn small ghost wlink" href="https://foxsignal.tistory.com/manage/newpost" target="_blank" rel="noopener noreferrer" title="내 티스토리 글쓰기 페이지를 새 창으로 엽니다">🦊 티스토리 글쓰기 ↗</a>
-            <a class="btn small naver wlink" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer" title="내 네이버 블로그 글쓰기 페이지를 새 창으로 엽니다">💚 네이버 글쓰기 ↗</a>
-            <button class="btn small primary" id="blogShortsCatBtn" type="button" title="이 글을 50초 쇼츠로 바꾸면서 지금 고른 생활·수익 카테고리(경제·도서·특가·리뷰·여행·일상)도 함께 넘깁니다">🎬 이 글로 쇼츠 만들기</button>
-            <button class="btn small primary" id="photoQuickBtn" type="button" title="이 글의 주제·제목으로 저작권 무료 실사 사진 6장을 찾아 카드로 보여 줍니다. 마음에 드는 사진을 누르면 바로 저장됩니다.">🖼️ 무료 실사 사진 찾기</button>
+            <button class="btn small" id="copyFoxBtn" type="button" title="본문 서식 + 본문에 배치된 여우 스티커 이미지까지 한 번에 복사합니다(네이버 에디터용)">📋 글+이모티콘 복사</button>
+            <button class="btn small primary" id="blogToShortsBtn" type="button" title="이 글을 50초 5컷 쇼츠 대본으로 바꿔 복사하고, 📱 쇼츠 탭 대본 칸과 🎬 웹 영상 생성기에 바로 넣습니다">📱 쇼츠로</button>
+            <button class="btn small" id="tagCopyBtn" type="button" title="검색 태그 10개를 만들어 한 번에 복사합니다(SEO 태그가 있으면 그 값을 씁니다)">🏷️ 태그 10개</button>
+            <button class="btn small primary" id="reviewBtn" type="button" title="발행 전 검수 — 형식 100점과 AI 편집장 두 탭">✅ 검수</button>
+            <button class="btn small primary" id="photoQuickBtn" type="button" title="이 글의 주제·제목으로 저작권 무료 실사 사진 6장을 찾아 카드로 보여 줍니다">🖼️ 실사 사진</button>
+            <button class="btn small primary fox-only" id="infographicSaveBtn" type="button" title="피클이 오늘 시간대 초안과 함께 만든 여우 마스코트 인포그래픽(data/infographic_latest.png)을 그대로 내려받아 블로그 본문에 붙입니다">🖼️ 여우 인포그래픽 저장</button>
           </div>
           <details class="outmore" id="outMore">
-            <summary>🛠 그 밖의 도구 — 서식 복사 · 2차 검수 · 4채널 · 그래프 저장</summary>
+            <summary>⋯ 그 밖의 도구 — 미리보기 · 네이버 톤 · 글쓰기 · 4채널 · 그래프</summary>
             <div class="outact">
-            <button class="btn small primary" id="proofBtn" type="button" title="편집장 관점으로 한 번 더 점검합니다: 거짓 경험담·AI 문구·양식 누락·맞춤법">✨ 2차 검수·다듬기</button>
-            <button class="btn small naver" id="copyHtmlBtn" title="네이버 스마트에디터에 붙여넣으면 굵은 소제목·인용구·표·형광펜·수치 색이 그대로 살아 있는 HTML로 복사합니다">📋 네이버 서식 복사</button>
+            <button class="btn small ghost" id="whitePrevBtn" type="button" aria-pressed="false" title="티스토리·네이버 흰 바탕에 붙여넣었을 때의 색·형광펜·표·인용구 모습을 그대로 확인합니다">📄 흰 배경 미리보기</button>
+            <button class="btn small naver" id="naverToneBtn" type="button" title="티스토리 원고를 말투·도입부·소제목 구성을 바꾼 네이버용 요약본으로 다시 씁니다">🟢 네이버용 톤 변환</button>
+            <a class="btn small ghost wlink" href="https://foxsignal.tistory.com/manage/newpost" target="_blank" rel="noopener noreferrer" title="내 티스토리 글쓰기 페이지를 새 창으로 엽니다">🦊 티스토리 글쓰기 ↗</a>
+            <a class="btn small naver wlink" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener noreferrer" title="내 네이버 블로그 글쓰기 페이지를 새 창으로 엽니다">💚 네이버 글쓰기 ↗</a>
             <button class="btn small" id="pickleCopyBtn" type="button" title="본문 + 테마·블로거 양식 정보를 피클 채팅에 붙여넣을 수 있게 복사합니다">📋 피클 점검용 복사</button>
             <button class="btn small mon" id="affilBtn" type="button" title="저장한 제휴 링크와 필수 고지 문구를 본문 끝에 넣습니다(다시 누르면 뺍니다)">💰 제휴 링크·고지 넣기</button>
-            <button class="btn small primary" id="blogOneShotBtn" type="button" title="이 글 하나로 쇼츠 v3 대본·MP3·MP4 JSON·추천 차트 PNG를 한 번에 뽑습니다">🎬 이 글로 쇼츠 JSON·제목 한 번에</button>
+            <button class="btn small primary" id="blogOneShotBtn" type="button" title="이 글 하나로 쇼츠 v3 대본·MP3·MP4 JSON·추천 차트 PNG를 한 번에 뽑습니다">🎬 쇼츠 v3 JSON·제목 한 번에</button>
             <button class="btn small primary" id="msBtn" type="button" title="이 한 편을 네이버·티스토리·인스타·쇼츠 4채널로 한 번에 바꿉니다">🚀 4채널 동시 변환</button>
-            <button class="btn small primary" id="blogToShortsBtn" type="button" title="이 글을 50초 5컷 쇼츠 대본으로 바꿔 복사하고, 📱 쇼츠 스튜디오 대본 칸과 🎬 웹 영상 생성기에 바로 넣습니다">📱 쇼츠로 변환</button>
             </div>
             <div class="pubbar">
             <label class="ptoggle fox-only"><input type="checkbox" id="ytBoxOn" checked> 📺 유튜브 @폭스시그널 박스</label>
-            <button class="btn small" id="tagCopyBtn" type="button" title="검색 태그 10개를 만들어 한 번에 복사합니다(SEO 태그가 있으면 그 값을 씁니다)">🏷️ 태그 10개 복사</button>
             <button class="btn small primary fox-only" id="saveAllGraphs" type="button" title="대표 썸네일 + 크림 수급 차트 + 상승·하락 차트를 PNG로 한 번에 저장합니다">🖼️ 그래프 전체 저장</button>
             <button class="btn small primary fox-only" id="sum3Btn" type="button" title="오늘 핵심 결론 1줄 + 코스피·코스닥 + 신호등만 담은 3초 요약 카드(1080×1080)를 바로 저장합니다">🦊 3초 요약 카드 저장</button>
             </div>
           </details>
+          <div class="numgate" id="numGateCard" hidden></div>
           <div class="tagstrip" id="tagStrip" hidden></div>
           <div class="outwhite" id="outWhite" hidden></div>
           <div class="out-foot"><b>[AI 본문 생성]은 Gemini가 쓴 완성 본문입니다.</b> 값·날짜·업체명은 [확인 필요]로 남아 있을 수 있으니 발행 전에 직접 확인하세요. 여기서 고쳐 쓰면 그대로 보관함에 저장됩니다.</div>
         </div>
       </div>
       <div class="card" id="titleCard" hidden>
-        <div class="card-head"><span class="num">7</span><h2>제목 3종 세트</h2><span class="bdg real">✓ 이 화면에서 생성</span></div>
+        <div class="card-head"><span class="num">7</span><h2>제목 5종 · 태그</h2><span class="bdg real" id="titleCardBadge">SEO · 크레딧 0</span></div>
         <div class="titlelist" id="titleList"></div>
+        <p class="hint" style="margin-top:7px">제목을 누르면 아래 네이버 검색 미리보기와 대표 썸네일이 그 제목으로 바뀝니다. <b>SEO 5종</b>은 지금 주제·본문으로 로컬 규칙이 뽑은 제목입니다(크레딧 0).</p>
+        <button class="btn small ghost" id="copyTitleBtn" style="margin-top:8px">선택한 제목 복사</button>
         <div class="naver" id="naverPrev"></div>
         <button class="btn small ghost" id="copyTitleBtn" style="margin-top:8px">선택한 제목 복사</button>
         <p class="hint" style="margin-top:8px">제목을 누르면 미리보기가 바뀝니다. 네이버 <b>모바일 검색 결과 제목</b>은 <b>30자</b>부터 줄어들고, PC 검색은 <b>32자</b>에서 잘립니다. 아래 막대의 <b style="color:#fb923c">주황 기준선</b>이 30자 위치입니다.</p>
@@ -3301,11 +3247,12 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
           <div class="seotags" id="seoTags"><span class="hint">본문을 만들고 [해시태그 10개 뽑기]를 누르면 검색어·해시태그 10개를 뽑습니다. 칩을 누르면 하나만 복사됩니다.</span></div>
           <div class="quick" style="margin-top:9px">
             <button class="btn small" id="seoBtn">🔍 해시태그 10개 뽑기</button>
-            <button class="btn small naver" id="seoCopyBtn" hidden>10개 복사</button>
           </div>
           <div id="seoNote"></div>
           <div class="seoauto" id="seoAuto" hidden></div>
         </div>
+        <div class="monsub" style="margin-top:12px">🔁 본문 키워드 반복 <span class="m7pill" id="m7kwBadge">—</span></div>
+        <div class="m7kwrows" id="m7kwStats"></div>
       </div>
       <div class="card" id="naverCard" hidden>
         <div class="card-head">
@@ -3904,7 +3851,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
     </details>
 
     <details class="shelf" id="diagPanel">
-      <summary><span>✅ 발행 전 10단계 진단</span><span class="n" id="diagState">대기</span><span class="arw">▾</span></summary>
+      <summary><span>🔗 내부링크 · 중복 주제 · 발행 기록</span><span class="n" id="diagState">대기</span><span class="arw">▾</span></summary>
       <div class="shelfbody">
         <div class="diagtop">
           <span class="diagscore" id="diagScore">0 / 10</span>
@@ -4016,26 +3963,6 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
         <div class="m7white" id="m7cmpPrev"><span class="ph">세 칸을 채우면 비교표가 여기에 보입니다.</span></div>
         <div id="m7cmpNote"></div>
         <textarea id="m7cmpHtml" class="monout" rows="5" readonly aria-label="비교표 HTML"></textarea>
-      </div>
-    </details>
-
-    <details class="shelf" id="m7ttPanel">
-      <summary><span>🏆 상위노출 제목 5종 · 키워드 적정량</span><span class="n" id="m7ttState">대기</span><span class="arw">▾</span></summary>
-      <div class="shelfbody">
-        <p class="hint" style="margin:0 0 8px"><b>경험 후기형 · 비교 종결형 · 단점 폭로형 · 롱테일 검색형 · 꿀팁형</b> 5종을 로컬 규칙으로 즉시 뽑습니다(크레딧 0). 아래 <b>키워드 반복</b>은 지금 본문에서 실시간으로 셉니다.</p>
-        <div class="mon2">
-          <label class="monf"><span>주제</span><input type="text" id="m7ttTopic" maxlength="80" placeholder="비우면 [주제·키워드] 값을 씁니다" autocomplete="off"></label>
-          <label class="monf"><span>핵심 키워드</span><input type="text" id="m7ttKw" maxlength="30" placeholder="예) 동계 캠핑 난로" autocomplete="off"></label>
-        </div>
-        <div class="quick" style="margin-top:7px">
-          <button class="btn small primary" id="m7ttRun" type="button">🏆 제목 5종 뽑기</button>
-          <button class="btn small ghost" id="m7ttAgain" type="button">🔄 다시 뽑기</button>
-          <button class="btn small ghost" id="m7ttTopicUse" type="button">↪ 주제칸에 넣기</button>
-        </div>
-        <div class="m7titles" id="m7ttList"></div>
-        <div class="monsub">🔁 본문 키워드 반복 <span class="m7pill" id="m7kwBadge">—</span></div>
-        <div class="m7kwrows" id="m7kwStats"></div>
-        <p class="hint" style="margin:7px 0 0">권장 <b>3~5회</b>(제목 1 · 첫 문단 1 · 소제목 1 · 마무리 1). 7회 이상은 같은 말 반복으로 읽혀 <b>어뷰징</b>으로 판정될 수 있고, 0회면 그 키워드로 검색 유입이 잡히지 않습니다. <b>경험 후기형 제목은 실제로 써본 뒤에만</b> 쓰세요.</p>
       </div>
     </details>
 
@@ -4175,8 +4102,14 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
 </details>
 
   <div class="studiobar" id="studioBar">
-    <button class="btn" id="barAutoBtn" type="button" title="지금 고른 테마로 원클릭 세팅">⚡ 원클릭 세팅</button>
-    <button class="btn primary" id="barStep2Btn" type="button" title="주식 = 피클 초안 · 나머지 테마 = AI 본문 생성">🤖 AI 본문 생성</button>
+    <span class="bar-def">
+      <button class="btn" id="barAutoBtn" type="button" title="지금 고른 테마로 원클릭 세팅">⚡ 원클릭 세팅</button>
+      <button class="btn primary" id="barStep2Btn" type="button" title="주식 = 피클 초안 · 나머지 테마 = AI 본문 생성">🤖 AI 본문 생성</button>
+    </span>
+    <span class="bar-ctx">
+      <button class="btn" id="barTistoryBtn" type="button" title="결과 본문을 티스토리 서식으로 복사">📋 티스토리 복사</button>
+      <button class="btn primary" id="barNaverBtn" type="button" title="결과 본문을 네이버 서식(글+이모티콘)으로 복사">📋 네이버 복사</button>
+    </span>
   </div>
   </div><!-- /#blogMain -->
 </section>
@@ -4251,7 +4184,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
         </div>
 
         <details class="shelf" id="shRefShelf">
-          <summary><span>🔎 참고할 만한 인기 쇼츠 채널</span><span class="n" id="shRefTheme">🎤 아이돌/K-POP</span><span class="arw">▾</span></summary>
+          <summary><span>🔎 참고할 만한 인기 쇼츠 채널</span><span class="n" id="shRefTheme">📈 경제/주식</span><span class="arw">▾</span></summary>
           <div class="shelfbody">
             <p class="hint" style="margin:0 0 8px">선택한 테마의 실제 공개 채널 3곳 — 번호가 <b>쇼츠 양식 1·2·3번</b>과 1:1 대응합니다.</p>
             <div id="shRefList"></div>
@@ -4293,15 +4226,25 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
                   <button class="btn small primary" id="shCopyBtn" type="button">복사</button>
                 </div>
                 <div class="outact" style="padding:0 11px 9px;border-bottom:1px solid var(--line)">
+                  <button class="btn small primary" id="shVideoBtn" type="button" title="이 대본을 브라우저에서 1080×1920 영상으로 바로 만듭니다 (크레딧 0)">▶ 영상 생성</button>
+                  <button class="btn small" id="shSaveBtn" type="button" title="생성한 영상(MP4)을 저장합니다 — 아직 만들지 않았으면 먼저 ▶ 영상 생성을 누릅니다">⬇ 저장</button>
+                  <button class="btn small" id="shUploadBtn" type="button" title="제목 + 설명글 + 해시태그 + 고정 댓글을 한 번에 복사합니다">📋 업로드 세트</button>
+                  <button class="btn small" id="shGateBtn" type="button" title="발행 전 게이트 — 컷 수·rotation 방향·나레이션 숫자·자막 한 줄 6항목을 이 브라우저에서 검사합니다">✅ 발행 전 게이트</button>
+                </div>
+                <details class="outmore" id="shMore">
+                  <summary>⋯ 그 밖의 도구 — 2차 검수 · TTS · MP4 JSON · 제휴 · 독립 스튜디오</summary>
+                  <div class="outact">
                   <button class="btn small primary" id="shProofBtn" type="button" title="쇼츠 전용 5기준으로 다시 점검합니다: 3초 훅 강도·자막 15~20자·구어체·양식 리듬·과장 제거">✨ 2차 검수·다듬기</button>
                   <button class="btn small" id="shPickleBtn" type="button" title="쇼츠 테마·1~4번 양식·대본 전체·점검 포인트를 복사합니다">📋 피클 점검용 복사</button>
-                  <button class="btn small" id="shTtsBtn" type="button" title="저장한 ElevenLabs 키로 이 대본을 바로 읽어 봅니다">🔊 ElevenLabs 미리듣기</button>
+                  <button class="btn small" id="shTtsBtn" type="button" title="저장한 ElevenLabs 키로 이 대본을 바로 읽어 봅니다">🔊 미리듣기</button>
                   <button class="btn small ghost" id="shTtsMp3" type="button" title="미리듣기로 만든 음성을 .mp3로 저장합니다" disabled>⬇ MP3</button>
-                  <button class="btn small primary" id="shVideoBtn" type="button" title="이 대본을 브라우저에서 1080×1920 영상으로 바로 만듭니다 (크레딧 0)">🎬 영상 생성 (크레딧 0)</button>
-                  <button class="btn small" id="shMp4Btn" type="button" title="make_shorts_mp4.py 스펙 JSON(AB 훅·고정 댓글·릴스/클립 문구·컷)을 클립보드에 복사합니다">📦 고퀄리티 MP4용 JSON 복사</button>
+                  <button class="btn small" id="shMp4Btn" type="button" title="make_shorts_mp4.py 스펙 JSON(AB 훅·고정 댓글·릴스/클립 문구·컷)을 클립보드에 복사합니다">📦 MP4용 JSON 복사</button>
                   <button class="btn small mon" id="shAffilBtn" type="button" title="제휴 링크·필수 고지를 넣은 고정 댓글 초안을 만듭니다">💰 제휴·고지</button>
-                  <button class="btn small" id="shToPro" type="button" title="지금 대본을 복사하고 독립 🎬 쇼츠 스튜디오를 새 탭으로 엽니다 — [💡 아이디어로 제작] 칸에 붙여넣으면 5컷으로 만들어집니다">🎬 독립 쇼츠 스튜디오로 바로 보내기</button>
-                </div>
+                  <button class="btn small" id="shToPro" type="button" title="지금 대본을 복사하고 독립 🎬 쇼츠 스튜디오를 새 탭으로 엽니다">🎬 독립 스튜디오로</button>
+                  </div>
+                </details>
+                <div class="hookscore" id="shHookScore" hidden></div>
+                <div class="shgate" id="shGateCard" hidden></div>
                 <div class="proofbadge" id="shProofNote" hidden></div>
                 <div id="shPin"></div>
                 <div class="ttsbox" id="shTtsBox" hidden></div>
@@ -4320,6 +4263,10 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
         </details>
       </div>
     </div>
+  <div class="studiobar" id="shortsBar">
+    <button class="btn primary" id="barShGen" type="button" title="지금 대본으로 1080×1920 영상을 만듭니다">▶ 생성</button>
+    <button class="btn" id="barShSave" type="button" title="생성한 영상(MP4)을 저장합니다">⬇ 저장</button>
+  </div>
   </div><!-- /#shortsMain -->
 
 <!-- ================= 🎬 웹 쇼츠 영상 생성기 (Canvas 1080×1920 + WebCodecs 정식 MP4 · MediaRecorder 폴백 · 크레딧 0) ================= -->
@@ -4505,6 +4452,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
 
 <!-- ================= 📋 요약 ================= -->
 <section id="panelSum" role="tabpanel" aria-labelledby="tabSum" hidden>
+  <div class="sumtip" id="sumPickTip">📋 <b>자료 1개는 ①</b>(단일 요약) · <b>2개 이상은 ②</b>(BRIEF 큐)로 담으면 됩니다 — ②에 1개만 담아도 그대로 됩니다.</div>
   <div class="card">
     <div class="card-head">
       <span class="num">1</span><h2>무엇을 요약할까요</h2>
@@ -4704,30 +4652,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
 
 
 <footer>
-<details class="shelf" id="footRef">
-  <summary><span>ℹ️ 스튜디오 안내 — 되는 것 · 안 되는 것 · v2.3 추가 기능</span><span class="n">자세히</span><span class="arw">▾</span></summary>
-  <div class="shelfbody footbody">
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.6 — 🦊✍️ <b>4탭 분리 · 3단계 다이어트</b>: <b>🦊 폭스시그널</b>(시간대 1클릭·관제탑 실측·시황 블로그·크림 그래프·쇼츠 대본) / <b>✍️ 생활·수익</b>(12개 카테고리 → 글쓰기 톤·블로그 구조 5종 자동 로테이션·내 경험 2줄 → 생성·발행) / <b>📱 쇼츠</b> / <b>📋 요약</b> — 기능은 하나도 지우지 않고, 부가 도구(수익화 7종·쿠팡 금고·체험단 검수·보관함·설정)는 <b>기본 접힌 서랍</b>으로 내렸습니다. 주식·생활 테마는 탭에 맞춰 자동으로 바뀝니다.</div>
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.5 — 🧭 <b>요약 탭 BRIEF 리포트</b>: <b>소스 큐</b>에 유튜브 자막 · 웹 URL(리더 경유) · PDF · 이미지 · 텍스트를 여러 개 담아 <b>한 번에 종합</b>합니다. 2개면 <b>⚖️ A vs B 비교표</b>, 결과는 <b>정보 밀도 점수 · 먼저 볼 곳 가이드 · 💼의사결정자/🛠️실무자/💡초보자 3관점 · KPI · Chart.js 차트 · Mermaid 구조도 · 비교표 · 팩트체크</b>로 나옵니다. <b>💬 이어서 묻기</b>(보고서에 근거해서만 답변) · <b>Markdown/CSV 내보내기</b> · <b>🖨️ 인쇄·PDF</b>(리포트만 인쇄) · <b>📋 5줄 복사</b> · <b>💾 보관함</b> · <b>✍️ 블로그/🎬 쇼츠 글감 넘기기</b>까지 붙였습니다. 기존 유튜브 자막·문서·영상 요약과 [확인 필요] 가드는 그대로입니다.</div>
-<div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.4 — ⚡ <b>블로그 전 테마 원클릭 세팅</b> + <b>?go=blog</b>: 블로그 탭 상단 <b>⚡ 블로그 원클릭 세팅</b>이 지금 고른 9테마에 맞춰 주제·참고 자료·블로거 양식·크림 그래프·증거 카드를 자동으로 채우고 <b>[🤖 AI 본문 생성]</b> 자리로 이동합니다(📈 주식=시간대 실측 · 🏷️ SNS핫템=시바딜 실측 · ✈️ 여행=30%↑ 특가 · 나머지 6테마=참고 틀) · <b>?go=blog&amp;theme=stock|hottem|travel|…</b> 로 열면 바로 세팅 · <b>📖 사용법</b>을 채널별(🦊🐶🐧🍑🌙) 블로그/쇼츠 3~4단계로 개편</div>
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.3 — 🦊 <b>6종 무기</b>: 첫 3초 <b>성적표·함정 훅</b> · 수급 <b>주체별 깊이</b>(외인·기관이 어디서 넘겼나) · 블로그 <b>📌 내일 09:00 시초가 대응</b> 블록 · <b>🎯 어제 시그널 성적표</b> 자동 복기(브리핑·초안의 300억 종목·기준선을 실제 일봉으로 채점) · <b>🧾 증거 카드 PNG</b>(크림 #F7F3E9 · 300억 Top3 + 확정 수급 + 피보나치) · <b>🔍 내 종목 수급·테마 1초 체커</b>(checker.html → 독립 foxsignal-checker, 블로그 하단 링크 자동 포함) · 🧭 <b>폰 원스텝 자동 이동</b>(프리셋 → 불러오기 → 생성)</div>
-<div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.2 — 🦊 <b>주말 전용 공식 2종</b>: 토요일 <b>📘 30초 증시 사전</b>(정의→실제 사례→체크 3 · 사이드카·VIX·대금 300억·NXT) · 일요일 <b>📊 주간 오답노트</b>(성적표→맞춘 판단→빗나간 점→다음 주 if→then · 브리핑·관제탑 기록만) — 쇼츠 스튜디오·⚡ 원클릭 세팅·🎬 웹 영상 생성기에서 바로 선택·5컷 미리보기·생성 · ✍️ 블로그 <b>🟢 네이버용 톤 변환</b>(말투·도입부·소제목 구성을 바꾼 구어체 요약본 · AI 재작성/로컬 변환 폴백) · 블로그 본문 끝·쇼츠 고정댓글에 <b>무료 도구 유입 링크</b>(1초 체커·특가 레이더) + <b>티스토리↔네이버 상호 링크</b>(티스토리 하단엔 네이버 블로그, 네이버 요약본 하단엔 티스토리) 자동 포함</div>
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.1 — ✨ 3차 최종 연출·블로그 고도화: ① <b>대본 키워드 자동 연출</b>(급락·사이드카·위험 → 미세 흔들림+빨간 점멸 / 신고가·돌파·우위 → 상승 화살표 파티클) ② <b>경고 컷 1컷만 딥네이비 속보 스킨</b> 반전 후 다음 컷 크림 복귀 ③ <b>0~1초 날짜 스탬프</b> <code>🦊 MM/DD 장전</code> ④ 얇은 <b>3단계 진행 바</b>(현황 → 머니무브 → 대응 기준) ⑤ <b>자막 핵심 숫자·키워드 자동 컬러</b>(버건디/네이비/형광) ⑥ <b>엔딩 시그니처 + NEXT 다음 방송</b> ⑦ <b>🖼️ 쇼츠 대표 썸네일 저장</b>(1080×1920) · ✍️ 블로그 5·6번에 <b>시장 온도·50초 쇼츠 바로가기·10초 정리·머니무브·함정/생존·300억↑ 대장주·예상 vs 실제·신호등·D-day</b> 박스 자동 서식</div>
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.1 — 🎨 <b>내용 맞춤(스마트) 전환</b>: 쇼츠 양식 <b>🎨 내용 맞춤</b>에서 컷마다 <b>지수→실측 꺾은선 · 테마 이동→이탈/유입 비교 · 수급·대금→가로 막대표 · 대응·조건→1·2·3 번호 카드</b>로 자동 분기(⚡ 원클릭 세팅·?go=shorts 기본 양식 그대로 · 세이프 존 위반 0)</div>
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.1 — 🎞 <b>정식 세로 MP4 인코더</b>: WebCodecs(VideoEncoder·AudioEncoder) + mp4-muxer 로 <b>회전 태그 없는 진짜 1080×1920 · 고정 30fps · faststart</b> MP4를 만듭니다(안드로이드 크롬 MediaRecorder 가 1280×720 가로 + -90° 회전 태그로 저장해 유튜브 쇼츠 업로드가 막히던 문제). 오디오는 성우+BGM+효과음을 오프라인 믹싱 → <b>AAC-LC</b>(없는 브라우저는 Opus) 48kHz. 인코더가 없을 때만 예전 녹화로 폴백 · ⚙ 옵션에서 켜고 끄기</div>
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.0 — 🦊 2차 고퀄 연출 6종: ① <b>실제 지수 꺾은선</b>(/api/index-chart) 왼→오 드로잉 + 변곡점 Ring·화살표·2.2배 줌인 렌즈(API 실패 시 컷 수치 흐름 폴백) ② 상단 <b>시장 위험 게이지</b> HUD(신호·등락률 → 빨강/노랑/초록으로 차오름) ③ 핵심 숫자 <b>펀치 줌 1.12→1.00 + 효과음 싱크</b>(0.58초) ④ 여우 <b>눈 깜빡임·호흡·흔들림·점프·끄덕임</b> ⑤ 컷 사이 <b>0.30초 여백 + BGM 덕킹(0.12/0.28)</b> ⑥ 블로그 <b>'3초 요약 대표 카드' PNG</b>(1080×1080 · 1200×675)</div>
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v2.9 — ✍️ <b>쇼츠 대본 영역 접기</b>(기본 접힘 · [🎬 쇼츠 대본 생성]·[📱 쇼츠로 변환] 때 자동 펼침) · 🎬 웹 영상 생성기 <b>📝 컷별 화면 배치 메모 + 📋 피클 수정요청 복사</b> · 🦊 폭스시그널에서 <b>📈 모션 차트/비교표형이 실제 막대 차트</b>로 그려짐(수치 없으면 빅넘버 카드) · 녹화 <b>진행률 %</b> 0.5초 갱신 · <b>📝 자막 SRT 복사</b>(캡컷용)</div>
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v2.8 — ✍️ 블로그 <b>2종</b>(🌅 장전 · 🌙 통합 마감(정규+애프터): ① 정규장 결산 → ② NXT 애프터장 15:30~20:00 유지/이탈·신규 재료 → ③ 야간선물·미 선물·환율 → ④ 중요 일정 → ⑤ 리스크 괄호 표기) · 📱 쇼츠·🎬 영상 생성기 <b>4종</b>(🌅 장전 · ☀️ 점심 · 🌆 정규마감 · 🌙 애프터장) <b>1클릭</b> — 실측·NXT·뉴스로 공식·레이아웃 자동 전환, 블로그 글 없이도 동작</div>
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v3.3 — <b>탭 정리</b>: 🎬 AI 영상 스튜디오 탭은 숨기고 <b>📱 쇼츠 · ✍️ 블로그</b> 중심으로 — 내 영상 클립을 실제로 자르고 성우·자막을 입히는 편집은 상단 <b>[🎬 쇼츠 편집기]</b>에서 합니다(올린 영상 1개도 3~5컷 자동 요약)</div>
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v2.7 — <b>역할별 3탭</b>(🎬 AI 영상 스튜디오=클립 편집 · 📱 쇼츠 스튜디오=대본→영상 · ✍️ 블로그 작성) — <b>🎬 웹 영상 생성기를 📱 쇼츠 스튜디오 탭 안으로 통합</b>(대본·붙여넣기 → 🦊 폭스시그널 → ▶ 생성) · 블로그 결과 카드 <b>[📱 쇼츠로 변환]</b>(글 → 50초 5컷 · 복사 + 쇼츠 스튜디오 + 웹 영상 생성기 동시 전송)</div>
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v2.6 — 🎬 웹 영상 생성기 <b>📋 대본 직접 붙여넣기</b>(타임스탬프·컷·SRT·문장 대본을 컷 3~8로 자동 변환 · 해시태그·음성 노트 자동 정리) · <b>🧪 샘플로 바로 만들기</b>(11/20 시황 5컷 즉시 로드 → 바로 [▶ 생성])</div>
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v2.5 — 🎬 웹 영상 생성기 <b>쇼츠 세이프 존 잠금</b>(상단 180·하단 380·좌 60·우 120 · 안전 영역 x 60~960 · y 180~1540) · <b>글자 폭 실측 자동 줄바꿈·자동 축소</b>(칸 밖 이탈 0) · <b>3단 고정 그리드</b>(훅 → 메인 → 자막, gap 28) · <b>영상 양식 3종</b>(📊 정보 카드형 · 📈 모션 차트/비교표형 · 🖼️ 사진 줌인형)</div>
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v2.4 — 🔍 쇼츠 탐색기 50초 대본 → 🎬 웹 영상 생성기 / ✍️ 쇼츠 스튜디오 <b>원클릭 전송</b> · 🖼️ 블로그 <b>1:1 대표 썸네일(1080×1080)</b> PNG(제목+배지+워터마크 · 스타일 3종) · 🎬 영상 편집기 ↔ 웹 쇼츠 생성기 연결 · 웹 영상 제작 이력(<b>제목·생성일·컷 수</b>)을 보관함에 자동 기록</div>
-  <div style="color:#86efac;font-weight:900;margin-bottom:6px">🆕 v2.3 — 🎬 웹 영상 생성기(Canvas 1080×1920 + MediaRecorder · 크레딧 0 · ElevenLabs 성우 · BGM 3종 + 효과음 · 내 사진 Ken Burns · MP4/WebM 저장) · 채널 프리셋 2종 · 📋 업로드 세트 복사 · 보관함 [🔄 복제해 새 버전] · 💾 백업/복원 · 이 안내는 접이식으로 정리</div>
-  <b>동적 스튜디오 v2 안내</b> — <b>실제로 동작(Gemini 3.8 Flash 호출)</b>: 영상 파일 메타·길이·미리보기와 클립별 In/Out 슬라이더, 블로그 완성 본문 생성(제목 3종·경쟁 글 빈틈 2개·표·도입 훅·[📸 사진: 묘사 | search: 영문검색어]·솔직한 단점), <b>본문 사진 자리 자동 파싱 → 무료 사진 검색(Pixabay 키가 있으면 Pixabay, 없으면 Wikimedia Commons) 및 원클릭 저장</b>, <b>내 사진 업로드(최대 4장 · 1024px JPEG) → Gemini가 사진을 보고 본문 자동 배치</b>, <b>리조트·장소 공식 URL → og:image·본문 실사진 추출(SSRF 차단)</b>, <b>Google Books 실제 책 표지 검색·저장</b>, <b>Canvas 1200×630 대표 이미지 PNG 생성·저장</b>, 유튜브 빈틈 분석 + 50초 쇼츠 대본, 블로그→쇼츠 변환, <b>🎬 쇼츠 대본 모드(14테마 × 1·2·3번 42양식 · 4번 내 유튜버/쇼츠 링크 자동 분석 · 쇼츠 전용 ✨ 2차 검수와 📋 피클 점검용 복사)</b>, <b>유튜브 링크 → 자막 자동 추출(한국어·영어→자동 자막, 서버가 막히면 공개 미러 경유·실패하면 제목·설명만)</b>, <b>오늘 관제탑 시황 1클릭(지수·수급·주도테마·대장주 API 값 그대로)</b>, <b>초안 톤 변환 3종·AI 티 빼기·댓글 유도 질문+링크 안내 박스·인스타 3줄과 쇼츠 1타 3피</b>, <b>검색 유입 해시태그 10개</b>, 영상 컷 설계도(구간·자막·전환·BGM 덕킹), 제목 3종의 <b>네이버 모바일 30자 기준선 + 본문 첫 줄 미리보기</b>와 네이버 서식 복사, 발행 전 체크리스트, 자막 프리셋 3종 미리보기, <b>주간 발행 체크·포스팅 URL 기록</b>, 양식·문체 샘플·금지 상투어·빈틈 메모·루틴표·보관함(localStorage) 저장. <b style="color:#fbbf24">아직 없는 것</b>: 유튜브 실시간 검색·조회수·댓글 수집, <b>자막이 없거나 로그인·연령 제한으로 유튜브가 막은 영상의 자막 추출</b>, 블로그 자동 포스팅(발행 API 연동), 영상 픽셀 분석, ffmpeg.wasm 컷편집·자막 렌더·BGM 합성·MP4 저장, 15:45 자동 생성과 루틴표 연동. Gemini가 만든 글은 값·날짜·업체명이 [확인 필요]로 남을 수 있으니 발행 전에 직접 확인하세요. 무료 사진은 사진마다 라이선스가 다르니 카드의 라이선스를 확인하고 출처를 표기하세요. 기존 콘텐츠 스튜디오·관제탑과는 별개 파일입니다.
-<div style="margin-top:9px">🆕 <b>v2.2 업그레이드</b> — 🎙 ElevenLabs 성우 미리듣기·MP3 저장 / 📊 블로그용 차트 PNG 3종(지수·수급 · 주도테마 · 종목 일봉+20일선+피보나치) + 워터마크 / 🎬 블로그 글 하나로 쇼츠 v3 JSON·추천 차트 원클릭 / v3 구어체·대형 훅 타이틀·카라오케 강조·숫자 발음 변환 / 🔍 네이버 SEO 검색어 5~7개 자동 배치 / 제목 3안(호기심형 · 숫자 직격형 · 비교형).</div>
-  </div>
-</details>
+<p style="text-align:center;font-size:10.6px;color:#64748b;padding:10px 0 4px">💰 AI 수익화 스튜디오 v2 — 🦊 폭스시그널 · Gemini 연동 · 만든 사람 연오랑</p>
 </footer>
 <!-- modal -->
 <div class="overlay" id="formModal" hidden>
@@ -4787,6 +4712,29 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
   </div>
 </div>
 
+<div class="gd-wrap" id="reviewModal" hidden>
+  <div class="gd-back" data-rvclose="1"></div>
+  <div class="gd-panel" role="dialog" aria-modal="true" aria-labelledby="rvTitle">
+    <div class="gd-head">
+      <h3 id="rvTitle">✅ 발행 전 검수</h3>
+      <button class="gd-x" type="button" data-rvclose="1" aria-label="검수 닫기">✕</button>
+    </div>
+    <div class="gd-tabs" role="tablist" aria-label="검수 종류">
+      <button class="gd-tab on" type="button" role="tab" aria-selected="true" data-rvtab="form">📐 형식 100점</button>
+      <button class="gd-tab" type="button" role="tab" aria-selected="false" data-rvtab="ai">🧠 AI 편집장</button>
+    </div>
+    <div class="gd-body">
+      <div class="gd-sec on" data-rvsec="form" id="rvFormPane">
+      </div>
+      <div class="gd-sec" data-rvsec="ai" id="rvAiPane">
+        <p class="hint" style="margin-bottom:8px">편집장 관점으로 다시 읽고, 고친 본문으로 대체합니다 — 거짓 경험담 · AI 문투 · 양식 누락 · 맞춤법. 교정본이 마음에 안 들면 <b>[↩ 원본 복원]</b>으로 되돌립니다.</p>
+        <button class="btn primary" id="proofBtn" type="button" title="편집장 관점으로 한 번 더 점검합니다: 거짓 경험담·AI 문구·양식 누락·맞춤법">✨ 2차 검수·다듬기</button>
+        <div id="rvAiNote"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="gd-wrap" id="howModal" hidden>
   <div class="gd-back" data-gdclose="1"></div>
   <div class="gd-panel" role="dialog" aria-modal="true" aria-labelledby="gdTitle">
@@ -4823,14 +4771,14 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
       <section class="gd-sec on" data-gdpane="fox" role="tabpanel">
         <div class="gd-card">
           <div class="gd-ch"><b>✍️ 블로그</b><span>📈 주식시장분석 · 🦊 폭스시그널</span></div>
-          <div class="gd-step"><span class="n">1</span><span class="t"><b>테마 확인</b> — <span class="k">✍️ 블로그 자동 작성기</span> 탭에서 테마 <span class="k">📈 주식시장분석</span>을 고릅니다(상단 <span class="k">⚡ 블로그 원클릭 세팅</span> 바의 <span class="k">📈 주식</span> 칩으로도 됩니다).</span></div>
+          <div class="gd-step"><span class="n">1</span><span class="t"><b>테마 확인</b> — <span class="k">✍️ 생활·수익</span> 탭에서 테마 <span class="k">📈 주식시장분석</span>을 고릅니다(🦊 폭스시그널 탭은 <span class="k">📈 주식</span> 테마가 자동으로 잡히고, ① 단계 <span class="k">⚡ 원클릭 세팅</span>으로도 됩니다).</span></div>
           <div class="gd-step"><span class="n">2</span><span class="t"><b>⚡ 원클릭 세팅</b> — <span class="k">⚡ 블로그 원클릭 세팅</span>을 누릅니다. 지금 시간대(<span class="k">🌅 장전</span> 15시 전 / <span class="k">🌙 통합 마감</span> 15시 후) 관제탑 실측으로 주제·참고 자료·<b>5·6번 양식</b>·크림 그래프·<b>🧾 증거 카드</b>까지 채워집니다. 시간대를 직접 고르려면 재료 패널의 <span class="k">🌅 장전</span>·<span class="k">🌙 통합 마감(정규+애프터)</span>을 누릅니다.</span></div>
           <div class="gd-step"><span class="n">3</span><span class="t"><b>생성</b> — 자동으로 이동한 <span class="k">🤖 AI 본문 생성</span>을 누릅니다(10~25초). 제목 3종·해시태그 10개가 함께 나옵니다.</span></div>
           <div class="gd-step"><span class="n">4</span><span class="t"><b>복사·발행</b> — <span class="k">🟢 네이버용 톤 변환</span>으로 요약본을 만들고(같은 글 그대로 올리면 중복 문서가 됩니다) <span class="k">📋 네이버 서식 복사</span> → 스마트에디터 붙여넣기. 티스토리는 원문을 쓰고, 차트는 <span class="k">📊 블로그용 차트 PNG</span>의 <span class="k">📥 PNG 저장</span>·<span class="k">🧾 증거 카드</span>를 <span class="k">📥 저장</span>해 <span class="k">[📸 그래프 자리]</span>에 붙입니다.</span></div>
         </div>
         <div class="gd-card">
           <div class="gd-ch"><b>📱 쇼츠</b><span>🦊 폭스시그널 공식</span></div>
-          <div class="gd-step"><span class="n">1</span><span class="t"><b>시간대</b> — <span class="k">📱 쇼츠 스튜디오</span> 탭의 <span class="k">🦊 폭스시그널 시간대 1클릭</span>에서 <span class="k">🌅 장전</span>·<span class="k">☀️ 점심</span>·<span class="k">🌆 정규마감</span>·<span class="k">🌙 애프터장</span> 중 하나를 누릅니다(토요일 <span class="k">📘 30초 사전</span>·일요일 <span class="k">📊 주간 오답노트</span>).</span></div>
+          <div class="gd-step"><span class="n">1</span><span class="t"><b>시간대</b> — <span class="k">📱 쇼츠</span> 탭의 <span class="k">🦊 폭스시그널 시간대 1클릭</span>에서 <span class="k">🌅 장전</span>·<span class="k">☀️ 점심</span>·<span class="k">🌆 정규마감</span>·<span class="k">🌙 애프터장</span> 중 하나를 누릅니다(토요일 <span class="k">📘 30초 사전</span>·일요일 <span class="k">📊 주간 오답노트</span>).</span></div>
           <div class="gd-step"><span class="n">2</span><span class="t"><b>⚡ 원클릭 세팅</b> — 상단 <span class="k">⚡ 생성 직전까지 원클릭 세팅</span>을 누릅니다. 대본·양식·성우(현수 1.20x)·<span class="k">▶ 생성</span> 자리까지 세팅됩니다.</span></div>
           <div class="gd-step"><span class="n">3</span><span class="t"><b>영상 생성</b> — <span class="k">▶ 생성</span>을 누르고 진행률이 100%가 되면 <span class="k">⬇ 영상 저장</span>(MP4, 브라우저가 못 만들면 WebM).</span></div>
           <div class="gd-step"><span class="n">4</span><span class="t"><b>올리기</b> — <span class="k">📋 업로드 세트 복사</span>로 제목·설명·해시태그·고정 댓글을 한 번에 복사합니다. 자막이 필요하면 <span class="k">📝 자막 SRT 복사</span> → 캡컷에서 불러오기.</span></div>
@@ -4848,7 +4796,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
         </div>
         <div class="gd-card">
           <div class="gd-ch"><b>📱 쇼츠</b><span>🐶 시바딜 · 최저가</span></div>
-          <div class="gd-step"><span class="n">1</span><span class="t"><b>채널</b> — <span class="k">📱 쇼츠 스튜디오</span> 아래 <span class="k">🎬 웹 영상 생성기</span>의 <span class="k">🎨 영상 디자인 템플릿</span>에서 <span class="k">🐶 시바딜 · 최저가</span>를 고릅니다(추천샵 picks.html의 <span class="k">🐶 시바딜 15초</span>로 대본을 받아도 됩니다).</span></div>
+          <div class="gd-step"><span class="n">1</span><span class="t"><b>채널</b> — <span class="k">📱 쇼츠</span> 아래 <span class="k">🎬 웹 영상 생성기</span>의 <span class="k">🎨 영상 디자인 템플릿</span>에서 <span class="k">🐶 시바딜 · 최저가</span>를 고릅니다(추천샵 picks.html의 <span class="k">🐶 시바딜 15초</span>로 대본을 받아도 됩니다).</span></div>
           <div class="gd-step"><span class="n">2</span><span class="t"><b>⚡ 원클릭 세팅</b> — <span class="k">⚡ 생성 직전 세팅</span>을 누르면 그 채널의 대본·양식·<span class="k">▶ 생성</span> 자리까지 갑니다.</span></div>
           <div class="gd-step"><span class="n">3</span><span class="t"><b>영상 생성</b> — <span class="k">▶ 생성</span> → <span class="k">⬇ 영상 저장</span>.</span></div>
           <div class="gd-step"><span class="n">4</span><span class="t"><b>올리기</b> — <span class="k">📋 업로드 세트 복사</span>로 고정 댓글까지 복사합니다. 제휴·대가성 고지를 빼지 마세요.</span></div>
@@ -4924,7 +4872,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
       <section class="gd-sec" data-gdpane="wvid" role="tabpanel">
         <div class="gd-card">
           <div class="gd-ch"><b>🎬 웹 영상 생성기</b><span>크레딧 0 · 이 브라우저</span></div>
-          <div class="gd-step"><span class="n">1</span><span class="t"><b>대본</b> — <span class="k">📱 쇼츠 스튜디오</span>에서 <span class="k">🎬 쇼츠 대본 생성</span>으로 만들거나, 생성기의 <span class="k">📋 대본 붙여넣기</span>에 타임스탬프·SRT·문장 대본을 넣고 <span class="k">✅ 이 대본 적용</span>.</span></div>
+          <div class="gd-step"><span class="n">1</span><span class="t"><b>대본</b> — <span class="k">📱 쇼츠</span>에서 <span class="k">🎬 쇼츠 대본 생성</span>으로 만들거나, 생성기의 <span class="k">📋 대본 붙여넣기</span>에 타임스탬프·SRT·문장 대본을 넣고 <span class="k">✅ 이 대본 적용</span>.</span></div>
           <div class="gd-step"><span class="n">2</span><span class="t"><b>채널·시간대</b> — <span class="k">🎨 영상 디자인 템플릿</span>에서 <span class="k">🦊 폭스시그널 에디토리얼</span>·<span class="k">🐶 시바딜 · 최저가</span>·<span class="k">🐰 피치홈 · 리얼리뷰</span>·<span class="k">🐧 펭귄특가 · 타임딜</span>·<span class="k">🌙 다크 시네마</span> 중 하나를 고르고, <span class="k">🦊 시간대 1클릭</span>으로 실측을 올립니다.</span></div>
           <div class="gd-step"><span class="n">3</span><span class="t"><b>세팅</b> — <span class="k">⚡ 생성 직전 세팅</span>을 누르면 양식·성우·<span class="k">▶ 생성</span> 자리까지 한 번에 갑니다(<span class="k">⚙ 옵션</span>에서 성우·BGM 변경).</span></div>
           <div class="gd-step"><span class="n">4</span><span class="t"><b>생성·저장</b> — <span class="k">▶ 생성</span>(진행률 %) → <span class="k">⬇ 영상 저장</span> · <span class="k">📋 업로드 세트 복사</span> · <span class="k">📝 자막 SRT 복사</span>.</span></div>
@@ -5535,7 +5483,7 @@ var CSVoice = (function () {
     try { document.documentElement.setAttribute('data-cs-tab', v ? 'video' : b ? 'blog' : sh ? 'shorts' : 'sum'); } catch (eTab) {}
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  tabVideo.addEventListener('click', function(){ setTab('video'); });
+  if (tabVideo) tabVideo.addEventListener('click', function(){ setTab('video'); });
   if (tabFox) tabFox.addEventListener('click', function(){ setTab('fox'); });
   if (tabShorts) tabShorts.addEventListener('click', function(){ setTab('shorts'); });
   tabBlog.addEventListener('click', function(){ setTab('blog'); });
@@ -7196,6 +7144,24 @@ var CSVoice = (function () {
     guideBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
 
+  /* 🧹 11/30 — 🎬 영상 패널(#panelVideo) 삭제에 따른 안전 스텁.
+     도달 불가 화면이 쓰던 배선(이벤트·상태)이 null 로 터지지 않도록 숨은 빈 노드만 만들어 둔다.
+     실제 UI 는 없다 — 클립 편집은 🎬 쇼츠 편집기(shorts-studio-pro)에서 한다. */
+  (function(){
+    ['smMerge','smYt','modeMerge','modeYt','bridgeWv','bridgeWvShort','bridgeWv2','pickBtn','fileInput','drop',
+     'fileCards','fileSummary','fileWarn','story','storyQuick','runEdit','presetSeg','subPhone','hookList',
+     'mixVoiceTxt','mixBgmTxt','mixVoice','mixVoiceV','mixBgm','mixBgmV','pipeline','pipeRatio','saveVideoBtn',
+     'aiPlan','realBox','ytQuery','ytSearchBtn','ytTypeAll','ytTypeVideo','ytTypeShorts','ytNotice','ytStatus',
+     'ytResults','ytCounter','ytProgress','ytClear','ytGrid','ytTopic','aiYtBtn','ytAiOut','ytPlan','gapYtList',
+     'gapYtAdd','gapYtAddBtn','gapYtApply','steps','ratioSeg','pipeAiBadge','ytLiveBadge','ytRealBanner',
+     'ytRealBannerText','ytAiBadge'].forEach(function(id){
+      if (document.getElementById(id)) return;
+      var d = document.createElement('div');
+      d.id = id; d.hidden = true; d.setAttribute('aria-hidden','true'); d.style.display = 'none';
+      document.body.appendChild(d);
+    });
+  })();
+
   /* ================= sub modes ================= */
   var smMerge = $('#smMerge'), smYt = $('#smYt');
   var modeMerge = $('#modeMerge'), modeYt = $('#modeYt');
@@ -8435,6 +8401,8 @@ var CSVoice = (function () {
     $('#polishCard').hidden = false;
     renderSeo(null);
     renderScore();
+    /* D-1·D-5 — 숫자 대조 + 카테고리 실측 표를 이어서 준비한다(크레딧 0 · 실패해도 본문은 그대로) */
+    try { if (window.STUDIO_FACT && window.STUDIO_FACT.afterFill) window.STUDIO_FACT.afterFill(); } catch (eF) {}
   }
 
   async function runBlogAI(){
@@ -10664,7 +10632,6 @@ var CSVoice = (function () {
     outStat.textContent = flavor === 'tistory' ? '티스토리 복사됨' : '네이버 복사됨';
     renderWhitePreview();
   }
-  $('#copyHtmlBtn').addEventListener('click', function(){ copyDraftRich('naver'); });
   (function(){
     var fb = $('#copyFoxBtn');
     if (!fb) return;
@@ -11805,6 +11772,13 @@ var CSVoice = (function () {
         var sbx = document.getElementById('styleDetail');
         if (sbx && n === 4) sbx.open = true;   /* 4번은 링크·본문 입력이 필요하니 상세를 펼쳐 준다 */
         renderStyle();
+        /* A-1 — 4번은 링크 한 곳(🔗 문체 URL)으로 안내: 그 칸으로 포커스를 옮긴다 */
+        if (n === 4) {
+          setTimeout(function () {
+            var su = document.getElementById('styleUrlInput');
+            if (su) { try { su.scrollIntoView({ behavior: 'smooth', block: 'center' }); su.focus({ preventScroll: true }); } catch (e) {} }
+          }, 120);
+        }
         var st = styleOf(theme, n);
         if (st) toast((n === 4 ? '4번 내 블로거' : n + '번 블로거') + ' 양식으로 바꿨습니다 — 미리보기와 생성 프롬프트에 적용됩니다.');
         else toast('4번 양식이 아직 없습니다 — 링크를 분석하거나 본문을 붙여넣어 주세요.');
@@ -11848,9 +11822,9 @@ var CSVoice = (function () {
       payload.url = url;
       btn = $('#myBlogPasteGo');
     } else {
-      if (!url){ toast('내 블로그 글 주소를 넣어 주세요.'); if (urlEl) urlEl.focus(); return; }
+      if (!url){ toast('위 🔗 칸에 블로그 글 주소를 넣어 주세요.'); if (suEl) suEl.focus(); else if (urlEl) urlEl.focus(); return; }
       payload.url = url;
-      btn = $('#myBlogAnalyze');
+      btn = $('#styleUrlGo') || $('#myBlogAnalyze');
     }
     myBlogStat('', '⏳ 내 글을 읽고 있습니다… (보통 10~25초)');
     try {
@@ -12012,6 +11986,28 @@ var CSVoice = (function () {
         '<span class="len' + (n > 32 ? ' cut' : '') + '">' + n + '자</span>';
       list.appendChild(b);
     });
+    /* A-7 — 제목 5종(SEO)을 기본 제목 자리로 승격: AI 제목 뒤에 로컬 규칙 5종을 붙인다(크레딧 0) */
+    try {
+      if (window.M7_TITLE5 && charLen(currentDraftSafe() || '') >= 200) {
+        var seo = window.M7_TITLE5(0) || [];
+        seo.forEach(function (t5, k) {
+          var b2 = document.createElement('button');
+          b2.type = 'button';
+          b2.className = 'titem seo';
+          b2.setAttribute('data-seo-i', String(k));
+          var n5 = charLen(t5.text);
+          b2.innerHTML = '<span class="tag">SEO · ' + esc(t5.tag) + '</span><span class="tt">' + esc(t5.text) + '</span>' +
+            '<span class="len' + (n5 > 32 ? ' cut' : '') + '">' + n5 + '자</span>';
+          b2.addEventListener('click', function () {
+            state.titles = [{ tag: 'SEO · ' + t5.tag, text: t5.text }];
+            state.titleIdx = 0;
+            renderTitles();
+            copyText(t5.text, 'SEO 제목을 결과 카드 제목으로 넣고 복사했습니다.');
+          });
+          list.appendChild(b2);
+        });
+      }
+    } catch (eSeo) {}
     renderNaver();
     drawThumb();
     try { if (typeof t11Draw === 'function') t11Draw(); } catch(e){}
@@ -15629,28 +15625,28 @@ var CSVoice = (function () {
     var LC5_ORIGIN = 'https://stock-dashboard-live-bice.vercel.app';
     var LC5_THEME_NAME = { economy:'경제', selfhelp:'자기계발', hottem:'SNS 핫템 가격비교', living:'생활지혜', travel:'여행(특가)', daily:'일상·에세이' };
     var LC5_DEF = {
-      econ: { label:'폭스 경제·재테크', emoji:'💰', theme:'economy', tone:'정보 전달 전문가 톤', struct:'비교분석형',
+      econ: { label:'경제·재테크', emoji:'💰', theme:'economy', tone:'정보 전달 전문가 톤', struct:'비교분석형',
         ph:'예) 연말정산 환급금, 12월에 확인할 것',
         btn:'🔍 오늘의 경제·재테크 후보 찾기',
         q:['연말정산 환급 체크리스트','금리 바뀌면 예적금·대출은','월급 관리 통장 쪼개기','물가 오를 때 장바구니 확인법'] },
-      book: { label:'폭스 도서', emoji:'📚', theme:'selfhelp', tone:'깔끔한 정보 요약형', struct:'체크리스트형',
+      book: { label:'도서', emoji:'📚', theme:'selfhelp', tone:'깔끔한 정보 요약형', struct:'체크리스트형',
         ph:'예) 이번 주 읽을 만한 신간 3권',
         btn:'🔍 오늘의 도서 후보 찾기',
         q:['이번 주 신간 3권 요약','경제 책 한 권 3줄 정리','아이와 읽을 그림책','자기계발서 적용 팁'] },
-      deals: { label:'폭스 특가', emoji:'🛍️', theme:'hottem', tone:'직설적 비교 분석 톤', struct:'비교분석형',
+      deals: { label:'특가', emoji:'🛍️', theme:'hottem', tone:'직설적 비교 분석 톤', struct:'비교분석형',
         ph:'예) 이번 주말 근교 숙소 특가 (실결제 총액)',
         btn:'🔍 오늘의 특가 후보 찾기',
         q:['이번 주말 근교 숙소 특가','겨울 캠핑 장비 할인','생활가전 특가 비교','연말 식품 특가'] },
-      revu: { label:'폭스 리뷰', emoji:'🎁', theme:'living', tone:'솔직한 내돈내산 리뷰 톤', struct:'경험공감형',
+      revu: { label:'리뷰', emoji:'🎁', theme:'living', tone:'솔직한 내돈내산 리뷰 톤', struct:'경험공감형',
         ph:'예) 체험단으로 받은 텀블러 2주 써보니',
         btn:'🔍 오늘의 리뷰 후보 찾기',
         q:['체험단 후기 쓸 때 꼭 넣는 항목','주방 살림템 3주 실사용','아이 간식 내돈내산','가전 3주 써본 장단점'] },
-      travel: { label:'폭스 여행·라이프', emoji:'✈️', theme:'travel', tone:'친근한 육아/생활 구어체', struct:'체크리스트형',
+      travel: { label:'여행·라이프', emoji:'✈️', theme:'travel', tone:'친근한 육아/생활 구어체', struct:'체크리스트형',
         ph:'예) 12월 아이와 당일치기 눈꽃 나들이',
         btn:'🔍 오늘의 여행·라이프 후보 찾기',
         q:['12월 아이와 눈꽃 나들이','실내 키즈 명소 3곳','온천 가족 여행 준비물','주차·입장료까지 정리'] },
       /* ☕ 원클릭 일상글 — 한 줄 메모만 적으면 오늘 실제 소식으로 사실을 맞춰 따뜻한 1인칭 에세이를 쓴다 */
-      daily: { label:'폭스 일상·에세이', emoji:'☕', theme:'living', tone:'감성 스토리텔링 톤', struct:'톡·대화체형',
+      daily: { label:'일상·에세이', emoji:'☕', theme:'living', tone:'감성 스토리텔링 톤', struct:'톡·대화체형',
         ph:'예) 어제 대한민국 축구경기 져서 아쉬움',
         btn:'☕ 오늘의 일상 후보 찾기', newsBtn:'☕ 오늘의 일상 후보',
         q:['어제 대한민국 축구경기 져서 아쉬움','오늘 아이들과 동탄 호수공원 산책','비 오는 일요일 오후에','퇴근길에 본 노을'] }
@@ -15750,6 +15746,7 @@ var CSVoice = (function () {
         if (hasOpt) st.value = d.struct;
       }
       if (now) now.innerHTML = '이번 글 구조: <b>' + esc(d.struct) + '</b> (카테고리 기본값)';
+      try { if (window.CS2_LIFENOTES) window.CS2_LIFENOTES(); } catch (eLN) {}
     }
     function lc5Msg(html, kind){
       var st = q('#lc5State');
@@ -16730,7 +16727,7 @@ var CSVoice = (function () {
   }
   if (seoBtn){
     seoBtn.addEventListener('click', runSeo);
-    seoCopyBtn.addEventListener('click', function(){
+    if (seoCopyBtn) seoCopyBtn.addEventListener('click', function(){
       var t = seoClip();
       if (!t){ toast('복사할 태그가 없습니다.'); return; }
       copyText(t, '해시태그 ' + (SEO.hashtags.length || SEO.keywords.length) + '개를 복사했습니다. 네이버 태그 칸에 붙여넣으세요.');
@@ -17276,7 +17273,8 @@ var CSVoice = (function () {
   var SH_KEYS = { mode:'cs2_mode_v1', theme:'cs2_shorts_theme_v1', pick:'cs2_shorts_pick_v1', on:'cs2_shorts_on_v1', mine:'cs2_shorts_my_v1' };
   var SH = {
     mode: 'blog',
-    theme: 'idol',
+    theme: 'economy',
+    themeOpen: false,
     pick: {},
     on: {},
     mine: {},
@@ -17286,7 +17284,8 @@ var CSVoice = (function () {
     last: null
   };
   SH.mode = lsGet(SH_KEYS.mode, 'blog') === 'shorts' ? 'shorts' : 'blog';
-  SH.theme = lsGet(SH_KEYS.theme, 'idol');
+  SH.theme = lsGet(SH_KEYS.theme, 'economy');
+  if (!SH.theme || !SH_KEYS) SH.theme = 'economy';
   SH.pick = lsGet(SH_KEYS.pick, null) || {};
   SH.on = lsGet(SH_KEYS.on, null) || {};
   SH.mine = lsGet(SH_KEYS.mine, null) || {};
@@ -17341,7 +17340,8 @@ var CSVoice = (function () {
     if (!box) return;
     var meta = shThemeMeta(SH.theme);
     box.innerHTML = '';
-    SHORTS_THEMES.forEach(function(t){
+    /* B-6 — 운영 채널(폭스시그널)에 맞춰 경제/주식만 기본 노출, 나머지 13개는 '다른 분야 ▾' 로 접는다 */
+    function chip(t){
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'fchip' + (SH.theme === t.id ? ' on' : '');
@@ -17349,7 +17349,24 @@ var CSVoice = (function () {
       b.setAttribute('aria-pressed', SH.theme === t.id ? 'true' : 'false');
       b.innerHTML = '<span>' + esc(t.emoji) + '</span>' + esc(t.name);
       box.appendChild(b);
-    });
+    }
+    var others = SHORTS_THEMES.filter(function(t){ return t.id !== 'economy'; });
+    var econ = SHORTS_THEMES.filter(function(t){ return t.id === 'economy'; })[0];
+    if (econ) chip(econ);
+    if (SH.theme !== 'economy'){
+      var cur = SHORTS_THEMES.filter(function(t){ return t.id === SH.theme; })[0];
+      if (cur) chip(cur);
+    }
+    var more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'fchip shmore';
+    more.setAttribute('data-sh-more', '1');
+    more.setAttribute('aria-expanded', SH.themeOpen ? 'true' : 'false');
+    more.innerHTML = SH.themeOpen ? '− 다른 분야 접기 ▴' : '＋ 다른 분야 ' + others.length + '개 ▾';
+    box.appendChild(more);
+    if (SH.themeOpen){
+      others.forEach(function(t){ if (t.id !== SH.theme) chip(t); });
+    }
     var info = $('#shThemeInfo');
     if (info) info.innerHTML = '지금 테마 · <b>' + esc(meta.emoji + ' ' + meta.name) + '</b> · 1·2·3번 양식 + 4번 내 유튜버 · 이 브라우저에 저장';
     var badge = $('#shThemeBadge');
@@ -18023,8 +18040,14 @@ var CSVoice = (function () {
     var tc = $('#shThemeChips');
     if (tc){
       tc.addEventListener('click', function(e){
+        if (e.target.closest('[data-sh-more]')){
+          SH.themeOpen = !SH.themeOpen;
+          shRenderThemes();
+          return;
+        }
         var b = e.target.closest('[data-sh-theme]');
         if (!b) return;
+        SH.themeOpen = false;
         SH.theme = b.getAttribute('data-sh-theme');
         lsSet(SH_KEYS.theme, SH.theme);
         shRenderAll();
@@ -21802,6 +21825,7 @@ var CSVoice = (function () {
       return { tag: x.tag, text: m7clamp(v, 60) };
     });
   }
+  window.M7_TITLE5 = function(seed){ try { return m7ttBuild(seed || 0); } catch (e) { return []; } };
   function m7ttRender(items){
     var host = m7el('m7ttList');
     if (!host) return;
@@ -31359,13 +31383,36 @@ var CSVoice = (function () {
     var on = document.querySelector('#formChips .fchip.on');
     return on ? (on.getAttribute('data-id') || on.getAttribute('data-theme') || '') : '';
   }
+  /* A-5 · A-4 — 톤·구조·테마 안내. 양식이 ON이면 구조 6종은 비활성(양식이 구성 순서를 정한다). */
+  function syncLifeNotes(){
+    try {
+      var view = document.documentElement.getAttribute('data-cs-view');
+      var tn = document.getElementById('themeViewNote');
+      if (tn) tn.innerHTML = (view === 'fox')
+        ? '🦊 폭스시그널은 <b>📈 주식</b> 테마만 씁니다 — 생활 테마는 ✍️ 생활·수익 탭에서.'
+        : '✍️ 생활·수익은 생활 테마만 씁니다 — <b>📈 주식</b>은 🦊 폭스시그널 탭에서.';
+      var tg = document.getElementById('styleToggle');
+      var on = !!(tg && tg.checked);
+      var gate = document.getElementById('structGateNote');
+      if (gate) gate.hidden = !on;
+      var st = document.getElementById('lifeStruct');
+      if (st) { st.disabled = on; st.setAttribute('aria-disabled', on ? 'true' : 'false'); }
+      var tone = document.getElementById('lifeTone');
+      var pn = document.getElementById('lifePickNow');
+      if (pn) pn.innerHTML = '✍️ 톤 <b>' + (tone ? tone.value : '—') + '</b> · 구조 <b>' + (st && st.value ? st.value : '—') + '</b>' +
+        (on ? ' <span style="color:#fbbf24">(양식 우선 적용)</span>' : '') + ' — 바꾸려면 ①의 <b>⚙ 고급 설정</b>.';
+    } catch (e) {}
+  }
+  window.CS2_LIFENOTES = syncLifeNotes;
   function stepSync(){
     var t = theme(), stock = (t === 'stock');
     var row = document.getElementById('blogSlotRow'); if (row) row.hidden = !stock;
     var nm = document.getElementById('step1ThemeName'); if (nm) nm.textContent = NAMES[t] || t || '—';
     var d = document.getElementById('blogDraftMain'), g = document.getElementById('stepGenBtn');
-    if (d) { d.classList.toggle('primary', stock); d.classList.toggle('ghost', !stock); }
-    if (g) { g.classList.toggle('primary', !stock); g.classList.toggle('ghost', stock); }
+    /* A-6 — 주식이면 📥 피클 초안 하나, 생활 테마면 🤖 AI 본문 생성 하나만 노출한다(두 버튼이 나란히 서지 않는다) */
+    if (d) { d.hidden = !stock; d.classList.toggle('primary', stock); d.classList.toggle('ghost', !stock); }
+    if (g) { g.hidden = stock; g.classList.toggle('primary', !stock); g.classList.toggle('ghost', stock); }
+    try { syncLifeNotes(); } catch (eN) {}
     var bd = document.getElementById('step2Badge'); if (bd) bd.textContent = stock ? '📥 피클 초안 = 크레딧 0' : '🤖 Gemini 생성';
     var bar = document.getElementById('barStep2Btn');
     if (bar) { bar.textContent = stock ? '📥 피클 초안' : '🤖 AI 본문 생성'; bar.setAttribute('data-mode', stock ? 'draft' : 'gen'); }
@@ -31550,6 +31597,711 @@ var CSVoice = (function () {
   if (document.readyState === 'complete') setTimeout(boot, 60);
   else window.addEventListener('load', function(){ setTimeout(boot, 60); });
 })();
+</script>
+<script>
+/* ══════════════════════════════════════════════════════════════════════
+   🧹 2026-11-30 AI 스튜디오 통합 개편 모듈
+   ① 🦊 '지금 할 일 1개' 시각 자동 판별   ② 하단 바 문맥 전환
+   ③ 🧰 보관함 · 설정 전체 화면          ④ ✅ 검수(형식 100점 / AI 편집장)
+   ⑤ D-1 숫자 대조 게이트                ⑥ D-2 쇼츠 발행 전 게이트(6항목)
+   ⑦ D-3 첫 3초 훅 100점 + 대안 3개      ⑧ D-5 카테고리 실측 표 자동 삽입
+   · 크레딧 0 — 이 모듈은 Gemini를 부르지 않는다. 값은 자료·실측만 쓴다.
+   ══════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  var ORIGIN = 'https://stock-dashboard-live-bice.vercel.app';
+  function q(s, r) { return (r || document).querySelector(s); }
+  function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(m) { try { if (window.csToast) window.csToast(m); } catch (e) {} }
+  function localHost() { var h = location.hostname || ''; return /vercel\.app$/i.test(h) || h === 'localhost' || h === '127.0.0.1' || h === ''; }
+  function api(p) { return localHost() ? p : ORIGIN + p; }
+  function draft() { try { return String(window.CS2_DRAFT && window.CS2_DRAFT.get ? window.CS2_DRAFT.get() : ''); } catch (e) { return ''; } }
+  function setDraft(t) { try { window.CS2_DRAFT.set(t); } catch (e) {} }
+  function jget(url, ms) {
+    var ctrl = new AbortController(), timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms || 9000);
+    return fetch(url, { cache: 'no-store', signal: ctrl.signal }).then(function (r) {
+      clearTimeout(timer);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function pad2(v) { return (v < 10 ? '0' : '') + v; }
+  function nowLabel(d) { d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+
+  /* ══════════════════ ① 🦊 지금 할 일 1개 ══════════════════ */
+  var SLOT_BY_HOUR = [
+    { to: 7,  key: 'pre',   icon: '🌅', name: '장전 준비', label: '🌅 장전 준비 세팅' },
+    { to: 11, key: 'pre',   icon: '🌅', name: '장전',      label: '🌅 장전 시황 세팅' },
+    { to: 15, key: 'noon',  icon: '☀️', name: '점심',      label: '☀️ 점심 시황 세팅' },
+    { to: 19, key: 'close', icon: '🌆', name: '정규마감',  label: '🌆 정규마감 시황 세팅' },
+    { to: 24, key: 'after', icon: '🌙', name: '애프터장',  label: '🌙 애프터장 통합 마감 세팅' }
+  ];
+  function slotNow() {
+    var d = new Date(), day = d.getDay(), h = d.getHours() + d.getMinutes() / 60;
+    if (day === 6) return { key: 'weekend', icon: '🗞️', name: '주말 뉴스', label: '🗞️ 주말 뉴스 초안 세팅', at: d };
+    if (day === 0) return { key: 'review', icon: '📊', name: '주간 오답노트', label: '📊 주간 오답노트 세팅', at: d };
+    for (var i = 0; i < SLOT_BY_HOUR.length; i++) {
+      if (h < SLOT_BY_HOUR[i].to) { var s = SLOT_BY_HOUR[i]; return { key: s.key, icon: s.icon, name: s.name, label: s.label, at: d }; }
+    }
+    var l = SLOT_BY_HOUR[SLOT_BY_HOUR.length - 1];
+    return { key: l.key, icon: l.icon, name: l.name, label: l.label, at: d };
+  }
+  function paintNow() {
+    var go = document.getElementById('fxNowGo');
+    if (!go) return;
+    var s = slotNow();
+    go.setAttribute('data-cs-slot', s.key);
+    go.setAttribute('data-cs-slot-mode', 'blog');
+    go.textContent = s.label;
+    go.title = '지금 ' + pad2(s.at.getHours()) + ':' + pad2(s.at.getMinutes()) + ' — ' + s.icon + ' ' + s.name + ' 회차로 관제탑 실측·주제·참고 자료·양식까지 세팅합니다';
+    var when = document.getElementById('fxNowWhen');
+    if (when) when.textContent = '지금 ' + pad2(s.at.getHours()) + ':' + pad2(s.at.getMinutes()) + ' · ' + s.icon + ' ' + s.name + ' 회차';
+    var sn = document.getElementById('fxSlotsNow');
+    if (sn) sn.textContent = '지금은 ' + s.icon + ' ' + s.name;
+  }
+  paintNow();
+  setInterval(paintNow, 60000);
+
+  /* 양식/톤/구조를 직접 바꿀 때 안내·비활성 상태를 즉시 맞춘다 (A-5) */
+  (function () {
+    ['styleToggle', 'lifeStruct', 'lifeTone', 'lifeStructRand'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('change', function () { try { if (window.CS2_LIFENOTES) window.CS2_LIFENOTES(); } catch (e) {} });
+    });
+    var adv = document.getElementById('advSet');
+    if (adv) adv.addEventListener('toggle', function () { try { if (window.CS2_LIFENOTES) window.CS2_LIFENOTES(); } catch (e) {} });
+  })();
+
+  /* ══════════════════ ② 하단 바 문맥 전환 ══════════════════ */
+  (function () {
+    var out = document.getElementById('outCard');
+    var root = document.documentElement;
+    if (out && 'IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (rows) {
+        rows.forEach(function (r) {
+          var on = r.isIntersecting && r.intersectionRatio >= 0.12 && !out.hidden;
+          if (on) root.setAttribute('data-bar-mode', 'result'); else root.removeAttribute('data-bar-mode');
+        });
+      }, { threshold: [0, 0.12, 0.4] });
+      io.observe(out);
+    }
+    function proxy(barId, targetId) {
+      var b = document.getElementById(barId);
+      if (!b) return;
+      b.addEventListener('click', function () {
+        var t = document.getElementById(targetId);
+        if (t) { t.click(); return; }
+        toast('이 화면에서는 아직 쓸 수 없습니다.');
+      });
+    }
+    proxy('barTistoryBtn', 'copyTistoryBtn');
+    proxy('barNaverBtn', 'copyFoxBtn');
+    proxy('barShGen', 'shVideoBtn');
+    proxy('barShSave', 'shSaveBtn');
+  })();
+
+  /* ══════════════════ ③ 🧰 보관함 · 설정 (전체 화면) ══════════════════ */
+  (function () {
+    var shelf = document.getElementById('toolShelf');
+    function open() {
+      if (!shelf) return;
+      document.body.classList.add('shelf-open');
+      try { shelf.open = true; } catch (e) {}
+      try { window.scrollTo({ top: 0 }); } catch (e) {}
+    }
+    function close() { document.body.classList.remove('shelf-open'); }
+    var ob = document.getElementById('shelfOpenBtn'); if (ob) ob.addEventListener('click', open);
+    var cb = document.getElementById('shelfCloseBtn'); if (cb) cb.addEventListener('click', close);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    window.CS2_SHELF = { open: open, close: close };
+  })();
+
+  /* ══════════════════ ④ ✅ 검수 모달 (형식 100점 / AI 편집장) ══════════════════ */
+  (function () {
+    var modal = document.getElementById('reviewModal');
+    if (!modal) return;
+    var moved = false;
+    function moveNodes() {
+      if (moved) return; moved = true;
+      var pane = document.getElementById('rvFormPane');
+      if (!pane) return;
+      var sc = document.getElementById('scoreCard'); if (sc) pane.appendChild(sc);
+      var dh = document.createElement('h4');
+      dh.style.cssText = 'margin:12px 0 6px;font-size:12px;font-weight:900;color:#7dd3fc';
+      dh.textContent = '발행 전 10단계';
+      pane.appendChild(dh);
+      var dt = document.querySelector('#diagPanel .diagtop'); if (dt) pane.appendChild(dt);
+      var dr = document.getElementById('diagRows'); if (dr) pane.appendChild(dr);
+      var ai = document.getElementById('rvAiPane'), pn = document.getElementById('proofNote');
+      if (ai && pn) { pn.style.marginTop = '9px'; ai.appendChild(pn); }
+      var note = document.createElement('p');
+      note.className = 'hint'; note.style.marginTop = '8px';
+      note.innerHTML = '내부링크 · 중복 주제 · 발행 기록은 아래 <b>🔗 내부링크 · 중복 주제 · 발행 기록</b> 서랍에 있습니다.';
+      pane.appendChild(note);
+    }
+    function tab(name) {
+      qa('.gd-tab', modal).forEach(function (t) {
+        var on = t.getAttribute('data-rvtab') === name;
+        t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      qa('.gd-sec', modal).forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-rvsec') === name); });
+    }
+    function open(name) {
+      moveNodes();
+      modal.hidden = false;
+      tab(name || 'form');
+      if (!name || name === 'form') {
+        var sc = document.getElementById('scoreCard');
+        if (sc) sc.hidden = false;
+        var rb = document.getElementById('scoreReBtn');
+        if (rb) try { rb.click(); } catch (e) {}
+      }
+    }
+    function close() { modal.hidden = true; }
+    modal.addEventListener('click', function (e) {
+      if (e.target.closest('[data-rvclose]')) { close(); return; }
+      var t = e.target.closest('[data-rvtab]');
+      if (t) { tab(t.getAttribute('data-rvtab')); return; }
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) close(); });
+    var rb = document.getElementById('reviewBtn');
+    if (rb) rb.addEventListener('click', function () {
+      if (!draft().trim()) { toast('먼저 본문을 만들어 주세요.'); return; }
+      open('form');
+    });
+    var sp = document.getElementById('scorePin');
+    if (sp) sp.addEventListener('click', function (e) {
+      if (e.target.closest('button')) { open('form'); return; }
+      open('form');
+    });
+    window.CS2_REVIEW = { open: open, close: close };
+  })();
+
+  /* ══════════════════ 자가진단 점수 상단 고정 (D-3) ══════════════════ */
+  (function () {
+    var badge = document.getElementById('scoreBadge');
+    var pin = document.getElementById('scorePin');
+    if (!pin) return;
+    function sync() {
+      var txt = String((badge && badge.textContent) || '').trim();
+      var m = txt.match(/(\d+)\s*점/);
+      if (!m) { pin.hidden = true; return; }
+      var n = Number(m[1]);
+      pin.hidden = false;
+      pin.className = 'scorepin' + (n >= 85 ? '' : n >= 70 ? ' warn' : ' bad');
+      var num = pin.querySelector('.n');
+      if (num) num.textContent = n + '점';
+      var t = pin.querySelector('.t');
+      if (t) t.textContent = '발행 전 자가진단 · ' + (n >= 85 ? '좋음' : n >= 70 ? '보통' : n >= 50 ? '주의' : '위험');
+    }
+    if (badge) {
+      try { new MutationObserver(sync).observe(badge, { childList: true, characterData: true, subtree: true }); } catch (e) {}
+    }
+    sync();
+    document.addEventListener('click', function () { setTimeout(sync, 120); }, true);
+  })();
+
+  /* ══════════════════ D-1 숫자 대조 게이트 ══════════════════
+     본문·대본의 숫자+단위(%, pt, 억·조, 원, 명, 건)를 뽑아
+     [참고 자료] · data/content_auto_latest.json · /api/stock-live 값과 브라우저에서 대조한다. */
+  var NUM_RE = /([+\-−]?\d[\d,]*(?:\.\d+)?)\s*(%|퍼센트|pt|포인트|억|조|원|명|건)/g;
+  var UNIT_KO = { '퍼센트': '%', '포인트': 'pt' };
+  function numNorm(s) { return Number(String(s).replace(/[,\s]/g, '').replace('−', '-')); }
+  function harvest(text, src, out) {
+    if (!text) return;
+    var m; NUM_RE.lastIndex = 0;
+    while ((m = NUM_RE.exec(String(text))) !== null) {
+      var unit = UNIT_KO[m[2]] || m[2];
+      out.push({ v: numNorm(m[1]), unit: unit, src: src, raw: m[0] });
+    }
+  }
+  function walkNums(node, src, out, depth) {
+    if (depth > 6 || node == null) return;
+    if (typeof node === 'number' && isFinite(node)) { out.push({ v: node, unit: '', src: src, raw: String(node) }); return; }
+    if (typeof node === 'string') { harvest(node, src, out); return; }
+    if (Array.isArray(node)) { node.forEach(function (x) { walkNums(x, src, out, depth + 1); }); return; }
+    if (typeof node === 'object') { Object.keys(node).forEach(function (k) { walkNums(node[k], src, out, depth + 1); }); }
+  }
+  var NUM_SRC = { at: 0, items: [] };
+  function numSources(force) {
+    if (!force && NUM_SRC.items.length && Date.now() - NUM_SRC.at < 120000) return Promise.resolve(NUM_SRC.items);
+    var it = [];
+    var ref = document.getElementById('srcMaterial');
+    if (ref) harvest(ref.value, '참고 자료', it);
+    var sumT = document.getElementById('sumText');
+    if (sumT) harvest(sumT.value, '붙여넣은 자료', it);
+    var jobs = [
+      jget('./data/content_auto_latest.json', 8000).then(function (j) { walkNums(j, '피클 초안', it, 0); }, function () { return null; }),
+      jget(api('/api/stock-live'), 9000).then(function (j) { walkNums(j, '관제탑 실측', it, 0); }, function () { return null; })
+    ];
+    return Promise.all(jobs).then(function () {
+      NUM_SRC.items = it; NUM_SRC.at = Date.now();
+      return it;
+    });
+  }
+  function numGate(text, host) {
+    if (!host) return;
+    var body = String(text || '');
+    var seen = {}, want = [];
+    var m; NUM_RE.lastIndex = 0;
+    while ((m = NUM_RE.exec(body)) !== null) {
+      var unit = UNIT_KO[m[2]] || m[2];
+      var v = numNorm(m[1]);
+      if (!isFinite(v)) continue;
+      var k = v + '|' + unit;
+      if (seen[k]) { seen[k].n++; continue; }
+      seen[k] = { v: v, unit: unit, raw: m[0], n: 1 };
+      want.push(seen[k]);
+    }
+    if (!want.length) {
+      host.hidden = false;
+      host.innerHTML = '<h4>🔢 숫자 대조 <span class="bdg info">크레딧 0</span></h4><div class="empty">본문에 대조할 숫자(%·pt·억·조·원·명·건)가 없습니다.</div>';
+      return;
+    }
+    numSources(true).then(function (src) {
+      var rows = want.map(function (w) {
+        var exact = null, near = null;
+        for (var i = 0; i < src.length; i++) {
+          var s = src[i];
+          if (s.unit && s.unit !== w.unit) continue;
+          var d = Math.abs(s.v - w.v);
+          if (d < 1e-9) { exact = s; break; }
+          var base = Math.max(Math.abs(w.v), Math.abs(s.v), 1);
+          if (d / base <= 0.02 && !near) near = s;
+        }
+        if (exact) return { w: w, kind: 'ok', label: '일치', src: exact };
+        if (near) return { w: w, kind: 'diff', label: '값 다름', src: near };
+        return { w: w, kind: 'miss', label: '자료에 없음', src: null };
+      });
+      var cnt = { ok: 0, diff: 0, miss: 0 };
+      rows.forEach(function (r) { cnt[r.kind]++; });
+      rows.sort(function (a, b) { return (a.kind === 'diff' ? -1 : a.kind === 'miss' ? 0 : 1) - (b.kind === 'diff' ? -1 : b.kind === 'miss' ? 0 : 1); });
+      var h = '<h4>🔢 숫자 대조 <span class="bdg info">크레딧 0</span><span class="hint" style="margin:0;font-weight:700">참고 자료 · 피클 초안 · 관제탑 실측과 대조 — ' + nowLabel() + '</span>' +
+        '<button class="btn small ghost" id="numGateAgain" type="button" style="margin-left:auto">다시 대조</button></h4>';
+      h += '<div class="sum"><span class="c ok">일치 ' + cnt.ok + '</span><span class="c miss">자료에 없음 ' + cnt.miss + '</span><span class="c diff">값 다름 ' + cnt.diff + '</span></div>';
+      h += '<table><thead><tr><th>본문 값</th><th>판정</th><th>자료값 · 출처</th></tr></thead><tbody>';
+      rows.slice(0, 18).forEach(function (r) {
+        h += '<tr class="' + r.kind + '"><td>' + esc(r.w.raw) + (r.w.n > 1 ? ' <span class="hint">×' + r.w.n + '</span>' : '') + '</td>' +
+          '<td class="v">' + r.label + '</td>' +
+          '<td>' + (r.src ? esc((r.src.raw && r.src.unit ? r.src.raw : (r.src.v + (r.src.unit || ''))) + ' · ' + r.src.src) : '—') + '</td></tr>';
+      });
+      h += '</tbody></table>';
+      if (rows.length > 18) h += '<div class="hint" style="margin-top:5px">외 ' + (rows.length - 18) + '개 값 — 표는 위험한 값부터 18개만 보여 줍니다.</div>';
+      h += '<div class="hint" style="margin-top:6px"><b>자료에 없음</b>은 틀렸다는 뜻이 아니라 <b>이 화면의 자료로 확인할 수 없다</b>는 뜻입니다. 발행 전에 직접 확인하거나 [확인 필요]로 남기세요.</div>';
+      host.hidden = false;
+      host.innerHTML = h;
+      var ag = document.getElementById('numGateAgain');
+      if (ag) ag.addEventListener('click', function () { NUM_SRC.at = 0; numGate(draft(), host); });
+    }, function () {
+      host.hidden = false;
+      host.innerHTML = '<h4>🔢 숫자 대조</h4><div class="empty">자료를 읽지 못했습니다 — 잠시 뒤 [다시 대조]를 눌러 주세요.</div>';
+    });
+  }
+  window.CS2_NUMGATE = { run: function () { var host = document.getElementById('numGateCard'); numGate(draft(), host); } };
+
+  /* ══════════════════ D-2·D-3 쇼츠 대본 파싱 ══════════════════ */
+  var CUT_HEAD = /^\[\s*\d+(?:\.\d+)?\s*[~\-–]\s*\d+(?:\.\d+)?\s*초/;
+  function shText() {
+    var e = document.getElementById('shOutEdit'), t = document.getElementById('shOutText');
+    if (e && !e.hidden) return e.value || '';
+    return (t && t.textContent) || '';
+  }
+  function shSetText(txt) {
+    var e = document.getElementById('shOutEdit'), t = document.getElementById('shOutText');
+    if (t) t.textContent = txt;
+    if (e) e.value = txt;
+  }
+  function parseCuts(text) {
+    var cuts = [], cur = null;
+    String(text || '').split('\n').forEach(function (raw) {
+      var s = raw.trim();
+      if (CUT_HEAD.test(s)) { cur = { head: s, sub: '', nar: '', subN: 0, narN: 0, idx: cuts.length, line: 0 }; cuts.push(cur); return; }
+      if (!cur) return;
+      if (/^자막\s*2\s*[:：]?/.test(s) || /^자막2/.test(s)) { cur.subN++; return; }
+      if (/^자막\s*[:：]/.test(s)) { cur.sub = s.replace(/^자막\s*[:：]\s*/, ''); cur.subN++; return; }
+      if (/^나레이션\s*[:：]/.test(s)) { cur.nar = (cur.nar + ' ' + s.replace(/^나레이션\s*[:：]\s*/, '')).trim(); cur.narN++; return; }
+    });
+    return cuts;
+  }
+  function cutRanks(kpi) { return (kpi || []).slice(0, 2).map(function (k) { var v = Number(k && k.v); if (isFinite(v) && v !== 0) return v < 0 ? -1 : 1; var d = String((k && k.disp) || '').replace(/\s/g, ''); return d.charAt(0) === '-' || d.charAt(0) === '−' ? -1 : d.charAt(0) === '+' ? 1 : 0; }); }
+
+  /* ── D-2 발행 전 게이트 6항목 ── */
+  function shGateRun() {
+    var host = document.getElementById('shGateCard');
+    if (!host) return;
+    var text = shText();
+    var cuts = parseCuts(text);
+    if (!cuts.length) {
+      host.hidden = false;
+      host.innerHTML = '<h4>✅ 발행 전 게이트</h4><div class="grow na"><i>!</i><span>컷을 찾지 못했습니다 — 컷 머리줄은 <b>[0~8초 · 훅]</b> 형식이어야 합니다.</span></div>';
+      return;
+    }
+    var model = null;
+    try { model = window.WVID && window.WVID.model ? window.WVID.model() : null; } catch (e) { model = null; }
+    var mc = (model && model.cuts) ? model.cuts : null;
+    var rows = [], bad = [], badCuts = {};
+    function mark(i, why) { badCuts[i] = (badCuts[i] || []).concat([why]); }
+
+    /* (a) 컷 수 = 모델 컷 수 */
+    if (!mc) rows.push({ k: 'na', t: 'a. 컷 수 대조', d: '인포그래픽 모델이 없습니다 — 시간대 초안·피클 초안에서만 대조합니다(수동 대본은 해당 없음).' });
+    else if (mc.length === cuts.length) rows.push({ k: 'ok', t: 'a. 컷 수 대조', d: '대본 ' + cuts.length + '컷 = 모델 ' + mc.length + '컷' });
+    else { rows.push({ k: 'no', t: 'a. 컷 수 대조', d: '대본 ' + cuts.length + '컷 ≠ 모델 ' + mc.length + '컷 — 3번째 컷부터 그림이 한 칸씩 밀립니다.' }); bad.push('a'); }
+
+    /* (f) 컷마다 자막·나레이션 한 줄 */
+    var fBad = [];
+    cuts.forEach(function (c, i) {
+      if (c.subN === 0) { fBad.push((i + 1) + '번 자막 없음'); mark(i, '자막 줄이 없습니다'); }
+      else if (c.subN > 1) { fBad.push((i + 1) + '번 자막 ' + c.subN + '줄'); mark(i, '자막이 ' + c.subN + '줄입니다(자막2 금지)'); }
+      if (c.narN === 0) { fBad.push((i + 1) + '번 나레이션 없음'); mark(i, '나레이션 줄이 없습니다'); }
+    });
+    if (fBad.length) { rows.push({ k: 'no', t: 'f. 컷마다 자막·나레이션 한 줄', d: fBad.join(' · ') }); bad.push('f'); }
+    else rows.push({ k: 'ok', t: 'f. 컷마다 자막·나레이션 한 줄', d: cuts.length + '컷 모두 한 줄씩' });
+
+    /* (d) 나레이션 숫자 낭독 금지 / (e) 순우리말 분·24시간제 */
+    var RE_READ = /\d[\d,]*\s*(?:억|조|%|퍼센트|포인트|계약|원)/g, RE_PCT = /[영일이삼사오육칠팔구십백천만억조]\s*퍼센트/g,
+        RE_DEC = /\d\s*\.\s*\d/g, RE_24 = /(?<!\d)(?:1[3-9]|2[0-4])\s*시/g, RE_COLON = /(?<!\d)\d{1,2}\s*:\s*\d{2}(?!\d)/g,
+        RE_NAT = /(마흔|넉|스무|서른|쉰|예순|일흔|여든|아흔)\s*(?:분|시)/g;
+    var dBad = [], eBad = [];
+    cuts.forEach(function (c, i) {
+      var nar = String(c.nar || '').replace(/1\s*초\s*체커/g, ' ');
+      function hit(re, label, arr) { var m; re.lastIndex = 0; while ((m = re.exec(nar)) !== null) { arr.push((i + 1) + '번 ' + label + " '" + m[0] + "'"); mark(i, label + " '" + m[0] + "'"); } }
+      hit(RE_READ, '숫자 낭독', dBad); hit(RE_PCT, '퍼센트 낭독', dBad); hit(RE_DEC, '소수점 낭독', dBad);
+      hit(RE_NAT, '순우리말 분', eBad); hit(RE_COLON, '콜론 시각', eBad); hit(RE_24, '24시간제', eBad);
+    });
+    if (dBad.length) { rows.push({ k: 'no', t: 'd. 나레이션 숫자 낭독 금지', d: dBad.join(' · ') }); bad.push('d'); }
+    else rows.push({ k: 'ok', t: 'd. 나레이션 숫자 낭독 금지', d: '숫자를 읽는 자리 0건 — 화면=숫자 · 나레이션=의미' });
+    if (eBad.length) { rows.push({ k: 'no', t: 'e. 순우리말 분·24시간제 금지', d: eBad.join(' · ') }); bad.push('e'); }
+    else rows.push({ k: 'ok', t: 'e. 순우리말 분·24시간제 금지', d: '위반 0건' });
+
+    /* (b)(c) rotation — 모델이 있을 때만 */
+    if (mc) {
+      var rot = [];
+      mc.forEach(function (c, i) { if (String((c || {}).role) === 'rotation') rot.push(i); });
+      if (!rot.length) rows.push({ k: 'na', t: 'b·c. rotation(머니무브) 방향', d: 'rotation 컷이 없습니다 — 포맷상 없는 날이면 무시.' });
+      else {
+        var bBad = [], cBad = [];
+        rot.forEach(function (i) {
+          var c = mc[i] || {}, n = i + 1, r = cutRanks(c.kpi);
+          if ((c.kpi || []).length < 2) bBad.push(n + '번 KPI ' + ((c.kpi || []).length) + '개');
+          else if (!(r[0] === -1 && r[1] === 1)) bBad.push(n + '번 KPI 순서 [' + ((c.kpi[0] || {}).disp || '—') + ', ' + ((c.kpi[1] || {}).disp || '—') + ']');
+          var t = String(c.title || '');
+          if (!t.trim()) cBad.push(n + '번 제목 없음');
+          else if (t.indexOf('받는 쪽') >= 0 && (t.indexOf('빠지는 쪽') < 0 || t.indexOf('받는 쪽') < t.indexOf('빠지는 쪽'))) cBad.push(n + '번 제목 방향 반대');
+        });
+        if (bBad.length) { rows.push({ k: 'no', t: 'b. rotation KPI 순서', d: bBad.join(' · ') + ' — 왼쪽=약세(음수) · 오른쪽=강세(양수)' }); bad.push('b'); }
+        else rows.push({ k: 'ok', t: 'b. rotation KPI 순서', d: '왼쪽 약세 · 오른쪽 강세' });
+        if (cBad.length) { rows.push({ k: 'no', t: 'c. rotation 제목 방향', d: cBad.join(' · ') }); bad.push('c'); }
+        else rows.push({ k: 'ok', t: 'c. rotation 제목 방향', d: '빠지는 쪽 → 받는 쪽' });
+      }
+    }
+    var h = '<h4>✅ 발행 전 게이트 <span class="bdg ' + (bad.length ? 'wait' : 'real') + '">' + (bad.length ? '위반 ' + bad.length + '항목' : '통과') + '</span>' +
+      '<span class="hint" style="margin:0;font-weight:700">' + cuts.length + '컷 · ' + nowLabel() + ' · 이 브라우저에서만 검사</span>' +
+      '<button class="btn small ghost" id="shGateAgain" type="button" style="margin-left:auto">다시 검사</button></h4>';
+    rows.forEach(function (r) {
+      h += '<div class="grow ' + r.k + '"><i>' + (r.k === 'ok' ? '✔' : r.k === 'no' ? '✖' : '·') + '</i><span><b>' + esc(r.t) + '</b> — ' + esc(r.d) + '</span></div>';
+    });
+    var badList = Object.keys(badCuts).map(Number).sort(function (a, b) { return a - b; });
+    if (bad.length) {
+      h += '<div style="margin-top:7px;display:grid;gap:5px">';
+      badList.forEach(function (i) {
+        h += '<div class="alt"><span class="t"><b>' + (i + 1) + '번 컷</b> <span class="cutbadge">✖ 고칠 곳</span><br><span class="hint" style="margin:0">' + esc(badCuts[i].join(' · ')) + '</span></span>' +
+          '<button class="btn small" type="button" data-gocut="' + i + '">이 컷 고치기</button></div>';
+      });
+      h += '</div>';
+    }
+    host.hidden = false;
+    host.innerHTML = h;
+    var ag = document.getElementById('shGateAgain');
+    if (ag) ag.addEventListener('click', function () { shGateRun(); });
+    qa('[data-gocut]', host).forEach(function (b) {
+      b.addEventListener('click', function () { gotoCut(Number(b.getAttribute('data-gocut'))); });
+    });
+  }
+  function gotoCut(i) {
+    var txt = shText();
+    var lines = txt.split('\n'), heads = [];
+    lines.forEach(function (l, n) { if (CUT_HEAD.test(l.trim())) heads.push(n); });
+    var ln = heads[i];
+    if (ln == null) return;
+    var ed = document.getElementById('shEditBtn'), ta = document.getElementById('shOutEdit');
+    if (ed && ta && ta.hidden) { try { ed.click(); } catch (e) {} }
+    ta = document.getElementById('shOutEdit');
+    if (!ta) return;
+    var start = lines.slice(0, ln).join('\n').length + (ln ? 1 : 0);
+    var end = start + lines[ln].length;
+    try {
+      ta.focus();
+      ta.setSelectionRange(start, end);
+      var lh = parseFloat(getComputedStyle(ta).lineHeight) || 20;
+      ta.scrollTop = Math.max(0, (ln - 3) * lh);
+      ta.classList.add('cutrd');
+      setTimeout(function () { ta.classList.remove('cutrd'); }, 1600);
+      toast((i + 1) + '번 컷 머리줄로 이동했습니다 — 아래에서 고치고 [✓ 편집 끝내기]를 누르세요.');
+    } catch (e) {}
+  }
+
+  /* ── D-3 첫 3초 훅 100점 + 대안 3개 ── */
+  var HOOK_CRIT = [
+    { k: 'num', t: '숫자 포함', re: /\d/ },
+    { k: 'loss', t: '손실·위험 제시', re: /(급락|폭락|하락|손실|손해|위험|리스크|경고|놓치|후회|마이너스|빠져|밀려|깨졌|털렸)/ },
+    { k: 'q', t: '궁금증 격차', re: /(\?|？|왜|이유|비밀|정체|알고 ?보면|사실은|뭐가|무엇이|어떻게|…|\.\.\.|그런데)/ },
+    { k: 'sub12', t: '자막 12자 이내', re: null },
+    { k: 'twist', t: '반전 예고', re: /(반전|그런데|근데|하지만|결국|사실|알고 ?보면|이게|그랬더니|진짜)/ }
+  ];
+  function hookScore(sub, nar) {
+    var s = 0, rows = [];
+    HOOK_CRIT.forEach(function (c) {
+      var ok;
+      if (c.k === 'sub12') ok = Array.from(String(sub || '')).length <= 12;
+      else ok = c.re.test(String(sub || '') + ' ' + String(nar || ''));
+      if (ok) s += 20;
+      rows.push({ k: c.k, t: c.t, ok: ok });
+    });
+    return { score: s, rows: rows };
+  }
+  function hookAlternatives(cut, cuts) {
+    var num = (String(cut.sub + ' ' + cut.nar).match(/[+\-−]?\d[\d,]*(?:\.\d+)?\s*(?:%|퍼센트|pt|억|조|원)?/) || [''])[0].trim();
+    var kw = String(cut.sub || cut.nar || '').replace(/[\[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 14);
+    var next = cuts[1] ? String(cuts[1].sub || '').replace(/\s+/g, ' ').trim().slice(0, 12) : '이 흐름';
+    var A = [
+      { sub: (num ? num + ' ' : '') + '이 숫자, 왜?', nar: (num ? num + ' 이 숫자, 왜 나왔는지부터 보겠습니다. ' : '왜 이렇게 됐는지부터 보겠습니다. ') + '뒤에 답이 있습니다.' },
+      { sub: '지금 놓치면 손해', nar: '지금 놓치면 다음에 손해 보는 자리입니다. ' + (next ? next + '부터 보시죠.' : '') },
+      { sub: '그런데, 반전이', nar: '그런데 여기서 반전이 있습니다. ' + (kw ? kw + ' 이야기, 끝까지 보세요.' : '끝까지 보시면 이유가 나옵니다.') }
+    ];
+    return A;
+  }
+  function shHookRender() {
+    var host = document.getElementById('shHookScore');
+    if (!host) return;
+    var cuts = parseCuts(shText());
+    if (!cuts.length) { host.hidden = true; return; }
+    var first = cuts[0];
+    var r = hookScore(first.sub, first.nar);
+    var readSec = function (t) { return Math.max(0.6, (Array.from(String(t || '')).length / 7.5)).toFixed(1); };
+    var cls = r.score >= 85 ? '' : r.score >= 70 ? 'mid' : 'bad';
+    var h = '<div class="hs"><div class="dial ' + cls + '"><div><b>' + r.score + '</b><span style="font-size:9px">/100</span></div></div>' +
+      '<div class="meta"><b>첫 3초 훅 점수</b> · ' + (r.score >= 85 ? '좋음' : r.score >= 70 ? '보통' : '고칠 것') + '<br>' +
+      '자막 <b>' + Array.from(String(first.sub || '')).length + '자</b> · 예상 읽기 <b>' + readSec(first.sub || first.nar) + '초</b> (초당 7.5음절)</div></div>';
+    h += '<div class="rows">' + r.rows.map(function (x) {
+      return '<div class="row ' + (x.ok ? 'ok' : 'no') + '"><i>' + (x.ok ? '✔' : '✖') + '</i><span>' + esc(x.t) + '</span></div>';
+    }).join('') + '</div>';
+    h += '<div class="rows" style="margin-top:6px">' + cuts.map(function (c, i) {
+      return '<div class="row"><i>·</i><span>' + (i + 1) + '컷 자막 ' + Array.from(String(c.sub || '')).length + '자 · 나레이션 예상 ' + readSec(c.nar) + '초</span></div>';
+    }).slice(0, 8).join('') + '</div>';
+    if (r.score < 70) {
+      h += '<div class="alts"><div class="hint" style="margin:0;font-weight:800;color:#fbbf24">70점 미만 — 첫 컷만 바꾸는 대안 3개(전체 재작성 없음)</div>';
+      hookAlternatives(first, cuts).forEach(function (a, i) {
+        h += '<div class="alt"><span class="t"><b>' + (i + 1) + '</b> ' + esc(a.sub) + '<br><span class="hint" style="margin:0">' + esc(a.nar) + '</span></span>' +
+          '<button class="btn small primary" type="button" data-hookalt="' + i + '">1컷 적용</button></div>';
+      });
+      h += '</div>';
+    }
+    host.hidden = false;
+    host.innerHTML = h;
+    qa('[data-hookalt]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var alts = hookAlternatives(first, cuts);
+        var a = alts[Number(b.getAttribute('data-hookalt'))];
+        if (a) applyFirstCut(a.sub, a.nar);
+      });
+    });
+  }
+  function applyFirstCut(sub, nar) {
+    var lines = shText().split('\n'), headAt = -1, endAt = lines.length;
+    for (var i = 0; i < lines.length; i++) {
+      if (CUT_HEAD.test(lines[i].trim())) { if (headAt < 0) headAt = i; else { endAt = i; break; } }
+    }
+    if (headAt < 0) return;
+    var block = lines.slice(headAt, endAt), hasSub = false, hasNar = false;
+    for (var j = 0; j < block.length; j++) {
+      if (/^자막\s*[:：]/.test(block[j].trim())) { block[j] = '  자막: ' + sub; hasSub = true; }
+      else if (/^나레이션\s*[:：]/.test(block[j].trim())) { block[j] = '  나레이션: ' + nar; hasNar = true; }
+    }
+    if (!hasSub) block.push('  자막: ' + sub);
+    if (!hasNar) block.push('  나레이션: ' + nar);
+    var next = lines.slice(0, headAt).concat(block, lines.slice(endAt));
+    shSetText(next.join('\n'));
+    shHookRender(); shGateRun();
+    toast('1컷 자막·나레이션만 교체했습니다 — 나머지 컷은 그대로입니다.');
+  }
+  function shRefresh() { try { shHookRender(); } catch (e) {} }
+
+  /* ══════════════════ ⑤ 발행 전 버튼 배선 ══════════════════ */
+  (function () {
+    var g = document.getElementById('shGateBtn');
+    if (g) g.addEventListener('click', function () {
+      if (!shText().trim()) { toast('먼저 쇼츠 대본을 만들어 주세요.'); return; }
+      shGateRun();
+      try { var c = document.getElementById('shGateCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    });
+    var sv = document.getElementById('shSaveBtn');
+    if (sv) sv.addEventListener('click', function () {
+      var dl = document.getElementById('wvDl');
+      if (dl && !dl.hidden && dl.href) { dl.click(); return; }
+      var gen = document.getElementById('shVideoBtn');
+      if (gen) gen.click();
+      toast('먼저 [▶ 영상 생성]으로 영상을 만들면 [⬇ 저장]이 열립니다.', 4200);
+    });
+    var up = document.getElementById('shUploadBtn');
+    if (up) up.addEventListener('click', function () {
+      var txt = '';
+      try { if (window.WVID && window.WVID.uploadSetSpec && window.WVID.spec) txt = window.WVID.uploadSetSpec(window.WVID.spec()) || ''; } catch (e) {}
+      if (!txt) { var b = document.getElementById('wvUpBtn'); if (b) { b.click(); return; } }
+      if (txt && navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast('업로드 세트(제목·설명·해시태그·고정 댓글)를 복사했습니다.'); }, function () { toast('복사가 막혔습니다 — 생성기의 [📋 업로드 세트 복사]를 눌러 주세요.'); });
+      else if (txt) { var t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('업로드 세트를 복사했습니다.'); } catch (e) {} document.body.removeChild(t); }
+      else toast('대본을 먼저 만들면 제목·설명·해시태그를 한 번에 복사합니다.');
+    });
+    ['shGenBtn', 'shOutCard', 'shEditBtn'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('click', function () { setTimeout(shRefresh, 400); });
+    });
+    var obs = document.getElementById('shOutText');
+    if (obs && 'MutationObserver' in window) {
+      try { new MutationObserver(function () { setTimeout(shRefresh, 80); }).observe(obs, { childList: true, characterData: true, subtree: true }); } catch (e) {}
+    }
+    setTimeout(shRefresh, 1200);
+  })();
+
+  /* ══════════════════ D-5 카테고리 실측 표 자동 삽입 ══════════════════ */
+  var FACT = { at: 0, busy: false };
+  function catNow() { try { return (window.CS2_LC5 && window.CS2_LC5.current) ? window.CS2_LC5.current() : ''; } catch (e) { return ''; } }
+  function won(n) { return (n == null || !isFinite(Number(n))) ? '—' : Number(n).toLocaleString('ko-KR') + '원'; }
+  function tableMd(title, head, rows, srcLine) {
+    var h = '\n\n## 📊 실측 표 — ' + title + '\n\n';
+    h += '| ' + head.join(' | ') + ' |\n|' + head.map(function () { return ' --- '; }).join('|') + '|\n';
+    rows.forEach(function (r) { h += '| ' + r.map(function (c) { return String(c == null || c === '' ? '—' : c); }).join(' | ') + ' |\n'; });
+    h += '\n*' + srcLine + '*\n';
+    return h;
+  }
+  function factBook(topic) {
+    return jget('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(topic) + '&maxResults=3&country=KR', 8000).then(function (j) {
+      var items = (j && j.items) || [];
+      if (!items.length) return null;
+      var rows = items.map(function (it) {
+        var v = it.volumeInfo || {}, si = it.saleInfo || {};
+        var isbn = '';
+        (v.industryIdentifiers || []).forEach(function (x) { if (x.type === 'ISBN_13') isbn = x.identifier; if (!isbn) isbn = x.identifier; });
+        return [v.title || '—', (v.authors || []).join(', ') || '—', v.pageCount ? v.pageCount + '쪽' : '—', v.publishedDate || '—', isbn || '—',
+          si.listPrice && si.listPrice.amount ? won(si.listPrice.amount) : '—'];
+      });
+      return tableMd('도서 3권', ['제목', '저자', '쪽수', '출판일', 'ISBN', '정가'], rows,
+        '출처: Google Books · 측정 ' + nowLabel() + ' · 정가는 판매처에 따라 다를 수 있습니다.');
+    }, function () { return null; });
+  }
+  function factDeals() {
+    return jget('./data/hot-items-latest.json', 8000).then(function (j) {
+      var items = (j && j.items) || [];
+      if (!items.length) return null;
+      var rows = items.slice(0, 3).map(function (it) {
+        var c = it.compare || {}, d = c.domestic || {}, o = c.overseas || {};
+        var total = (d.price != null && /무료/.test(String(d.delivery || ''))) ? d.price : (d.price != null ? d.price : null);
+        return [it.name || '—', won(d.price), total != null ? won(total) : '—', d.seller || d.mallName || '—', d.delivery || '—',
+          (o.krw ? won(o.krw) + ' (' + (o.source || '직구') + ')' : '—')];
+      });
+      return tableMd('특가 최저가 3종', ['상품', '국내 최저가', '배송비 포함 총액', '판매처', '배송', '해외직구'], rows,
+        '출처: 에누리 가격비교 · AliExpress · 측정 ' + (j.generatedAt ? String(j.generatedAt).replace('T', ' ').slice(0, 16) : nowLabel()) + ' · 가격·재고는 시점에 따라 달라집니다.');
+    }, function () { return null; });
+  }
+  function factTravel() {
+    return jget('./data/latest-deals.json', 8000).then(function (j) {
+      var items = (j && j.items || []).filter(function (x) { return Number(x.discountPct) >= 30; });
+      if (!items.length) return null;
+      items = items.sort(function (a, b) { return Number(b.discountPct) - Number(a.discountPct); }).slice(0, 3);
+      var rows = items.map(function (it) {
+        return [it.title || '—', (it.discountPct != null ? Math.round(Number(it.discountPct)) + '%' : '—'), it.price || '—', it.origPrice || '—',
+          it.place || '—', it.url ? '링크 있음' : '—'];
+      });
+      return tableMd('여행 특가 30%↑ 3건', ['상품', '할인율', '가격', '정가', '지역', '예약'], rows,
+        '출처: 패밀리 특가 레이더 · 측정 ' + (j.dataStamp || j.updatedAt || nowLabel()) + ' · 조건(인원·기간·추가비)은 예약 페이지에서 확인하세요.');
+    }, function () { return null; });
+  }
+  function factEcon() {
+    return jget(api('/api/macro-live'), 9000).then(function (j) {
+      var items = (j && j.items || []).filter(function (x) { return x && x.ok && x.value != null; });
+      if (!items.length) return null;
+      var rows = items.slice(0, 6).map(function (x) {
+        return [x.name || x.key || '—', (x.value != null ? Number(x.value).toLocaleString('ko-KR') : '—') + (x.unit || ''), x.basisLabel || x.basis || '—'];
+      });
+      return tableMd('환율·금리 실측', ['지표', '값', '기준'], rows,
+        '출처: /api/macro-live (네이버 금융·시장지표) · 기준 ' + (j.generatedAtKst || nowLabel()) + ' · 실시간 값은 조회 시점에 따라 달라집니다.');
+    }, function () { return null; });
+  }
+  var FACT_SRC = { book: factBook, deals: factDeals, revu: factDeals, travel: factTravel, econ: factEcon };
+  function factTopic() {
+    var t = document.getElementById('topic');
+    var v = t ? String(t.value || '').trim() : '';
+    if (!v) { try { v = String((window.STUDIO_LAST_TOPIC) || '').trim(); } catch (e) {} }
+    if (!v) { var d = document.getElementById('outText'); var m = (d && d.textContent || '').split('\n').find(function (l) { return /^#{1,2}\s+/.test(l.trim()); }); v = m ? m.replace(/^#+\s*/, '').trim() : ''; }
+    return v || '오늘의 주제';
+  }
+  function factEnsure() {
+    var cat = catNow();
+    var fn = FACT_SRC[cat];
+    var host = document.getElementById('numGateCard');
+    if (!fn) return;
+    var body = draft();
+    if (!body || body.length < 200) return;
+    if (body.indexOf('📊 실측 표 —') >= 0) return;
+    if (FACT.busy) return;
+    FACT.busy = true;
+    fn(factTopic()).then(function (md) {
+      FACT.busy = false;
+      if (!md) return;
+      if (draft() !== body) return;               /* 그사이 본문이 바뀌었으면 넣지 않는다 */
+      setDraft(body.replace(/\s+$/, '') + md);
+      toast('📊 ' + (cat === 'book' ? '도서' : cat === 'travel' ? '여행 특가' : cat === 'econ' ? '환율·금리' : '특가') + ' 실측 표를 본문 끝에 넣었습니다 — 출처·측정시각 고정.', 4200);
+      try { numGate(draft(), host); } catch (e) {}
+    }, function () { FACT.busy = false; });
+  }
+  window.STUDIO_FACT = {
+    ensure: factEnsure,
+    afterFill: function () {
+      try { var host = document.getElementById('numGateCard'); numGate(draft(), host); } catch (e) {}
+      setTimeout(function () { try { factEnsure(); } catch (e) {} }, 900);
+    }
+  };
+  window.CS2_GATE = { shGate: shGateRun, hook: shHookRender, numGate: function () { numGate(draft(), document.getElementById('numGateCard')); } };
+})();
+</script>
+
+<script>
+  /* 🖼️ 여우 마스코트 인포그래픽 저장 — data/infographic_latest.png (피클이 시간대 초안과 함께 만든 파일)
+     · 파일이 없으면(오늘 아직 생성 전) 안내만 하고 본문·화면은 건드리지 않는다. */
+  (function(){
+    var btn = document.getElementById('infographicSaveBtn');
+    if (!btn) return;
+    function stamp(){
+      var d = new Date();
+      function p(v){ return (v < 10 ? '0' : '') + v; }
+      return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+    }
+    function say(m){ try { if (window.csToast) window.csToast(m); } catch (e) {} }
+    btn.addEventListener('click', function(){
+      if (btn.dataset.busy === '1') return;
+      var old = btn.innerHTML;
+      btn.dataset.busy = '1'; btn.innerHTML = '⏳ 인포그래픽 확인 중…';
+      var base = /vercel\.app$/i.test(location.hostname) || location.hostname === 'localhost' || location.hostname === ''
+        ? '' : 'https://stock-dashboard-live-bice.vercel.app';
+      var url = base + '/data/infographic_latest.png?cb=' + Date.now();
+      fetch(url, { cache: 'no-store' })
+        .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+        .then(function(blob){
+          if (!blob || blobSize(blob) < 3000) throw new Error('empty');
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = '여우_인포그래픽_' + stamp() + '.png';
+          document.body.appendChild(a); a.click();
+          setTimeout(function(){ try { URL.revokeObjectURL(a.href); } catch(e){} a.remove(); }, 4000);
+          say('🖼️ 여우 인포그래픽을 저장했습니다 — 블로그 본문 원하는 자리에 넣으세요.');
+        })
+        .catch(function(){
+          say('오늘 자동 생성된 여우 인포그래픽이 아직 없습니다 — 피클이 장전·점심·마감 초안을 만들 때 함께 올립니다.', 5200);
+        })
+        .then(function(){ btn.dataset.busy = '0'; btn.innerHTML = old; });
+    });
+    function blobSize(b){ return b && b.size ? b.size : 0; }
+  })();
 </script>
 </body>
 
