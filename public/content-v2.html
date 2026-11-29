@@ -8403,6 +8403,8 @@ var CSVoice = (function () {
     $('#polishCard').hidden = false;
     renderSeo(null);
     renderScore();
+    /* A-7 — 본문이 들어온 뒤 제목 목록을 다시 그린다(SEO 5종은 본문 길이를 보고 붙는다) */
+    try { renderTitles(); } catch (eT) {}
     /* D-1·D-5 — 숫자 대조 + 카테고리 실측 표를 이어서 준비한다(크레딧 0 · 실패해도 본문은 그대로) */
     try { if (window.STUDIO_FACT && window.STUDIO_FACT.afterFill) window.STUDIO_FACT.afterFill(); } catch (eF) {}
   }
@@ -11991,7 +11993,8 @@ var CSVoice = (function () {
     /* A-7 — 제목 5종(SEO)을 기본 제목 자리로 승격: AI 제목 뒤에 로컬 규칙 5종을 붙인다(크레딧 0) */
     try {
       if (window.M7_TITLE5 && charLen(currentDraftSafe() || '') >= 200) {
-        var seo = window.M7_TITLE5(0) || [];
+        var fallbackTopic = (function(){ try { var t = ((state.titles || [])[state.titleIdx] || {}).text || ''; return t; } catch (e) { return ''; } })();
+        var seo = window.M7_TITLE5(0, fallbackTopic) || [];
         seo.forEach(function (t5, k) {
           var b2 = document.createElement('button');
           b2.type = 'button';
@@ -21782,7 +21785,7 @@ var CSVoice = (function () {
   }
 
   /* ---------- ② 제목 5종 · 키워드 적정량 ---------- */
-  function m7ttTopicGet(){ return m7val('m7ttTopic').trim() || monTopic(); }
+  function m7ttTopicGet(){ return m7val('m7ttTopic').trim() || window.__M7_TOPIC_OVERRIDE || monTopic(); }
   function m7ttKwGet(){
     var k = m7val('m7ttKw').trim();
     if (k) return k;
@@ -21827,7 +21830,10 @@ var CSVoice = (function () {
       return { tag: x.tag, text: m7clamp(v, 60) };
     });
   }
-  window.M7_TITLE5 = function(seed){ try { return m7ttBuild(seed || 0); } catch (e) { return []; } };
+  window.M7_TITLE5 = function(seed, topic){
+    window.__M7_TOPIC_OVERRIDE = topic ? String(topic).slice(0, 80) : '';
+    try { return m7ttBuild(seed || 0); } catch (e) { return []; } finally { window.__M7_TOPIC_OVERRIDE = ''; }
+  };
   function m7ttRender(items){
     var host = m7el('m7ttList');
     if (!host) return;
