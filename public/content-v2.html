@@ -15175,7 +15175,7 @@ var CSVoice = (function () {
        · deals/revu = data/*.json 실측을 먼저 읽고, 검색어가 있으면 API를 더한다.
        ================================================================== */
     var LC5_ORIGIN = 'https://stock-dashboard-live-bice.vercel.app';
-    var LC5_THEME_NAME = { economy:'도서·경제', selfhelp:'도서·자기계발', hottem:'SNS 핫템 가격비교', living:'생활지혜', travel:'여행(특가)' };
+    var LC5_THEME_NAME = { economy:'경제', selfhelp:'자기계발', hottem:'SNS 핫템 가격비교', living:'생활지혜', travel:'여행(특가)' };
     var LC5_DEF = {
       econ: { label:'폭스 경제·재테크', emoji:'💰', theme:'economy', tone:'정보 전달 전문가 톤', struct:'비교분석형',
         ph:'예) 연말정산 환급금, 12월에 확인할 것',
@@ -15355,13 +15355,29 @@ var CSVoice = (function () {
       }
       return one(0).then(function(j){
         var arr = (j && j.campaigns) || [];
-        var live = arr.filter(function(c){ return c && c.title && (c.ddayNum == null || Number(c.ddayNum) >= 0); });
+        var live = arr.filter(function(c){
+          if (!c || !c.title) return false;
+          if (c.ddayNum != null && Number(c.ddayNum) < 0) return false;
+          return String(c.title).replace(/^\[[^\]]*\]\s*/, '').trim().length >= 4;
+        });
         live.sort(function(a, b){
           var an = a.isNew ? 1 : 0, bn = b.isNew ? 1 : 0;
           if (an !== bn) return bn - an;
           return (Number(a.ddayNum) || 99) - (Number(b.ddayNum) || 99);
         });
-        return live.slice(0, 5).map(function(c){
+        /* 한 플랫폼만 쏠리지 않게 플랫폼별로 돌아가며 5건 */
+        var byPlat = {};
+        live.forEach(function(c){ var k = c.platform || c.platformName || '기타'; (byPlat[k] = byPlat[k] || []).push(c); });
+        var pkeys = Object.keys(byPlat).sort(function(a, b){ return byPlat[b].length - byPlat[a].length; });
+        var picked = [], round = 0;
+        while (picked.length < 5 && round < 40){
+          for (var pi = 0; pi < pkeys.length && picked.length < 5; pi++){
+            var bucket = byPlat[pkeys[pi]];
+            if (bucket[round]) picked.push(bucket[round]);
+          }
+          round++;
+        }
+        return picked.map(function(c){
           return {
             title: String(c.title || '').replace(/^\[[^\]]*\]\s*/, '').slice(0, 70) || '체험단',
             subtitle: [c.platformName, c.category, c.type].filter(Boolean).join(' · '),
@@ -15424,7 +15440,7 @@ var CSVoice = (function () {
           if (api && api.grounded === false) note += ' · ⚠️ 검색 미확인(날짜·가격은 글에서 다시 확인)';
         }
         lc5Show(items.slice(0, 8), note);
-        if (items.length) lc5Msg('✅ ' + note, 'ok');
+        if (items.length) lc5Msg('✅ <b>' + esc(d.label) + '</b> — 후보 ' + items.length + '개를 찾았습니다. 카드를 누르면 주제·참고 자료가 채워집니다.', 'ok');
         else lc5Msg('⚠️ ' + (r.err ? ('후보를 받지 못했습니다 — ' + esc(r.err)) : '후보가 비었습니다. 한 번 더 눌러 주세요.'), 'bad');
         return items.length > 0;
       }).catch(function(e){
