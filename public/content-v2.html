@@ -29979,7 +29979,7 @@ var CSVoice = (function () {
     ctx.lineWidth = 9;
     ctx.stroke();
     ctx.restore();
-    /* 여우 글로우 + 공식 여우(official_1.png 상단 — 아래 '안녕!' 글자는 잘라 낸다) */
+    /* 여우 글로우 + 공식 여우(official_1.png — 2026-11-29 글자 제거한 순수 여우, 상단 740×470만 사용) */
     var fg = ctx.createRadialGradient(W / 2, fy + fh * .55, 40, W / 2, fy + fh * .55, 470);
     fg.addColorStop(0, 'rgba(249,115,22,.20)');
     fg.addColorStop(1, 'rgba(8,17,36,0)');
@@ -29987,7 +29987,7 @@ var CSVoice = (function () {
     ctx.fillRect(0, fy - 120, W, fh + 240);
     if (!SIG.img) sigLoad();
     if (SIG.img) {
-      ctx.drawImage(SIG.img, 0, 0, 740, 470, fx, fy, fw, fh);
+      ctx.drawImage(SIG.img, 0, 0, 740, 470, fx, fy, fw, fh);   /* 글자 없는 여우 상단부만 — 하단 여백은 잘라 쓴다 */
     }
     ctx.restore();
   }
