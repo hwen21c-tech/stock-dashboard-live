@@ -193,6 +193,26 @@ function parseStock(d) {
   if (typeof valueNxt !== 'number' || !(valueNxt > 0)) valueNxt = 0;
   if (valueTotal !== null && valueNxt >= valueTotal) valueNxt = 0;
   const sign = d.compareToPreviousPrice && d.compareToPreviousPrice.name; // RISING / FALLING / UNCHANGED
+  /* ⚡ 프리마켓(NXT 08:00~08:50) 실제 체결 여부 (2026-11-30 사용자 요청)
+   *  · 1번 탭 레이더가 '지금 움직이는 종목'과 '전일 종가로 멈춘 종목'을 가릴 수 있게 그대로 내린다.
+   *  · 네이버는 프리마켓 체결이 있으면 overMarketPriceInfo{tradingSessionType:'PRE_MARKET', overPrice, …} 를 주고,
+   *    체결이 0건이면 이 블록 자체를 비워 보낸다(실측 11/30 08:45 — 코스모로보틱스 over=null · 에이비엘바이오 PRE_MARKET).
+   *  · 장전 미체결인데도 overPrice=종가·등락률 0.00 으로 채워 오는 경우가 있어(tabs-live 11/19 실측),
+   *    거래량이 있거나 등락률이 0이 아닐 때만 '체결'로 본다.
+   */
+  const overSessionType = (over && over.tradingSessionType) || null;
+  const overPrice = over ? parseNum(over.overPrice) : null;
+  const overSign = (over && over.compareToPreviousPrice && over.compareToPreviousPrice.name) || null;
+  const overPctAbs = over ? parseNum(over.fluctuationsRatio) : null;
+  const overPct =
+    overPctAbs === null ? null
+      : overSign === 'FALLING' || overSign === 'LOWER_LIMIT' ? -Math.abs(overPctAbs) : overPctAbs;
+  const overVolume = over ? parseNum(over.accumulatedTradingVolumeRaw) : null;
+  const premarketTraded =
+    overSessionType === 'PRE_MARKET' &&
+    overPrice !== null &&
+    overPrice > 0 &&
+    ((typeof overVolume === 'number' && overVolume > 0) || (overPct !== null && overPct !== 0));
   return {
     code: d.itemCode,
     name: d.stockName,
@@ -221,6 +241,13 @@ function parseStock(d) {
     valueAfterText: valueAfter !== null ? formatKoreanMoney(valueAfter) : null,
     valueBasis: valueInteg !== null ? '통합(KRX+NXT)' : '정규장',
     marketStatus: d.marketStatus || null,
+    /* ⚡ 프리마켓 체결 구분용 (화면: 🟢 프리 / (전일종가)) */
+    overSessionType,
+    overPrice,
+    overPct,
+    overVolume,
+    overMarketStatus: (over && over.overMarketStatus) || null,
+    premarketTraded,
     // 거래정지·거래가능 상태 (네이버 원본 필드 그대로 — 추측 없이 전달)
     tradeStop: (d.tradeStopType && (d.tradeStopType.text || d.tradeStopType.name)) || null,
     tradableStatus: d.tradableStatus || null,
