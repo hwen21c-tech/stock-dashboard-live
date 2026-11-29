@@ -3221,6 +3221,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
             <button class="btn small mon" id="affilBtn" type="button" title="저장한 제휴 링크와 필수 고지 문구를 본문 끝에 넣습니다(다시 누르면 뺍니다)">💰 제휴 링크·고지 넣기</button>
             <button class="btn small primary" id="blogOneShotBtn" type="button" title="이 글 하나로 쇼츠 v3 대본·MP3·MP4 JSON·추천 차트 PNG를 한 번에 뽑습니다">🎬 쇼츠 v3 JSON·제목 한 번에</button>
             <button class="btn small primary" id="msBtn" type="button" title="이 한 편을 네이버·티스토리·인스타·쇼츠 4채널로 한 번에 바꿉니다">🚀 4채널 동시 변환</button>
+            <button class="btn small" id="factTableBtn" type="button" title="지금 고른 카테고리의 실측 표(도서=Google Books 정가·쪽수·ISBN / 특가=최저가·배송비 포함 총액 / 여행=30%↑ 특가 / 경제=환율·금리)를 본문 끝에 넣습니다 — 출처·측정시각 고정, 없는 값은 —">📊 실측 표 넣기</button>
             </div>
             <div class="pubbar">
             <label class="ptoggle fox-only"><input type="checkbox" id="ytBoxOn" checked> 📺 유튜브 @폭스시그널 박스</label>
@@ -32143,6 +32144,8 @@ var CSVoice = (function () {
       if (gen) gen.click();
       toast('먼저 [▶ 영상 생성]으로 영상을 만들면 [⬇ 저장]이 열립니다.', 4200);
     });
+    var ft = document.getElementById('factTableBtn');
+    if (ft) ft.addEventListener('click', function () { try { if (window.STUDIO_FACT && window.STUDIO_FACT.manual) window.STUDIO_FACT.manual(); } catch (e) {} });
     var up = document.getElementById('shUploadBtn');
     if (up) up.addEventListener('click', function () {
       var txt = '';
@@ -32217,12 +32220,25 @@ var CSVoice = (function () {
     }, function () { return null; });
   }
   function factEcon() {
-    return jget(api('/api/macro-live'), 9000).then(function (j) {
+    var pMacro = jget(api('/api/macro-live'), 9000).catch(function () { return null; });
+    var pFx = jget('./data/hot-items-latest.json', 7000).catch(function () { return null; });
+    return Promise.all([pMacro, pFx]).then(function (pair) {
+      var j = pair[0], fx = pair[1];
+      if (!j || !(j.items || []).length) return null;
+      var fxRow = null;
+      try {
+        var f = (fx && fx.fx) || {};
+        if (f.usdKrw) fxRow = ['원/달러 환율', Number(f.usdKrw).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '원', 'open.er-api · ' + String(f.at || fx.generatedAt || '').replace('T', ' ').slice(0, 16)];
+      } catch (eFx) {}
       var items = (j && j.items || []).filter(function (x) { return x && x.ok && x.value != null; });
       if (!items.length) return null;
+      /* 경제 글은 '내 지갑'에 닿는 금리·환율을 먼저 — 국고 3·10년 → 미 10년 → 달러 인덱스 순 */
+      var pri = { kr3y: 0, kr10y: 1, us10y: 2, dxy: 3, vix: 4 };
+      items = items.slice().sort(function (a, b) { return (pri[a.key] == null ? 9 : pri[a.key]) - (pri[b.key] == null ? 9 : pri[b.key]); });
       var rows = items.slice(0, 6).map(function (x) {
         return [x.name || x.key || '—', (x.value != null ? Number(x.value).toLocaleString('ko-KR') : '—') + (x.unit || ''), x.basisLabel || x.basis || '—'];
       });
+      if (fxRow) rows = [fxRow].concat(rows.slice(0, 5));
       return tableMd('환율·금리 실측', ['지표', '값', '기준'], rows,
         '출처: /api/macro-live (네이버 금융·시장지표) · 기준 ' + (j.generatedAtKst || nowLabel()) + ' · 실시간 값은 조회 시점에 따라 달라집니다.');
     }, function () { return null; });
@@ -32235,11 +32251,11 @@ var CSVoice = (function () {
     if (!v) { var d = document.getElementById('outText'); var m = (d && d.textContent || '').split('\n').find(function (l) { return /^#{1,2}\s+/.test(l.trim()); }); v = m ? m.replace(/^#+\s*/, '').trim() : ''; }
     return v || '오늘의 주제';
   }
-  function factEnsure() {
+  function factEnsure(showFail) {
     var cat = catNow();
     var fn = FACT_SRC[cat];
     var host = document.getElementById('numGateCard');
-    if (!fn) return;
+    if (!fn) { if (showFail) toast('실측 표는 경제·도서·특가·리뷰·여행 카테고리에서 만듭니다 — ①에서 카테고리를 골라 주세요.'); return; }
     var body = draft();
     if (!body || body.length < 200) return;
     if (body.indexOf('📊 실측 표 —') >= 0) return;
@@ -32247,7 +32263,10 @@ var CSVoice = (function () {
     FACT.busy = true;
     fn(factTopic()).then(function (md) {
       FACT.busy = false;
-      if (!md) return;
+      if (!md) {
+        if (showFail) toast('실측 자료를 받지 못했습니다 — ' + (cat === 'book' ? '도서(Google Books)' : cat === 'econ' ? '환율·금리(/api/macro-live)' : '특가 데이터') + ' 응답이 없습니다. 잠시 뒤 다시 눌러 주세요.', 5200);
+        return;
+      }
       if (draft() !== body) return;               /* 그사이 본문이 바뀌었으면 넣지 않는다 */
       setDraft(body.replace(/\s+$/, '') + md);
       toast('📊 ' + (cat === 'book' ? '도서' : cat === 'travel' ? '여행 특가' : cat === 'econ' ? '환율·금리' : '특가') + ' 실측 표를 본문 끝에 넣었습니다 — 출처·측정시각 고정.', 4200);
@@ -32256,6 +32275,7 @@ var CSVoice = (function () {
   }
   window.STUDIO_FACT = {
     ensure: factEnsure,
+    manual: function () { factEnsure(true); },
     afterFill: function () {
       try { var host = document.getElementById('numGateCard'); numGate(draft(), host); } catch (e) {}
       setTimeout(function () { try { factEnsure(); } catch (e) {} }, 900);
