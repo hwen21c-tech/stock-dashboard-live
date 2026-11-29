@@ -14734,6 +14734,16 @@ var CSVoice = (function () {
   function blogAutoBoot(){
     try { if (window.CS2_TAB) window.CS2_TAB('blog'); } catch (e) {}
     var th = blogThemeKey(GO_BLOG_THEME);
+    /* 다른 앱에서 온 '이 테마로 글쓰기' 링크(?go=blog&theme=…)가 있으면 그 테마가 우선이다.
+       저장된 생활·수익 카테고리가 있으면 조용히 해제해 뒤에 도는 카테고리 동기화가 테마를 되돌리지 않게 한다(2026-11-29). */
+    if (th){
+      try {
+        if (window.CS2_LC5 && window.CS2_LC5.current && window.CS2_LC5.current()){
+          var dGo = window.CS2_LC5.def ? window.CS2_LC5.def() : null;
+          if (!dGo || dGo.theme !== th) window.CS2_LC5.deselect(true);
+        }
+      } catch (eGo) {}
+    }
     if (th) { try { blogAutoSetTheme(th, 0); } catch (e2) {} }
     try { blogAutoSync(true); } catch (e3) {}
     setTimeout(function () { try { blogAutoStart(document.getElementById('blogAutoBtn')); } catch (e4) {} }, th ? 90 : 700);
