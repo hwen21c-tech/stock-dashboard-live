@@ -4269,12 +4269,15 @@ async function handleDeepFetch(res, body){
       elapsedMs: Date.now() - started,
     });
   } catch (e) {
+    const isGNews = /(^|\/\/)news\.google\.com\//i.test(url);
     return send(res, 200, {
       ok: false,
       action: 'deep_fetch',
       url,
-      reason: (e && e.code) || 'fetch_failed',
-      message: String((e && e.message) || e).slice(0, 200),
+      reason: isGNews ? 'google_news_wrapper' : ((e && e.code) || 'fetch_failed'),
+      message: isGNews
+        ? '구글뉴스 경유 링크라 원문 매체 주소가 숨겨져 본문을 바로 읽지 못했습니다. 후보 카드의 요약으로 쓰거나, 원문 기사 주소를 [참고 자료]에 붙여넣어 주세요.'
+        : String((e && e.message) || e).slice(0, 200),
       elapsedMs: Date.now() - started,
     });
   }
