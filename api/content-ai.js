@@ -3329,7 +3329,7 @@ ${rule5}
     maxTokens: life ? (longMode ? 12000 : 7000) : 3600,
     temperature: 0.95,
     images: photos.map((p) => ({ mimeType: p.mime, data: p.data })),
-    meta: { introStyle: intro.key, category: s(b.category, 12), foxIds, foxPunch: punch, lengthMode: longMode ? 'long' : 'base', styleName: hasStyle ? s(b.stylePreset.name, 40) : '' },
+    meta: { introStyle: hasStyle ? '' : intro.key, category: s(b.category, 12), foxIds, foxPunch: punch, lengthMode: longMode ? 'long' : 'base', styleName: hasStyle ? s(b.stylePreset.name, 40) : '' },
     longForm: life,   /* 긴 글 — 모델 시도 시간을 더 준다(생성기에서 사용) */
     reserveMs: (life && longMode) ? 18000 : 0,   /* 장문: 보강 패스 몫을 남겨 둔다 */
   };
