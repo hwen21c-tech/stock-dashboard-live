@@ -3096,6 +3096,7 @@ html[data-theme="light"] .foxstrip .h{color:#c2410c}
       </div>
       <p class="hint" id="step2Hint">주식 = <b>📥 피클 초안</b>(크레딧 0) · 생활·수익 = <b>🤖 AI 본문 생성</b>(10~25초)</p>
       <div id="aiNoteBlog"></div>
+      <div class="ainote" id="introStyleNote" hidden></div>
       <div class="foxstrip" id="foxStrip" hidden></div>
     </div>
       <div class="card" id="titleCard" hidden>
@@ -8232,7 +8233,7 @@ var CSVoice = (function () {
       renderSeoAuto((d.tags && d.tags.length) ? d.tags : d.seoKeywords);
       $('#titleCard').hidden = false;
       try { if (window.CS2_LC5) window.CS2_LC5.renderFox(text); } catch(e){}
-      if (d.introStyle){ var ino = $('#aiNoteBlog'); if (ino){ var pp = document.createElement('div'); pp.className = 'ainote'; pp.innerHTML = '🎬 이번 글 도입부 — <b>' + esc(d.introStyle) + '</b> (매 생성마다 바뀝니다)'; ino.appendChild(pp); } }
+      (function(){ var ino = $('#introStyleNote'); if (ino){ if (d.introStyle){ ino.hidden = false; ino.innerHTML = '🎬 이번 글 도입부 — <b>' + esc(d.introStyle) + '</b> (매 생성마다 달라집니다)'; } else { ino.hidden = true; ino.innerHTML = ''; } } })();
       if ((d.gaps || []).length) setAiGaps('blog:' + f.id, d.gaps);
       renderAiNotes(note, j, d);
       $('#titleCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
