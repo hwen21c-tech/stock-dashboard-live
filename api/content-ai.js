@@ -4223,6 +4223,7 @@ function groundingSources(g){
    결과 카드에는 제목·블로그명·요약 스니펫·글 주소만 담는다(문장은 글 쓸 때 참고 자료로만 쓰고 베끼지 않는다). */
 const BLOG_SEARCH_Q = {
   econ: '연말정산 환급금 금리 대출 재테크',
+  daily: '일상 에세이 주말 일상',
   book: '신간 책 추천 서평',
   travel: '주말 나들잇감 국내여행 아이와',
   deals: '특가 할인 숙소 가전',
