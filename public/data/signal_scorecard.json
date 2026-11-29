@@ -1,19 +1,63 @@
 {
  "schema": "fox-signal-scorecard/v1",
- "updatedAt": "2026-11-27T20:13:27+09:00",
+ "updatedAt": "2026-11-29T18:12:13+09:00",
  "asOfTradingDay": "2026-11-27",
  "basis": "네이버 일봉(OHLC) 실측 · 브리핑·초안에 적힌 종목·기준선만 채점(해석 없음)",
- "headline": "미래에셋벤처투자 2110억 +2.07%",
+ "headline": "코스모로보틱스 352억 +30.00% · 클로봇 681억 +29.87% · 에이비엘바이오 693억 +26.52%",
  "summary": {
-  "measured": 7,
-  "up": 5,
+  "measured": 9,
+  "up": 7,
   "down": 1,
   "held": 1,
   "broken": 0,
-  "pending": 3,
-  "items": 10
+  "pending": 2,
+  "items": 11
  },
  "items": [
+  {
+   "id": "stock:226950:2026-11-27:피클 초안(after)",
+   "kind": "stock",
+   "name": "올릭스",
+   "code": "226950",
+   "source": "data/content_auto_latest.json",
+   "sourceLabel": "피클 초안(after)",
+   "signalAt": "2026-11-27T20:10:00+09:00",
+   "targetTradeDate": "2026-11-27",
+   "valueEok": 368.0,
+   "verdict": "상승",
+   "result": {
+    "tradeDate": "2026-11-27",
+    "prevClose": 92400.0,
+    "open": 93600.0,
+    "high": 109500.0,
+    "low": 93600.0,
+    "close": 108300.0,
+    "changePct": 17.21,
+    "verdict": "상승"
+   }
+  },
+  {
+   "id": "stock:100790:2026-11-27:피클 초안(after)",
+   "kind": "stock",
+   "name": "미래에셋벤처투자",
+   "code": "100790",
+   "source": "data/content_auto_latest.json",
+   "sourceLabel": "피클 초안(after)",
+   "signalAt": "2026-11-27T20:10:00+09:00",
+   "targetTradeDate": "2026-11-27",
+   "valueEok": 2110.0,
+   "verdict": "상승",
+   "result": {
+    "tradeDate": "2026-11-27",
+    "prevClose": 19340.0,
+    "open": 19420.0,
+    "high": 20450.0,
+    "low": 18820.0,
+    "close": 19740.0,
+    "changePct": 2.07,
+    "verdict": "상승"
+   }
+  },
   {
    "id": "stock:100790:2026-11-27:07:30 장전 시황 브리핑",
    "kind": "stock",
@@ -171,29 +215,13 @@
  ],
  "pending": [
   {
-   "id": "stock:466100:2026-11-27:19:30 애프터마켓·종가베팅 골든타임 브리핑",
-   "kind": "stock",
-   "name": "클로봇",
-   "code": "466100",
-   "source": "briefings/2026-11-27_1930.md",
-   "sourceLabel": "19:30 애프터마켓·종가베팅 골든타임 브리핑",
-   "signalAt": "2026-11-27T19:30:00+09:00",
-   "targetTradeDate": null,
-   "valueEok": 1440.0,
-   "verdict": "검증 대기",
-   "result": {
-    "verdict": "검증 대기",
-    "reason": "다음 거래일이 아직 오지 않았습니다"
-   }
-  },
-  {
    "id": "level:코스피:4880.0:지지:2026-11-27",
    "kind": "index",
    "market": "코스피",
    "name": "코스피",
-   "source": "briefings/2026-11-27_1930.md",
-   "sourceLabel": "19:30 애프터마켓·종가베팅 골든타임 브리핑",
-   "signalAt": "2026-11-27T19:30:00+09:00",
+   "source": "briefings/2026-11-27_2000.md",
+   "sourceLabel": "20:00 NXT 최종 마감 결산 & 월요일 09:00 비중 확정",
+   "signalAt": "2026-11-27T20:00:00+09:00",
    "targetTradeDate": null,
    "level": 4880.0,
    "levelKind": "지지",
@@ -204,15 +232,15 @@
    }
   },
   {
-   "id": "stock:439960:2026-11-27:19:30 애프터마켓·종가베팅 골든타임 브리핑",
+   "id": "stock:226950:2026-11-27:20:00 NXT 최종 마감 결산 & 월요일 09:00 비중 확정",
    "kind": "stock",
-   "name": "코스모로보틱스",
-   "code": "439960",
-   "source": "briefings/2026-11-27_1930.md",
-   "sourceLabel": "19:30 애프터마켓·종가베팅 골든타임 브리핑",
-   "signalAt": "2026-11-27T19:30:00+09:00",
+   "name": "올릭스",
+   "code": "226950",
+   "source": "briefings/2026-11-27_2000.md",
+   "sourceLabel": "20:00 NXT 최종 마감 결산 & 월요일 09:00 비중 확정",
+   "signalAt": "2026-11-27T20:00:00+09:00",
    "targetTradeDate": null,
-   "valueEok": 352.0,
+   "valueEok": 368.0,
    "verdict": "검증 대기",
    "result": {
     "verdict": "검증 대기",
@@ -315,23 +343,176 @@
  },
  "leaders": [
   {
-   "name": "미래에셋벤처투자",
-   "code": "100790",
-   "valueEok": 2110.0,
-   "changePct": 2.07,
-   "close": 19740.0,
+   "name": "코스모로보틱스",
+   "code": "439960",
+   "valueEok": 352.0,
+   "changePct": 30.0,
+   "close": 5720.0,
    "tradeDate": "2026-11-27",
-   "theme": null,
-   "themePct": null,
-   "themeRank": null,
+   "theme": "로봇(산업용/협동로봇 등)",
+   "themePct": 9.33,
+   "themeRank": 1,
+   "lowLiquidity": false,
+   "valueBasis": "KRX 일별매매정보 확정"
+  },
+  {
+   "name": "클로봇",
+   "code": "466100",
+   "valueEok": 681.2,
+   "changePct": 29.87,
+   "close": 23650.0,
+   "tradeDate": "2026-11-27",
+   "theme": "피지컬 AI/휴머노이드 로봇",
+   "themePct": 9.12,
+   "themeRank": 2,
+   "lowLiquidity": false,
+   "valueBasis": "KRX 일별매매정보 확정"
+  },
+  {
+   "name": "에이비엘바이오",
+   "code": "298380",
+   "valueEok": 692.9,
+   "changePct": 26.52,
+   "close": 46750.0,
+   "tradeDate": "2026-11-27",
+   "theme": "면역항암제",
+   "themePct": 11.06,
+   "themeRank": 3,
+   "lowLiquidity": false,
+   "valueBasis": "KRX 일별매매정보 확정"
+  },
+  {
+   "name": "라온로보틱스",
+   "code": "232680",
+   "valueEok": 745.2,
+   "changePct": 21.74,
+   "close": 15290.0,
+   "tradeDate": "2026-11-27",
+   "theme": "스마트팩토리(스마트공장)",
+   "themePct": 8.86,
+   "themeRank": 4,
+   "lowLiquidity": false,
+   "valueBasis": "KRX 일별매매정보 확정"
+  },
+  {
+   "name": "서진시스템",
+   "code": "178320",
+   "valueEok": 521.5,
+   "changePct": 21.08,
+   "close": 33600.0,
+   "tradeDate": "2026-11-27",
+   "theme": "5G(5세대 이동통신)",
+   "themePct": 7.62,
+   "themeRank": 5,
    "lowLiquidity": false,
    "valueBasis": "KRX 일별매매정보 확정"
   }
  ],
- "leadersBasis": "브리핑·초안 300억↑ 상승 종목(테마 실측 없음) · 2026-11-27",
- "valueBasis": "KRX 확정치를 받지 못해 대금을 비웁니다",
- "themesTop": [],
- "themesBasis": "KRX 확정치를 받지 못해 주도 테마를 세우지 못했습니다",
+ "leadersBasis": "관제탑 실측 주도 테마 대장주(테마 강도순) · 2026-11-27 · 대금 KRX 일별매매정보 확정",
+ "valueBasis": "KRX 일별매매정보 ACC_TRDVAL(확정) · 2026-11-27",
+ "themesTop": [
+  {
+   "rank": 1,
+   "name": "로봇(산업용/협동로봇 등)",
+   "pct": 30.0,
+   "avgPct": 9.33,
+   "rise": 74,
+   "fall": 1,
+   "stockCount": 76,
+   "droppedCount": 0,
+   "valueEok": 15641.1,
+   "valueText": "15,641억",
+   "lowLiquidity": false,
+   "source": "관제탑 실측 주도 테마(테마보드)",
+   "leader": {
+    "name": "코스모로보틱스",
+    "code": "439960",
+    "changePct": 30.0,
+    "valueEok": 352.0
+   }
+  },
+  {
+   "rank": 2,
+   "name": "피지컬 AI/휴머노이드 로봇",
+   "pct": 29.87,
+   "avgPct": 9.12,
+   "rise": 46,
+   "fall": 0,
+   "stockCount": 47,
+   "droppedCount": 0,
+   "valueEok": 38370.8,
+   "valueText": "38,371억",
+   "lowLiquidity": false,
+   "source": "관제탑 실측 주도 테마(테마보드)",
+   "leader": {
+    "name": "클로봇",
+    "code": "466100",
+    "changePct": 29.87,
+    "valueEok": 681.2
+   }
+  },
+  {
+   "rank": 3,
+   "name": "면역항암제",
+   "pct": 26.52,
+   "avgPct": 11.06,
+   "rise": 33,
+   "fall": 1,
+   "stockCount": 35,
+   "droppedCount": 0,
+   "valueEok": 2481.6,
+   "valueText": "2,482억",
+   "lowLiquidity": false,
+   "source": "관제탑 실측 주도 테마(테마보드)",
+   "leader": {
+    "name": "에이비엘바이오",
+    "code": "298380",
+    "changePct": 26.52,
+    "valueEok": 692.9
+   }
+  },
+  {
+   "rank": 4,
+   "name": "스마트팩토리(스마트공장)",
+   "pct": 21.74,
+   "avgPct": 8.86,
+   "rise": 38,
+   "fall": 0,
+   "stockCount": 38,
+   "droppedCount": 0,
+   "valueEok": 5728.8,
+   "valueText": "5,729억",
+   "lowLiquidity": false,
+   "source": "관제탑 실측 주도 테마(테마보드)",
+   "leader": {
+    "name": "라온로보틱스",
+    "code": "232680",
+    "changePct": 21.74,
+    "valueEok": 745.2
+   }
+  },
+  {
+   "rank": 5,
+   "name": "5G(5세대 이동통신)",
+   "pct": 21.08,
+   "avgPct": 7.62,
+   "rise": 53,
+   "fall": 2,
+   "stockCount": 56,
+   "droppedCount": 0,
+   "valueEok": 32090.3,
+   "valueText": "32,090억",
+   "lowLiquidity": false,
+   "source": "관제탑 실측 주도 테마(테마보드)",
+   "leader": {
+    "name": "서진시스템",
+    "code": "178320",
+    "changePct": 21.08,
+    "valueEok": 521.5
+   }
+  }
+ ],
+ "themesBasis": "관제탑 실측 주도 테마(테마보드) + 네이버 테마 구성 · 2026-11-27 KRX 확정 · 테마 평균 = 구성종목 평균(±100% 이상 제외) · 정렬 = 대금 300억↑ 대장주 등락률",
  "meta": {
   "generator": "scripts/build_signal_scorecard.py",
   "rules": [
@@ -345,7 +526,7 @@
   ],
   "briefings": [
    "briefings/2026-11-27_0730.md",
-   "briefings/2026-11-27_1930.md",
+   "briefings/2026-11-27_2000.md",
    "briefings/2026-11-26_0730.md",
    "briefings/2026-11-26_2000.md"
   ]
