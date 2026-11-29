@@ -2570,9 +2570,10 @@ function styleBlock(st, soft) {
   const blocks = arr(st.blocks, 12).map((x) => `- ${s(x, 240)}`).join('\n');
   return [
     `\n[블로그 양식 — 「${name}」 스타일 · ${soft ? '말투·호흡·기호만 따른다(소제목 구조는 카테고리 구성을 따른다)' : '구조·호흡·기호·말투만 따른다'}]`,
+    soft ? '- 분량: 이 양식에서는 말투·호흡·기호만 빌린다. 호흡이 짧아도 [분량] 규칙(2,400~3,200자·소제목 6개 이상)은 양보하지 않는다. 짧은 호흡 = 짧은 글 이 아니다.' : '',
     st.who ? `- 이 글이 왜 읽히는가: ${s(st.who, 200)}` : '',
     struct ? (soft ? '' : `- 구성 뼈대(위에서부터 이 순서대로 "## " 소제목을 만든다. 번호는 붙이지 않는다):\\n${struct}`) : '',
-    st.rhythm ? `- 문단 호흡: ${s(st.rhythm, 320)}` : '',
+    st.rhythm ? `- 문단 호흡(문장 길이만): ${s(st.rhythm, 320)}${soft ? ' — 이 호흡은 문장을 짧게 끊으라는 규칙일 뿐, 글을 짧게 쓰거나 소제목을 적게 쓰라는 뜻이 아니다.' : ''}` : '',
     symbols ? `- 쓰는 기호·박스(본문에 실제로 넣는다):\n${symbols}` : '',
     st.voice ? `- 말투 DNA: ${s(st.voice, 320)}` : '',
     rules ? `- 지킬 규칙:\n${rules}` : '',
@@ -2772,10 +2773,17 @@ const LIFE_CATS = {
   },
 };
 function lifeCat(key){ return LIFE_CATS[s(key, 12)] || null; }
-/* 🚦 이 글은 '생활·수익' 글인가 — true 면 주식 시황 전용 꼬리말·프롬프트를 절대 붙이지 않는다(2026-11-29) */
+/* 🚦 이 글은 '생활·수익' 글인가 — true 면 주식 시황 전용 꼬리말·프롬프트를 절대 붙이지 않고,
+   분량도 생활 글 기준(2,400~3,200자·소제목 6개 이상)을 쓴다(2026-11-29).
+   · category(위 6개 전용 카테고리)를 고르면 그 카테고리 문체·구성이 붙는다.
+   · 카테고리·페르소나 OS 나 아래 '블로그 양식·테마'처럼 theme 만 고른 경우에도 주식 시장(theme=stock)이
+     아니면 같은 생활 글 기준을 쓴다 — 같은 테마를 골랐는데 글자수가 900자/2,400자로 갈리면 안 된다. */
+const LIFE_THEMES = { selfhelp: 1, economy: 1, novel: 1, living: 1, cooking: 1, parenting: 1, travel: 1, hottem: 1 };
 function isLifePost(b){
   if (lifeCat(b && b.category)) return true;
-  return false;
+  const act = s(b && b.action, 20);
+  if (act && act !== 'blog') return false;   /* 쇼츠·다른 액션은 기존 기준 그대로 */
+  return !!LIFE_THEMES[s(b && b.theme, 20)];
 }
 /* 🧹 생활·수익 본문에 섞여 들어온 주식 시황 전용 꼬리말을 걷어낸다.
    대상: 「내일 09:00 시초가 대응」·「오늘 바로 써볼 무료 도구」·「더 볼 만한 곳」 블록과
@@ -2979,6 +2987,7 @@ function promptDailyEssay(b){
     + '5) 마무리 질문: 이웃에게 말을 거는 질문 1~2문장. ("여러분은 어땠어요?" 같은 자연스러운 존댓말. 댓글을 부르는 질문)',
     '\n[소제목] "## " 소제목 3~4개. 일상어로 짧게. 번호를 붙이지 않는다. (예: "## 아침에 본 뉴스", "## 그래도 밥은 먹어야지")',
     '\n[분량] 1,200~1,800자(공백 포함). 900자 미만이면 실패다.',
+    '\n[출력 전 자체 점검 — 어긴 채로 내면 실패다] body 의 "## " 소제목이 3~4개인지, 글자수(공백 포함)가 1,200자 이상인지 세어 보고 부족하면 장면을 더 쓴 뒤 출력한다.',
     '\n[문체] 해요체 위주. 문단은 1~3문장으로 짧게. "~했습니다"만 반복하지 말고 "~더라고요 / ~잖아요 / ~네요"를 섞는다. 감정은 형용사로 선언하지 말고 행동·장면으로 보여 준다.',
     '\n[금지 — 하나라도 나오면 실패]\n'
     + '- 표(마크다운 | |) 금지. 비교표·체크리스트·정리 박스 금지.\n'
@@ -3000,12 +3009,48 @@ function promptDailyEssay(b){
   };
 }
 
+/* ☕ 일상·에세이 분량 보강 — 정보글처럼 표·체크리스트로 늘리지 않고, 같은 날의 다른 장면 한두 문단을 덧붙인다. */
+function promptAppendDaily(b, cur){
+  return {
+    system: '너는 한국어 일상 에세이를 쓰는 40대 직장인 블로거다. 이미 쓴 글에 없는 장면만 덧붙인다. 정보·수치·표를 넣지 않는다.',
+    user: `[이미 쓴 글 — 이 내용과 겹치면 실패다]\n"""${s(cur, 8000)}"""\n\n`
+      + `[한 줄 메모] "${s(b && b.topic, 160)}"\n`
+      + '[덧붙일 것 — 이 글에 아직 없는 장면 2문단]\n'
+      + '- 그날의 다른 장면 하나(아이·배우자·집안·동네·날씨·밥상)를 1인칭으로 3~4문장.\n'
+      + '- 그 장면에서 문득 든 생각 1~2문장.\n'
+      + '- 이미 쓴 문장·장면을 반복하지 않는다. 표·체크리스트·숫자·주식 용어·교훈 강요 금지. 소제목(## )도 쓰지 않는다.\n'
+      + '- 해시태그 줄은 쓰지 않는다(원문에 이미 있다).\n'
+      + '[출력] extra 필드에 덧붙일 문단만(500~800자).',
+    schema: { type: 'object', properties: { extra: { type: 'string', description: '덧붙일 문단 2개' } }, required: ['extra'] },
+    maxTokens: 1600,
+    temperature: 0.95,
+    fastFirst: true,
+    longForm: true,
+  };
+}
+
+/* 본문 끝의 해시태그 한 줄을 지키면서 그 앞에 문단을 끼워 넣는다(에세이 보강용). */
+function appendBeforeTags(body, extra){
+  const src = String(body == null ? '' : body);
+  const lines = src.split('\n');
+  let last = lines.length - 1;
+  while (last >= 0 && !lines[last].trim()) last--;
+  const tail = last >= 0 ? lines[last].trim() : '';
+  if (/^#[^\s#]+(\s+#[^\s#]+)+$/.test(tail)) {
+    const head = lines.slice(0, last).join('\n').replace(/\s+$/, '');
+    return head + '\n\n' + extra + '\n\n' + tail;
+  }
+  return src.replace(/\s+$/, '') + '\n\n' + extra;
+}
+
 function promptBlog(b) {
   if (s(b && b.category, 12) === 'daily') return promptDailyEssay(b);
   const form = b.form || {};
   const life = isLifePost(b);   /* 생활·수익 5개 카테고리 글 — 분량·깊이·양식 기준이 다르다 */
-  /* 생활·수익 글은 테마 양식의 섹션 목록(책 서평 뼈대)을 쓰지 않는다 — 카테고리 구성이 뼈대다(2026-11-29) */
-  const sections = life ? '' : arr(form.sections, 8).map((x, i) => `${i + 1}) ${s(x, 80)}`).join('\n');
+  /* 생활·수익 글은 테마 양식의 섹션 목록(책 서평 뼈대)을 쓰지 않는다 — 카테고리 구성이 뼈대다(2026-11-29)
+     단, 6개 전용 카테고리가 없는 생활 글(카테고리·페르소나 OS · 테마 직접 선택)은 그 테마 양식의 섹션을 뼈대로 쓴다. */
+  const catLife = !!(b && lifeCat(b.category));
+  const sections = (life && catLife) ? '' : arr(form.sections, 8).map((x, i) => `${i + 1}) ${s(x, 80)}`).join('\n');
   const sample = s(b.toneSample, 4000);
   const note = s(b.experienceNote, 2000);
   const src = s(b.sourceMaterial, 8000);
@@ -3036,6 +3081,7 @@ function promptBlog(b) {
   const foxBlock = `\n[여우 스티커 — 본문에 정확히 2~3장. 이 목록의 id 만 쓴다]\n${foxStickerLines(foxIds)}\n- 넣는 자리: 소제목과 소제목 사이(그 섹션 마지막 문단 다음 줄). **반드시 단독 줄로** \`[FOX_STICKER:id]\` 만 쓴다. 다른 말·이모지를 같은 줄에 붙이지 않는다.\n- 도입부 1장 + 중간(핵심) 1장 + 마무리 1장 이하. 같은 id 를 두 번 쓰지 않는다. 표 안에는 넣지 않는다.\n- 결과 JSON 의 stickers 배열에 넣은 id 와 자리(where)를 적는다.`;
   const user = [
     `주제: ${s(b.topic, 200)}`,
+    life ? '[분량 계약 — 이걸 어기면 실패다] body 는 공백 포함 2,400~3,200자 · "## " 소제목 6개 이상 · 소제목마다 문단 3개 이상. 이 계약을 채우기 전에는 결과를 내지 않는다.' : '',
     form.name ? `양식: ${s(form.name, 40)} / 말투: ${s(form.tone, 40)}` : `말투: ${s(form.tone, 40) || '친근한 리뷰형'}`,
     sections ? `\n[반드시 이 순서로 섹션을 구성 — 소제목에 1) 같은 번호를 붙이지 않는다]\n${sections}` : '',
     form.highlight ? `\n[강조 포인트 — 이걸 지켜야 통과]\n${s(form.highlight, 400)}` : '',
@@ -3091,6 +3137,7 @@ ${rule5}
    - 그날 급등 테마·종목이 [참고 자료]에 있으면 그 이름을 검색어로 먼저 쓴다. 자료에 없는 테마·종목명을 만들지 않는다.
 [말투 — 어기면 실패다] "알아보겠습니다"·"결론적으로"·"~하는 것이 중요합니다" 같은 설명문 상투어를 쓰지 않는다. 문장을 짧게 끊고, 사람이 말하듯 쓴다.
 [출력] titles(3개: 호기심형·SEO형·친근형) · tags(10개) · seoKeywords(5~7개) · gaps(2개) · stickers(2~3개) · body(마크다운) · warnings(확인 필요 목록) 만 JSON 으로.`,
+    life ? '[출력 전 자체 점검 — 어긴 채로 내면 실패다]\n- body 의 글자수(공백 포함)를 세라. 2,400자 미만이면 "## " 소제목을 2개 더 만들어 각 4~6문단으로 채운 뒤 출력한다.\n- "## " 소제목이 6개 미만이면 실패다. 먼저 소제목 6개를 정하고 하나씩 채운다.\n- 문단 호흡은 짧게 유지하되, 소제목·문단 개수로 분량을 만든다(늘어진 문장으로 늘리지 않는다).' : '',
   ]
     .filter(Boolean)
     .join('\n');
@@ -9843,10 +9890,10 @@ module.exports = async function handler(req, res) {
          ☕ 일상·에세이는 정보글 분량(2,200자)을 강요하지 않는다 — 짧고 여운 있는 글이 기준이다. */
       let best = String(result.body);
       let tried = 0;
-      while (s(body.category, 12) !== 'daily' && best.length < 2200 && tried < 2 && deadline - Date.now() > 10000) {
+      while (s(body.category, 12) !== 'daily' && best.length < 2400 && tried < 2 && deadline - Date.now() > 8000) {
         tried++;
         try {
-          const ex = await generate(promptAppendLife(body, best), Math.min(deadline, Date.now() + 18000));
+          const ex = await generate(promptAppendLife(body, best), Math.min(deadline, Date.now() + 17000));
           const ed = extractJson(ex.text) || {};
           const extra = cleanBlogBody(String(ed.extra || '').trim(), true);
           if (extra.length > 250 && best.indexOf(extra.slice(0, 60)) < 0) best = best.replace(/\s+$/, '') + '\n\n' + extra;
@@ -9861,6 +9908,21 @@ module.exports = async function handler(req, res) {
         notes.push('분량을 채우려고 보강했습니다(' + best.length + '자).');
       } else if (s(body.category, 12) !== 'daily' && String(result.body).length < 2000) {
         notes.push('본문이 ' + String(result.body).length + '자로 짧습니다 — [다시 생성]을 누르면 더 길게 나옵니다.');
+      }
+      /* ☕ 일상·에세이는 정보글 2,400자를 강요하지 않지만, 스스로 정한 1,200~1,800자보다 짧게 끝나면
+         같은 날의 다른 장면 문단만 덧붙여 채운다(표·수치로 늘리지 않는다). */
+      if (s(body.category, 12) === 'daily' && String(result.body).length < 1200 && deadline - Date.now() > 8000) {
+        try {
+          const ex = await generate(promptAppendDaily(body, String(result.body)), Math.min(deadline, Date.now() + 16000));
+          const ed = extractJson(ex.text) || {};
+          const extra = cleanBlogBody(String(ed.extra || '').trim(), true);
+          if (extra.length > 200 && String(result.body).indexOf(extra.slice(0, 40)) < 0) {
+            result.body = appendBeforeTags(result.body, extra);
+            notes.push('일상 글 분량을 채웠습니다(' + result.body.length + '자).');
+          }
+        } catch (eD) {
+          notes.push('일상 글 보강이 실패했습니다: ' + String((eD && eD.message) || eD).slice(0, 80));
+        }
       }
     }
     if (prompt.meta && prompt.meta.introStyle) result.introStyle = prompt.meta.introStyle;
