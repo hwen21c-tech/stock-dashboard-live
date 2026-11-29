@@ -15440,7 +15440,7 @@ var CSVoice = (function () {
           var tag = LC5.key === 'deals' || LC5.key === 'revu'
             ? (qv ? '실측 + 검색 후보' : '실측 후보')
             : (api && api.source === 'google_news_rss' ? '오늘 기사 근거 후보' : (api && api.source === 'search' ? '검색 근거 후보' : '모델 제안 후보'));
-          note = tag + ' ' + items.length + '개 — 누르면 주제·참고 자료가 채워집니다';
+          note = tag;
           if (api && api.grounded === false) note += ' · ⚠️ 검색 미확인(날짜·가격은 글에서 다시 확인)';
         }
         lc5Show(items.slice(0, 8), '');
