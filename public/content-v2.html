@@ -2831,7 +2831,8 @@ html[data-theme="light"] .pcatcard .tone{color:#15803d}
         <input type="text" id="ytQuery" placeholder="검색어 (예: 동탄 아이랑 키즈카페)" maxlength="60">
         <button class="btn ghost" id="ytSearchBtn">검색</button>
         <button class="btn small primary" id="ytTypeAll" type="button" title="일반 영상과 쇼츠를 함께 봅니다">전체</button>
-        <button class="btn small ghost" id="ytTypeShorts" type="button" title="쇼츠만 봅니다">Shorts</button>
+        <button class="btn small ghost" id="ytTypeVideo" type="button" title="일반(가로·롱폼) 영상만 봅니다">🎬 일반 영상</button>
+        <button class="btn small ghost" id="ytTypeShorts" type="button" title="쇼츠만 봅니다">📱 쇼츠</button>
       </div>
       <div class="warnline" id="ytNotice" hidden></div>
       <div class="hint" id="ytStatus" style="margin-top:8px">유튜브 실제 검색입니다. 검색어를 넣고 [검색]을 누르면 서버가 지금 유튜브에서 찾은 영상을 바로 가져옵니다(최대 12개 · 5분 캐시).</div>
@@ -7340,7 +7341,7 @@ var CSVoice = (function () {
 
   /* ================= youtube 실제 검색 (Vercel /api/youtube-search) ================= */
   var YT = [];               // 지금 화면에 올라와 있는 실제 검색 결과
-  var YT_TYPE = 'all';       // all | shorts
+  var YT_TYPE = 'all';       // all | video | shorts
   var YT_SEQ = 0;            // 늦게 도착한 이전 응답 무시용
   var YT_MAX = 12;
   var ytResults = $('#ytResults'), ytGrid = $('#ytGrid'), ytCounter = $('#ytCounter'), ytProgress = $('#ytProgress');
@@ -7353,11 +7354,13 @@ var CSVoice = (function () {
   }
 
   function ytSetType(t){
-    YT_TYPE = (t === 'shorts') ? 'shorts' : 'all';
-    var a = $('#ytTypeAll'), s = $('#ytTypeShorts');
+    YT_TYPE = (t === 'shorts' || t === 'video') ? t : 'all';
+    var a = $('#ytTypeAll'), v = $('#ytTypeVideo'), s = $('#ytTypeShorts');
     if (a) a.className = 'btn small ' + (YT_TYPE === 'all' ? 'primary' : 'ghost');
+    if (v) v.className = 'btn small ' + (YT_TYPE === 'video' ? 'primary' : 'ghost');
     if (s) s.className = 'btn small ' + (YT_TYPE === 'shorts' ? 'primary' : 'ghost');
   }
+  var YT_TYPE_LABEL = { all: '전체', video: '일반 영상만', shorts: '쇼츠만' };
 
   function ytStatusText(msg){ if (ytStatus) ytStatus.textContent = msg; }
 
@@ -7397,7 +7400,7 @@ var CSVoice = (function () {
       state.ytSelected = [];
       ytResults.hidden = false;
       ytStatusText('실제 유튜브 검색 · "' + (j.query || q) + '" · ' + YT.length + '개' +
-        (YT_TYPE === 'shorts' ? ' · 쇼츠만' : '') + (j.cached ? ' · 5분 캐시' : '') +
+        (YT_TYPE !== 'all' ? ' · ' + YT_TYPE_LABEL[YT_TYPE] : '') + (j.cached ? ' · 5분 캐시' : '') +
         (j.fetchedAt ? ' · ' + new Date(j.fetchedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' }) + ' KST' : ''));
       renderYt();
       ytResults.scrollIntoView({ behavior:'smooth', block:'start' });
@@ -7417,6 +7420,10 @@ var CSVoice = (function () {
   if ($('#ytSearchBtn')) $('#ytSearchBtn').addEventListener('click', ytSearch);
   if ($('#ytTypeAll')) $('#ytTypeAll').addEventListener('click', function(){
     ytSetType('all');
+    if ((($('#ytQuery') && $('#ytQuery').value) || '').trim() && !$('#ytResults').hidden) ytSearch();
+  });
+  if ($('#ytTypeVideo')) $('#ytTypeVideo').addEventListener('click', function(){
+    ytSetType('video');
     if ((($('#ytQuery') && $('#ytQuery').value) || '').trim() && !$('#ytResults').hidden) ytSearch();
   });
   if ($('#ytTypeShorts')) $('#ytTypeShorts').addEventListener('click', function(){
@@ -7476,7 +7483,7 @@ var CSVoice = (function () {
       var thumb = v.thumb
         ? '<img src="' + esc(v.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
         : '<span class="vph">▶</span>';
-      var badge = v.shorts ? 'Shorts' : (v.dur || '');
+      var badge = v.shorts ? '📱 쇼츠' : (v.dur || '🎬 일반');
       var sub = [];
       if (v.ch) sub.push(v.ch);
       if (v.views) sub.push(v.views);
@@ -7520,7 +7527,7 @@ var CSVoice = (function () {
     picks.forEach(function(p, k){
       var meta = [];
       if (p.ch) meta.push(p.ch);
-      if (p.shorts) meta.push('Shorts'); else if (p.dur) meta.push(p.dur);
+      if (p.shorts) meta.push('📱 쇼츠'); else { meta.push('🎬 일반'); if (p.dur) meta.push(p.dur); }
       meta.push('발췌 구간은 AI 분석 후 결정');
       html += '<div class="pitem"><span class="role">' + roles[k] + '</span><span class="pt">' +
         esc(p.title) + '<small>' + esc(meta.join(' · ')) + '</small>' +
