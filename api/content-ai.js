@@ -2761,6 +2761,15 @@ const LIFE_CATS = {
     structure:
       '준비물 체크 → 시간대별 동선 → 주차·입장료·예약 팁 → 비·한파일 때 대안',
   },
+  /* ☕ 일상·에세이 — 정보 전달이 아니라 1인칭 공감 글. 표·주식 꼬리말·도구 홍보를 쓰지 않는다. */
+  daily: {
+    label: '폭스 일상·에세이',
+    search:
+      '오늘 한국 사람들이 실제로 겪고 이야기하는 일상 화제 — 날씨·계절·가족·아이·동네·음식·산책·경기·추억 중 최근 1~2일 안에 보도되거나 화제인 것',
+    tone: '따뜻한 1인칭 구어체. 해요체 위주로 짧게 끊고, 감정을 설명하지 않고 장면으로 보여 준다.',
+    structure:
+      '공감 도입 → 그날의 장면 풀기 → 마음 한 켠 → 가벼운 여운 → 이웃에게 묻는 질문',
+  },
 };
 function lifeCat(key){ return LIFE_CATS[s(key, 12)] || null; }
 /* 🚦 이 글은 '생활·수익' 글인가 — true 면 주식 시황 전용 꼬리말·프롬프트를 절대 붙이지 않는다(2026-11-29) */
@@ -2834,6 +2843,7 @@ const FOX_CAT_IDS = {
   deals: ['ship', 'unbox', 'best'],
   revu: ['unbox', 'ship', 'best'],
   travel: ['go', 'excited', 'weekend', 'kids'],
+  daily: ['hi', 'thanks', 'weekend', 'kids'],   /* 일상·사계절 — season_1·season_2·family_1·family_2 */
   signal: ['stock_chart', 'stock_wait', 'best', 'cheer'],
 };
 const FOX_MARK_RE = /\[FOX_STICKER:([a-z0-9_]+)\]/g;
@@ -2850,6 +2860,8 @@ function foxStickerLines(ids){
 /** 본문에 스티커 마커가 없으면 소제목 사이에 직접 끼워 넣는다 — 렌더링이 비지 않게. */
 function placeStickers(body, stickers, ids){
   let txt = String(body || '');
+  /* 인라인으로 붙은 마커도 단독 줄로 — 렌더링·복사본 모두 깔끔하게(2026-11-29) */
+  txt = txt.replace(/[ \t]*\[FOX_STICKER:([a-z0-9_]+)\][ \t]*/g, '\n\n[FOX_STICKER:$1]\n\n');
   const allowed = (ids || []).filter((x) => FOX_STICKERS[x]);
   const found = [];
   txt.replace(FOX_MARK_RE, (m, id) => { if (FOX_STICKERS[id] && found.indexOf(id) < 0) found.push(id); return m; });
@@ -2908,6 +2920,7 @@ const INTRO_CAT = {
   deals: ['핵심 요약 선제시형', '체크리스트형', '질문 던지기형'],
   revu: ['생활 경험담형', '톡·대화체형', '질문 던지기형'],
   travel: ['생활 경험담형', '체크리스트형', '질문 던지기형'],
+  daily: ['생활 경험담형', '톡·대화체형'],
 };
 function pickIntro(category, requested){
   const req = s(requested, 30);
@@ -2940,7 +2953,55 @@ function catBlock(b){
   ].join('\n');
 }
 
+/* ☕ 폭스 일상·에세이 — 원클릭 일상글. 정보글 규칙(표·수치·깊이 3종)을 쓰지 않는다. */
+function promptDailyEssay(b){
+  const topic = s(b.topic, 200);
+  const note = s(b.experienceNote, 1200);
+  const facts = arr(b.dailyFacts, 2);
+  const date = kstYmd();
+  const day = kstDayName();
+  const ids = FOX_CAT_IDS.daily;
+  const foxBlock = `\n[여우 스티커 — 본문에 정확히 2~3장. 이 목록의 id 만 쓴다]\n${foxStickerLines(ids)}\n`
+    + '- 넣는 자리: 소제목과 소제목 사이, 그 섹션 마지막 문단 다음 줄. **반드시 단독 줄로** `[FOX_STICKER:id]` 만 쓴다.\n'
+    + '- 도입 뒤 1장 + 중간 1장 + 마무리 1장 이하. 같은 id 를 두 번 쓰지 않는다. 표 안에는 넣지 않는다.\n'
+    + '- 결과 JSON 의 stickers 배열에 넣은 id 와 자리(where)를 적는다.';
+  const user = [
+    `[오늘] ${date} (${day}요일, 한국 시간 KST)`,
+    `[한 줄 메모 — 사용자가 직접 쓴 오늘의 일상] "${topic}"`,
+    note ? `\n[사용자 메모 — 여기 적힌 사실만 1인칭으로 쓴다]\n"""${note}"""` : '',
+    '\n' + dailyFactBlock(facts, date),
+    '\n[이 글의 성격] 40대, 두 아이를 키우는 직장인 아빠가 조용히 앉아 쓴 1인칭 일상 에세이. 정보 전달글이 아니라 공감 글이다. 잘 쓰인 이웃 블로그의 일상 글처럼 담백하게.',
+    '\n[구성 — 이 순서를 뼈대로]\n'
+    + '1) 도입 2~4문장: 인사·자기소개 없이 그날의 장면 하나로 시작한다. 소리·온도·표정·아이의 말 같은 감각 하나를 먼저 놓는다.\n'
+    + '2) 장면 풀기 3~4문단: 그 일이 있던 때의 상황과 마음속 말을 천천히. 짧은 문장과 긴 문장을 섞는다.\n'
+    + '3) 마음 한 켠: 왜 아쉬웠는지/왜 따뜻했는지 — 남에게 설명하듯이 아니라 혼잣말처럼.\n'
+    + '4) 여운 1~2문단: 내일의 작은 다짐, 혹은 지금 창밖의 풍경.\n'
+    + '5) 마무리 질문: 이웃에게 말을 거는 질문 1~2문장. ("여러분은 어땠어요?" 같은 자연스러운 존댓말. 댓글을 부르는 질문)',
+    '\n[소제목] "## " 소제목 3~4개. 일상어로 짧게. 번호를 붙이지 않는다. (예: "## 아침에 본 뉴스", "## 그래도 밥은 먹어야지")',
+    '\n[분량] 1,200~1,800자(공백 포함). 900자 미만이면 실패다.',
+    '\n[문체] 해요체 위주. 문단은 1~3문장으로 짧게. "~했습니다"만 반복하지 말고 "~더라고요 / ~잖아요 / ~네요"를 섞는다. 감정은 형용사로 선언하지 말고 행동·장면으로 보여 준다.',
+    '\n[금지 — 하나라도 나오면 실패]\n'
+    + '- 표(마크다운 | |) 금지. 비교표·체크리스트·정리 박스 금지.\n'
+    + '- 주식·시황 용어(시초가·수급·코스피·매수·타점·거래대금·갭) 금지. 주식 꼬리말·무료 도구·1초 체커·특가 레이더·유튜브 @폭스시그널 박스 금지.\n'
+    + '- "아쉬운 점:", "✍️ 내 경험 한 줄:", "[확인 필요]" 금지.\n'
+    + '- 확인되지 않은 스코어·날짜·상대팀·선수 이름·장소명·가격을 만들지 않는다.\n'
+    + '- 교훈을 강요하는 마무리("중요합니다", "명심해야 합니다") 금지.\n'
+    + '- 본문 끝에 "#태그1 #태그2 …" 해시태그 한 줄만 넣는다(5~7개, 공백 없는 형태).',
+    foxBlock,
+    '\n[출력] titles(3개: 호기심형·SEO형·친근형, 각 32자 이내) · tags(10개) · seoKeywords(5~7개) · gaps(2개) · stickers(2~3개) · body(마크다운) · warnings(확인 필요 목록) 만 JSON 으로.',
+  ].filter(Boolean).join('\n');
+  return {
+    system: '너는 한국어 일상 에세이를 쓰는 40대 직장인 블로거다. 뉴스 요약이나 정보 글이 아니라, 오늘 있었던 일과 그때의 마음을 담백하게 쓴다. 확인된 것만 쓰고 없는 숫자를 만들지 않는다.',
+    user,
+    schema: SCHEMA_BLOG,
+    maxTokens: 3200,
+    temperature: 0.95,
+    meta: { introStyle: '생활 경험담형', category: 'daily', foxIds: ids, essay: true },
+  };
+}
+
 function promptBlog(b) {
+  if (s(b && b.category, 12) === 'daily') return promptDailyEssay(b);
   const form = b.form || {};
   const life = isLifePost(b);   /* 생활·수익 5개 카테고리 글 — 분량·깊이·양식 기준이 다르다 */
   /* 생활·수익 글은 테마 양식의 섹션 목록(책 서평 뼈대)을 쓰지 않는다 — 카테고리 구성이 뼈대다(2026-11-29) */
@@ -4286,6 +4347,8 @@ async function handleDeepFetch(res, body){
 /* 📰 Google News KR RSS — 무료로 '오늘 실제 기사'를 받아온다(검색 그라운딩 쿼터가 없어도 실시간 근거 확보) */
 const NEWS_RSS_Q = {
   econ: '연말정산 OR 기준금리 OR 환율 OR 물가 OR 대출금리 OR 지원금',
+  /* ☕ 일상 — 고정 키워드 없이 사용자가 쓴 한 줄에서 뽑은 검색어만 쓴다('' = query 그대로) */
+  daily: '',
   book: '신간 OR 베스트셀러 OR 책 추천 OR 서점',
   travel: '주말 나들이 OR 국내여행 OR 축제 OR 눈꽃 OR 온천 OR 가볼만한곳',
   deals: '특가 OR 할인 OR 숙소 특가 OR 프로모션',
@@ -4304,9 +4367,11 @@ function rssField(item, tag){
   return m ? rssText(m[1]) : '';
 }
 async function fetchNewsRss(catKey, query, max){
+  const hasBase = Object.prototype.hasOwnProperty.call(NEWS_RSS_Q, catKey);
+  if (!hasBase) return [];
   const base = NEWS_RSS_Q[catKey];
-  if (!base) return [];
-  const q = encodeURIComponent(query ? `${query} ${base}` : base);
+  const q = encodeURIComponent([query, base].filter(Boolean).join(' '));
+  if (!q) return [];
   const url = `https://news.google.com/rss/search?q=${q}&hl=ko&gl=KR&ceid=KR:ko`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 9000);
@@ -4345,8 +4410,104 @@ async function fetchNewsRss(catKey, query, max){
   return out.slice(0, Math.min(10, Math.max(4, Number(max) || 8)));
 }
 
+/* ☕ 폭스 일상·에세이 — 사용자가 쓴 한 줄 메모에서 검색어를 뽑아,
+   오늘 실제로 보도된 소식 1~2건만 '팩트 대조용'으로 붙인다(2026-11-29).
+   · 소식이 없으면 빈 배열 — 억지로 스코어·날짜·인물을 만들지 않는다.
+   · 기사 제목만 넘긴다(본문 추측 금지). */
+const DAILY_STOP = new Set(('어제 오늘 내일 그제 아침 점심 저녁 밤 낮 새벽 기분 생각 느낌 아쉬움 아쉽다 아쉬워 아쉬웠다 ' +
+  '좋다 싫다 우리 나 내 제 저 그 이 것 수 때 좀 너무 정말 진짜 그냥 조금 많이 아이 아이들 가족 집 주말 산책 나들이 ' +
+  '일상 이야기 얘기 블로그 글 후기 경험 하루 오후 시간 마음 사람 사람들 그리고 그래서 하지만 근데').split(/\s+/));
+/* 너무 넓어서 단독 검색어로는 쓰지 않는 말 — 두 단어를 묶은 검색에는 그대로 쓴다. */
+const DAILY_BROAD = new Set(['대한민국', '한국', '우리나라', '정부', '국민', '정치', '경제', '사회', '뉴스']);
+/* 한 줄 메모 → 검색어. '축구경기'처럼 뒤에 붙은 말은 줄기('축구')도 함께 만든다. */
+function dailyKeywords(topic){
+  const raw = String(topic == null ? '' : topic);
+  const tokens = [];
+  const stems = [];
+  raw.replace(/[^0-9A-Za-z가-힣\s]/g, ' ').split(/\s+/).forEach((w0) => {
+    let w = String(w0 || '').trim();
+    if (!w) return;
+    w = w.replace(/(으로|에서|에게|부터|까지|보다|처럼|이랑|하고|한테|은|는|이|가|을|를|에|도|와|과|로|서|며|고)$/, '');
+    if (w.length < 2 || w.length > 12) return;
+    if (DAILY_STOP.has(w)) return;
+    if (tokens.indexOf(w) < 0) tokens.push(w);
+    const st = w.replace(/(경기|시합|뉴스|소식|결과|사건|사고|날씨|이슈|경기결과)$/, '');
+    if (st && st !== w && st.length >= 2 && !DAILY_STOP.has(st) && stems.indexOf(st) < 0) stems.push(st);
+  });
+  return { tokens: tokens.slice(0, 4), stems: stems.slice(0, 2) };
+}
+function dailyFactBlock(items, date){
+  if (!items || !items.length) {
+    return '[실시간 소식 — 없음]\n- 오늘 확인된 관련 뉴스를 찾지 못했습니다. 날짜·스코어·상대·선수 이름·장소명을 단정하지 말고, 사용자의 메모에 있는 감정과 보편적인 일상 장면만으로 씁니다.\n';
+  }
+  return '[실시간 확인된 소식 — Google News KR · ' + date + ' 수집 ' + items.length + '건. 이 목록에 적힌 것만 사실로 씁니다]\n'
+    + items.map((n, i) => `${i + 1}) ${n.title}${n.media ? ' (' + n.media + ')' : ''}${n.date ? ' · ' + n.date : ''}`).join('\n')
+    + '\n- 목록에 없는 스코어·상대팀·선수 이름·날짜·인물을 만들지 않습니다. 제목에 없는 세부(득점자·인터뷰·발언)를 추측하지 않습니다.\n'
+    + '- 목록이 사용자의 한 줄 메모(감정·체감)와 어긋나면, 메모의 감정은 살리되 결과·스코어·날짜를 단정하지 않습니다.\n'
+    + '- 이 목록은 날짜·사실 확인용이다. 글의 소재로 억지로 끌어오지 말고, 자연스럽게 닿을 때만 한 문장 언급합니다.\n';
+}
+async function dailyFactSearch(topic){
+  const kw = dailyKeywords(topic);
+  if (!kw.tokens.length) return { items: [], q: '', err: '' };
+  /* 검색어를 좁게 → 넓게. (예: '대한민국 축구경기' → '대한민국 축구' → '축구경기') */
+  const variants = [];
+  const add = (v) => { v = String(v || '').trim(); if (v && variants.indexOf(v) < 0) variants.push(v); };
+  add(kw.tokens.slice(0, 3).join(' '));
+  if (kw.stems.length) {
+    const withStems = kw.tokens.map((t) => {
+      const st = t.replace(/(경기|시합|뉴스|소식|결과|사건|사고|날씨|이슈|경기결과)$/, '');
+      return (st && st !== t) ? st : t;
+    });
+    add(withStems.slice(0, 3).join(' '));
+  }
+  kw.tokens.concat(kw.stems)
+    .filter((t) => t.length >= 3 && !DAILY_STOP.has(t) && !DAILY_BROAD.has(t))
+    .sort((a, b) => b.length - a.length)
+    .forEach(add);
+  const all = kw.tokens.concat(kw.stems);
+  const started = Date.now();
+  let lastErr = '';
+  for (let vi = 0; vi < variants.length; vi++) {
+    if (vi > 0 && Date.now() - started > 7000) break;
+    let items = [];
+    try {
+      items = await Promise.race([
+        fetchNewsRss('daily', variants[vi], 10),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('rss_timeout')), 4500)),
+      ]);
+    } catch (e) {
+      lastErr = String((e && e.message) || e).slice(0, 80);
+      continue;
+    }
+    const scored = [];
+    items.forEach((it) => {
+      /* 일상 글의 팩트는 '오늘·어제' 맥락 — 3일이 지난 기사는 넣지 않는다. */
+      const ts = Date.parse(String(it.date || '').replace(' ', 'T'));
+      if (isFinite(ts) && Date.now() - ts > 3 * 24 * 3600 * 1000) return;
+      const t = String(it.title || '');
+      let hit = 0;
+      all.forEach((k) => { if (t.indexOf(k) > -1) hit++; });
+      if (hit > 0) scored.push({ title: it.title, media: it.media, link: it.link, date: it.date, hit });
+    });
+    scored.sort((a, b) => (b.hit - a.hit) || String(b.date).localeCompare(String(a.date)));
+    if (scored.length) {
+      return { items: scored.slice(0, 2).map((x) => ({ title: x.title, media: x.media, link: x.link, date: x.date })), q: variants[vi], err: '' };
+    }
+  }
+  return { items: [], q: variants[0], err: lastErr };
+}
+async function handleDailyFacts(res, body){
+  const topic = s(body && body.topic, 200);
+  if (!topic) return send(res, 400, { ok: false, action: 'daily_facts', reason: 'missing_topic', message: '주제(한 줄 메모)가 필요합니다.' });
+  const r = await dailyFactSearch(topic);
+  return send(res, 200, {
+    ok: true, action: 'daily_facts', topic, query: r.q, items: r.items,
+    source: r.items.length ? 'google_news_rss' : '', err: r.err || undefined, date: kstYmd(),
+  });
+}
+
 /**
- * POST { action: 'topic_search', category: 'econ'|'book'|'deals'|'revu'|'travel', query? }
+ * POST { action: 'topic_search', category: 'econ'|'book'|'deals'|'revu'|'travel'|'daily', query? }
  *  → 오늘 날짜 기준 후보 4~5개. Google News KR RSS 로 실제 기사를 먼저 받아 근거로 넣고(source:'google_news_rss'),
  *    RSS 가 실패하면 Google Search 그라운딩 → 검색 없이 순으로 폴백한다(grounded:false, source:'model').
  *  · deals/revu 는 프런트가 data/*.json 실측을 먼저 읽으므로, 여기는 '키워드 추가 서치' 역할도 겸한다.
@@ -9252,6 +9413,7 @@ module.exports = async function handler(req, res) {
   if (action === 'aura_compose') return handleAuraCompose(res, body, keyConfigured);
   // 🔍 생활·수익 5개 카테고리 — 오늘의 추천 후보(Google Search 그라운딩, 실패는 정직하게 알림)
   // 📄 원문 딥 리서치 — 후보 카드의 글 주소를 서버가 읽어 실제 본문을 참고 자료로 넘긴다
+  if (action === 'daily_facts') return handleDailyFacts(res, body);
   if (action === 'deep_fetch') return handleDeepFetch(res, body);
   if (action === 'topic_search') return handleTopicSearch(res, body, keyConfigured);
   // 📋 업무 대시보드 — 보고서 문구 정리 · 자연어 분류 · 회의 녹음 전사/요약
@@ -9288,6 +9450,11 @@ module.exports = async function handler(req, res) {
   let srcMeta = null;
   if (action === 'blog') {
     if (!s(body.topic, 200)) return send(res, 400, { ok: false, reason: 'missing_topic', message: '주제(topic)가 필요합니다.' });
+    /* ☕ 일상·에세이 — 생성 전에 오늘 실제 소식 1~2건을 먼저 받아 팩트로 대조한다(없으면 빈 배열). */
+    if (s(body.category, 12) === 'daily') {
+      const df = await dailyFactSearch(s(body.topic, 200));
+      body = { ...body, dailyFacts: df.items, dailyQuery: df.q, dailyErr: df.err };
+    }
     prompt = promptBlog({ ...body, banPhrases, form: body.form || {} });
   } else if (action === 'video_plan') {
     const clips = arr(body.clips, 6);
@@ -9648,6 +9815,12 @@ module.exports = async function handler(req, res) {
   if (out.fellBack) {
     notes.push(`${PRIMARY_MODEL} 이 응답하지 않아 ${out.model} 이 대신 작성했습니다.`);
   }
+  if (action === 'blog' && s(body.category, 12) === 'daily') {
+    const dn = arr(body.dailyFacts, 2).length;
+    notes.push(dn
+      ? `실시간 소식 ${dn}건을 사실 대조에 넣었습니다 — 날짜·결과가 어긋나면 그 부분은 단정하지 않습니다.`
+      : '오늘 확인된 실시간 소식이 없어 날짜·결과를 단정하지 않고 썼습니다.');
+  }
 
   const data = parsed || {};
   let result;
@@ -9665,10 +9838,11 @@ module.exports = async function handler(req, res) {
         result.body = sc.body;
         notes.push('생활·수익 글이라 주식 시황 전용 꼬리말 ' + sc.removed + '줄을 걷어냈습니다.');
       }
-      /* 📝 분량 보강 — 2,000자 미만이면 최대 2번 더 채운다(남은 시간이 있을 때만, 전체 52초 한도). */
+      /* 📝 분량 보강 — 2,000자 미만이면 최대 2번 더 채운다(남은 시간이 있을 때만, 전체 52초 한도).
+         ☕ 일상·에세이는 정보글 분량(2,200자)을 강요하지 않는다 — 짧고 여운 있는 글이 기준이다. */
       let best = String(result.body);
       let tried = 0;
-      while (best.length < 2200 && tried < 2 && deadline - Date.now() > 10000) {
+      while (s(body.category, 12) !== 'daily' && best.length < 2200 && tried < 2 && deadline - Date.now() > 10000) {
         tried++;
         try {
           const ex = await generate(promptAppendLife(body, best), Math.min(deadline, Date.now() + 18000));
@@ -9684,7 +9858,7 @@ module.exports = async function handler(req, res) {
       if (best !== String(result.body)) {
         result.body = best;
         notes.push('분량을 채우려고 보강했습니다(' + best.length + '자).');
-      } else if (String(result.body).length < 2000) {
+      } else if (s(body.category, 12) !== 'daily' && String(result.body).length < 2000) {
         notes.push('본문이 ' + String(result.body).length + '자로 짧습니다 — [다시 생성]을 누르면 더 길게 나옵니다.');
       }
     }
@@ -9764,6 +9938,7 @@ module.exports = async function handler(req, res) {
     tries: out.tries,
     data: result,
     source: srcMeta || undefined,
+    dailyFacts: (action === 'blog' && s(body.category, 12) === 'daily') ? arr(body.dailyFacts, 2) : undefined,
     __raw: parsed ? undefined : out.text.slice(0, 20000),
   });
 };

@@ -524,6 +524,16 @@
   .wvrow input[type=color]{width:40px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:#08111f}
   .wvrender{display:flex;flex-wrap:wrap;gap:11px;align-items:flex-start;min-width:0}
   #wvCanvas{flex:0 0 auto;width:164px;max-width:100%;aspect-ratio:9/16;height:auto;border-radius:12px;border:1px solid var(--line);background:#060a12}
+  /* 🖼️ 시그니처 썸네일 — 체크박스 + PNG 저장 + 미리보기 */
+  .wvsig{border:1px solid rgba(249,115,22,.34);border-radius:12px;padding:9px 11px;margin:0 0 10px;
+    background:linear-gradient(150deg,rgba(8,17,36,.92),rgba(15,23,42,.72));display:grid;gap:8px;min-width:0}
+  html[data-theme="light"] .wvsig{background:linear-gradient(150deg,#0b1a33,#132a4a);border-color:rgba(249,115,22,.5)}
+  .wvsig .wvrow{gap:6px}
+  .wvsigprev{display:flex;gap:9px;align-items:flex-start;min-width:0}
+  #wvSigCanvas{flex:0 0 auto;width:104px;max-width:38%;aspect-ratio:9/16;height:auto;border-radius:9px;
+    border:1px solid rgba(249,115,22,.45);background:#081124;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .wvsigmeta{flex:1 1 150px;min-width:0;font-size:10px;font-weight:800;line-height:1.55;color:#CBD5E1;word-break:keep-all}
+  .wvsigmeta b{color:#F5B544}
   .wvside{flex:1 1 190px;min-width:0;display:grid;gap:8px}
   .wvprog{height:9px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden}
   .wvprog>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#a855f7);transition:width .18s}
@@ -3029,13 +3039,13 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
 
     <!-- ✍️ 생활·수익 전용 — 카테고리 · 페르소나 OS (creator-studio 이식) -->
     <div class="life-only" id="lifeStep1Cat">
-  <!-- ===== 🗂️ 생활·수익 전용 카테고리 5종 + 오늘의 추천 후보 (2026-11-29) ===== -->
+  <!-- ===== 🗂️ 생활·수익 전용 카테고리 6종 + 오늘의 추천 후보 (2026-11-29) ===== -->
   <div class="lc5" id="lc5">
     <div class="lc5head">
-      <b>🗂️ 생활·수익 5개 전용 카테고리</b>
+      <b>🗂️ 생활·수익 6개 전용 카테고리</b>
       <span class="lc5now" id="lc5Now">아직 안 고름</span>
     </div>
-    <div class="lc5chips" id="lc5Chips" role="group" aria-label="생활·수익 전용 카테고리 5종"></div>
+    <div class="lc5chips" id="lc5Chips" role="group" aria-label="생활·수익 전용 카테고리 6종"></div>
     <div class="lc5search">
       <input type="text" id="lc5Q" maxlength="40" placeholder="(선택) 검색어 — 비우면 오늘 기준으로 찾습니다" aria-label="오늘의 추천 검색어">
       <button class="btn primary" id="lc5SearchBtn" type="button" data-mode="news">📰 오늘의 기사 후보</button>
@@ -4407,6 +4417,17 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
       </div>
     </details>
   </details><!-- /#wvPanel -->
+    <div class="wvsig" id="wvSigBox">
+      <div class="wvrow">
+        <label class="aftoggle" for="wvSigIntro" title="켜 두면 [▶ 생성]으로 만드는 영상 맨 앞 0.35초에 오늘 제목·날짜·해시태그가 반영된 시그니처 썸네일이 자동으로 들어갑니다."><input type="checkbox" id="wvSigIntro" checked> 🖼️ 시그니처 썸네일 첫 0.35초 자동 넣기</label>
+        <button class="btn small" id="wvThumbBtn" type="button" title="지금 대본의 오늘 제목·날짜·해시태그·공식 여우로 1080×1920 시그니처 썸네일 PNG를 저장합니다">🖼️ 썸네일 PNG 저장</button>
+        <span class="hint" style="margin:0;flex:1 1 140px;min-width:0">딥네이비 · FOX SIGNAL 바 · 2줄 제목 · 해시태그 3 · 공식 여우</span>
+      </div>
+      <div class="wvsigprev">
+        <canvas id="wvSigCanvas" width="1080" height="1920" aria-label="시그니처 썸네일 미리보기"></canvas>
+        <div class="wvsigmeta" id="wvSigMeta">대본을 넣으면 오늘 제목·날짜·해시태그로 자동으로 그립니다. 생성 영상 맨 앞 0.35초에도 같은 썸네일이 들어갑니다.</div>
+      </div>
+    </div>
     <div class="wvrender">
       <canvas id="wvCanvas" width="1080" height="1920" aria-label="쇼츠 영상 미리보기"></canvas>
       <div class="wvside">
@@ -4419,7 +4440,6 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
         <div class="wvrow">
           <button class="btn small" id="wvUpBtn" type="button" title="제목 + 설명글 + 해시태그 + 고정 댓글을 한 번에 복사">📋 업로드 세트 복사</button>
           <button class="btn small" id="wvSrtBtn" type="button" title="지금 컷들의 타임스탬프·자막을 표준 .srt 형식으로 복사 — 캡컷·프리미어에서 바로 불러옵니다">📝 자막 SRT 복사</button>
-          <button class="btn small" id="wvThumbBtn" type="button" title="유튜브 쇼츠 업로드용 대표 썸네일 1080×1920 PNG 1장을 바로 저장합니다">🖼️ 쇼츠 대표 썸네일 저장</button>
           <a class="btn small ghost" id="wvDl" hidden download>⬇ 영상 저장</a>
         </div>
         <div class="hint">MP4 우선, 브라우저가 못 만들면 WebM으로 저장합니다. 생성 중에는 이 탭을 닫지 마세요.</div>
@@ -15369,7 +15389,7 @@ var CSVoice = (function () {
        · deals/revu = data/*.json 실측을 먼저 읽고, 검색어가 있으면 API를 더한다.
        ================================================================== */
     var LC5_ORIGIN = 'https://stock-dashboard-live-bice.vercel.app';
-    var LC5_THEME_NAME = { economy:'경제', selfhelp:'자기계발', hottem:'SNS 핫템 가격비교', living:'생활지혜', travel:'여행(특가)' };
+    var LC5_THEME_NAME = { economy:'경제', selfhelp:'자기계발', hottem:'SNS 핫템 가격비교', living:'생활지혜', travel:'여행(특가)', daily:'일상·에세이' };
     var LC5_DEF = {
       econ: { label:'폭스 경제·재테크', emoji:'💰', theme:'economy', tone:'정보 전달 전문가 톤', struct:'비교분석형',
         ph:'예) 연말정산 환급금, 12월에 확인할 것',
@@ -15390,9 +15410,14 @@ var CSVoice = (function () {
       travel: { label:'폭스 여행·라이프', emoji:'✈️', theme:'travel', tone:'친근한 육아/생활 구어체', struct:'체크리스트형',
         ph:'예) 12월 아이와 당일치기 눈꽃 나들이',
         btn:'🔍 오늘의 여행·라이프 후보 찾기',
-        q:['12월 아이와 눈꽃 나들이','실내 키즈 명소 3곳','온천 가족 여행 준비물','주차·입장료까지 정리'] }
+        q:['12월 아이와 눈꽃 나들이','실내 키즈 명소 3곳','온천 가족 여행 준비물','주차·입장료까지 정리'] },
+      /* ☕ 원클릭 일상글 — 한 줄 메모만 적으면 오늘 실제 소식으로 사실을 맞춰 따뜻한 1인칭 에세이를 쓴다 */
+      daily: { label:'폭스 일상·에세이', emoji:'☕', theme:'living', tone:'감성 스토리텔링 톤', struct:'톡·대화체형',
+        ph:'예) 어제 대한민국 축구경기 져서 아쉬움',
+        btn:'☕ 오늘의 일상 후보 찾기', newsBtn:'☕ 오늘의 일상 후보',
+        q:['어제 대한민국 축구경기 져서 아쉬움','오늘 아이들과 동탄 호수공원 산책','비 오는 일요일 오후에','퇴근길에 본 노을'] }
     };
-    var LC5_ORDER = ['econ','book','deals','revu','travel'];
+    var LC5_ORDER = ['econ','book','deals','revu','travel','daily'];
     var LC5_FOX = {
       hello:{ file:'official_1.png', label:'안녕!' },
       best:{ file:'official_2.png', label:'최고👍' },
@@ -15459,7 +15484,7 @@ var CSVoice = (function () {
         if (nx) nx.textContent = '아직 안 고름';
         return;
       }
-      if (sb) sb.textContent = '📰 오늘의 기사 후보';   /* 🟢 블로그 후보는 옆 버튼으로 분리(2026-11-29) */
+      if (sb) sb.textContent = d.newsBtn || '📰 오늘의 기사 후보';   /* 🟢 블로그 후보는 옆 버튼으로 분리(2026-11-29) */
       if (qi) qi.placeholder = '(선택) ' + d.ph;
       if (tp) tp.placeholder = d.ph;
       if (tq) tq.innerHTML = d.q.map(function(x){ return '<button class="qchip" type="button" data-topic="' + esc(x) + '">' + esc(x) + '</button>'; }).join('');
@@ -15503,6 +15528,11 @@ var CSVoice = (function () {
       lc5Render(); lc5Sync();
       if (!LC5.key){ lc5Msg('카테고리를 고르면 오늘 기준 후보 4~5개를 찾아 드립니다.'); return; }
       var d = lc5Def(LC5.key);
+      if (LC5.key === 'daily'){
+        lc5Msg('☕ <b>폭스 일상·에세이</b> — 위 <b>[주제 · 키워드]</b>에 오늘의 한 줄만 적고 <b>[🤖 AI 본문 생성]</b>을 누르면, 오늘 실제 소식으로 날짜·결과를 맞춘 따뜻한 1인칭 에세이가 나옵니다. (표·주식 꼬리말 없음, 여우 스티커 자동)');
+        say('☕ 폭스 일상·에세이 — 한 줄 메모만 적고 [🤖 AI 본문 생성]을 누르면 됩니다.');
+        return;
+      }
       lc5Msg('✅ <b>' + esc(d.label) + '</b> 준비됨 — 「' + esc(d.btn.replace('🔍 ', '')) + '」를 누르면 오늘 후보를 찾습니다. 양식·톤·구조도 이 카테고리 기본값으로 맞춰 두었습니다.');
       say('🗂️ ' + d.label + ' — 검색 버튼·예시·테마(' + (LC5_THEME_NAME[d.theme] || d.theme) + ')·톤·구조를 한 번에 바꿨습니다.');
     }
@@ -28108,6 +28138,10 @@ var CSVoice = (function () {
     var ctx = ctxOf(cv);
     var spec = S.spec, cuts = S.cuts;
     if (!spec || !cuts.length) return;
+    /* 🖼️ 시그니처 썸네일 — 영상 맨 앞 0.35초는 썸네일 한 장(녹화에도 그대로 들어간다) */
+    var lead = S.sigLead || 0;
+    if (lead > 0 && t < lead) { drawSigThumb(ctx); return; }
+    if (lead > 0) t = t - lead;
     if (designOf() === 'fox') { drawFoxFrame(t); return; }
     if (ROLE[designOf()]) { drawRoleFrame(t); return; }
     var idx = 0;
@@ -28198,7 +28232,8 @@ var CSVoice = (function () {
     var raw = opt.spec || (W.WVID_SRC && W.WVID_SRC.shorts ? W.WVID_SRC.shorts() : null);
     var spec = normSpec(raw);
     if (!spec) return { error: 'no-spec' };
-    var prev = { spec: S.spec, cuts: S.cuts, total: S.total, force: S.tplForce, cd: S.cfg.chartData, design: S.designForce };
+    var prev = { spec: S.spec, cuts: S.cuts, total: S.total, force: S.tplForce, cd: S.cfg.chartData, design: S.designForce, lead: S.sigLead };
+    S.sigLead = 0;
     var pv = previewCuts(spec);
     S.spec = spec; S.cuts = pv.cuts; S.total = pv.total;
     S.tplForce = opt.tpl || null;
@@ -28229,7 +28264,7 @@ var CSVoice = (function () {
         frames.push({ cut: i + 1, at: +at.toFixed(2), boxes: boxes.length, violations: v.length });
       });
     });
-    S.spec = prev.spec; S.cuts = prev.cuts; S.total = prev.total; S.tplForce = prev.force; S.cfg.chartData = prev.cd; S.designForce = prev.design;
+    S.spec = prev.spec; S.cuts = prev.cuts; S.total = prev.total; S.tplForce = prev.force; S.cfg.chartData = prev.cd; S.designForce = prev.design; S.sigLead = prev.lead;
     return {
       tpl: opt.tpl || S.cfg.tpl, design: opt.design || designOf(), cuts: pv.cuts.length, frames: frames.length,
       boxes: boxCount, violations: viol.length, detail: viol.slice(0, 10),
@@ -28265,7 +28300,7 @@ var CSVoice = (function () {
   }
 
   function reset() {
-    S.abort = true; S.running = false;
+    S.abort = true; S.running = false; S.sigLead = 0;
     if (S.timer) { clearInterval(S.timer); S.timer = null; }
     if (S.rec && S.rec.state !== 'inactive') { try { S.rec.stop(); } catch (e) {} }
     if (S.actx && S.actx.state === 'running') { try { S.actx.suspend(); } catch (e) {} }
@@ -28295,6 +28330,10 @@ var CSVoice = (function () {
     if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.protocol !== 'file:') {
       say('⚠️ HTTPS가 아니면 일부 브라우저가 녹화를 막습니다. https 주소로 열어 주세요.');
     }
+    var sigChk = $('#wvSigIntro');
+    /* 녹화는 t0(0.28초 뒤)보다 먼저 시작하므로, 그 여유만큼 빼야 파일 맨 앞 썸네일이 정확히 0.35초가 된다. */
+    S.sigLead = (!sigChk || sigChk.checked) ? Math.max(0, SIG.lead - SIG.preroll) : 0;
+    if (S.sigLead) { sigLoad(); }
     S.running = true; S.abort = false; S.chunks = []; S.blob = null;
     if (S.url) { try { URL.revokeObjectURL(S.url); } catch (e) {} S.url = ''; }
     var vEl = $('#wvVideo'); if (vEl) { vEl.hidden = true; vEl.removeAttribute('src'); }
@@ -28317,7 +28356,7 @@ var CSVoice = (function () {
       return buildPlan(actx);
     }).then(function (plan) {
       if (S.abort) return;
-      S.cuts = plan.cuts; S.total = plan.total;
+      S.cuts = plan.cuts; S.total = plan.total + (S.sigLead || 0);
       if (plan.failed.length) {
         say('⚠️ ' + plan.failed.length + '개 컷은 음성 합성에 실패해 무음 타이밍으로 갑니다(' + plan.failed.join(',') + '컷). 나머지는 정상입니다.');
       }
@@ -28366,6 +28405,7 @@ var CSVoice = (function () {
     var dest = actx.createMediaStreamDestination();
     S.dest = dest;
     var base = actx.currentTime + 0.28;
+    var lead = S.sigLead || 0;   /* 썸네일 0.35초 뒤에 음성·효과음이 시작한다 */
     /* 음성 */
     var voiceBuses = [];
     plan.cuts.forEach(function (c) {
@@ -28375,20 +28415,20 @@ var CSVoice = (function () {
       try { if (c.pbr && Math.abs(c.pbr - 1) > 0.001) src.playbackRate.value = c.pbr; } catch (e) {}
       var vg = actx.createGain(); vg.gain.value = 1;
       src.connect(vg); vg.connect(dest);
-      src.start(base + c.start);
+      src.start(base + lead + c.start);
       voiceBuses.push({ c: c, g: vg });
     });
     /* 효과음 — 첫 컷은 훅 Pop, 컷 전환은 Whoosh, ③ 빅넘버 도착(0.58초)엔 펀치 */
     if (S.cfg.sfx) {
-      popSfx(actx, dest, base, .14);
-      plan.cuts.forEach(function (c, i) { if (i > 0) playTransitionSfx(actx, dest, base + c.start - 0.21); });
+      popSfx(actx, dest, base + lead, .14);
+      plan.cuts.forEach(function (c, i) { if (i > 0) playTransitionSfx(actx, dest, base + lead + c.start - 0.21); });
       try {
-        punchCuts(plan).forEach(function (c) { punchSfx(actx, dest, base + c.start + 0.58, .20); });
+        punchCuts(plan).forEach(function (c) { punchSfx(actx, dest, base + lead + c.start + 0.58, .20); });
       } catch (e) {}
     }
     /* BGM — ⑤ 나레이션 0.12 · 컷 사이 여백 0.28 자동 덕킹 */
     if (S.cfg.bgm !== 'none') {
-      var bgmGain = bgm(actx, dest, S.cfg.bgm, base, plan.total);
+      var bgmGain = bgm(actx, dest, S.cfg.bgm, base + lead, plan.total);
       if (bgmGain) duckUnderVoice(actx, bgmGain, base, voiceBuses);
     }
 
@@ -28440,6 +28480,7 @@ var CSVoice = (function () {
   }
 
   function done(rec) {
+    S.sigLead = 0;
     if (S.timer) { clearInterval(S.timer); S.timer = null; }
     if (S.actx) { try { S.actx.close(); } catch (e) {} S.actx = null; }
     var st = $('#wvStop'); if (st) st.disabled = true;
@@ -28722,6 +28763,8 @@ var CSVoice = (function () {
     if (designOf() === 'fox') foxLoad();
     setSrcTag(spec, label || '');
     redraw();
+    sigLoad();
+    sigPreview();
     return spec;
   }
   function launch(kind) {
@@ -29358,70 +29401,258 @@ var CSVoice = (function () {
     });
   }
   /* ⑦ 쇼츠 업로드용 대표 썸네일 1080×1920 — 영상과 별도로 1장 저장한다 */
+  /* ═══ 🖼️ 시그니처 썸네일 (1080×1920) — 딥네이비 #081124 · FOX SIGNAL 브랜드 바 · 오렌지 뱃지
+         · 흰색/골드 2줄 제목 · 해시태그 칩 3개 · 민트 밑줄 한 줄 · 하단 공식 2D 여우 ═══ */
+  var SIG = { img: null, tried: false, lead: 0.35, preroll: 0.28 };   /* lead = 영상 맨 앞 썸네일 길이(초) · preroll = renderAll 의 base/t0 여유 */
+  function sigLoad(){
+    if (SIG.tried) return;
+    SIG.tried = true;
+    var im = new Image();
+    im.onload = function () { SIG.img = im; try { sigPreview(); } catch (e) {} };
+    im.onerror = function () { SIG.tried = false; };
+    im.src = 'assets/fox/official_1.png';   /* 공식 2D 여우(투명 PNG) — CORS 안전한 같은 사이트 경로 */
+  }
+  function sigDateLabel(spec){
+    var d = new Date();
+    var days = ['일', '월', '화', '수', '목', '금', '토'];
+    var t = String((spec && (spec.badge || spec.hookTitle || spec.title)) || '');
+    var m = /(장전|점심|정규\s*마감|마감|애프터장|애프터|야간|주말|30초\s*사전|주간\s*오답노트|긴급|사전|오답노트)/.exec(t);
+    var slot = m ? m[1].replace(/\s+/g, '') : '시황';
+    return (d.getMonth() + 1) + '.' + d.getDate() + ' (' + days[d.getDay()] + ') · ' + slot;
+  }
+  function sigBadgeText(spec){
+    var b = String((spec && spec.badge) || '').trim();
+    if (!b || b === 'AI 스튜디오' || b === '쇼츠' || /^샘플/.test(b)) return '직장인을 위한 1분 경제·증시 채널';
+    return b.slice(0, 18);
+  }
+  function sigTagList(spec){
+    var out = [];
+    function push(x){
+      var t = String(x == null ? '' : x).replace(/^#/, '').replace(/\s+/g, '_').replace(/[^\w가-힣_·]/g, '').slice(0, 14);
+      if (t.length >= 2 && out.indexOf(t) < 0) out.push(t);
+    }
+    var caps = (spec && (spec.captions || spec.platform_captions)) || {};
+    ['instagram_reels', 'naver_clip'].forEach(function (k) {
+      ((caps[k] || {}).hashtags || []).forEach(push);
+    });
+    if (!out.length) {
+      ((spec && spec.words) || []).forEach(push);
+      if (spec && spec.badge) push(spec.badge);
+    }
+    ['오늘_시황', '대응_시나리오', '폭스시그널'].forEach(push);
+    return out.slice(0, 3);
+  }
+  function sigTitleSource(spec){
+    var first = (S.cuts && S.cuts[0] && (S.cuts[0].hook || S.cuts[0].text)) || '';
+    var t = String((spec && (spec.hookTitle || spec.title)) || first || '오늘의 폭스시그널')
+      .replace(/\[FOX_STICKER:[a-z0-9_]+\]/g, '').replace(/\s+/g, ' ').trim();
+    return t;
+  }
+  function sigGreedy(ctx, text, maxW, maxLines){
+    var words = String(text || '').split(/\s+/).filter(Boolean);
+    var lines = [], cur = '';
+    words.forEach(function (w) {
+      var t = cur ? cur + ' ' + w : w;
+      if (!cur || ctx.measureText(t).width <= maxW) cur = t;
+      else { lines.push(cur); cur = w; }
+    });
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) {
+      var head = lines.slice(0, maxLines - 1);
+      head.push(lines.slice(maxLines - 1).join(' '));
+      lines = head;
+    }
+    return lines;
+  }
+  function sigTitleFit(ctx, text){
+    var maxW = 904;
+    var forced = null;
+    var m = /^(.{5,28}?[,\?\!])\s+(.{2,})$/.exec(text);
+    if (m) forced = [m[1], m[2]];
+    var sizes = [94, 88, 82, 76, 70, 64, 58];
+    for (var i = 0; i < sizes.length; i++) {
+      var font = '900 ' + sizes[i] + 'px ' + FF;
+      ctx.font = font;
+      var lines = forced ? forced.slice(0, 2) : sigGreedy(ctx, text, maxW, 2);
+      var ok = true;
+      for (var k = 0; k < lines.length; k++) if (ctx.measureText(lines[k]).width > maxW) ok = false;
+      if (ok) return { lines: lines, font: font, size: sizes[i] };
+    }
+    ctx.font = '900 52px ' + FF;
+    return { lines: sigGreedy(ctx, text, maxW, 2), font: '900 52px ' + FF, size: 52 };
+  }
+  function sigRound(ctx, x, y, w, h, r){
+    r = Math.min(r, h / 2, w / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function drawSigThumb(ctx){
+    var W = CW, H = CH;
+    var spec = S.spec || {};
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+
+    /* 배경 — 딥네이비 + 중앙 오렌지 글로우 + 얇은 그리드 */
+    ctx.fillStyle = '#081124';
+    ctx.fillRect(0, 0, W, H);
+    var g = ctx.createRadialGradient(W * .5, H * .62, 60, W * .5, H * .62, 980);
+    g.addColorStop(0, 'rgba(249,115,22,.12)');
+    g.addColorStop(1, 'rgba(8,17,36,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(56,189,248,.055)';
+    ctx.lineWidth = 2;
+    for (var gx = 0; gx <= W; gx += 90) { ctx.beginPath(); ctx.moveTo(gx, 860); ctx.lineTo(gx, H); ctx.stroke(); }
+    for (var gy = 860; gy <= H; gy += 90) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+    /* 상단 브랜드 바 — FOX SIGNAL │ 날짜 (요일) · 시간대 */
+    var bx = 88;
+    ctx.font = '900 46px ' + FF;
+    ctx.fillStyle = '#F97316';
+    ctx.fillText('FOX SIGNAL', bx, 168);
+    var bw = ctx.measureText('FOX SIGNAL').width;
+    ctx.font = '700 36px ' + FF;
+    ctx.fillStyle = 'rgba(226,232,240,.45)';
+    ctx.fillText('│', bx + bw + 20, 166);
+    ctx.fillStyle = '#CBD5E1';
+    ctx.fillText(sigDateLabel(spec), bx + bw + 56, 166);
+    ctx.fillStyle = 'rgba(249,115,22,.58)';
+    ctx.fillRect(bx, 196, 904, 3);
+
+    /* 오렌지 뱃지 */
+    var badge = sigBadgeText(spec);
+    ctx.font = '800 38px ' + FF;
+    var tw = ctx.measureText(badge).width;
+    var bh = 86, by = 238, bwid = Math.min(904, tw + 76);
+    sigRound(ctx, bx, by, bwid, bh, 43);
+    ctx.fillStyle = '#F97316';
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badge, bx + 38, by + bh / 2 + 2);
+    ctx.textBaseline = 'alphabetic';
+
+    /* 2줄 제목 — 첫 줄 흰색 · 둘째 줄 골드 */
+    var fit = sigTitleFit(ctx, sigTitleSource(spec));
+    var lineH = Math.round(fit.size * 1.24);
+    var ty = 478;
+    for (var i = 0; i < fit.lines.length; i++) {
+      ctx.font = fit.font;
+      ctx.fillStyle = i === 0 ? '#F8FAFC' : '#F5B544';
+      ctx.fillText(fit.lines[i], bx, ty + i * lineH);
+    }
+
+    /* 해시태그 칩 3개 */
+    var tags = sigTagList(spec);
+    var chipY = ty + (fit.lines.length - 1) * lineH + 78;
+    var chipX = bx, chipH = 58, chipF = 30;
+    ctx.font = '700 ' + chipF + 'px ' + FF;
+    var totalW = 0;
+    tags.forEach(function (t) { totalW += ctx.measureText('#' + t).width + 46 + 14; });
+    if (totalW > 904) { chipF = 25; ctx.font = '700 ' + chipF + 'px ' + FF; }
+    tags.forEach(function (t) {
+      var label = '#' + t;
+      var cw = ctx.measureText(label).width + 46;
+      sigRound(ctx, chipX, chipY, cw, chipH, chipH / 2);
+      ctx.fillStyle = 'rgba(37,99,235,.16)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(96,165,250,.62)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#C7DDFE';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, chipX + 23, chipY + chipH / 2 + 1);
+      ctx.textBaseline = 'alphabetic';
+      chipX += cw + 14;
+    });
+
+    /* 민트 한 줄 + 밑줄 */
+    var mint = '어려운 용어 빼고, 계좌 대응만 딱!';
+    var my = chipY + chipH + 96;
+    ctx.font = '800 38px ' + FF;
+    ctx.fillStyle = '#34D399';
+    ctx.fillText(mint, bx, my);
+    ctx.fillStyle = '#34D399';
+    ctx.fillRect(bx, my + 16, ctx.measureText(mint).width, 6);
+
+    /* 하단 — 차트 배경 + 공식 2D 여우 */
+    var fx = 90, fy = 1128, fw = 900, fh = Math.round(fw * 470 / 740);
+    /* 왼쪽 오렌지 캔들 패널 */
+    ctx.save();
+    sigRound(ctx, 46, 1256, 372, 402, 26);
+    ctx.fillStyle = 'rgba(249,115,22,.09)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(249,115,22,.32)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    for (var c = 0; c < 7; c++) {
+      var chx = 96 + c * 44;
+      var top = 1500 - c * 34 - (c % 2) * 14;
+      ctx.fillStyle = 'rgba(249,115,22,.55)';
+      ctx.fillRect(chx, top, 18, 64 + (c % 3) * 12);
+      ctx.fillRect(chx + 8, top - 18, 2, 100);
+    }
+    ctx.restore();
+    /* 오른쪽 민트 상승선 + 화살표 */
+    ctx.save();
+    sigRound(ctx, 664, 1120, 372, 470, 26);
+    ctx.fillStyle = 'rgba(52,211,153,.07)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(52,211,153,.28)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(692, 1488);
+    ctx.lineTo(760, 1432);
+    ctx.lineTo(820, 1456);
+    ctx.lineTo(888, 1348);
+    ctx.lineTo(948, 1300);
+    ctx.strokeStyle = '#34D399';
+    ctx.lineWidth = 9;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(948, 1300);
+    ctx.lineTo(908, 1306);
+    ctx.moveTo(948, 1300);
+    ctx.lineTo(944, 1340);
+    ctx.strokeStyle = '#34D399';
+    ctx.lineWidth = 9;
+    ctx.stroke();
+    ctx.restore();
+    /* 여우 글로우 + 공식 여우(official_1.png 상단 — 아래 '안녕!' 글자는 잘라 낸다) */
+    var fg = ctx.createRadialGradient(W / 2, fy + fh * .55, 40, W / 2, fy + fh * .55, 470);
+    fg.addColorStop(0, 'rgba(249,115,22,.20)');
+    fg.addColorStop(1, 'rgba(8,17,36,0)');
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, fy - 120, W, fh + 240);
+    if (!SIG.img) sigLoad();
+    if (SIG.img) {
+      ctx.drawImage(SIG.img, 0, 0, 740, 470, fx, fy, fw, fh);
+    }
+    ctx.restore();
+  }
+  function sigPreview(){
+    var cv = $('#wvSigCanvas');
+    if (!cv) return;
+    if (!S.spec) return;
+    try { drawSigThumb(cv.getContext('2d', { alpha: false })); } catch (e) {}
+    var m = $('#wvSigMeta');
+    if (m) {
+      var tags = sigTagList(S.spec);
+      m.innerHTML = '📅 <b>' + esc(sigDateLabel(S.spec)) + '</b> · 🏷️ ' + tags.map(function (t) { return '#' + esc(t); }).join(' ') + ' · 1080×1920';
+    }
+  }
   function shortsThumbCanvas() {
     var cv = D.createElement('canvas');
     cv.width = CW; cv.height = CH;
-    var ctx = cv.getContext('2d');
-    var C = fxPal();
-    ctx.fillStyle = FX.cream; ctx.fillRect(0, 0, CW, CH);
-    ctx.fillStyle = FX.band;
-    ctx.fillRect(0, 0, CW, SAFE.y);
-    ctx.fillRect(0, SAFE.b, CW, CH - SAFE.b);
-    ctx.fillStyle = 'rgba(16,32,47,.10)';
-    ctx.fillRect(0, SAFE.y - 1, CW, 2);
-    ctx.fillRect(0, SAFE.b - 1, CW, 2);
-    /* 브랜드 필 + 시간대 배지 */
-    var lab = '🦊 폭스시그널';
-    ctx.font = '900 34px ' + FF;
-    var bw = ctx.measureText(lab).width + 56;
-    panel(ctx, SAFE.x, SAFE.y + 16, bw, 70, 35, FX.navy, null, 0, 'th-brand');
-    txLine(ctx, lab, SAFE.x + 28, SAFE.y + 52, '900 34px ' + FF, FX.cream, 'left', 'th-brand-t');
-    var slot = foxSlotBadge();
-    if (slot) {
-      var sf = '900 27px ' + FF;
-      ctx.font = sf;
-      var sw = Math.min(420, ctx.measureText(slot).width + 44);
-      panel(ctx, SAFE.r - sw, SAFE.y + 22, sw, 58, 29, FX.wine, 'rgba(201,162,94,.95)', 2, 'th-slot');
-      txLine(ctx, slot, SAFE.r - sw / 2, SAFE.y + 52, sf, FX.cream, 'center', 'th-slot-t');
-    }
-    /* 날짜 */
-    var st = fxStampLabel().replace(/^🦊\s*/, '');
-    txLine(ctx, st, SAFE.x, SAFE.y + 128, '800 30px ' + FF, 'rgba(16,32,47,.55)', 'left', 'th-date');
-    /* 큰 제목 — 대본 훅 제목(없으면 첫 컷). 상단 브랜드와 하단 안내 사이에 세로 가운데 */
-    var spec = S.spec || {};
-    var first = (spec.cuts && spec.cuts[0] && spec.cuts[0].text) || '';
-    var title = spec.hookTitle || first || (spec.title || '오늘의 시황');
-    var f2 = (first && first !== title) ? fitText(ctx, first, { w: SAFE.w, h: 260, base: 42, min: 26, weight: 700, lh: 1.34 }) : null;
-    /* 제목 — 마지막 줄에 한 단어만 남으면 글자를 한 단계씩 줄여 다시 나눈다(고아 줄 방지) */
-    var fit = null;
-    [108, 98, 90, 82, 74, 66].some(function (sz) {
-      var f = fitText(ctx, title, { w: SAFE.w, h: 640, base: sz, min: sz, weight: 900, lh: 1.18 });
-      var last = f.lines[f.lines.length - 1] || '';
-      ctx.font = f.font;
-      var lw = ctx.measureText(last).width;
-      if (f.lines.length <= 2 || lw >= SAFE.w * .34) { fit = f; return true; }
-      fit = f;
-      return false;
-    });
-    var blk = fit.height + 30 + 8 + 30 + (f2 ? f2.height : 0);
-    var top = SAFE.y + 150, bot = SAFE.b - 200;
-    var ty = top + Math.max(0, (bot - top - blk) / 2);
-    for (var i = 0; i < fit.lines.length; i++) {
-      txWords(ctx, fit.lines[i], SAFE.x, ty + i * fit.lineH + fit.lineH / 2, fit.font,
-        function (tok) { return /\d/.test(tok) ? FX.wine : FX.navy; }, 'th-title');
-    }
-    ty += fit.height + 30;
-    ctx.fillStyle = FX.wine;
-    ctx.fillRect(SAFE.x, ty, 130, 8);
-    ty += 38;
-    if (f2) {
-      for (var k = 0; k < f2.lines.length; k++) {
-        txLine(ctx, f2.lines[k], SAFE.x, ty + k * f2.lineH + f2.lineH / 2, f2.font, 'rgba(16,32,47,.72)', 'left', 'th-sub');
-      }
-    }
-    /* 하단 안내 — 썸네일에서도 '어디서 표·차트를 보는지' 한 줄 */
-    txLine(ctx, '상세 표·차트는 프로필 링크 티스토리에서', SAFE.x, SAFE.b - 96, '800 30px ' + FF, FX.navy, 'left', 'th-foot');
-    txLine(ctx, '▶ youtube.com/@폭스시그널', SAFE.x, SAFE.b - 46, '900 28px ' + FF, FX.wine, 'left', 'th-yt');
+    drawSigThumb(cv.getContext('2d', { alpha: false }));
     return cv;
   }
   function saveShortsThumb() {
