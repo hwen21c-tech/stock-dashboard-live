@@ -2573,6 +2573,11 @@ const FK_RULES = {
      → 대장(상승률 1위)과 상한가는 대금과 무관하게 유지, 그 밖의 부대장은 대금 300억↑만.
      전일 스냅샷의 등락률은 종가 확정값이라 상한가가 29.5~30% 사이로 반올림돼 들어온다. */
   prevDeputyMinEok: 300,
+  /* F존 후보 대금·주가 하한 — 2026-11-30 사용자 지시
+     "F존 종목에 대금 100억도 안 되는 동전주는 빼줄래" (스크린샷: 크라우드웍스 970원·73억, 큐리언트 76억)
+     → 대장(상승률)·부대장·상한가를 가리지 않고 모든 F존 후보에 적용한다. 위 prevDeputyMinEok(300억)은 그대로 둔다. */
+  minValueEok: 100,
+  minPrice: 1000,
   limitUpPct: 29.5,
   maxCodes: 14,       // 두 섹션 합계 최대 종목(분봉 조회 예산 · 14종목 병렬 실측 ≈0.6초)
   minuteBudgetMs: 5000,
@@ -2617,6 +2622,24 @@ function fkDroppedDeputyLine(list) {
   );
 }
 
+/** 대금·주가 하한으로 뺀 F존 후보 — 화면 각주용 한 문장 (2026-11-30) */
+function fkFloorDroppedLine(list, sectionLabel) {
+  const arr = (list || []).filter((x) => x && x.name);
+  if (!arr.length) return '';
+  const brief = (x) => {
+    const v = x.valueEok === null || x.valueEok === undefined ? '대금 미확인' : '대금 ' + x.valueEok + '억';
+    const p = x.price === null || x.price === undefined ? '주가 미확인' : Math.round(x.price).toLocaleString('ko-KR') + '원';
+    return x.name + ' ' + v + '·' + p;
+  };
+  const shown = arr.slice(0, 8).map(brief);
+  if (arr.length > 8) shown.push('외 ' + (arr.length - 8) + '종목');
+  return (
+    sectionLabel + ' 후보 ' + arr.length + '종목(' + shown.join(' · ') + ')은 대금 ' +
+    FK_RULES.minValueEok + '억 미만 또는 주가 ' + FK_RULES.minPrice.toLocaleString('ko-KR') +
+    '원 미만(동전주)이라 F존 후보에서 뺐습니다. '
+  );
+}
+
 /**
  * 테마 주도력 정렬 — 2026-11-27 사용자 승인
  *   ① 대금 FK_RULES.bigValueEok(300억)↑ 종목이 있는 테마를 먼저 (실질 주도 테마)
@@ -2656,12 +2679,34 @@ function fkPickLeaders(rows, used, opts) {
   const taken = used || new Set();
   const themeLimit = Math.max(1, Math.min(FK_RULES.themeTop, numOrNull(o.themeLimit) || FK_RULES.themeTop));
   const deputyMinEok = numOrNull(o.deputyMinEok);
+  /* 2026-11-30 — 대금·주가 하한은 opts 로 줄 때만 동작한다(F존 전용. 햄버거 후보 등 다른 잣대는 건드리지 않는다).
+     대장(상승률 1위)도 예외가 아니다 — 대장 자리가 비면 그 테마의 다음 종목이 대장이 된다. */
+  const minValueEok = numOrNull(o.minValueEok);
+  const minPrice = numOrNull(o.minPrice);
+  const valueFloorWon = minValueEok === null ? null : minValueEok * 1e8;
+  const floorDropped = [];
   const byTheme = new Map();
   (rows || []).forEach((r) => {
     if (!r || !r.code || !r.themeName) return;
     if (FUND_NAME_RE.test(String(r.name || ''))) return;
     const pct = numOrNull(r.changePct);
     if (pct === null || pct < FK_RULES.minStockPct || pct > FK_RULES.maxPct) return;
+    const price = numOrNull(r.price);
+    const valueWon = numOrNull(r.value);
+    const lowValue = valueFloorWon !== null && (valueWon === null || valueWon < valueFloorWon);
+    const lowPrice = minPrice !== null && (price === null || price < minPrice);
+    if (lowValue || lowPrice) {
+      floorDropped.push({
+        code: r.code,
+        name: r.name,
+        themeName: r.themeName,
+        pct: round2(pct),
+        valueEok: valueWon === null ? null : Math.round(valueWon / 1e8),
+        price,
+        reason: lowValue && lowPrice ? 'value_price' : (lowValue ? 'value' : 'price'),
+      });
+      return;
+    }
     const arr = byTheme.get(r.themeName) || [];
     arr.push(r);
     byTheme.set(r.themeName, arr);
@@ -2765,6 +2810,7 @@ function fkPickLeaders(rows, used, opts) {
     items: picked,
     skipped,
     deputyDropped,
+    floorDropped,
     themeLimit,
   };
 }
@@ -2802,10 +2848,13 @@ async function buildFkZone(ctx) {
       themeTop: FK_RULES.themeTop, minStockPct: FK_RULES.minStockPct, maxPct: FK_RULES.maxPct,
       bigValueEok: FK_RULES.bigValueEok,
       prevDeputyMinEok: FK_RULES.prevDeputyMinEok,
+      minValueEok: FK_RULES.minValueEok,
+      minPrice: FK_RULES.minPrice,
       limitUpPct: FK_RULES.limitUpPct,
       basis: '오늘(당일) 고가 기준',
       themeRule: '대금 ' + FK_RULES.bigValueEok + '억↑ 주도 테마 우선 · 대장주가 겹치는 유사 테마는 건너뜀',
       prevDeputyRule: '전일 강세주 부대장은 상한가이거나 대금 ' + FK_RULES.prevDeputyMinEok + '억↑만 (대장은 대금 무관)',
+      floorRule: 'F존 후보는 대금 ' + FK_RULES.minValueEok + '억↑ · 주가 ' + FK_RULES.minPrice.toLocaleString('ko-KR') + '원↑만 (대장 포함 · 동전주 제외)',
     },
     prev: { label: '전일 강세주', asOf: null, asOfLabel: null, isToday: false, themes: [], count: 0 },
     today: { label: '오늘 강세주', asOf: todayKey, themes: [], count: 0 },
@@ -2854,10 +2903,15 @@ async function buildFkZone(ctx) {
       if (!rankByTheme.has(r.themeName)) rankByTheme.set(r.themeName, ++rk);
       r.themeRank = r.themeRank || rankByTheme.get(r.themeName);
     });
-    const prevPick = fkPickLeaders(rows, used, { deputyMinEok: FK_RULES.prevDeputyMinEok });
+    const prevPick = fkPickLeaders(rows, used, {
+      deputyMinEok: FK_RULES.prevDeputyMinEok,
+      minValueEok: FK_RULES.minValueEok,
+      minPrice: FK_RULES.minPrice,
+    });
     out.prev.themes = prevPick.themes;
     out.prev.skippedThemes = prevPick.skipped;
     out.prev.droppedDeputies = prevPick.deputyDropped || [];
+    out.prev.floorDropped = prevPick.floorDropped || [];
     prevItems = prevPick.items.map((x) => Object.assign({}, x, { section: 'prev', prevClose: x.quotePrice }));
   } else {
     out.errors.push('prev: 직전 거래일 강세 테마 스냅샷을 읽지 못했습니다');
@@ -2885,9 +2939,14 @@ async function buildFkZone(ctx) {
     }));
     /* 오늘 섹션은 전일 후보가 쓴 종목·테마를 피하고, 남은 분봉 조회 예산 안에서만 테마를 잡는다 */
     const todayThemeLimit = Math.max(1, Math.min(FK_RULES.themeTop, Math.floor(Math.max(2, FK_RULES.maxCodes - prevItems.length) / 2)));
-    const todayPick = fkPickLeaders(rows, used, { themeLimit: todayThemeLimit });
+    const todayPick = fkPickLeaders(rows, used, {
+      themeLimit: todayThemeLimit,
+      minValueEok: FK_RULES.minValueEok,
+      minPrice: FK_RULES.minPrice,
+    });
     out.today.themes = todayPick.themes;
     out.today.skippedThemes = todayPick.skipped;
+    out.today.floorDropped = todayPick.floorDropped || [];
     todayItems = todayPick.items.map((x) => {
       const q = x.quotePrice;
       const pc = q !== null && x.pct !== null && x.pct > -100 ? round2(q / (1 + x.pct / 100)) : null;
@@ -2935,13 +2994,49 @@ async function buildFkZone(ctx) {
     }
   }
 
+  /* 2026-11-30 — 대금·주가 하한을 1분봉 실측 현재가로 한 번 더 확인한다.
+     전일 후보의 기준가는 전일 종가라, 오늘 1,000원 아래로 내려온 종목이 남을 수 있다. */
+  if (out.items.length) {
+    const liveFloor = [];
+    out.items = out.items.filter((x) => {
+      const p = numOrNull(x.price);
+      const v = numOrNull(x.valueEok);
+      const lowPrice = p !== null && p < FK_RULES.minPrice;
+      const lowValue = v !== null && v < FK_RULES.minValueEok;
+      if (!lowPrice && !lowValue) return true;
+      liveFloor.push({
+        code: x.code,
+        name: x.name,
+        themeName: x.themeName,
+        section: x.section,
+        price: p,
+        valueEok: v,
+        reason: lowPrice && lowValue ? 'value_price' : (lowValue ? 'value' : 'price'),
+      });
+      return false;
+    });
+    if (liveFloor.length) {
+      out.floorDroppedLive = liveFloor;
+      out.prev.count = out.items.filter((x) => x.section === 'prev').length;
+      out.today.count = out.items.filter((x) => x.section === 'today').length;
+      const aliveToday2 = new Set(out.items.filter((x) => x.section === 'today').map((x) => x.themeName));
+      const alivePrev2 = new Set(out.items.filter((x) => x.section === 'prev').map((x) => x.themeName));
+      out.today.themes = (out.today.themes || []).filter((t) => aliveToday2.has(t.name));
+      out.prev.themes = (out.prev.themes || []).filter((t) => alivePrev2.has(t.name));
+    }
+  }
+
   out.note =
     '고가 기준은 전일·오늘 모두 <b>오늘(당일) 고가</b>입니다 — B1 -8% · B2 -10% · B3 -12%. ' +
     'F존 진입(1분봉 저가 ≤ B1) 뒤 실제 저점(L) 대비 +4% 반등이 나오면 반등 파동으로 보고, 그 뒤 새 고점(H1) 대비 같은 -8/-10/-12%를 K존으로 표시합니다. ' +
     '후보는 강세 테마(평균 +1%↑) 중 <b>대금 ' + FK_RULES.bigValueEok + '억↑ 실질 주도주가 있는 테마를 먼저</b>, 그 다음 테마 거래대금 합·평균 등락률 순으로 서로 다른 테마 ' + FK_RULES.themeTop + '개의 대장(상승률)·부대장(대금)이고, 종목은 상승률 +' + FK_RULES.minStockPct + '%↑만 넣습니다. ' +
     '대장주가 이미 뽑힌 테마(코로나19 진단·백신/방역 등)는 유사 중복 테마로 보고 자리를 양보합니다. ' +
     '<b>전일 강세주는 대장이 아니면 상한가이거나 대금 ' + FK_RULES.prevDeputyMinEok + '억↑인 종목만</b> 싣습니다. ' +
+    '<b>F존 후보는 대장·부대장 모두 대금 ' + FK_RULES.minValueEok + '억↑ · 주가 ' + FK_RULES.minPrice.toLocaleString('ko-KR') + '원↑</b>만 싣습니다(동전주 제외). ' +
     fkDroppedDeputyLine(out.prev.droppedDeputies) +
+    fkFloorDroppedLine(out.prev.floorDropped, '전일 강세주') +
+    fkFloorDroppedLine(out.today.floorDropped, '오늘 강세주') +
+    fkFloorDroppedLine(out.floorDroppedLive, '실측 현재가 재확인 — 전일·오늘 강세주') +
     fkSkippedLine(out.prev.skippedThemes, '전일') + fkSkippedLine(out.today.skippedThemes, '오늘') +
     (out.droppedToday && out.droppedToday.length
       ? '오늘 강세주 중 1분봉 실측 등락률이 +' + FK_RULES.minStockPct + '% 아래로 내려온 ' + out.droppedToday.length + '종목(' + out.droppedToday.map((d) => d.name).join('·') + ')은 뺐습니다.'

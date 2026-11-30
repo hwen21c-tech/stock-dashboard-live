@@ -7287,19 +7287,28 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
     var html = '';
     var pv = d.prev || {};
     var td = d.today || {};
+    /* 2026-11-30 — F존 후보 하한(대금 100억↑ · 주가 1,000원↑)은 서버 rules 에서 그대로 읽어 문구에 쓴다.
+       화면이 숫자를 만들지 않는다(구버전 응답에 값이 없으면 하한 문구를 빼고 나머지만 쓴다). */
+    var RL = d.rules || {};
+    var FLOOR_TXT = (isNum(RL.minValueEok) && isNum(RL.minPrice))
+      ? ' · 대금 ' + RL.minValueEok + '억↑ · ' + comma(RL.minPrice) + '원↑'
+      : '';
+    var FLOOR_SENT = (isNum(RL.minValueEok) && isNum(RL.minPrice))
+      ? ' <b>F존 후보는 대장·부대장 모두 대금 ' + RL.minValueEok + '억↑ · 주가 ' + comma(RL.minPrice) + '원↑</b>만 싣습니다(동전주 제외).'
+      : '';
     html += secHead('📅 ' + (pv.label || '전일 강세주'), (pv.asOfLabel ? pv.asOfLabel + ' · ' : '') + prevItems.length + '종목', '#fcd34d');
     html += prevItems.length ? '<div class="op-grid">' + prevItems.map(card).join('') + '</div>'
-      : '<div class="op-card" style="opacity:.85;"><div style="font-size:11px;color:#94a3b8;line-height:1.6;">직전 거래일 강세 테마에서 조건(테마 평균 +1%↑ · 종목 +5%↑)을 채운 대장·부대장이 없습니다.</div></div>';
+      : '<div class="op-card" style="opacity:.85;"><div style="font-size:11px;color:#94a3b8;line-height:1.6;">직전 거래일 강세 테마에서 조건(테마 평균 +1%↑ · 종목 +5%↑' + FLOOR_TXT + ')을 채운 대장·부대장이 없습니다.</div></div>';
     html += secHead('🔥 오늘 강세주', (td.themes && td.themes.length ? td.themes.map(function (t) { return t.name; }).join(' · ') : '오늘 주도 테마') + ' · ' + todayItems.length + '종목', '#fda4af');
     html += todayItems.length ? '<div class="op-grid">' + todayItems.map(card).join('') + '</div>'
-      : '<div class="op-card" style="opacity:.85;"><div style="font-size:11px;color:#94a3b8;line-height:1.6;">오늘 실시간 테마에서 조건(테마 +1%↑ · 종목 +5%↑)을 채운 대장·부대장이 없습니다.<br>기준을 임의로 완화하지 않습니다.</div></div>';
+      : '<div class="op-card" style="opacity:.85;"><div style="font-size:11px;color:#94a3b8;line-height:1.6;">오늘 실시간 테마에서 조건(테마 +1%↑ · 종목 +5%↑' + FLOOR_TXT + ')을 채운 대장·부대장이 없습니다.<br>기준을 임의로 완화하지 않습니다.</div></div>';
     body.innerHTML = html;
 
     if (noteEl) noteEl.innerHTML = d.note || '';
     $('fkPrinciple').innerHTML = '<b>📐 F존·K존 판정</b> ' +
       '고가는 <b>오늘(당일) 고가</b> 하나로 통일 — 전일 강세주도 오늘 자리(-8/-10/-12%)로만 봅니다. ' +
       'F존 진입은 <b>1분봉 저가 ≤ B1(-8%)</b>, 반등 인정은 <b>그 뒤 실제 저점 대비 +4%</b>, K존은 <b>반등 뒤 새 고점 기준</b>입니다. ' +
-      '손절은 ① F존 진입 후 저점 이탈 ② 반등 뒤 쌍바닥 지지 실패 두 가지입니다.';
+      '손절은 ① F존 진입 후 저점 이탈 ② 반등 뒤 쌍바닥 지지 실패 두 가지입니다.' + FLOOR_SENT;
     $('fkFoot').textContent = '※ 카드를 누르면 그 종목의 1분봉 차트가 바로 열리고 F존·K존 박스·저점/+4%·손절선이 그려집니다(일봉에서는 표시하지 않습니다). 1분봉은 네이버 증권 당일 분봉 실측이며, 같은 종목이 여러 테마에 있으면 가장 강한 테마 카드에 한 번만 싣습니다.';
   }
 
