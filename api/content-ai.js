@@ -4849,6 +4849,7 @@ async function handleDaily3Tones(res, body, keyConfigured) {
       '[주제·상황] ' + topic,
       '',
       dailyFactBlock(facts.items, kstYmd()),
+      '- 위 소식 목록은 날짜·결과 확인용이다. 목록 문장을 그대로 옮기거나 기사를 요약하지 말고, 자연스럽게 닿을 때만 한 문장 언급한다(안 써도 된다).',
       '[요구]',
       '위 주제로 네이버 블로그에 올릴 일상글 3편을 쓴다. 톤은 아래 3가지로 한 편씩, 이 순서대로.',
       DAILY3_TONES.map((t, i) => (i + 1) + ') ' + t.tone + ' — ' + t.guide).join('\n'),
