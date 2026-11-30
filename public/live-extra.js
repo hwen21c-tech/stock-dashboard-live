@@ -852,11 +852,17 @@
     return '장 마감 · 시간외 종료';
   }
 
-  /** '지니언스 34,150원 (+8.93%)' — 값이 없으면 이름만 */
+  /** '지니언스 34,150원 (+8.93%)' — 값이 없으면 이름만
+   *  · 프리마켓 실체결(q.premarketTraded)이면 네이버 closePrice 는 아직 '전일 종가'다.
+   *    그 값을 쓰면 '🟢 프리'인데 숫자는 전일 종가가 되는 모순이 생기므로 overPrice·overPct 를 먼저 쓴다.
+   *    (2026-11-30 실측: 프리마켓 중 삼성전기 closePrice=821,000(전일) · overPrice=831,000) */
   function pmQuoteText(name, q) {
-    var price = q ? num(q.price) : null;
+    var pm = !!(q && q.premarketTraded);
+    var overP = q ? num(q.overPrice) : null;
+    var overPct = q ? num(q.overPct) : null;
+    var price = q ? num(pm && overP !== null ? overP : q.price) : null;
     if (price === null) return String(name || '');
-    var pct = num(q.changePct);
+    var pct = pm && overPct !== null ? overPct : num(q.changePct);
     var pctTxt = pct === null ? '' : ' (' + (pct > 0 ? '+' : '') + pct.toFixed(2) + '%)';
     return String(name || '') + ' ' + fmtInt(price) + '원' + pctTxt;
   }
@@ -871,11 +877,43 @@
     return out;
   }
 
-  function applyPremarket(byCode, stamp) {
+  /* 프리마켓 체결 여부 판별 — API 가 내려준 premarketTraded 가 1순위,
+   *  없으면(구 캐시) overVolume·overPct 로 같은 규칙을 다시 계산한다. */
+  function pmTraded(q) {
+    if (!q) return false;
+    if (typeof q.premarketTraded === 'boolean') return q.premarketTraded;
+    if (String(q.overSessionType || '') !== 'PRE_MARKET') return false;
+    var vol = num(q.overVolume);
+    if (vol !== null && vol > 0) return true;
+    var pct = num(q.overPct);
+    return pct !== null && pct !== 0;
+  }
+  /* 장전(PREOPEN) 응답일 때만 '1'(프리 체결) / '0'(전일 종가) — 그 밖엔 ''(판단 근거 없음)
+   *  · 구 응답(premarketTraded 필드가 없던 시절)처럼 근거 필드가 아예 없으면 판단하지 않는다.
+   *    없는 근거로 화면을 흐리게 만들면 정상 종목까지 '전일 종가'로 오해하게 된다. */
+  function pmMarkOf(q) {
+    if (!q) return '';
+    if (String(q.marketStatus || '').toUpperCase() !== 'PREOPEN') return '';
+    if (typeof q.premarketTraded === 'boolean') return q.premarketTraded ? '1' : '0';
+    if (q.overSessionType === undefined && q.overPct === undefined) return '';
+    return pmTraded(q) ? '1' : '0';
+  }
+
+  function applyPremarket(byCode, stamp, allByCode) {
     if (!HAS_DOM) return 0;
     var box = document.getElementById('premarketRadarBox');
     if (!box) return 0;
     var applied = 0;
+    /* ⚡ 프리마켓 체결 구분 — 전 종목(allByCode)에 표시를 붙인다.
+     *  byCode 는 '장전 미체결 종목을 걸러낸' 지도라서, 그걸로만 표시하면
+     *  체결이 없는 종목은 표시가 없어 '전일 종가'로 구분되지 않는다. */
+    var markMap = allByCode || byCode || {};
+    Array.prototype.forEach.call(box.querySelectorAll('[data-pm-code]'), function (el) {
+      var code = el.getAttribute('data-pm-code');
+      var mk = pmMarkOf(markMap[code]);
+      if (mk === '1' || mk === '0') el.setAttribute('data-pm-live', mk);
+      else el.removeAttribute('data-pm-live');
+    });
     Array.prototype.forEach.call(box.querySelectorAll('[data-pm-code]'), function (el) {
       var code = el.getAttribute('data-pm-code');
       var name = el.getAttribute('data-pm-name') || '';
@@ -888,11 +926,14 @@
         if (vtxt) txt += ' · ' + vtxt;
       }
       if (el.textContent !== txt) el.textContent = txt;
-      var color = colorOf(num(q.changePct));
+      /* 색도 '프리마켓 체결 등락률' 기준 — 전일 종가의 0.00%로 회색이 되지 않게 */
+      var pctForColor = num(q.premarketTraded && num(q.overPct) !== null ? q.overPct : q.changePct);
+      var color = colorOf(pctForColor);
       el.style.color = color;
       el.style.fontWeight = '800';
       el.setAttribute('data-live', '1');
-      el.setAttribute('title', '실시간 시세 · ' + (q.marketStatus || '') + ' · ' + (q.tradedAtKst || ''));
+      el.setAttribute('title', (q.premarketTraded ? '프리마켓 체결 · ' : '실시간 시세 · ') +
+        (q.marketStatus || '') + ' · ' + (q.tradedAtKst || ''));
       applied += 1;
     });
     var sessionEl = document.getElementById('pmSessionText');
@@ -920,6 +961,8 @@
       sessBadge.style.color = isWeekend ? '#cbd5e1' : '#6ee7b7';
       sessBadge.setAttribute('data-live', '1');
     }
+    /* ⚡ '프리 체결만' 필터·줄 단위 표시를 다시 계산한다(없으면 무시됨) */
+    try { if (typeof window.pmLiveRefresh === 'function') window.pmLiveRefresh(); } catch (ePm) {}
     return applied;
   }
 
@@ -1396,8 +1439,10 @@
     if (!HAS_DOM || !payload || payload.ok !== true) return 0;
     var preopen = isPreopen(payload);
     var byCode = {};
+    var allByCode = {};
     (payload.stocks || []).forEach(function (s) {
       if (!s || !s.code) return;
+      allByCode[s.code] = s;
       /* 장전 미체결 종목은 화면에서 건드리지 않는다(전일 확정값 유지) */
       if (preopen && !quoteTraded(s)) return;
       byCode[s.code] = s;
@@ -1407,7 +1452,7 @@
     applied += applySummary(payload);
     applied += applySupplyCards(byCode);
     applied += applyNxtRanking(byCode);
-    applied += applyPremarket(byCode, stamp);
+    applied += applyPremarket(byCode, stamp, allByCode);
     /* 체결된 종목이 하나도 없다면 시세 카드를 다시 그리지 않는다 — '시세 대기'로 덮지 않게 */
     if (Object.keys(byCode).length) applied += renderAfCards(byCode);
     stampBadges(payload, stamp);

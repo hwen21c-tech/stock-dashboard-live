@@ -1,0 +1,193 @@
+{
+ "url": "http://127.0.0.1:8808/index.html",
+ "tag": "dyn_final",
+ "checks": [
+  {
+   "name": "[400x884] 홍인기 053800 [2년] 클릭 → 500봉",
+   "ok": true,
+   "detail": "{\"count\": 500, \"start\": 0, \"hover\": -1, \"len\": 500}"
+  },
+  {
+   "name": "[400x884] 홍인기 줌·피보·추세·20선 버튼 동작",
+   "ok": true,
+   "detail": "{\"zoom\": true, \"fib\": true, \"channel\": true, \"ma20\": true}"
+  },
+  {
+   "name": "[400x884] RN존 006800 [2년] → 500봉",
+   "ok": true,
+   "detail": "{\"count\": 500, \"offset\": 0}"
+  },
+  {
+   "name": "[400x884] RN존 전략선 6종",
+   "ok": true,
+   "detail": "상단RN 30000 · 하단RN 20000 · 중간보조 25000 · 1차+4% 20800 · 2차-20% 16640 · 목표 22250 · 목표상단 24950"
+  },
+  {
+   "name": "[400x884] RN존 기간·줌·20선 버튼 동작",
+   "ok": true,
+   "detail": "{\"p60\": 60, \"ovToggled\": true, \"zoom\": true}"
+  },
+  {
+   "name": "[400x884] 신정재 003490 [2년] → 500봉",
+   "ok": true,
+   "detail": "{\"count\": 500, \"offset\": 0}"
+  },
+  {
+   "name": "[400x884] 신정재 전략선(5·20·60·120고점·손절·목표)",
+   "ok": true,
+   "detail": "5일선 30660 · 20일선 30557.5 · 60일선 29614.166666666668 · 120고점 32950 · 손절 29650 · 1차목표 32100 · 2차목표 33600"
+  },
+  {
+   "name": "[400x884] 신정재 기간·줌·20선 버튼 동작",
+   "ok": true,
+   "detail": "{\"p60\": 60, \"ovToggled\": true, \"zoom\": true}"
+  },
+  {
+   "name": "[400x884] 깡토 035760 [2년] → 500봉",
+   "ok": true,
+   "detail": "{\"count\": 500, \"offset\": 0}"
+  },
+  {
+   "name": "[400x884] 깡토 기준선(전고점·-8%·+24%·MA60)",
+   "ok": true,
+   "detail": "전고점 54700 · -8% 50300 · +24% 67800 · MA60 39774"
+  },
+  {
+   "name": "[400x884] 깡토 기간·줌·20선 버튼 동작",
+   "ok": true,
+   "detail": "{\"p60\": 60, \"ovToggled\": true, \"zoom\": true}"
+  },
+  {
+   "name": "[400x884] 만쥬 180640 [2년] → 500봉",
+   "ok": true,
+   "detail": "{\"count\": 500, \"offset\": 0}"
+  },
+  {
+   "name": "[400x884] 비중법사 카드 존재",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "[400x884] 메인 삼성전자 [2년] → 500봉",
+   "ok": true,
+   "detail": "{\"view\": 500, \"len\": 500}"
+  },
+  {
+   "name": "[400x884] 메인 1분봉 전환 버튼 존재·동작",
+   "ok": true,
+   "detail": "{\"tf\": \"min\", \"notice\": null}"
+  },
+  {
+   "name": "[400x884] 콘솔·페이지 에러 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "[400x884] 네트워크 4xx/5xx 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "[884x800] 홍인기 053800 [2년] 클릭 → 500봉",
+   "ok": true,
+   "detail": "{\"count\": 500, \"start\": 0, \"hover\": -1, \"len\": 500}"
+  },
+  {
+   "name": "[884x800] 홍인기 줌·피보·추세·20선 버튼 동작",
+   "ok": true,
+   "detail": "{\"zoom\": true, \"fib\": true, \"channel\": true, \"ma20\": true}"
+  },
+  {
+   "name": "[884x800] RN존 006800 [2년] → 500봉",
+   "ok": true,
+   "detail": "{\"count\": 500, \"offset\": 0}"
+  },
+  {
+   "name": "[884x800] RN존 전략선 6종",
+   "ok": true,
+   "detail": "상단RN 30000 · 하단RN 20000 · 중간보조 25000 · 1차+4% 20800 · 2차-20% 16640 · 목표 22250 · 목표상단 24950"
+  },
+  {
+   "name": "[884x800] RN존 기간·줌·20선 버튼 동작",
+   "ok": true,
+   "detail": "{\"p60\": 60, \"ovToggled\": true, \"zoom\": true}"
+  },
+  {
+   "name": "[884x800] 신정재 003490 [2년] → 500봉",
+   "ok": true,
+   "detail": "{\"count\": 500, \"offset\": 0}"
+  },
+  {
+   "name": "[884x800] 신정재 전략선(5·20·60·120고점·손절·목표)",
+   "ok": true,
+   "detail": "5일선 30660 · 20일선 30557.5 · 60일선 29614.166666666668 · 120고점 32950 · 손절 29650 · 1차목표 32100 · 2차목표 33600"
+  },
+  {
+   "name": "[884x800] 신정재 기간·줌·20선 버튼 동작",
+   "ok": true,
+   "detail": "{\"p60\": 60, \"ovToggled\": true, \"zoom\": true}"
+  },
+  {
+   "name": "[884x800] 깡토 035760 [2년] → 500봉",
+   "ok": true,
+   "detail": "{\"count\": 500, \"offset\": 0}"
+  },
+  {
+   "name": "[884x800] 깡토 기준선(전고점·-8%·+24%·MA60)",
+   "ok": true,
+   "detail": "전고점 54700 · -8% 50300 · +24% 67800 · MA60 39774"
+  },
+  {
+   "name": "[884x800] 깡토 기간·줌·20선 버튼 동작",
+   "ok": true,
+   "detail": "{\"p60\": 60, \"ovToggled\": true, \"zoom\": true}"
+  },
+  {
+   "name": "[884x800] 만쥬 180640 [2년] → 500봉",
+   "ok": true,
+   "detail": "{\"count\": 500, \"offset\": 0}"
+  },
+  {
+   "name": "[884x800] 비중법사 카드 존재",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "name": "[884x800] 메인 삼성전자 [2년] → 500봉",
+   "ok": true,
+   "detail": "{\"view\": 500, \"len\": 500}"
+  },
+  {
+   "name": "[884x800] 메인 1분봉 전환 버튼 존재·동작",
+   "ok": true,
+   "detail": "{\"tf\": \"min\", \"notice\": null}"
+  },
+  {
+   "name": "[884x800] 콘솔·페이지 에러 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "[884x800] 네트워크 4xx/5xx 0",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "screens": [
+  "/workspace/sd_live/screenshots/ucx_2y/dyn_final_honginki_2y_400x884.png",
+  "/workspace/sd_live/screenshots/ucx_2y/dyn_final_rnzone_2y_400x884.png",
+  "/workspace/sd_live/screenshots/ucx_2y/dyn_final_jongbe_2y_400x884.png",
+  "/workspace/sd_live/screenshots/ucx_2y/dyn_final_kkangto_2y_400x884.png",
+  "/workspace/sd_live/screenshots/ucx_2y/dyn_final_manju_2y_400x884.png",
+  "/workspace/sd_live/screenshots/ucx_2y/dyn_final_main_2y_400x884.png",
+  "/workspace/sd_live/screenshots/ucx_2y/dyn_final_honginki_2y_884x800.png",
+  "/workspace/sd_live/screenshots/ucx_2y/dyn_final_rnzone_2y_884x800.png",
+  "/workspace/sd_live/screenshots/ucx_2y/dyn_final_jongbe_2y_884x800.png",
+  "/workspace/sd_live/screenshots/ucx_2y/dyn_final_kkangto_2y_884x800.png",
+  "/workspace/sd_live/screenshots/ucx_2y/dyn_final_manju_2y_884x800.png",
+  "/workspace/sd_live/screenshots/ucx_2y/dyn_final_main_2y_884x800.png"
+ ],
+ "errors": [],
+ "http": [],
+ "ok": false
+}

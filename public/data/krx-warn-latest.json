@@ -1,23 +1,23 @@
 {
  "ok": true,
- "generatedAt": "2026-11-27 09:05 KST",
- "basisDate": "2026-11-27",
+ "generatedAt": "2026-11-30 09:09 KST",
+ "basisDate": "2026-11-30",
  "source": "한국투자증권 종목마스터(kospi_code.mst·kosdaq_code.mst) — 시장경고·경고예고·관리종목·거래정지 플래그",
  "counts": {
   "KOSPI": {
-   "scanned": 2578,
-   "flagged": 62,
-   "warn": 5,
+   "scanned": 2577,
+   "flagged": 64,
+   "warn": 6,
    "notice": 0,
    "managed": 49,
-   "halt": 31
+   "halt": 29
   },
   "KOSDAQ": {
-   "scanned": 1837,
-   "flagged": 179,
-   "warn": 23,
-   "notice": 0,
-   "managed": 150,
+   "scanned": 1838,
+   "flagged": 205,
+   "warn": 46,
+   "notice": 7,
+   "managed": 151,
    "halt": 88
   }
  },
@@ -26,10 +26,22 @@
    "code": "001000",
    "name": "신라섬유",
    "market": "KOSDAQ",
-   "warn": null,
-   "warnLabel": null,
+   "warn": "01",
+   "warnLabel": "투자주의",
    "notice": false,
    "managed": true,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "0015N0",
+   "name": "아로마티카",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": true,
+   "managed": false,
    "liquid": false,
    "halt": false,
    "unfaith": false
@@ -54,6 +66,18 @@
    "warnLabel": null,
    "notice": false,
    "managed": true,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "0082N0",
+   "name": "카나프테라퓨틱스",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
    "liquid": false,
    "halt": false,
    "unfaith": false
@@ -299,18 +323,6 @@
    "unfaith": false
   },
   {
-   "code": "036630",
-   "name": "세종텔레콤",
-   "market": "KOSDAQ",
-   "warn": "01",
-   "warnLabel": "투자주의",
-   "notice": false,
-   "managed": false,
-   "liquid": false,
-   "halt": false,
-   "unfaith": false
-  },
-  {
    "code": "036690",
    "name": "코맥스",
    "market": "KOSDAQ",
@@ -320,6 +332,18 @@
    "managed": true,
    "liquid": false,
    "halt": true,
+   "unfaith": false
+  },
+  {
+   "code": "036710",
+   "name": "심텍홀딩스",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
    "unfaith": false
   },
   {
@@ -350,8 +374,8 @@
    "code": "038530",
    "name": "케이바이오랩스",
    "market": "KOSDAQ",
-   "warn": "01",
-   "warnLabel": "투자주의",
+   "warn": null,
+   "warnLabel": null,
    "notice": false,
    "managed": true,
    "liquid": false,
@@ -368,6 +392,18 @@
    "managed": true,
    "liquid": false,
    "halt": true,
+   "unfaith": false
+  },
+  {
+   "code": "042000",
+   "name": "카페24",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
    "unfaith": false
   },
   {
@@ -455,6 +491,18 @@
    "unfaith": false
   },
   {
+   "code": "048910",
+   "name": "대원미디어",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
    "code": "049180",
    "name": "셀루메드",
    "market": "KOSDAQ",
@@ -491,11 +539,23 @@
    "unfaith": false
   },
   {
-   "code": "054090",
-   "name": "삼진엘앤디",
+   "code": "053800",
+   "name": "안랩",
    "market": "KOSDAQ",
    "warn": "01",
    "warnLabel": "투자주의",
+   "notice": true,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "054090",
+   "name": "삼진엘앤디",
+   "market": "KOSDAQ",
+   "warn": null,
+   "warnLabel": null,
    "notice": false,
    "managed": true,
    "liquid": false,
@@ -530,8 +590,8 @@
    "code": "056730",
    "name": "CNT85",
    "market": "KOSDAQ",
-   "warn": "01",
-   "warnLabel": "투자주의",
+   "warn": null,
+   "warnLabel": null,
    "notice": false,
    "managed": true,
    "liquid": false,
@@ -546,6 +606,18 @@
    "warnLabel": null,
    "notice": false,
    "managed": true,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "058110",
+   "name": "멕아이씨에스",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
    "liquid": false,
    "halt": false,
    "unfaith": false
@@ -767,6 +839,18 @@
    "unfaith": false
   },
   {
+   "code": "073490",
+   "name": "LIG아큐버",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
    "code": "073570",
    "name": "리튬포어스",
    "market": "KOSDAQ",
@@ -788,6 +872,18 @@
    "managed": true,
    "liquid": false,
    "halt": true,
+   "unfaith": false
+  },
+  {
+   "code": "078590",
+   "name": "휴림에이텍",
+   "market": "KOSDAQ",
+   "warn": "02",
+   "warnLabel": "투자경고",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
    "unfaith": false
   },
   {
@@ -911,6 +1007,18 @@
    "unfaith": false
   },
   {
+   "code": "092040",
+   "name": "아미코젠",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
    "code": "092600",
    "name": "앤씨앤",
    "market": "KOSDAQ",
@@ -942,6 +1050,18 @@
    "warnLabel": "투자주의",
    "notice": false,
    "managed": true,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "100790",
+   "name": "미래에셋벤처투자",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": true,
+   "managed": false,
    "liquid": false,
    "halt": false,
    "unfaith": false
@@ -995,6 +1115,18 @@
    "unfaith": false
   },
   {
+   "code": "115180",
+   "name": "큐리언트",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
    "code": "115610",
    "name": "이미지스",
    "market": "KOSDAQ",
@@ -1019,12 +1151,12 @@
    "unfaith": false
   },
   {
-   "code": "129890",
-   "name": "앱코",
+   "code": "129920",
+   "name": "대성하이텍",
    "market": "KOSDAQ",
    "warn": "01",
    "warnLabel": "투자주의",
-   "notice": false,
+   "notice": true,
    "managed": false,
    "liquid": false,
    "halt": false,
@@ -1064,6 +1196,18 @@
    "managed": true,
    "liquid": false,
    "halt": true,
+   "unfaith": false
+  },
+  {
+   "code": "156100",
+   "name": "엘앤케이바이오",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
    "unfaith": false
   },
   {
@@ -1127,8 +1271,20 @@
    "unfaith": false
   },
   {
-   "code": "189330",
-   "name": "씨이랩",
+   "code": "191410",
+   "name": "육일씨엔에쓰",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "194480",
+   "name": "데브시스터즈",
    "market": "KOSDAQ",
    "warn": "01",
    "warnLabel": "투자주의",
@@ -1295,11 +1451,35 @@
    "unfaith": false
   },
   {
+   "code": "220100",
+   "name": "퓨쳐켐",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "222420",
+   "name": "쎄노텍",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
    "code": "224060",
    "name": "더코디",
    "market": "KOSDAQ",
-   "warn": null,
-   "warnLabel": null,
+   "warn": "01",
+   "warnLabel": "투자주의",
    "notice": false,
    "managed": true,
    "liquid": false,
@@ -1340,6 +1520,18 @@
    "managed": true,
    "liquid": false,
    "halt": true,
+   "unfaith": false
+  },
+  {
+   "code": "230240",
+   "name": "에치에프알",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
    "unfaith": false
   },
   {
@@ -1463,18 +1655,6 @@
    "unfaith": false
   },
   {
-   "code": "260930",
-   "name": "씨티케이",
-   "market": "KOSDAQ",
-   "warn": "01",
-   "warnLabel": "투자주의",
-   "notice": false,
-   "managed": false,
-   "liquid": false,
-   "halt": false,
-   "unfaith": false
-  },
-  {
    "code": "263050",
    "name": "유틸렉스",
    "market": "KOSDAQ",
@@ -1487,18 +1667,6 @@
    "unfaith": false
   },
   {
-   "code": "265740",
-   "name": "엔에프씨",
-   "market": "KOSDAQ",
-   "warn": "01",
-   "warnLabel": "투자주의",
-   "notice": false,
-   "managed": false,
-   "liquid": false,
-   "halt": false,
-   "unfaith": false
-  },
-  {
    "code": "270520",
    "name": "앱튼",
    "market": "KOSDAQ",
@@ -1506,6 +1674,18 @@
    "warnLabel": null,
    "notice": false,
    "managed": true,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "273060",
+   "name": "와이즈버즈",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
    "liquid": false,
    "halt": false,
    "unfaith": false
@@ -1542,6 +1722,18 @@
    "warnLabel": null,
    "notice": false,
    "managed": true,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "287840",
+   "name": "인투셀",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
    "liquid": false,
    "halt": false,
    "unfaith": false
@@ -1638,6 +1830,18 @@
    "warnLabel": null,
    "notice": false,
    "managed": true,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "295310",
+   "name": "에이치브이엠",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": true,
+   "managed": false,
    "liquid": false,
    "halt": false,
    "unfaith": false
@@ -1763,6 +1967,18 @@
    "unfaith": false
   },
   {
+   "code": "321550",
+   "name": "티움바이오",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
    "code": "322780",
    "name": "코퍼스코리아",
    "market": "KOSDAQ",
@@ -1775,6 +1991,18 @@
    "unfaith": false
   },
   {
+   "code": "327260",
+   "name": "RF머트리얼즈",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": true,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
    "code": "335870",
    "name": "윙스풋",
    "market": "KOSDAQ",
@@ -1782,6 +2010,18 @@
    "warnLabel": null,
    "notice": false,
    "managed": true,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "338840",
+   "name": "와이바이오로직스",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
    "liquid": false,
    "halt": false,
    "unfaith": false
@@ -1838,8 +2078,8 @@
    "code": "353190",
    "name": "휴럼",
    "market": "KOSDAQ",
-   "warn": "01",
-   "warnLabel": "투자주의",
+   "warn": null,
+   "warnLabel": null,
    "notice": false,
    "managed": true,
    "liquid": false,
@@ -1849,6 +2089,42 @@
   {
    "code": "354200",
    "name": "엔젠바이오",
+   "market": "KOSDAQ",
+   "warn": null,
+   "warnLabel": null,
+   "notice": false,
+   "managed": true,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "362990",
+   "name": "드림인사이트",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "365900",
+   "name": "브이씨",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "373110",
+   "name": "엑셀세라퓨틱스",
    "market": "KOSDAQ",
    "warn": null,
    "warnLabel": null,
@@ -1931,8 +2207,8 @@
    "unfaith": false
   },
   {
-   "code": "389650",
-   "name": "넥스트바이오메디컬",
+   "code": "389030",
+   "name": "지니너스",
    "market": "KOSDAQ",
    "warn": "01",
    "warnLabel": "투자주의",
@@ -1952,6 +2228,18 @@
    "managed": true,
    "liquid": false,
    "halt": true,
+   "unfaith": false
+  },
+  {
+   "code": "398120",
+   "name": "에스지헬스케어",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
    "unfaith": false
   },
   {
@@ -1991,11 +2279,47 @@
    "unfaith": false
   },
   {
+   "code": "439960",
+   "name": "코스모로보틱스",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": true,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
    "code": "446840",
    "name": "지슨",
    "market": "KOSDAQ",
    "warn": "02",
    "warnLabel": "투자경고",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "456070",
+   "name": "이엔셀",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "462310",
+   "name": "뉴키즈온",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
    "notice": false,
    "managed": false,
    "liquid": false,
@@ -2099,18 +2423,6 @@
    "unfaith": false
   },
   {
-   "code": "487400",
-   "name": "케이앤에스아이앤씨",
-   "market": "KOSDAQ",
-   "warn": "01",
-   "warnLabel": "투자주의",
-   "notice": false,
-   "managed": false,
-   "liquid": false,
-   "halt": false,
-   "unfaith": false
-  },
-  {
    "code": "487720",
    "name": "키움제10호스팩",
    "market": "KOSDAQ",
@@ -2132,6 +2444,18 @@
    "managed": false,
    "liquid": false,
    "halt": true,
+   "unfaith": false
+  },
+  {
+   "code": "493280",
+   "name": "아이엠바이오로직스",
+   "market": "KOSDAQ",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
    "unfaith": false
   },
   {
@@ -2159,18 +2483,6 @@
    "unfaith": false
   },
   {
-   "code": "900290",
-   "name": "GRT",
-   "market": "KOSDAQ",
-   "warn": "01",
-   "warnLabel": "투자주의",
-   "notice": false,
-   "managed": false,
-   "liquid": false,
-   "halt": false,
-   "unfaith": false
-  },
-  {
    "code": "000040",
    "name": "다이나맥",
    "market": "KOSPI",
@@ -2178,6 +2490,18 @@
    "warnLabel": null,
    "notice": false,
    "managed": true,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "000210",
+   "name": "DL",
+   "market": "KOSPI",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
    "liquid": false,
    "halt": false,
    "unfaith": false
@@ -2354,8 +2678,8 @@
    "code": "004545",
    "name": "깨끗한나라우",
    "market": "KOSPI",
-   "warn": "01",
-   "warnLabel": "투자주의",
+   "warn": null,
+   "warnLabel": null,
    "notice": false,
    "managed": true,
    "liquid": false,
@@ -2443,7 +2767,7 @@
    "notice": false,
    "managed": true,
    "liquid": false,
-   "halt": true,
+   "halt": false,
    "unfaith": false
   },
   {
@@ -2456,7 +2780,7 @@
    "managed": false,
    "liquid": false,
    "halt": true,
-   "unfaith": true
+   "unfaith": false
   },
   {
    "code": "009310",
@@ -2615,6 +2939,18 @@
    "unfaith": false
   },
   {
+   "code": "023150",
+   "name": "MH에탄올",
+   "market": "KOSPI",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
    "code": "024890",
    "name": "대원화성",
    "market": "KOSPI",
@@ -2750,8 +3086,8 @@
    "code": "090080",
    "name": "평화산업",
    "market": "KOSPI",
-   "warn": "01",
-   "warnLabel": "투자주의",
+   "warn": null,
+   "warnLabel": null,
    "notice": false,
    "managed": true,
    "liquid": false,
@@ -2822,8 +3158,20 @@
    "code": "18064K",
    "name": "한진칼우",
    "market": "KOSPI",
-   "warn": "02",
-   "warnLabel": "투자경고",
+   "warn": "01",
+   "warnLabel": "투자주의",
+   "notice": false,
+   "managed": false,
+   "liquid": false,
+   "halt": false,
+   "unfaith": false
+  },
+  {
+   "code": "214330",
+   "name": "금호에이치티",
+   "market": "KOSPI",
+   "warn": "01",
+   "warnLabel": "투자주의",
    "notice": false,
    "managed": false,
    "liquid": false,
@@ -2864,18 +3212,6 @@
    "managed": true,
    "liquid": false,
    "halt": false,
-   "unfaith": false
-  },
-  {
-   "code": "417310",
-   "name": "코람코더원리츠",
-   "market": "KOSPI",
-   "warn": null,
-   "warnLabel": null,
-   "notice": false,
-   "managed": false,
-   "liquid": false,
-   "halt": true,
    "unfaith": false
   },
   {

@@ -1,8 +1,8 @@
 {
- "updatedAt": "2026-11-27T11:51:47+09:00",
+ "updatedAt": "2026-11-30T08:31:00+09:00",
  "dataStamp": "2026-11-24 10:25",
  "source": "deploy_repo/deals.html",
- "total": 128,
+ "total": 126,
  "count": 15,
  "hotCount": 15,
  "items": [
@@ -17,19 +17,6 @@
    "image": "",
    "note": "2인 기준 87,200원 (4인 147,200원 · 온수비 100,000원 별도) 🟡",
    "id": "tr_kakao_wontop_tongyeong",
-   "hot": true
-  },
-  {
-   "title": "🇰🇷 가평 안녕오늘풀빌라펜션 201호 1박 (개별수영장 · 83% 할인)",
-   "category": "🎡 키즈풀빌라",
-   "discountPct": 83.2,
-   "price": "84,000원",
-   "origPrice": "499,000원",
-   "place": "국내 · 경기 가평 청평 / 호명리",
-   "url": "https://booking.kakao.com/detail/accommodation/56398",
-   "image": "",
-   "note": "83% 할인 · 2인 기준 84,000원 (4인 환산 144,000원) 🟢",
-   "id": "tr_kakao_annyeong",
    "hot": true
   },
   {
@@ -59,6 +46,19 @@
    "hot": true
   },
   {
+   "title": "🇰🇷 가평 안녕오늘풀빌라펜션 201호 1박 (개별수영장 · 83% 할인)",
+   "category": "🎡 키즈풀빌라",
+   "discountPct": 78.9,
+   "price": "84,000원",
+   "origPrice": "399,000원",
+   "place": "국내 · 경기 가평 청평 / 호명리",
+   "url": "https://booking.kakao.com/detail/accommodation/56398",
+   "image": "",
+   "note": "83% 할인 · 2인 기준 84,000원 (4인 환산 144,000원) 🟢",
+   "id": "tr_kakao_annyeong",
+   "hot": true
+  },
+  {
    "title": "🇰🇷 가평 아토키즈풀빌라 1박 (정상가 40만원 · 77% 할인)",
    "category": "🎡 키즈풀빌라",
    "discountPct": 77.8,
@@ -69,19 +69,6 @@
    "image": "",
    "note": "카톡 검색 최저가 · 2인 기준 🟢",
    "id": "tr_kakao_atto",
-   "hot": true
-  },
-  {
-   "title": "🇰🇷 경주 몰리나키즈풀빌라 키즈풀 1박 (나정해수욕장 도보 5분 · 77% 할인)",
-   "category": "🎡 키즈풀빌라",
-   "discountPct": 77.7,
-   "price": "89,000원",
-   "origPrice": "399,000원",
-   "place": "국내 · 경북 경주 감포 / 동해안로",
-   "url": "https://booking.kakao.com/detail/accommodation/299326",
-   "image": "",
-   "note": "77% 할인 · 4인이면 149,000원(1인 30,000원 추가) 🟢",
-   "id": "tr_kakao_molina",
    "hot": true
   },
   {
@@ -137,19 +124,6 @@
    "hot": true
   },
   {
-   "title": "🇰🇷 가평 꼬모키즈풀빌라 1박 (놀이방 딸린 키즈 풀빌라 · 65% 할인)",
-   "category": "🎡 키즈풀빌라",
-   "discountPct": 72.0,
-   "price": "140,000원",
-   "origPrice": "500,000원",
-   "place": "국내 · 경기 가평군 상면",
-   "url": "https://booking.kakao.com/detail/accommodation/290635",
-   "image": "",
-   "note": "수영장·놀이방 · 65% 할인 🟢",
-   "id": "tr_kakao_gomo",
-   "hot": true
-  },
-  {
    "title": "🇰🇷 가평 편한키즈풀빌라 1박 (실내 미온수 수영장 · 71% 할인)",
    "category": "🎡 키즈풀빌라",
    "discountPct": 71.3,
@@ -199,6 +173,32 @@
    "image": "",
    "note": "카라반 4인까지 · 70% 할인 🟢",
    "id": "tr_kakao_healingbridge",
+   "hot": true
+  },
+  {
+   "title": "🇰🇷 가평 꼬모키즈풀빌라 1박 (놀이방 딸린 키즈 풀빌라 · 70% 할인)",
+   "category": "🎡 키즈풀빌라",
+   "discountPct": 70.0,
+   "price": "120,000원",
+   "origPrice": "400,000원",
+   "place": "국내 · 경기 가평군 상면",
+   "url": "https://booking.kakao.com/detail/accommodation/290635",
+   "image": "",
+   "note": "70% 할인 · 3인 기준 120,000원 (4인 추가요금은 예약화면 확인) 🟢",
+   "id": "tr_kakao_gomo",
+   "hot": true
+  },
+  {
+   "title": "🇰🇷 양평 아이코코키즈앤패밀리풀빌라 키즈패밀리독채 (4인 기준 · 70% 할인)",
+   "category": "🎡 키즈풀빌라",
+   "discountPct": 70.0,
+   "price": "300,000원",
+   "origPrice": "1,000,000원",
+   "place": "국내 · 경기 양평군 강하면",
+   "url": "https://booking.kakao.com/detail/accommodation/63503",
+   "image": "",
+   "note": "70% 할인 · 4인 기준 300,000원 (4인 기준 인원추가 없음) 🟢",
+   "id": "tr_kakao_icoco",
    "hot": true
   }
  ],

@@ -1523,6 +1523,7 @@
     pendingRest: 0,    // 지금 보는 탭을 먼저 그린 뒤 백그라운드로 채울 렌더 수
     cacheHit: false,   // sessionStorage 캐시로 먼저 그렸는지
     prevQuotes: {},    // ⑦ 반짝임 판정용 직전 시세(종목코드 → 가격·등락률)
+    pmContext: false,  // ⚡ 프리마켓 체결 구분을 붙일 응답인가(08:00~09:00 + 실제 프리 체결이 있을 때)
     folds: {},          // 접힘 목록 사용자 상태(기본 접힘)
     afterMinValue: null, // 3번 탭 '시간외 대금 10억↑만 보기' 토글 상태(null=기본 ON)
     tv: null,            // 당일 거래대금 1분 버킷(종목코드 → [[분, 억], ...])
@@ -2993,6 +2994,8 @@
 
     box.setAttribute('data-nxt-live', '1');
     publishPmLive(body, stamp);
+    /* ⚡ 카드를 통째로 다시 그렸으면 프리마켓 표시·필터도 다시 붙인다 */
+    try { if (typeof window.pmLiveRefresh === 'function') window.pmLiveRefresh(); } catch (ePm) {}
 
     var sessBadge = document.getElementById('pmSessionBadge');
     if (sessBadge) {
@@ -4133,6 +4136,16 @@
   function dynTileHtml(s) {
     var pct = isNum(s.livePct) ? s.livePct : isNum(s.changePct) ? s.changePct : null;
     var price = isNum(s.livePrice) ? s.livePrice : s.price;
+    /* ⚡ 프리마켓 체결 구분 (2026-11-30 사용자 요청)
+     *  · state.pmContext = /api/tabs-live 가 '프리마켓' 응답이고 오늘 체결 종목이 있을 때만 true.
+     *  · '1' = 오늘 프리마켓 실제 체결(🟢 프리) · '0' = 전일 종가로 멈춤((전일종가)·반투명) · '' = 판단 근거 없음.
+     *  · 정규장·장외에서는 붙이지 않는다 — 그래야 정규장 종목이 '전일 종가'로 잘못 흐려지지 않는다. */
+    var pmMark = '';
+    if (state.pmContext) {
+      /* 프리마켓 응답이면 '오늘 체결 = 1' 아니면 전부 '0'(지금 보이는 값은 전일 종가).
+         · priceBasis 가 비어 오는 응답도 있어(테마 빌더별 차이) '전일 종가' 판정을 priceBasis 에만 맡기지 않는다. */
+      pmMark = (isNum(s.livePct) || s.livePhase === '프리마켓') ? '1' : '0';
+    }
     var role = s.role || '';
     var roleStyle =
       role === '상승률 대장'
@@ -4152,6 +4165,7 @@
     return (
       '<div class="stock-tile' + (role === '상승률 대장' || role === '실질 거래대금 대장' ? ' leader' : '') + '"' +
         ' data-live="1" data-code="' + esc(s.code) + '"' +
+        (pmMark ? ' data-pm-live="' + pmMark + '"' : '') +
         ' onclick="' + esc(click) + '">' +
         '<div class="st-top">' +
           '<span class="st-name" style="color:#ffffff; font-weight:800;">' + esc(s.name) + '</span>' +
@@ -4200,8 +4214,19 @@
       ? ' · 상승 ' + rise + '/' + totalN + (riseRatio != null ? ' (' + riseRatio + '%)' : '')
       : '';
     var spreadColor = riseRatio == null ? '#94a3b8' : (riseRatio >= 60 ? '#f87171' : (riseRatio >= 40 ? '#fbbf24' : '#94a3b8'));
+    /* ⚡ 프리마켓 체결 구분 — 카드 안에 '오늘 체결 종목'이 하나라도 있으면 남기고,
+     *  모두 전일 종가로 멈춰 있는 테마는 '프리 체결만' 필터에서 통째로 숨긴다. */
+    var pmLive = 0, pmNone = 0;
+    if (state.pmContext) {
+      stocks.forEach(function (s) {
+        if (isNum(s.livePct) || s.livePhase === '프리마켓') pmLive += 1;
+        else pmNone += 1;
+      });
+    }
+    var blockMark = state.pmContext ? (pmLive ? '1' : (pmNone ? '0' : '')) : '';
     return (
-      '<div class="theme-block" data-live="1" data-theme-no="' + esc(t.themeNo || '') + '">' +
+      '<div class="theme-block" data-live="1" data-theme-no="' + esc(t.themeNo || '') + '"' +
+        (blockMark ? ' data-pm-live="' + blockMark + '"' : '') + '>' +
         '<div class="theme-header">' +
           '<span class="theme-name" title="순위·등락률 = ' + esc(t.avgPctBasisLabel || '테마 등락률') + '">' + esc(t.rank) + '위 ' + (isSe ? '🔗 ' : '🔥 ') + esc(t.name) + '</span>' + nameBadge + lowBadge + joinBadge + searchBadge +
           '<span class="theme-avg" style="color:' + colFor(avg) + '; font-weight:800; font-feature-settings:\'tnum\'; font-size:13px;">' +
@@ -4273,6 +4298,24 @@
     if (!themes.length) return 0;
     var grid = gridEl;
     if (!grid) return 0;
+    /* ⚡ 프리마켓 구분을 붙일 응답인가 — '프리마켓'/'장전'(08:00~09:00) + 오늘 실제 프리 체결이 있을 때만.
+     *  체결이 하나도 없으면 전부 '(전일종가)'로 흐려져 오히려 읽기 나빠지므로 그대는 붙이지 않는다. */
+    var pmPhase = String(body.sessionPhase || '');
+    var pmAnyLive = themes.some(function (t) {
+      return (t.stocks || []).some(function (s) { return isNum(s.livePct) || s.livePhase === '프리마켓'; });
+    });
+    state.pmContext = (pmPhase === '프리마켓' || pmPhase === '장전') && pmAnyLive;
+    /* 화면의 '프리 체결' 지도 — 렌더 시점과 무관하게 필터 스크립트가 같은 기준으로 칠할 수 있게 밖으로 넘긴다. */
+    try {
+      var pmLiveMap = {};
+      themes.forEach(function (t) {
+        (t.stocks || []).forEach(function (s) {
+          if (s && s.code && (isNum(s.livePct) || s.livePhase === '프리마켓')) pmLiveMap[s.code] = 1;
+        });
+      });
+      window.PM_PRE_CTX = state.pmContext;
+      window.PM_PRE_LIVE = state.pmContext ? pmLiveMap : null;
+    } catch (ePmMap) {}
     var html = themes.map(dynThemeHtml).join('');
     if (grid.getAttribute('data-sig') !== html) {
       grid.innerHTML = html;
@@ -4281,6 +4324,8 @@
     }
     grid.setAttribute('data-dynamic', '1');
     grid.setAttribute('data-theme-source', body.themeSource);
+    /* ⚡ 프리마켓 체결 구분·'프리 체결만' 필터를 새 그림에 맞춰 다시 계산(없으면 무시) */
+    try { if (typeof window.pmLiveRefresh === 'function') window.pmLiveRefresh(); } catch (ePm) {}
 
     var head = grid.previousElementSibling;
     if (head && head.querySelector) {
