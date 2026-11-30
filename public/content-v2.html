@@ -24216,7 +24216,7 @@ var CSVoice = (function () {
     return t.slice(Math.max(0, p - 26), p + core.length + 26);
   }
   /* 한 줄을 '수치'와 '낱말'로 나눠 칠한다 — 괄호 안 부호((-1.78%))까지 따로 색을 준다 */
-  var FX_NUMRE = /((?:[+\-−]\s*)?\d[\d,]*(?:\.\d+)?\s*(?:%|퍼센트|pt|억|조|만원|원|계약|종목|개|명|건|위|달러)?)/g;
+  var FX_NUMRE = /((?:[+\-−]\s*)?\d[\d,]*(?:\.\d+)?(?:\s*(?:조|억|만)\s*\d[\d,]*(?:\.\d+)?)*\s*(?:%|퍼센트|pt|억|조|만원|원|계약|종목|개|명|건|위|달러)?)/g;
   function txSegs(ctx, line, x, yMid, font, C, label, near) {
     var s = String(line == null ? '' : line);
     if (!s) return 0;
