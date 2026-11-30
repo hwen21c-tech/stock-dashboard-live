@@ -259,9 +259,31 @@ function parseStock(d) {
 }
 
 async function fetchStocks(codes) {
-  const url = `https://polling.finance.naver.com/api/realtime/domestic/stock/${codes.join(',')}`;
-  const data = await fetchJson(url, { headers: NAVER_HEADERS, timeout: 6000 });
-  return (data.datas || []).map(parseStock);
+  /* ⚡ 한 번에 8종목까지만 받던 제한을 넣어 두었는데(초기 구현), 1번 탭 레이더는 카드 3트랙에
+   *  14종목이 들어가고 NXT 화면이 다시 그려지면 20종목을 넘는다. 그래서 뒤쪽 코드는 시세를
+   *  받지 못해 '전일 종가'로 멈춘 채였고, 프리마켓 체결 구분(2026-11-30)도 그 코드를 판정할 수 없었다.
+   *  → 네이버 polling 은 30종목도 한 번에 준다(실측 0.76초). 15종목씩 나눠 동시에 받되,
+   *    한 묶음이 실패해도 나머지 묶음은 살린다(한 종목 오류로 전체가 비지 않게). */
+  const list = (Array.isArray(codes) ? codes : []).filter(Boolean);
+  if (!list.length) return [];
+  const CHUNK = 15;
+  const chunks = [];
+  for (let i = 0; i < list.length; i += CHUNK) chunks.push(list.slice(i, i + CHUNK));
+  const settled = await Promise.allSettled(
+    chunks.map(async (cs) => {
+      const url = `https://polling.finance.naver.com/api/realtime/domestic/stock/${cs.join(',')}`;
+      const data = await fetchJson(url, { headers: NAVER_HEADERS, timeout: 6000 });
+      return (data.datas || []).map(parseStock);
+    }),
+  );
+  const out = [];
+  let firstError = null;
+  settled.forEach((r) => {
+    if (r.status === 'fulfilled') out.push(...r.value);
+    else firstError = firstError || r.reason;
+  });
+  if (!out.length && firstError) throw firstError;
+  return out;
 }
 
 /* ------------------------------- 환율 ------------------------------- */
@@ -3009,7 +3031,7 @@ module.exports = async function handler(req, res) {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
-    .slice(0, 8);
+    .slice(0, 40);
   const codeList = rawQueries.filter((s) => CODE_RE.test(s));
   const nameQueries = rawQueries.filter((s) => !CODE_RE.test(s));
   const nameResolved = [];
