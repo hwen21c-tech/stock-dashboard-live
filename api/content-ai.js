@@ -4757,6 +4757,203 @@ async function handleDailyFacts(res, body){
   });
 }
 
+/* ---------------------------------------------------------------- ✍️ 1클릭 일상글 3종 (리뷰 스튜디오)
+ * 리뷰 스튜디오는 정적 GitHub Pages 라 서버가 없고, Gemini 키가 비어 있는 경우가 대부분이다.
+ * 그래서 이 엔드포인트가 주제 한 줄만 받아 3가지 톤의 일상글을 대신 쓴다.
+ * 제품·협찬·광고·주식 문구는 넣지 않고, 사실(점수·상대·날짜·인물)은 dailyFactSearch 가
+ * 실제로 받아 온 뉴스 목록 밖으로 나가지 않게 한다. */
+const DAILY3_TONES = [
+  { tone: '① 담백한 생활 기록', guide: '있었던 일을 시간 순서대로 담담하게. 형용사·감탄을 줄이고 마지막은 짧은 문장 하나로 닫는다.' },
+  { tone: '② 유쾌·공감 토크', guide: '혼잣말·대화체로 가볍게. 웃긴 디테일 하나를 크게 살리고 읽는 사람이 "나도 그래" 할 지점을 남긴다.' },
+  { tone: '③ 따뜻한 감성 에세이', guide: '장면 하나를 천천히 비추고 작은 마음·깨달음으로 닫는다. 폼 잡은 문학체가 아니라 담담한 1인칭.' },
+];
+const DAILY3_SCHEMA = {
+  type: 'object',
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          tone: { type: 'string', description: '① 담백한 생활 기록 / ② 유쾌·공감 토크 / ③ 따뜻한 감성 에세이 중 하나' },
+          title: { type: 'string', description: '제목 1줄, 12~28자, 따옴표·이모지 없이' },
+          body: { type: 'string', description: '본문 4문단, 공백 포함 350~600자(문단마다 90~150자), 문단 사이 빈 줄 하나' },
+        },
+        required: ['tone', 'title', 'body'],
+      },
+    },
+  },
+  required: ['items'],
+};
+
+function daily3ToneLabel(raw, idx) {
+  const t = s(raw, 40);
+  if (/유쾌|톡|대화|웃/.test(t)) return DAILY3_TONES[1].tone;
+  if (/감성|에세이|따뜻|여운/.test(t)) return DAILY3_TONES[2].tone;
+  if (/담백|기록|생활|사실/.test(t)) return DAILY3_TONES[0].tone;
+  return DAILY3_TONES[Math.min(idx, DAILY3_TONES.length - 1)].tone;
+}
+function normDaily3(parsed) {
+  let list = [];
+  if (Array.isArray(parsed)) list = parsed;
+  else if (parsed && Array.isArray(parsed.items)) list = parsed.items;
+  else if (parsed && Array.isArray(parsed.posts)) list = parsed.posts;
+  const out = [];
+  for (let i = 0; i < list.length && out.length < 3; i++) {
+    const it = list[i] || {};
+    const title = s(it.title, 80)
+      .replace(/^(제목|title)\s*[:：]\s*/i, '')
+      .replace(/^["'「『\[]+/, '')
+      .replace(/["'」』\]]+$/, '')
+      .trim();
+    let bodyText = String(it.body || it.text || '')
+      .replace(/\r/g, '')
+      .replace(/^(본문|body)\s*[:：]\s*/i, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    if (bodyText.length < 80) continue;
+    if (bodyText.length > 1400) bodyText = bodyText.slice(0, 1400);
+    const text = (title ? title + '\n\n' : '') + bodyText;
+    out.push({ tone: daily3ToneLabel(it.tone, out.length), title, body: bodyText, chars: text.length });
+  }
+  return out;
+}
+
+async function handleDaily3Tones(res, body, keyConfigured) {
+  const topic = s(body.topic || body.q, 240);
+  if (!topic) {
+    return send(res, 400, {
+      ok: false, action: 'daily_3tones', reason: 'missing_topic',
+      message: '주제(한 줄 메모)를 넣어 주세요. 예) 어제 대한민국 축구경기 져서 아쉬움',
+    });
+  }
+  if (!keyConfigured) return send(res, 503, Object.assign(noKeyBody(), { action: 'daily_3tones' }));
+
+  const started = Date.now();
+  const deadline = started + 45000;
+  let facts = { items: [], q: '', err: '' };
+  try {
+    facts = await dailyFactSearch(topic);
+  } catch (_) {
+    facts = { items: [], q: '', err: 'rss_error' };
+  }
+
+  const prompt = {
+    system: [
+      '너는 경기 화성 동탄에 사는 40대 직장인이자 초등 아이 둘 아빠의 블로그 대필 작가다.',
+      '이 사람은 홍보가 아니라 블로그 활성도 때문에 짧은 일상글을 올린다.',
+      '그 사람이 직접 쓴 것처럼 1인칭 구어에 가깝게, 담백하게 쓴다.',
+      '확인되지 않은 사실(점수·상대팀·사람 이름·날짜·금액·인용)을 만들지 않는다.',
+    ].join(' '),
+    user: [
+      '[주제·상황] ' + topic,
+      '',
+      dailyFactBlock(facts.items, kstYmd()),
+      '[요구]',
+      '위 주제로 네이버 블로그에 올릴 일상글 3편을 쓴다. 톤은 아래 3가지로 한 편씩, 이 순서대로.',
+      DAILY3_TONES.map((t, i) => (i + 1) + ') ' + t.tone + ' — ' + t.guide).join('\n'),
+      '- 화자는 1인칭. 40대 직장인·아빠이고 초등 아이 둘이 있다(필요할 때만 배경으로 한 줄).',
+      '- 각 글: 제목 1줄(12~28자, 낚시성 표현 금지, 따옴표 없이) + 본문 4문단.',
+      '- 본문은 공백 포함 350~600자다. 문단마다 90~150자씩, 4문단을 채운다. 350자에 못 미치는 짧은 글은 다시 쓴다.',
+      '- 마무리 한 줄을 따로 다섯 번째 문단으로 빼지 말고 마지막 문단 안에 넣는다.',
+      '- 문단 사이는 빈 줄 하나. 소제목·이모지·해시태그·인사말("안녕하세요")·마무리 인사 금지.',
+      '- 제품 추천·구매 링크·협찬·광고 문구, 주식·재테크 이야기는 한 줄도 넣지 않는다.',
+      '- 팩트 목록에 없는 점수·상대팀·선수 이름·날짜·장소·발언을 만들지 않는다. 목록과 메모가 어긋나면 메모의 감정만 살린다.',
+      '- 상투어 금지: "바쁜 일상 속에서", "소중한 하루", "잊지 못할", "감사함을 느꼈다", "~한 하루가 되었다", "되돌아보게 된다".',
+      '- 세 글이 같은 사건을 같은 말로 반복하지 않게, 시작 문장과 장면을 서로 다르게 잡는다.',
+    ].join('\n'),
+    schema: DAILY3_SCHEMA,
+    temperature: 0.95,
+    maxTokens: 2600,
+  };
+
+  let out;
+  try {
+    out = await generate(prompt, deadline);
+  } catch (err) {
+    const status = err.status === 400 ? 400 : 200;
+    const hours = err.retryDelaySec ? Math.round(err.retryDelaySec / 360) / 10 : null;
+    const message =
+      err.code === 'quota_exceeded'
+        ? 'Gemini 무료 티어의 모델별 하루 요청 한도를 다 썼습니다. ' +
+          (hours ? `약 ${hours}시간 뒤에 자동으로 풀립니다. ` : '') +
+          '잠시 뒤 다시 누르거나 [🔄 다른 소재로 다시]로 미리 써 둔 소재를 쓰세요.'
+        : err.status === 504
+          ? 'Gemini 응답이 시간 안에 오지 않았습니다. 잠시 뒤 다시 눌러 주세요.'
+          : err.code === 'all_models_busy'
+            ? 'Gemini 모델이 지금 몰려서 응답하지 않았습니다. 1~2분 뒤 다시 눌러 주세요.'
+            : `Gemini 호출 실패: ${String(err.message || '').slice(0, 200)}`;
+    return send(res, status, {
+      ok: false, action: 'daily_3tones', reason: err.code || (err.status === 504 ? 'timeout' : 'gemini_unavailable'),
+      message, keyConfigured: true, model: PRIMARY_MODEL,
+      quota: err.code === 'quota_exceeded' ? { quotaId: err.quotaId, retryDelaySec: err.retryDelaySec } : undefined,
+      tries: err.tries || [],
+    });
+  }
+
+  const parsed = extractJson(out.text);
+  const items = normDaily3(parsed || {});
+  const notes = [];
+  /* 📏 분량 보강 — 350자에 못 미치는 편만 같은 톤·장면 그대로 한 번 더 늘려 쓴다(시간이 남을 때만). */
+  const short = items.map((x, i) => ({ i, x })).filter((o) => o.x.body.length < 340);
+  if (short.length && short.length <= 3 && deadline - Date.now() > 14000) {
+    const fixPrompt = {
+      system: prompt.system,
+      user: [
+        '[주제·상황] ' + topic,
+        '',
+        dailyFactBlock(facts.items, kstYmd()),
+        '[할 일]',
+        '아래 글은 분량이 모자란다. 같은 톤·같은 장면·같은 화자를 그대로 두고 본문만 4문단·공백 포함 350~600자로 늘려 다시 쓴다.',
+        '새 사건·인물·점수·날짜·수치를 만들지 않는다. 문장을 늘이지 않고 장면과 감정을 한 겹 더 쌓는다.',
+        '- 상투어 금지: "바쁜 일상 속에서", "소중한 하루", "잘 지내고 계시죠", "감사함을 느꼈다", "~한 하루가 되었다".',
+        short.map((o, k) => `\n[${k + 1}] 톤: ${o.x.tone}\n제목: ${o.x.title}\n본문:\n${o.x.body}`).join('\n'),
+      ].join('\n'),
+      schema: DAILY3_SCHEMA,
+      temperature: 0.8,
+      maxTokens: 2600,
+      fastFirst: true,
+    };
+    try {
+      const out2 = await generate(fixPrompt, deadline);
+      const fixed = normDaily3(extractJson(out2.text) || {});
+      let grew = 0;
+      short.forEach((o, k) => {
+        const f = fixed[k];
+        if (f && f.body.length > o.x.body.length) {
+          items[o.i] = { tone: o.x.tone, title: o.x.title || f.title, body: f.body, chars: o.x.title.length + 2 + f.body.length };
+          grew++;
+        }
+      });
+      if (grew) notes.push('분량이 짧은 ' + grew + '편을 같은 톤으로 늘려 썼습니다.');
+    } catch (_) {
+      notes.push('분량 보강을 한 번 시도했지만 응답이 없어 처음 글 그대로 돌려줍니다.');
+    }
+  }
+  if (items.length < 3) notes.push('3편을 다 받지 못했습니다(받은 편수 ' + items.length + ').');
+  if (out.finish === 'MAX_TOKENS') notes.push('출력이 토큰 한도에 걸려 잘렸습니다.');
+  if (out.fellBack) notes.push(`${PRIMARY_MODEL} 이 응답하지 않아 ${out.model} 이 대신 작성했습니다.`);
+  notes.push(facts.items.length
+    ? `실시간 소식 ${facts.items.length}건을 사실 대조에 넣었습니다 — 목록에 없는 결과·점수는 쓰지 않았습니다.`
+    : '오늘 확인된 실시간 소식이 없어 날짜·결과를 단정하지 않고 썼습니다.');
+
+  if (!items.length) {
+    return send(res, 200, {
+      ok: false, action: 'daily_3tones', reason: 'empty_result',
+      message: '글을 받지 못했습니다(형식 오류). 잠시 뒤 다시 눌러 주세요.',
+      model: out.model, elapsedMs: Date.now() - started, notes, tries: out.tries,
+      __raw: String(out.text || '').slice(0, 4000),
+    });
+  }
+
+  return send(res, 200, {
+    ok: true, action: 'daily_3tones', topic, items,
+    model: out.model, primaryModel: PRIMARY_MODEL, fellBack: !!out.fellBack,
+    elapsedMs: Date.now() - started, finishReason: out.finish,
+    dailyFacts: facts.items, date: kstYmd(), notes, tries: out.tries,
+  });
+}
+
 /**
  * POST { action: 'topic_search', category: 'econ'|'book'|'deals'|'revu'|'travel'|'daily', query? }
  *  → 오늘 날짜 기준 후보 4~5개. Google News KR RSS 로 실제 기사를 먼저 받아 근거로 넣고(source:'google_news_rss'),
@@ -5638,6 +5835,7 @@ const GEN_ACTIONS = [
   'vision_experience',
   'thread',
   'idea_sources',
+  'daily_3tones',
 ];
 
 /* ✨ 컷 1개 다시 쓰기 — 전체 대본을 다시 뽑지 않고, 그 컷의 자막·나레이션만 다듬는다. */
@@ -9700,6 +9898,9 @@ module.exports = async function handler(req, res) {
       model: PRIMARY_MODEL,
     });
   }
+
+  /* ✍️ 리뷰 스튜디오 1클릭 일상글 — 주제 한 줄로 담백·유쾌·감성 3종을 만든다. */
+  if (action === 'daily_3tones') return handleDaily3Tones(res, body, keyConfigured);
 
   const banPhrases = arr(body.banPhrases, 30).map((x) => s(x, 30)).filter(Boolean);
 
