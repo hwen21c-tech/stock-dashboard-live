@@ -29161,8 +29161,9 @@ var CSVoice = (function () {
       if (plan.failed.length) {
         var who = '성우';
         try { who = '성우 ‹' + CSVoice.resolve(S.cfg.voice).name + '›'; } catch (e) {}
-        fail(plan.failed.length + '개 컷의 음성 합성이 실패해 영상을 만들지 않았습니다 — ' +
-          plan.failed.join(' · ') + '. 다른 목소리로 바꿔 섞지 않았습니다. ' +
+        fail(plan.failed.length + '개 컷(' +
+          plan.failed.map(function (n) { return n + '컷'; }).join(' · ') +
+          ')의 음성 합성이 끝내 실패해 영상을 만들지 않았습니다. 다른 목소리로 바꿔 섞지 않았습니다 — ' +
           who + ' 응답이 잠시 불안정할 수 있으니 30초 뒤 [▶ 생성]을 다시 누르거나, 성우 칸에서 ' +
           '‹인준 · 또렷한 남성› · ‹선히›로 바꾸고 생성해 주세요.');
         return;
@@ -29190,7 +29191,7 @@ var CSVoice = (function () {
         say('🎙 ' + (i + 1) + ' / ' + spec.cuts.length + '컷 음성 준비 중…');
         /* 성우에게 넘기는 글자만 발음으로 — 화면 자막(c.text·c.tts)은 숫자 그대로 그린다 */
         var ttsText = S.cfg.numNorm ? koSpeechText(c.tts) : c.tts;
-        var p = hasVoice ? ttsTimed(actx, ttsText).catch(function (err) { failed.push((i + 1) + '컷' + (err && err.message ? '(' + String(err.message).slice(0, 60) + ')' : '')); return { buf: null, wt: null }; }) : Promise.resolve({ buf: null, wt: null });
+        var p = hasVoice ? ttsTimed(actx, ttsText).catch(function (err) { failed.push(i + 1); try { console.warn('[wvid] ' + (i + 1) + '컷 음성 실패:', (err && err.message) || err); } catch (e0) {} return { buf: null, wt: null }; }) : Promise.resolve({ buf: null, wt: null });
         return p.then(function (got) {
           var buf = (got && got.buf) || null, wt = (got && got.wt) || null;
           /* 한국어 성우는 /api/tts 의 rate 로 이미 빨라진 음성이 온다 → 재생 배속 1 · 길이도 그대로 쓴다
