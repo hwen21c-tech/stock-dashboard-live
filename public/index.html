@@ -8057,31 +8057,32 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
       '<span class="tl-time">' + esc(t) + (done && s.m && s.m !== t ? ' <em>' + esc(s.m) + '</em>' : '') + '</span>' +
       (done ? '<span class="tl-badge b-keep">✅ 실측</span>'
         : (miss ? '<span class="tl-badge b-wait">⬜ 미집계</span>' : '<span class="tl-badge b-wait">⏳ 대기</span>'));
-    if (!done) {
-      return h + '<span class="tl-theme">' + (miss ? '그 시각 기록 없음' : '브리핑 전까지 추측값 없이 대기') + '</span></div>';
+    if (done) {
+      h += '<div class="hfc-idx"><span>코스피</span><b>' + (k !== null ? price(k) : '--') + '</b>' +
+        '<i class="' + cls(kp) + '">' + (kp !== null ? pct(kp) : '--') + '</i></div>' +
+        '<div class="hfc-idx"><span>코스닥</span><b>' + (q !== null ? price(q) : '--') + '</b>' +
+        '<i class="' + cls(qp) + '">' + (qp !== null ? pct(qp) : '--') + '</i></div>';
+      var lines = '';
+      if (sp.foreign !== null || sp.organ !== null) {
+        lines += '<span class="hfc-line">외인 <b class="' + cls(sp.foreign) + '">' + eokSigned(sp.foreign) + '</b>' +
+          ' · 기관 <b class="' + cls(sp.organ) + '">' + eokSigned(sp.organ) + '</b></span>';
+      }
+      var qf = num(s.qf), qo = num(s.qo);
+      if (qf !== null || qo !== null) {
+        lines += '<span class="hfc-line mut">코스닥 외인 <b class="' + cls(qf) + '">' + eokSigned(qf) + '</b>' +
+          ' · 기관 <b class="' + cls(qo) + '">' + eokSigned(qo) + '</b></span>';
+      }
+      if (sp.futures !== null) {
+        lines += '<span class="hfc-line fut">선물 <b class="' + cls(sp.futures) + '">' + contractSigned(sp.futures) + '</b></span>';
+      }
+      h += lines || '<span class="hfc-line mut">수급 미집계</span>';
+      var at = s.n || ((s.supply && s.supply.at) ? s.supply.at + ' 실측' : '');
+      if (at) h += '<span class="hfc-at">' + esc(at) + '</span>';
+      var cm = hfComment(s);
+      if (cm) h += '<span class="hfc-cmt">' + esc(cm) + '</span>';
+    } else {
+      h += '<span class="tl-theme">' + (miss ? '그 시각 기록 없음' : '브리핑 전까지 추측값 없이 대기') + '</span>';
     }
-    h += '<div class="hfc-idx"><span>코스피</span><b>' + (k !== null ? price(k) : '--') + '</b>' +
-      '<i class="' + cls(kp) + '">' + (kp !== null ? pct(kp) : '--') + '</i></div>' +
-      '<div class="hfc-idx"><span>코스닥</span><b>' + (q !== null ? price(q) : '--') + '</b>' +
-      '<i class="' + cls(qp) + '">' + (qp !== null ? pct(qp) : '--') + '</i></div>';
-    var lines = '';
-    if (sp.foreign !== null || sp.organ !== null) {
-      lines += '<span class="hfc-line">외인 <b class="' + cls(sp.foreign) + '">' + eokSigned(sp.foreign) + '</b>' +
-        ' · 기관 <b class="' + cls(sp.organ) + '">' + eokSigned(sp.organ) + '</b></span>';
-    }
-    var qf = num(s.qf), qo = num(s.qo);
-    if (qf !== null || qo !== null) {
-      lines += '<span class="hfc-line mut">코스닥 외인 <b class="' + cls(qf) + '">' + eokSigned(qf) + '</b>' +
-        ' · 기관 <b class="' + cls(qo) + '">' + eokSigned(qo) + '</b></span>';
-    }
-    if (sp.futures !== null) {
-      lines += '<span class="hfc-line fut">선물 <b class="' + cls(sp.futures) + '">' + contractSigned(sp.futures) + '</b></span>';
-    }
-    h += lines || '<span class="hfc-line mut">수급 미집계</span>';
-    var at = s.n || ((s.supply && s.supply.at) ? s.supply.at + ' 실측' : '');
-    if (at) h += '<span class="hfc-at">' + esc(at) + '</span>';
-    var cm = hfComment(s);
-    if (cm) h += '<span class="hfc-cmt">' + esc(cm) + '</span>';
     return h + '</div>';
   }
 
@@ -8125,8 +8126,8 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
   }
 
   function nowChip(label, key, v, sub, fmt) {
-    return '<button type="button" class="hf-nowchip ' + cls(v) +
-      '" onclick="hfOpenSupply(&#39;' + key + '&#39;)" title="누르면 누적 수급 차트가 열립니다">' +
+    return '<button type="button" class="hf-nowchip ' + cls(v) + '" data-hfkey="' + esc(key) + '"' +
+      ' title="누르면 누적 수급 차트가 열립니다">' +
       '<span>' + esc(label) + '</span><b>' + esc(fmt(v)) + '</b>' + (sub ? '<i>' + esc(sub) + '</i>' : '') + '</button>';
   }
 
@@ -8144,6 +8145,13 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
       nowChip('외인·코스피', 'foreign_kospi', ks.foreign, '코스닥 ' + eokSigned(kq.foreign), eokSigned) +
       nowChip('기관·코스피', 'inst_kospi', ks.organ, '코스닥 ' + eokSigned(kq.organ), eokSigned) +
       nowChip('외인 선물', 'frg_fut', ft.foreign, '기관 ' + contractSigned(ft.organ), contractSigned);
+    /* onclick 속성을 만들지 않는다(자동동기화 onclick 문법 게이트) — 렌더 뒤에 직접 건다 */
+    var chips = box.querySelectorAll('.hf-nowchip[data-hfkey]');
+    for (var i = 0; i < chips.length; i += 1) {
+      chips[i].addEventListener('click', function () {
+        window.hfOpenSupply(this.getAttribute('data-hfkey'));
+      });
+    }
   }
 
   window.hfRender = function () {
