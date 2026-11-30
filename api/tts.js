@@ -11,6 +11,10 @@
  *     POST /api/tts  { text, voice, rate, pitch }        (Content-Type: application/json)
  *       → audio/mpeg (MP3 바이너리)
  *
+ *  2-e) voice=eleven:charlie (또는 eleven:<voice_id>) — 서버 키(ELEVENLABS_API_KEY)로
+ *       ElevenLabs 고음질 합성. 무료 한도(월 1만자)를 넘거나 실패하면 다른 엔진으로
+ *       조용히 바꾸지 않고 402/503 + 사유(elevenlabs_quota_exceeded / elevenlabs_unavailable)를 준다.
+ *
  *  3) GET  /api/tts?lang=ko|en&text=...&speed=0.5~1     ← eBook 이 쓰던 예전 방식 그대로
  *       → Google 번역 TTS 로 MP3 (하위 호환, voice 파라미터가 없을 때만 동작)
  *
@@ -27,6 +31,109 @@ const crypto = require('crypto');
 const { secMsGec } = require('../lib/edge-drm');
 
 const MAX_LEN = 2000;
+
+/* ------------------------------------------------------------------ */
+/* 🎙️ ElevenLabs (서버 키 · 고음질)                                     */
+/* ------------------------------------------------------------------ */
+
+/* scripts/make_shorts_mp4.py 의 ELEVEN_VOICES 와 같은 보이스 ID 를 쓴다.
+   기본은 쇼츠 파이프라인과 같은 charlie — 한국어 시황 문장에서 가장 자연스러운 톤. */
+const ELEVEN_API_HOST = 'api.elevenlabs.io';
+const ELEVEN_MODEL = 'eleven_multilingual_v2';
+const ELEVEN_SETTINGS = { stability: 0.42, similarity_boost: 0.75, style: 0.3, use_speaker_boost: true };
+const ELEVEN_VOICES = {
+  charlie: { id: 'IKne3meq5aSn9XLyUdCD', name: 'Charlie — 깊고 자신감 있는 남성' },
+  liam: { id: 'TX3LPaxmHKxFdv7VOQHJ', name: 'Liam — 에너지 넘치는 크리에이터' },
+  brian: { id: 'nPczCjzI2devNBz1zQrb', name: 'Brian — 낮고 안정적인 목소리' },
+  adam: { id: 'pNInz6obpgDQGcFmaJgB', name: 'Adam — 단단하고 힘 있는 남성' },
+  george: { id: 'JBFqnCBsd6RMkjVDRZzb', name: 'George — 따뜻한 스토리텔러' },
+  jessica: { id: 'cgSgspJ2msm6clMCkdW9', name: 'Jessica — 밝고 경쾌한 여성' },
+  sarah: { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah — 성숙하고 단단한 여성' }
+};
+const ELEVEN_DEFAULT = 'charlie';
+
+function elevenKey() {
+  const k = String(process.env.ELEVENLABS_API_KEY || process.env.elevenlabs_api_key || '').trim();
+  return /^\S{20,}$/.test(k) ? k : '';
+}
+
+/* 'eleven:adam' · 'eleven:IKne3meq…' 둘 다 받는다 */
+function elevenVoice(raw) {
+  const k = String(raw == null ? '' : raw).replace(/^eleven:/i, '').trim();
+  if (!k) return null;
+  const alias = ELEVEN_VOICES[k.toLowerCase()];
+  if (alias) return { key: k.toLowerCase(), id: alias.id, name: alias.name };
+  if (/^[A-Za-z0-9]{10,32}$/.test(k)) return { key: k, id: k, name: k };
+  return null;
+}
+
+/* POST /v1/text-to-speech/{voice_id} — 성공하면 MP3 Buffer, 실패하면 status 를 단 Error */
+function elevenTts({ apiKey, voiceId, text, timeoutMs }) {
+  return new Promise((resolve, reject) => {
+    const body = Buffer.from(JSON.stringify({
+      text: text,
+      model_id: ELEVEN_MODEL,
+      voice_settings: ELEVEN_SETTINGS
+    }), 'utf8');
+    let settled = false;
+    let timer = null;
+    const done = (err, buf) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      try { req.destroy(); } catch (e) {}
+      if (err) reject(err); else resolve(buf);
+    };
+    const req = https.request({
+      host: ELEVEN_API_HOST,
+      path: '/v1/text-to-speech/' + encodeURIComponent(voiceId) + '?output_format=mp3_44100_128',
+      method: 'POST',
+      headers: {
+        'xi-api-key': apiKey,
+        'Content-Type': 'application/json',
+        Accept: 'audio/mpeg',
+        'Content-Length': String(body.length)
+      }
+    }, (res) => {
+      const parts = [];
+      res.on('data', (d) => parts.push(d));
+      res.on('end', () => {
+        const buf = Buffer.concat(parts);
+        if (res.statusCode === 200) return done(null, buf);
+        const txt = buf.toString('utf8').slice(0, 400);
+        let msg = '';
+        try {
+          const j = JSON.parse(txt);
+          msg = (j && j.detail && (j.detail.message || j.detail.status)) || j.message || '';
+        } catch (e) {
+          msg = txt.slice(0, 120);
+        }
+        const err = new Error('eleven_' + res.statusCode + (msg ? ':' + msg : ''));
+        err.status = res.statusCode;
+        err.detail = String(msg).slice(0, 200);
+        err.body = txt;
+        done(err);
+      });
+      res.on('error', (e) => done(new Error('eleven_stream:' + (e && e.message))));
+    });
+    timer = setTimeout(() => done(new Error('eleven_timeout')), timeoutMs || 45000);
+    req.setTimeout(timeoutMs || 45000, () => done(new Error('eleven_timeout')));
+    req.on('error', (e) => done(new Error('eleven_socket:' + (e && e.message))));
+    req.write(body);
+    req.end();
+  });
+}
+
+/* 응답 성격 분류 — 한도 초과와 일시 오류를 섞지 않는다 */
+function elevenReason(err) {
+  const st = err && err.status;
+  const blob = String((err && (err.detail || err.body || err.message)) || '');
+  if (/quota|credit|limit/i.test(blob) && (st === 401 || st === 402 || st === 429)) return 'elevenlabs_quota_exceeded';
+  if (st === 402) return 'elevenlabs_quota_exceeded';
+  if (st === 429) return 'elevenlabs_quota_exceeded';
+  if (st === 401 || st === 403) return 'elevenlabs_auth_failed';
+  return 'elevenlabs_unavailable';
+}
 
 /* ------------------------------------------------------------------ */
 /* 성우 목록                                                            */
@@ -407,15 +514,32 @@ module.exports = async function handler(req, res) {
 
   /* ---------- 1) 성우 목록 ---------- */
   if (q.get('voices') || q.get('list')) {
+    const elOn = !!elevenKey();
+    const elv = ELEVEN_VOICES[ELEVEN_DEFAULT];
     return sendJson(res, 200, {
       ok: true,
       engine: 'edge',
       updated: '2026-11-30',
       note: '키 없이 무제한 · 마이크로소프트 Edge 신경망 성우(ko-KR) — 2026-11-30 재실측분(선히·인준)',
+      eleven: {
+        available: elOn,
+        model: ELEVEN_MODEL,
+        defaultVoice: ELEVEN_DEFAULT,
+        note: elOn
+          ? '서버 키(ELEVENLABS_API_KEY)로 고음질 합성 — 무료 한도(월 1만자)를 넘으면 다른 성우로 바꾸지 않고 402 로 알린다.'
+          : 'ELEVENLABS_API_KEY 가 설정되지 않아 지금은 쓸 수 없습니다.'
+      },
       voices: KO_VOICES.map((v) => ({
         id: v.id, name: v.name, gender: v.gender, locale: v.locale,
         engine: 'edge', desc: v.desc, tags: v.tags
-      })),
+      })).concat([{
+        id: 'eleven:' + ELEVEN_DEFAULT,
+        name: '🎙️ ElevenLabs · 고음질 (한도 주의)',
+        gender: '-', locale: 'multi', engine: 'eleven',
+        desc: elv.name + ' · 서버 키 합성 · 월 1만자 무료 한도',
+        tags: ['고음질', '한도 주의'],
+        available: elOn, reason: elOn ? '' : 'elevenlabs_key_missing'
+      }]),
       presets: PRESETS.map((p) => ({
         id: p.id, voice: p.voice, rate: p.rate, pitch: p.pitch,
         name: p.name, desc: p.desc, engine: 'edge'
@@ -462,6 +586,52 @@ module.exports = async function handler(req, res) {
       return sendMp3(res, buf);
     } catch (e) {
       return sendJson(res, 502, { ok: false, reason: 'upstream_error', message: String((e && e.message) || e) });
+    }
+  }
+
+  /* ---------- 2-a) ElevenLabs (서버 키) ---------- */
+  if (/^eleven:/i.test(voice)) {
+    const elFail = (code, reason, message, extra) => {
+      res.setHeader('X-TTS-Engine', 'eleven');
+      res.setHeader('X-TTS-No-Fallback', '1');
+      return sendJson(res, code, Object.assign({
+        ok: false, reason: reason, message: message, voice: voice
+      }, extra || {}));
+    };
+    const apiKey = elevenKey();
+    if (!apiKey) {
+      return elFail(503, 'elevenlabs_key_missing',
+        '서버에 ELEVENLABS_API_KEY 가 없어 ElevenLabs 성우를 쓸 수 없습니다 — 인준/선히(무료)로 바꿔 생성해 주세요.');
+    }
+    const meta = elevenVoice(voice);
+    if (!meta) {
+      return sendJson(res, 400, { ok: false, reason: 'unsupported_voice', voice: voice });
+    }
+    const elCut = text.slice(0, MAX_LEN);
+    const elStart = Date.now();
+    try {
+      const buf = await elevenTts({ apiKey: apiKey, voiceId: meta.id, text: elCut, timeoutMs: 45000 });
+      if (!buf || buf.length < 800) {
+        throw Object.assign(new Error('empty_audio'), { status: 0 });
+      }
+      res.setHeader('X-TTS-Voice', 'eleven:' + meta.key);
+      res.setHeader('X-TTS-Engine', 'eleven');
+      res.setHeader('X-TTS-Chars', String(Array.from(elCut).length));
+      res.setHeader('X-TTS-Ms', String(Date.now() - elStart));
+      return sendMp3(res, buf);
+    } catch (e) {
+      /* ⚠️ 성우 섞임 금지 — ElevenLabs 가 실패해도 Edge/Google 로 바꿔치기하지 않는다. */
+      const reason = elevenReason(e);
+      const code = reason === 'elevenlabs_quota_exceeded' ? 402 : 503;
+      const message = reason === 'elevenlabs_quota_exceeded'
+        ? 'ElevenLabs 무료 한도(월 1만자)를 다 썼거나 요청이 너무 잦습니다 — 인준/선히(무료)로 바꿔 생성해 주세요.'
+        : reason === 'elevenlabs_auth_failed'
+          ? 'ElevenLabs 서버 키가 거부되었습니다 — 키를 확인하거나 인준/선히(무료)로 생성해 주세요.'
+          : 'ElevenLabs 합성이 실패했습니다(일시 오류) — 인준/선히(무료)로 바꿔 생성해 주세요.';
+      return elFail(code, reason, message, {
+        attempts: [{ error: String((e && e.message) || e).slice(0, 160) }],
+        ms: Date.now() - elStart
+      });
     }
   }
 
@@ -538,6 +708,7 @@ module.exports = async function handler(req, res) {
 };
 
 module.exports.KO_VOICES = KO_VOICES;
+module.exports.ELEVEN_VOICES = ELEVEN_VOICES;
 
 /* 🛡️ 2026-11-27: 예기치 못한 예외가 500(빈 응답)으로 나가지 않도록 핸들러를 감싼다.
  *    · 프론트는 ok:false + reason:'internal_error' 를 받고 직전 값을 유지한다.

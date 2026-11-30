@@ -5041,6 +5041,30 @@ var CSVoice = (function () {
     { a: 'sarah', id: 'EXAVITQu4vr4xnSDxMaL', n: 'Sarah · 성숙하고 단단한 여성' }
   ];
 
+  /* ── 🎙️ 서버 키 합성 (2026-11-30) ────────────────────────────────────
+     브라우저에 키를 넣지 않아도 서버(/api/tts)가 ELEVENLABS_API_KEY 로 합성한다.
+     무료 한도(월 1만자)를 넘거나 실패하면 서버가 402/503 + 사유를 주고,
+     이 앱은 **다른 성우로 조용히 바꾸지 않고** 그 사실을 그대로 알린다. */
+  var EL_SRV = {
+    key: 'els:charlie',
+    voice: 'eleven:charlie',
+    name: '🎙️ ElevenLabs · 고음질 (한도 주의)',
+    available: null          /* null = 확인 전 · true/false = /api/tts?voices=1 응답 */
+  };
+  var elSrvProbe = null;
+  function probeServer() {
+    if (elSrvProbe) return elSrvProbe;
+    elSrvProbe = fetch(base() + '/api/tts?voices=1', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var av = !!(j && j.eleven && j.eleven.available);
+        if (EL_SRV.available !== av) { EL_SRV.available = av; refreshAll(); }
+        return av;
+      })
+      .catch(function () { return null; });
+    return elSrvProbe;
+  }
+
   function cacheGet() {
     try {
       var v = JSON.parse(localStorage.getItem(EL_CACHE) || 'null');
@@ -5086,6 +5110,9 @@ var CSVoice = (function () {
       for (var i = 0; i < KO.length; i++) if (KO[i].voice === v0) hit = KO[i];
       if (hit) return { engine: 'ko', key: hit.key, id: hit.voice, voice: hit.voice, pitch: hit.pitch || '+0Hz', name: hit.name, speedHint: hit.speed || 0, n: hit.name };
     }
+    if (k.indexOf('els:') === 0 || k === 'els' || k === 'el-srv') {
+      return { engine: 'els', key: EL_SRV.key, id: EL_SRV.voice, name: EL_SRV.name, n: EL_SRV.name };
+    }
     if (k.indexOf('el:') === 0) {
       var id = k.slice(3);
       var v = elFind(id);
@@ -5101,6 +5128,7 @@ var CSVoice = (function () {
 
   function selectValueFor(key) {
     var v = resolve(key);
+    if (v.engine === 'els') return v.key;
     return v.engine === 'ko' ? v.key : ('el:' + v.id);
   }
 
@@ -5120,6 +5148,15 @@ var CSVoice = (function () {
       g1.appendChild(o);
     });
     sel.appendChild(g1);
+
+    var gs = doc.createElement('optgroup');
+    gs.label = '🎙️ ElevenLabs · 서버 고음질 (무료 한도 주의)';
+    var os = doc.createElement('option');
+    os.value = EL_SRV.key;
+    os.textContent = EL_SRV.name + (EL_SRV.available === false ? ' · 서버 키 미설정' : '');
+    if (EL_SRV.available === false) os.disabled = true;
+    gs.appendChild(os);
+    sel.appendChild(gs);
 
     var g2 = doc.createElement('optgroup');
     g2.label = '🎙️ ElevenLabs 성우 (API 키 필요)';
@@ -5252,6 +5289,32 @@ var CSVoice = (function () {
       return koSpeak(body, v, speed, want);
     }
 
+    if (v.engine === 'els') {
+      /* 서버 키 합성 — 한도 초과·실패를 그대로 알리고 다른 성우로 바꾸지 않는다 */
+      return fetch(base() + '/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: body.slice(0, 2000), voice: EL_SRV.voice })
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) {
+          var reason = '';
+          try { reason = JSON.parse(t).reason || ''; } catch (e) { reason = String(t).slice(0, 80); }
+          var msg;
+          if (r.status === 402 || reason === 'elevenlabs_quota_exceeded') {
+            msg = 'ElevenLabs 무료 한도(월 1만자) 또는 일시 오류 — 성우를 인준/선히로 바꿔 생성해 주세요.';
+          } else if (reason === 'elevenlabs_key_missing') {
+            msg = '서버에 ElevenLabs 키가 없습니다 — 성우를 인준/선히(무료)로 바꿔 생성해 주세요.';
+          } else {
+            msg = 'ElevenLabs 고음질 합성이 실패했습니다(일시 오류) — 성우를 인준/선히로 바꿔 생성해 주세요.';
+          }
+          var err = new Error(msg);
+          err.status = r.status; err.reason = reason; err.retryable = false;
+          throw err;
+        });
+        return r[want]();
+      });
+    }
+
     var k = cleanKey(elKey());
     if (!k) return Promise.reject(new Error('ElevenLabs API 키가 없습니다 — 성우 칸의 🔑 API 키 버튼으로 넣거나, 한국어 무료 성우를 고르면 키 없이 됩니다.'));
     var elReq;
@@ -5277,10 +5340,12 @@ var CSVoice = (function () {
 
   function ready(key) {
     var v = resolve(key);
+    if (v.engine === 'els') return EL_SRV.available !== false;
     return v.engine === 'ko' ? true : !!elKey();
   }
   function label(key) {
     var v = resolve(key);
+    if (v.engine === 'els') return 'ElevenLabs 고음질';
     return v.engine === 'ko' ? '한국어 무료 성우' : 'ElevenLabs';
   }
 
@@ -5288,6 +5353,7 @@ var CSVoice = (function () {
   function autoInit() {
     var list = document.querySelectorAll('select[data-csv]');
     for (var i = 0; i < list.length; i++) fill(list[i], list[i].value);
+    try { probeServer(); } catch (e) {}
     if (elKey()) {
       try { loadEl(false).catch(function () {}); } catch (e) {}
     }
@@ -5306,6 +5372,7 @@ var CSVoice = (function () {
     KO: KO, EL_DEF: EL_DEF, resolve: resolve, selectValueFor: selectValueFor,
     fill: fill, refreshAll: refreshAll, loadEl: loadEl, request: request,
     ready: ready, label: label, elKey: elKey, pct: pct, list: elList,
+    EL_SRV: EL_SRV, probeServer: probeServer,
     cleanKey: cleanKey, openKeyPanel: openKeyPanel, migrateVoice: migrateVoice
   };
 })();
