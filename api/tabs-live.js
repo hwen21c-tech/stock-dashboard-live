@@ -63,6 +63,8 @@ const prof = (name, t0) => {
 const fkzone = require('../lib/fkzone');
 /* 🍔 불개미 햄버거 — 과거 장대양봉 날의 시동 3분봉 대금과 오늘 장초반 3분봉을 대조한다(2026-11-27). */
 const hamburger = require('../lib/hamburger');
+/* 🔗 수급 연속성(5일)·단기과열 — 네이버 일별 확정 수급/종가. 종목별 10분 캐시 공유 */
+const supplyContinuity = require('../lib/supply-continuity');
 /* KIS 공식 API — ?mode=supply_live(장중 기관·외국인 가집계) 에서만 쓴다. 없으면 null 로 두고 503 안내. */
 let kisLib = null;
 try {
@@ -6186,6 +6188,12 @@ async function buildClosingPicks(ctx) {
     ruleHint: CP_THEME_HINT,
   }));
 
+  /* ⚠️ 단기과열 — 테마 카드도 최근 3~5거래일 누적 상승률을 같이 본다(사용자 지시 2026-11-30).
+   *  수급 트랙의 네이버 조회와 캐시를 공유하므로 요청이 겹쳐도 실제 호출은 종목당 1회다. */
+  const overheatThemePromise = supplyContinuity
+    .enrichThemeOverheat(out.themeTrack)
+    .catch((e) => ({ ok: false, map: new Map(), meta: { ok: false, error: String((e && e.message) || e) } }));
+
   /* ---------------- 💰 트랙 2: 수급주도주 ---------------- */
   let sup = { ok: false, rows: [], asOfLabel: '', confirmed: false, source: 'kis', errors: [] };
   try {
@@ -6268,6 +6276,17 @@ async function buildClosingPicks(ctx) {
   if (ctx && ctx.debug) out.supplyRows = sup._all || [];
   out.supplyTrack = supplyPassed.slice(0, CP_MAX_ROWS).map((r, i) => ({ rank: i + 1, ...r }));
 
+  /* 🔗 수급 연속성(5일) + 오늘 단기과열 — 네이버 일별 확정 수급/종가 병렬 조회.
+   *  바로 아래 침착해 계산과 겹쳐 기다린다(응답 시간 거의 그대로). 실패하면 필드만 빠진다.
+   *  · 카드 수급이 확정치(장전·휴장·마감후)면 그 기준일을 '오늘 칸'으로 넘겨 5일 띠를 카드와 맞춘다. */
+  const supBasisIso = (() => {
+    const bd = String(sup.basisDate || '').replace(/[^0-9]/g, '');
+    return bd.length === 8 ? bd.slice(0, 4) + '-' + bd.slice(4, 6) + '-' + bd.slice(6, 8) : null;
+  })();
+  const continuityPromise = supplyContinuity
+    .enrichSupplyTrack(out.supplyTrack, { confirmed: Boolean(sup.confirmed), basisIso: supBasisIso })
+    .catch((e) => ({ ok: false, map: new Map(), meta: { ok: false, error: String((e && e.message) || e) } }));
+
   /* ---------------- 📘 침착해 종가베팅 (프로그램 수급·오후장 방어) — 3번째 탭 ---------------- */
   try {
     out.chimchakhae = await buildChimchakhae({
@@ -6281,6 +6300,33 @@ async function buildClosingPicks(ctx) {
   } catch (e) {
     out.chimchakhae = { ok: false, rows: [], rules: CP_CHIM_RULES, error: String((e && e.message) || e) };
     out.errors.push('침착해 트랙: ' + String((e && e.message) || e));
+  }
+
+  /* ---------------- 🔗 수급 연속성·⚠️ 단기과열 붙이기 ---------------- */
+  /* 두 조회는 침착해 계산과 동시에 돌았고 캐시는 종목 단위로 공유된다.
+   * 실패(ok:false)면 필드를 넣지 않는다 — 화면은 기존 카드만 그리고 추정 뱃지를 만들지 않는다. */
+  try {
+    const [contRes, ohRes] = await Promise.all([continuityPromise, overheatThemePromise]);
+    if (contRes && contRes.ok && contRes.map && contRes.map.size) {
+      out.supplyTrack = out.supplyTrack.map((r) => {
+        const c = contRes.map.get(String(r.code));
+        if (!c) return r;
+        const o = c.overheat;
+        const { overheat, ...rest } = c;
+        return { ...r, continuity: rest, overheat: o || null };
+      });
+    }
+    out.continuityMeta = contRes ? contRes.meta : null;
+    if (ohRes && ohRes.ok && ohRes.map && ohRes.map.size) {
+      out.themeTrack = out.themeTrack.map((r) => {
+        const o = ohRes.map.get(String(r.code));
+        return o ? { ...r, overheat: o } : { ...r, overheat: null };
+      });
+    }
+    out.overheatMeta = ohRes ? ohRes.meta : null;
+    if (contRes && !contRes.ok) out.notes.push('최근 5일 확정 수급을 받지 못해 수급 연속성 뱃지를 생략했습니다(기존 카드는 그대로).');
+  } catch (e) {
+    out.notes.push('수급 연속성·단기과열 계산 생략: ' + String((e && e.message) || e));
   }
 
   /* ---------------- 기준 시각 표기 ---------------- */

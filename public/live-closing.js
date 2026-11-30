@@ -125,8 +125,21 @@
     return chip('mute', label + ' 0억');
   }
 
+  /* ⚠️ 단기과열 뱃지 — 서버가 최근 3~5거래일 누적 상승률로 판정한 값만 쓴다(화면은 계산하지 않는다).
+   *  high = 주황→빨강 계열 강조, warn = 주황. 기준 미달이면 서버가 null 을 주고 뱃지가 없다. */
+  function overheatChip(p) {
+    if (!p || !p.overheat || !p.overheat.badge) return '';
+    return chip(p.overheat.level === 'high' ? 'ohh' : 'oh', p.overheat.badge);
+  }
+  function overheatNote(p) {
+    if (!p || !p.overheat || p.overheat.level !== 'high' || !p.overheat.note) return '';
+    return '<div class="op-oh-note">⚠️ ' + esc(p.overheat.note) + '</div>';
+  }
+
   function themeCard(p, i) {
     var chips = [];
+    var oh = overheatChip(p);
+    if (oh) chips.push(oh);
     if (isNum(p.upperTailPct)) chips.push(chip(p.upperTailPct <= 2 ? 'ok' : 'warm', '윗꼬리 ' + p.upperTailPct.toFixed(2) + '%'));
     if (p.upperLimit) chips.push(chip('hot', '상한가'));
     if (isNum(p.themeRank)) chips.push(chip(p.themeRank === 1 ? 'hot' : 'st-up', '테마 ' + p.themeRank + '위'));
@@ -138,12 +151,34 @@
       '<span class="op-chg" style="color:' + upColor(p.changePct) + ';">' + pctf(p.changePct) + '</span></div>' +
       '<div class="op-meta">대금 ' + eok(p.valueEok) + (p.themeName ? ' · ' + esc(p.themeName) : '') + '</div>' +
       '<div class="op-chips">' + chips.join('') + '</div>' +
+      overheatNote(p) +
       '<div class="op-why">' + esc(p.ruleHint || '') + '</div>' +
       '</div>';
   }
 
+  /* 🔗 수급 연속성 — 최근 5일 외인·기관 방향을 화살표 2개로 압축한다(첫 화살표=외인, 둘째=기관) */
+  function dirArrow(d) {
+    if (d === 'up') return '<i style="color:#fda4af;">▲</i>';
+    if (d === 'down') return '<i style="color:#93c5fd;">▼</i>';
+    if (d === 'flat') return '<i style="color:#64748b;">–</i>';
+    return '<i style="color:#475569;">?</i>';
+  }
+  function continuity5d(p) {
+    var c = p && p.continuity;
+    if (!c || !c.recent5d || !c.recent5d.length) return '';
+    var parts = c.recent5d.map(function (d) {
+      return '<span class="op-day"' + (d.today ? ' style="color:#fde68a;"' : '') + '>' +
+        '<b>' + esc(d.date) + '</b>' + dirArrow(d.f) + dirArrow(d.o) + '</span>';
+    }).join('');
+    return '<div class="op-cont5" title="최근 5거래일 외인·기관 순매수 방향(왼쪽 첫 화살표=외인, 둘째=기관)">' +
+      '<span class="op-day" style="color:#64748b;">외/기</span>' + parts + '</div>';
+  }
+
   function supplyCard(p, i) {
     var chips = [];
+    /* ⚠️ 단기과열이 있으면 카드 첫 뱃지 — 종베에서 가장 먼저 봐야 하는 위험이다 */
+    var oh = overheatChip(p);
+    if (oh) chips.push(oh);
     /* 외인·기관 **양쪽을 항상** 적는다 — 반대쪽이 매도면 파란 칩 + '매도', 확인 불가면 '미확인'(임의 0 금지) */
     chips.push(sideChip('외', p.foreignEok));
     chips.push(sideChip('기', p.organEok));
@@ -151,6 +186,8 @@
       chips.push(chip('ok', '합 ' + signedEok(p.totalEok)));
     }
     if (p.supplyKind) chips.push(chip('warm', p.supplyKind));
+    /* 🔗 며칠째 들어오는 수급인지 — 쌍끌이/한쪽 매수 뱃지 바로 옆에 붙인다 */
+    if (p.continuity && p.continuity.badge) chips.push(chip(p.continuity.badgeCls || 'mute', p.continuity.badge));
     return '<div class="op-card" data-cp-track="supply" data-cp-idx="' + i + '" role="button" tabindex="0">' +
       '<div class="op-card-top"><span class="op-rank">' + (p.rank || i + 1) + '</span>' +
       '<span class="op-name">' + esc(p.name) + '</span>' +
@@ -158,6 +195,9 @@
       '<span class="op-chg" style="color:' + upColor(p.changePct) + ';">' + pctf(p.changePct) + '</span></div>' +
       '<div class="op-meta">대금 ' + eok(p.valueEok) + (p.basis ? ' · ' + esc(p.basis) : '') + '</div>' +
       '<div class="op-chips">' + chips.join('') + '</div>' +
+      (p.continuity && p.continuity.guide ? '<div class="op-cont">' + esc(p.continuity.guide) + '</div>' : '') +
+      continuity5d(p) +
+      overheatNote(p) +
       '<div class="op-why">' + esc(p.ruleHint || '') + '</div>' +
       '</div>';
   }
@@ -218,7 +258,13 @@
           (DATA && DATA.rules && DATA.rules.themeSort ? '<br><span style="color:#94a3b8;">정렬: ' + esc(DATA.rules.themeSort) + '</span>' : '')
         : '💰 <b style="color:#fcd34d;">수급주도주</b> — ' + esc(rt.supply);
       var extra = track === 'theme' ? (DATA && DATA.themeAsOfLabel) : (DATA && DATA.supplyAsOfLabel);
-      note.innerHTML = line + (extra ? '<br><span style="color:#94a3b8;">기준: ' + esc(extra) + '</span>' : '');
+      /* ⚠️ 단기과열·🔗 연속성 기준도 화면에서 바로 확인할 수 있게 한 줄로 적는다(임의 판정 아님) */
+      var ohRule = '<br><span style="color:#fdba74;">⚠️ 단기과열 = 최근 3~5거래일 누적 +40%↑ 또는 4일 연속 상승(+25%↑) · ⚠️ 단기상승 = +25%↑</span>' +
+        (track === 'supply'
+          ? '<br><span style="color:#94a3b8;">🔗 연속 뱃지 = 오늘(KIS 가집계)+확정 4거래일 합산 순매수 연속 일수</span>'
+          : '');
+      note.innerHTML = line +
+        (extra ? '<br><span style="color:#94a3b8;">기준: ' + esc(extra) + '</span>' : '') + ohRule;
     }
 
     var list = listOf(track);
@@ -246,6 +292,7 @@
     if (foot) {
       foot.innerHTML = '출처: ' + esc((DATA && DATA.sourceLabel) || '/api/tabs-live closingPicks') +
         (DATA && DATA.generatedAtKst ? ' · ' + esc(DATA.generatedAtKst) + ' 갱신' : '') +
+        (DATA && (DATA.continuityMeta || DATA.overheatMeta) ? ' · 5일 추세: 네이버 일별 확정 수급·종가(10분 캐시)' : '') +
         ' · 카드를 누르면 이 종목의 상세 차트(일봉·분봉·RN)가 열립니다.' +
         (FAIL ? '<br><span style="color:#fca5a5;">⚠️ ' + esc(FAIL) + '</span>' : '');
     }
