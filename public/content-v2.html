@@ -26002,10 +26002,19 @@ var CSVoice = (function () {
     if (a <= 0.01) return;
     var x = FXG.title.x, y = FXG.title.y, w = FXG.title.w;
     var h = FXG.vis.y + FXG.vis.h - FXG.title.y;
+    /* 11/30 — 반투명 페이드인을 불투명 와이프로 바꾼다.
+       예전에는 카드를 alpha 로 띄워 뒤의 마지막 컷 제목·KPI·여우가 카드 위로 비쳐
+       글자가 이중으로 겹쳤다(20:37 렌더 47.5초 프레임). 이제 카드를 위→아래로 불투명하게
+       덮어 내리고, 덮인 자리의 아래 내용은 그리지 않는다 — 겹침 0. */
+    var wEase = a * a * (3 - 2 * a);
+    var wH = wEase >= .998 ? h : Math.max(1, Math.round(h * wEase));
     ctx.save();
-    ctx.globalAlpha = a;
-    ctx.shadowColor = 'rgba(16,32,47,.26)';
-    ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
+    ctx.beginPath(); ctx.rect(x, y, w, wH); ctx.clip();
+    ctx.globalAlpha = 1;
+    if (wEase >= .998) {
+      ctx.shadowColor = 'rgba(16,32,47,.26)';
+      ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
+    }
     panel(ctx, x, y, w, h, 26, FX.paper, 'rgba(201,162,94,.92)', 3, 'fx-end-card');
     ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     var cy0 = y + 60;
