@@ -3407,6 +3407,11 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
     /* 직전 완료 슬롯 대비 증감 괄호 (2026-11-30) — 플러스 빨강 / 마이너스 파랑 / 0 회색 */
     .tl-flow em.dl{font-style:normal; font-size:0.88em; font-weight:900; margin-left:2px; letter-spacing:-0.2px;}
     .tl-flow em.dl.dup{color:#ff7a7a;}
+.sup-box em.dl{font-style:normal; font-size:0.88em; font-weight:900; margin-left:2px; letter-spacing:-0.2px;}
+.sup-box em.dl.dup{color:#ff7a7a;}
+.sup-box em.dl.ddn{color:#6cb2ff;}
+.sup-box em.dl.dfl{color:#94a3b8;}
+.sup-box .nv{display:inline-block; white-space:nowrap; margin-right:6px;}
     .tl-flow em.dl.ddn{color:#6cb2ff;}
     .tl-flow em.dl.dfl{color:#94a3b8;}
 .tl-flow.mut{color:#64748b;}
@@ -22930,15 +22935,18 @@ window.BijoongTab = {
 
   /* 직전 '완료(done)' 슬롯 대비 증감 — 괄호 · 플러스 빨강 / 마이너스 파랑 (2026-11-30 사용자 지시)
      · 08:50 처럼 미집계(state!=='done' 또는 값 없음)인 슬롯은 건너뛰고 마지막 실측 슬롯과 비교한다. */
-  function tlDelta(cur, prev, kind){
-    var c=tlNum(cur), p=tlNum(prev);
-    if(c===null||p===null) return '';
-    var d=Math.round(c-p), sign=d>0?'+':(d<0?'-':'');
-    var a=Math.abs(d), txt;
+  function tlDeltaEm(d, kind){
+    var x=tlNum(d); if(x===null) return '';
+    var v=Math.round(x), sign=v>0?'+':(v<0?'-':''), a=Math.abs(v), txt;
     if(kind==='fut') txt=sign+a.toLocaleString('ko-KR')+'계약';
     else if(a>=10000) txt=sign+(a/10000).toFixed(2)+'조';
     else txt=sign+a.toLocaleString('ko-KR')+'억';
-    return '<em class="dl '+(d>0?'dup':(d<0?'ddn':'dfl'))+'">('+txt+')</em>';
+    return '<em class="dl '+(v>0?'dup':(v<0?'ddn':'dfl'))+'">('+txt+')</em>';
+  }
+  function tlDelta(cur, prev, kind){
+    var c=tlNum(cur), p=tlNum(prev);
+    if(c===null||p===null) return '';
+    return tlDeltaEm(c-p, kind);
   }
   function tlPrevDone(list, i){
     for(var j=i-1;j>=0;j-=1){
@@ -23120,11 +23128,9 @@ window.BijoongTab = {
       '<b style="color:#a5f3fc;">'+esc(label)+'</b> ';
     var parts=[];
     if(cur!==null){
-      parts.push('외국인 <b class="'+tlCls(cur)+'">'+f(cur)+'</b>'+
-        (dc!==null?(' <i style="font-style:normal;color:#64748b;">Δ'+tlSigned(dc,unit||'')+'</i>'):''));
+      parts.push('<span class="nv">외국인 <b class="'+tlCls(cur)+'">'+f(cur)+'</b>'+tlDeltaEm(dc)+'</span>');
     }
-    if(org!==null) parts.push('기관 <b class="'+tlCls(org)+'">'+f(org)+'</b>'+
-        (dorg!==null?(' <i style="font-style:normal;color:#64748b;">Δ'+tlSigned(dorg,'')+'</i>'):''));
+    if(org!==null) parts.push('<span class="nv">기관 <b class="'+tlCls(org)+'">'+f(org)+'</b>'+tlDeltaEm(dorg)+'</span>');
     if(per!==null) parts.push('개인 <b class="'+tlCls(per)+'">'+f(per)+'</b>');
     t+=parts.join(' · ')+'</div>';
     return t;
@@ -23150,7 +23156,7 @@ window.BijoongTab = {
       html+='<div style="font-size:10.5px; color:#cbd5e1; margin-top:3px; line-height:1.7;">'+
         '<b style="color:#fde68a;">코스피200 선물</b> '+
         '외국인 <b class="'+tlCls(f.foreign)+'">'+tlSigned(f.foreign,'계약')+'</b>'+
-        (tlNum((d.fut||{}).foreign)!==null?(' <i style="font-style:normal;color:#64748b;">Δ'+tlSigned((d.fut||{}).foreign,'')+'</i>'):'')+
+        tlDeltaEm((d.fut||{}).foreign, 'fut')+
         (tlNum(f.organ)!==null?(' · 기관 <b class="'+tlCls(f.organ)+'">'+tlSigned(f.organ,'계약')+'</b>'):'')+
         (tlNum(f.personal)!==null?(' · 개인 <b class="'+tlCls(f.personal)+'">'+tlSigned(f.personal,'계약')+'</b>'):'')+
         '</div>';
@@ -23236,6 +23242,23 @@ window.BijoongTab = {
         (th.extra?('<br><span style="color:#94a3b8;">'+esc(th.extra)+'</span>'):'')+'</div>'+
         tlThemeFlowLine(th)+tlBuyDetail(th)+'</div>';
     }).join('');
+    /* 카드와 같은 기준(직전 완료 슬롯 대비)으로 상세 창의 Δ도 맞춘다 —
+       카드에는 증감이 보이는데 상세에 'Δ 미산출'이 뜨는 불일치를 없앤다 (2026-11-30) */
+    (function(){
+      var i=slots.indexOf(s), pv=(i>=0?tlPrevDone(slots,i):null);
+      if(!pv||!s.supply) return;
+      var pk=(pv.supply&&pv.supply.kospi)||{}, pq=(pv.supply&&pv.supply.kosdaq)||{}, pf=(pv.supply&&pv.supply.fut)||{};
+      var kk=s.supply.kospi||{}, qq=s.supply.kosdaq||{}, ff=s.supply.fut||{};
+      var dv=function(x,y){ return (tlNum(x)!==null&&tlNum(y)!==null)?(x-y):null; };
+      var sp=Object.assign({}, s.supply);
+      sp.prevAt=pv.t; sp.prevMeasured=pv.measured||pv.t;
+      sp.diff={
+        kospi:{foreign:dv(kk.foreign,pk.foreign), organ:dv(kk.organ,pk.organ)},
+        kosdaq:{foreign:dv(qq.foreign,pq.foreign), organ:dv(qq.organ,pq.organ)},
+        fut:{foreign:dv(ff.foreign,pf.foreign)}
+      };
+      s=Object.assign({}, s, {supply:sp});
+    })();
     pmflowOpen('🧭 '+s.t+' 수급 이동 상세',
       '<div class="pmflow-note" style="margin-top:0;">'+esc(s.t)+(s.tag?(' '+s.tag):'')+' · 실측 '+esc(s.measured||s.t)+
       ' · 출처: '+esc(s.src||data.date||'')+'</div>'+
