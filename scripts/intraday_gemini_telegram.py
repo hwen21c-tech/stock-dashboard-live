@@ -2957,7 +2957,7 @@ def salvage_interpret_lines(drafts, allowed, limit=3):
             bad = [n for n in numbers_in(body) if not any(abs(n - a) <= 0.011 for a in allowed)]
             if bad:
                 continue
-            if s not in out:
+            if s not in out and not any(s[:28] == o[:28] for o in out):   # 같은 문장 반복 방지
                 out.append(s)
             if len(out) >= limit:
                 break
