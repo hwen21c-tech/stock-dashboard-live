@@ -1,19 +1,107 @@
 {
  "schema": "fox-signal-scorecard/v1",
- "updatedAt": "2026-11-30T20:15:54+09:00",
+ "updatedAt": "2026-12-01T07:09:34+09:00",
  "asOfTradingDay": "2026-11-30",
  "basis": "네이버 일봉(OHLC) 실측 · 브리핑·초안에 적힌 종목·기준선만 채점(해석 없음)",
- "headline": "레인보우로보틱스 2213억 +8.46% · 에이엘로봇 1044억 +0.26% · 에이비엘바이오 693억 +5.43%",
+ "headline": "레인보우로보틱스 2213억 +8.46% · 레인보우로보틱스 2213억 +8.46% · 에이엘로봇 1044억 +0.26%",
  "summary": {
   "measured": 10,
-  "up": 6,
+  "up": 8,
   "down": 0,
-  "held": 4,
+  "held": 2,
   "broken": 0,
   "pending": 3,
   "items": 13
  },
  "items": [
+  {
+   "id": "stock:466100:2026-11-30:피클 초안(after)",
+   "kind": "stock",
+   "name": "클로봇",
+   "code": "466100",
+   "source": "data/content_auto_latest.json",
+   "sourceLabel": "피클 초안(after)",
+   "signalAt": "2026-11-30T20:10:00+09:00",
+   "targetTradeDate": "2026-11-30",
+   "valueEok": 681.0,
+   "verdict": "상승",
+   "result": {
+    "tradeDate": "2026-11-30",
+    "prevClose": 23650.0,
+    "open": 27300.0,
+    "high": 27450.0,
+    "low": 25000.0,
+    "close": 25550.0,
+    "changePct": 8.03,
+    "verdict": "상승"
+   }
+  },
+  {
+   "id": "stock:471800:2026-11-30:피클 초안(after)",
+   "kind": "stock",
+   "name": "에이엘로봇",
+   "code": "471800",
+   "source": "data/content_auto_latest.json",
+   "sourceLabel": "피클 초안(after)",
+   "signalAt": "2026-11-30T20:10:00+09:00",
+   "targetTradeDate": "2026-11-30",
+   "valueEok": 1044.0,
+   "verdict": "상승",
+   "result": {
+    "tradeDate": "2026-11-30",
+    "prevClose": 11340.0,
+    "open": 11910.0,
+    "high": 12260.0,
+    "low": 11200.0,
+    "close": 11370.0,
+    "changePct": 0.26,
+    "verdict": "상승"
+   }
+  },
+  {
+   "id": "stock:298380:2026-11-30:피클 초안(after)",
+   "kind": "stock",
+   "name": "에이비엘바이오",
+   "code": "298380",
+   "source": "data/content_auto_latest.json",
+   "sourceLabel": "피클 초안(after)",
+   "signalAt": "2026-11-30T20:10:00+09:00",
+   "targetTradeDate": "2026-11-30",
+   "valueEok": 693.0,
+   "verdict": "상승",
+   "result": {
+    "tradeDate": "2026-11-30",
+    "prevClose": 47900.0,
+    "open": 47550.0,
+    "high": 50600.0,
+    "low": 46750.0,
+    "close": 50500.0,
+    "changePct": 5.43,
+    "verdict": "상승"
+   }
+  },
+  {
+   "id": "stock:277810:2026-11-30:피클 초안(after)",
+   "kind": "stock",
+   "name": "레인보우로보틱스",
+   "code": "277810",
+   "source": "data/content_auto_latest.json",
+   "sourceLabel": "피클 초안(after)",
+   "signalAt": "2026-11-30T20:10:00+09:00",
+   "targetTradeDate": "2026-11-30",
+   "valueEok": 2213.0,
+   "verdict": "상승",
+   "result": {
+    "tradeDate": "2026-11-30",
+    "prevClose": 532000.0,
+    "open": 565000.0,
+    "high": 593000.0,
+    "low": 549000.0,
+    "close": 577000.0,
+    "changePct": 8.46,
+    "verdict": "상승"
+   }
+  },
   {
    "id": "stock:466100:2026-11-30:07:30 장전 시황 브리핑",
    "kind": "stock",
@@ -144,94 +232,6 @@
     "held": true,
     "verdict": "유지",
     "gapPct": 11.15
-   }
-  },
-  {
-   "id": "stock:226950:2026-11-27:20:00 NXT 최종 마감 결산 & 월요일 09:00 비중 확정",
-   "kind": "stock",
-   "name": "올릭스",
-   "code": "226950",
-   "source": "briefings/2026-11-27_2000.md",
-   "sourceLabel": "20:00 NXT 최종 마감 결산 & 월요일 09:00 비중 확정",
-   "signalAt": "2026-11-27T20:00:00+09:00",
-   "targetTradeDate": "2026-11-30",
-   "valueEok": 368.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-11-30",
-    "prevClose": 108300.0,
-    "open": 108000.0,
-    "high": 115500.0,
-    "low": 105300.0,
-    "close": 113300.0,
-    "changePct": 4.62,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "level:코스피:4880.0:지지:2026-11-27",
-   "kind": "index",
-   "market": "코스피",
-   "name": "코스피",
-   "source": "briefings/2026-11-27_2000.md",
-   "sourceLabel": "20:00 NXT 최종 마감 결산 & 월요일 09:00 비중 확정",
-   "signalAt": "2026-11-27T20:00:00+09:00",
-   "targetTradeDate": "2026-11-30",
-   "level": 4880.0,
-   "levelKind": "지지",
-   "verdict": "유지",
-   "result": {
-    "tradeDate": "2026-11-30",
-    "close": 5221.17,
-    "low": 5012.87,
-    "high": 5221.17,
-    "held": true,
-    "verdict": "유지",
-    "gapPct": 6.99
-   }
-  },
-  {
-   "id": "stock:100790:2026-11-27:07:30 장전 시황 브리핑",
-   "kind": "stock",
-   "name": "미래에셋벤처투자",
-   "code": "100790",
-   "source": "briefings/2026-11-27_0730.md",
-   "sourceLabel": "07:30 장전 시황 브리핑",
-   "signalAt": "2026-11-27T07:30:00+09:00",
-   "targetTradeDate": "2026-11-27",
-   "valueEok": 2110.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-11-27",
-    "prevClose": 19340.0,
-    "open": 19420.0,
-    "high": 20450.0,
-    "low": 18820.0,
-    "close": 19740.0,
-    "changePct": 2.07,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "level:코스피:4697.51:지지:2026-11-27",
-   "kind": "index",
-   "market": "코스피",
-   "name": "코스피",
-   "source": "briefings/2026-11-27_0730.md",
-   "sourceLabel": "07:30 장전 시황 브리핑",
-   "signalAt": "2026-11-27T07:30:00+09:00",
-   "targetTradeDate": "2026-11-27",
-   "level": 4697.51,
-   "levelKind": "지지",
-   "verdict": "유지",
-   "result": {
-    "tradeDate": "2026-11-27",
-    "close": 4915.68,
-    "low": 4682.43,
-    "high": 4922.94,
-    "held": true,
-    "verdict": "유지",
-    "gapPct": 4.64
    }
   }
  ],
@@ -394,6 +394,32 @@
    "valueBasis": "KRX 일별매매정보 확정"
   },
   {
+   "name": "레인보우로보틱스",
+   "code": "277810",
+   "valueEok": 2213.0,
+   "changePct": 8.46,
+   "close": 577000.0,
+   "tradeDate": "2026-11-30",
+   "theme": null,
+   "themePct": null,
+   "themeRank": null,
+   "lowLiquidity": false,
+   "valueBasis": "KRX 일별매매정보 확정"
+  },
+  {
+   "name": "에이엘로봇",
+   "code": "471800",
+   "valueEok": 1044.0,
+   "changePct": 0.26,
+   "close": 11370.0,
+   "tradeDate": "2026-11-30",
+   "theme": null,
+   "themePct": null,
+   "themeRank": null,
+   "lowLiquidity": false,
+   "valueBasis": "KRX 일별매매정보 확정"
+  },
+  {
    "name": "에이엘로봇",
    "code": "471800",
    "valueEok": 1044.0,
@@ -412,32 +438,6 @@
    "valueEok": 693.0,
    "changePct": 5.43,
    "close": 50500.0,
-   "tradeDate": "2026-11-30",
-   "theme": null,
-   "themePct": null,
-   "themeRank": null,
-   "lowLiquidity": false,
-   "valueBasis": "KRX 일별매매정보 확정"
-  },
-  {
-   "name": "클로봇",
-   "code": "466100",
-   "valueEok": 681.0,
-   "changePct": 8.03,
-   "close": 25550.0,
-   "tradeDate": "2026-11-30",
-   "theme": null,
-   "themePct": null,
-   "themeRank": null,
-   "lowLiquidity": false,
-   "valueBasis": "KRX 일별매매정보 확정"
-  },
-  {
-   "name": "올릭스",
-   "code": "226950",
-   "valueEok": 368.0,
-   "changePct": 4.62,
-   "close": 113300.0,
    "tradeDate": "2026-11-30",
    "theme": null,
    "themePct": null,
@@ -463,9 +463,7 @@
   ],
   "briefings": [
    "briefings/2026-11-30_0730.md",
-   "briefings/2026-11-30_2000.md",
-   "briefings/2026-11-27_0730.md",
-   "briefings/2026-11-27_2000.md"
+   "briefings/2026-11-30_2000.md"
   ]
  }
 }
