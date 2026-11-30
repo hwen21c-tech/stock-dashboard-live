@@ -14193,9 +14193,22 @@ var CSVoice = (function () {
   function feedSlotWord(slot){
     return ({ pre: '🌅 장전', lunch: '☀️ 점심', noon: '☀️ 점심', close: '🌆 정규마감', after: '🌙 통합 마감(정규+애프터)', weekend: '🗞️ 주말 뉴스' })[slot] || '📥 초안';
   }
+  /* ⏰ 슬롯 이름 별칭 — 화면 버튼은 점심을 noon, 자동 생성본 JSON 은 lunch 로 적는다.
+     이 별칭이 없으면 [☀️ 점심]·[⚡ 생성 직전 세팅]이 초안을 못 찾아 샘플(+0.4%)로 떨어졌다(2026-11-30). */
+  var FEED_SLOT_ALIAS = { noon: 'lunch', lunch: 'noon' };
+  function feedSlotResolve(j, slot){
+    var s = String(slot == null ? '' : slot);
+    var alt = FEED_SLOT_ALIAS[s];
+    if (!alt) return s;
+    if (j && j.slots && j.slots[s]) return s;
+    if (j && j.slots && j.slots[alt]) return alt;
+    if (String((j && (j.latestSlot || j.slot)) || '') === alt) return alt;
+    return s;
+  }
   /* 슬롯 하나를 꺼낸다 — slots[slot] 우선, 없으면 최신 슬롯의 top-level 사본 */
   function feedNode(j, slot){
     if (!j) return null;
+    slot = feedSlotResolve(j, slot);
     /* 🗞️ 주말 뉴스는 slots 가 아니라 top-level weekend_news 키에 보관한다(평일 4슬롯은 그대로) */
     if (slot === 'weekend' && j.weekend_news && (j.weekend_news.blog || j.weekend_news.shorts)){
       var w = j.weekend_news;
@@ -14286,6 +14299,17 @@ var CSVoice = (function () {
     try {
       if (window.WVID && window.WVID.eviSlot) window.WVID.eviSlot({ slot: slotKey, indexLine: slotIndexLineCard(), supplyLine: slotSupplyCard() });
     } catch (e2) {}
+    /* 🖼️ 시그니처 썸네일 머리글 — 이 슬롯의 실제 제목·해시태그(앞 3개)·날짜/슬롯 배지로 맞춘다.
+       (대본을 올리지 못했으면 예전 썸네일을 건드리지 않는다) */
+    try {
+      if (wv && window.WVID && window.WVID.sigStamp) window.WVID.sigStamp({
+        title: title || String((node.blog && node.blog.title) || ''),
+        tags: (s.hashtags || []),
+        date: String(node.date || ''),
+        slot: slotKey,
+        slotLabel: String(node.slotLabel || '')
+      });
+    } catch (eSig) {}
     return { ok: true, slot: slotKey, title: title, cuts: (wv && wv.cuts) || 0, formula: (wv && wv.name) || '', voice: (wv && wv.voice) || '' };
   }
   function feedBanner(html){
@@ -14371,6 +14395,21 @@ var CSVoice = (function () {
       if (box) box.hidden = true;
     });
   }
+  /* 🖼️ 화면이 샘플 대본일 때, 오늘 자동 생성본의 실제 제목·해시태그로 썸네일 머리글만 맞춘다.
+     샘플의 예시 수치(+0.4% 등)가 오늘 시황처럼 썸네일에 남지 않게 하는 안전판. */
+  window.CS2_FEED_SIG = function (slotWanted) {
+    return feedFetch(false).then(function (j) {
+      /* 그 슬롯의 오늘자 초안만 돌려준다 — 초안이 없는 슬롯(예: 마감 전 정규마감)이면 null,
+         샘플 화면에는 예시 수치가 그대로 남고 썸네일 머리글만 바뀌는 일이 없다. */
+      var node = feedNode(j, slotWanted || (j.latestSlot || j.slot));
+      if (!node || !feedIsToday(node)) return null;
+      var s = node.shorts || {};
+      var title = String(s.title || (node.blog && node.blog.title) || '').trim();
+      if (!title) return null;
+      return { title: title, tags: (s.hashtags || []), date: String(node.date || ''),
+        slot: String(s.slot || node.slot || ''), slotLabel: String(node.slotLabel || ''), sample: true };
+    }).catch(function () { return null; });
+  };
   /* ---------- ⚡ ?go=shorts — 쇼츠 생성 직전 자동 세팅 ----------
      `?go=shorts` 로 열면 한 번에 ① 📱 쇼츠 스튜디오 탭 ② slots.after(없으면 latestSlot)의 쇼츠 대본을
      🎬 웹 영상 생성기에 세팅(성우·말 속도는 폭스시그널 고정값 = 현수 1.20x 그대로)
@@ -29934,6 +29973,15 @@ var CSVoice = (function () {
     var lbl = fd0 ? ('샘플 · ' + nm0 + ' ' + rf.tag) : '샘플 5컷';
     var applied = adoptSpec(sp, lbl);
     if (!applied) return null;
+    /* 🖼️ 샘플은 예시 수치다 — 오늘 자동 생성본이 있으면 썸네일 머리글(제목·해시태그·날짜/슬롯)만
+       오늘 실제 초안으로 맞춘다. 대본 컷은 샘플 그대로 두고, 그 사이 다른 대본이 올라오면 덮지 않는다. */
+    try {
+      /* 같은 시간대의 오늘자 초안이 있을 때만 — 샘플은 그 시간대의 대역이므로 제목도 그 슬롯 것으로 */
+      var want = SIG_KEY_SLOT[formulaKey(fd0)] || '';
+      if (want && window.CS2_FEED_SIG && window.WVID && window.WVID.sigStamp) {
+        window.CS2_FEED_SIG(want).then(function (d) { if (d) window.WVID.sigStamp(d, applied); });
+      }
+    } catch (eSigS) {}
     var ta = $('#wvPasteTa'); if (ta) ta.value = '';   /* 샘플로 바꿨으니 이전에 붙여 둔 글은 비운다 */
     renderPasteList(applied);
     pasteSay(fd0
@@ -30305,12 +30353,47 @@ var CSVoice = (function () {
     im.onerror = function () { SIG.tried = false; };
     im.src = 'assets/fox/official_1.png';   /* 공식 2D 여우(투명 PNG) — CORS 안전한 같은 사이트 경로 */
   }
+  /* 🖼️ 시그니처 썸네일 머리글 전용 값 — 자동 생성본(피클 초안)의 실제 제목·해시태그·날짜/슬롯.
+     대본 컷은 그대로 두고, 썸네일의 제목 줄·해시태그 칩 3개·날짜/슬롯 배지만 이 값으로 그린다. */
+  var SIG_SLOT_WORD = { pre: '장전 시황', lunch: '점심 시황', noon: '점심 시황', close: '정규마감 시황',
+    after: '통합마감', weekend: '주말 뉴스', dict: '30초 사전', review: '주간 오답노트', urgent: '긴급 장분석' };
+  /* 폭스시그널 흥행 공식 번호 → 슬롯 키(샘플이 어느 시간대 대역인지) */
+  var SIG_KEY_SLOT = { '1': 'pre', '2': 'noon', '3': 'close', '4': 'after', '5': 'urgent',
+    '6': 'dict', '7': 'review', '8': 'weekend' };
+  function sigStamp(data, expectSpec){
+    var spec = S.spec;
+    if (!spec || !data) return null;
+    if (expectSpec && expectSpec !== spec) return null;   /* 그 사이 다른 대본이 올라왔으면 덮지 않는다 */
+    var tags = [];
+    ((data.tags || data.hashtags || [])).forEach(function (t) {
+      var v = String(t == null ? '' : t).replace(/^#/, '').replace(/\s+/g, '_').replace(/[^\w가-힣_·]/g, '').slice(0, 14).replace(/^_+|_+$/g, '');
+      if (v.length >= 2 && tags.indexOf(v) < 0) tags.push(v);
+    });
+    spec.sig = {
+      title: String(data.title || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+      tags: tags.slice(0, 3),
+      date: String(data.date || '').slice(0, 10),
+      slot: String(data.slot || ''),
+      slotLabel: String(data.slotLabel || ''),
+      sample: !!data.sample
+    };
+    try { sigPreview(); } catch (e) {}
+    return spec.sig;
+  }
+  function sigStampClear(){
+    if (S.spec && S.spec.sig) { try { delete S.spec.sig; } catch (e) { S.spec.sig = null; } }
+  }
   function sigDateLabel(spec){
-    var d = new Date();
+    var st = (spec && spec.sig) || null;
+    var iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((st && st.date) || ''));
+    var d = iso ? new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])) : new Date();
     var days = ['일', '월', '화', '수', '목', '금', '토'];
-    var t = String((spec && (spec.badge || spec.hookTitle || spec.title)) || '');
-    var m = /(장전|점심|정규\s*마감|마감|애프터장|애프터|야간|주말|30초\s*사전|주간\s*오답노트|긴급|사전|오답노트)/.exec(t);
-    var slot = m ? m[1].replace(/\s+/g, '') : '시황';
+    var slot = (st && SIG_SLOT_WORD[String(st.slot || '')]) || '';
+    if (!slot) {
+      var t = String((spec && (spec.badge || spec.hookTitle || spec.title)) || '');
+      var m = /(장전|점심|정규\s*마감|마감|애프터장|애프터|야간|주말|30초\s*사전|주간\s*오답노트|긴급|사전|오답노트)/.exec(t);
+      slot = m ? m[1].replace(/\s+/g, '') : '시황';
+    }
     return (d.getMonth() + 1) + '.' + d.getDate() + ' (' + days[d.getDay()] + ') · ' + slot;
   }
   /* 🏷️ 공식 배지 — 피클 초안·붙여넣은 대본의 임시 라벨('붙여넣은 대본') 대신 그 시간대 공식 배지를 쓴다 */
@@ -30333,12 +30416,13 @@ var CSVoice = (function () {
   }
   function sigBadgeText(spec){
     var b = String((spec && spec.badge) || '').trim();
-    if (sigIsTempBadge(b)) {
-      var ob = officialBadgeOf(spec && spec.slot);
-      if (ob && b === '붙여넣은 대본') return ob.slice(0, 18);   /* 붙여넣은 대본 → 🌅 장전 등 */
+    var st = (spec && spec.sig) || null;
+    if (sigIsTempBadge(b) || /^샘플/.test(b)) {
+      /* 썸네일 머리글이 실제 슬롯 정보로 맞춰졌으면 그 시간대 공식 배지를 쓴다(임시·샘플 라벨 대신) */
+      var ob = officialBadgeOf((st && st.slot) || (spec && spec.slot));
+      if (ob && (st || b === '붙여넣은 대본')) return ob.slice(0, 18);
       return '직장인을 위한 1분 경제·증시 채널';
     }
-    if (/^샘플/.test(b)) return '직장인을 위한 1분 경제·증시 채널';
     return b.slice(0, 18);
   }
   function sigTagList(spec){
@@ -30349,17 +30433,26 @@ var CSVoice = (function () {
       if (t.length >= 2 && out.indexOf(t) < 0) out.push(t);
     }
     var caps = (spec && (spec.captions || spec.platform_captions)) || {};
-    ['instagram_reels', 'naver_clip'].forEach(function (k) {
-      ((caps[k] || {}).hashtags || []).forEach(push);
-    });
-    if (!out.length) {
-      ((spec && spec.words) || []).forEach(push);
-      if (spec && spec.badge) push(spec.badge);
+    var st = (spec && spec.sig) || null;
+    if (st && (st.tags || []).length) {
+      st.tags.forEach(push);                 /* 🖼️ 자동 생성본의 실제 해시태그(앞 3개)가 우선 */
+    } else {
+      ['instagram_reels', 'naver_clip'].forEach(function (k) {
+        ((caps[k] || {}).hashtags || []).forEach(push);
+      });
+      if (!out.length) {
+        ((spec && spec.words) || []).forEach(push);
+        if (spec && spec.badge) push(spec.badge);
+      }
     }
     ['오늘_시황', '대응_시나리오', '폭스시그널'].forEach(push);
     return out.slice(0, 3);
   }
   function sigTitleSource(spec){
+    var st = (spec && spec.sig) || null;
+    if (st && st.title) {                      /* 🖼️ 자동 생성본의 실제 제목이 있으면 그것으로 */
+      return String(st.title).replace(/\[FOX_STICKER:[a-z0-9_]+\]/g, '').replace(/\s+/g, ' ').trim();
+    }
     var first = (S.cuts && S.cuts[0] && (S.cuts[0].hook || S.cuts[0].text)) || '';
     var t = String((spec && (spec.hookTitle || spec.title)) || first || '오늘의 폭스시그널')
       .replace(/\[FOX_STICKER:[a-z0-9_]+\]/g, '').replace(/\s+/g, ' ').trim();
@@ -30578,7 +30671,10 @@ var CSVoice = (function () {
     var m = $('#wvSigMeta');
     if (m) {
       var tags = sigTagList(S.spec);
-      m.innerHTML = '📅 <b>' + esc(sigDateLabel(S.spec)) + '</b> · 🏷️ ' + tags.map(function (t) { return '#' + esc(t); }).join(' ') + ' · 1080×1920';
+      m.innerHTML = '📅 <b>' + esc(sigDateLabel(S.spec)) + '</b> · 🏷️ ' + tags.map(function (t) { return '#' + esc(t); }).join(' ') + ' · 1080×1920'
+        + ((S.spec.sig && S.spec.sig.sample)
+          ? ' · 🧪 샘플 컷 — 썸네일 머리글은 오늘 ' + esc(SIG_SLOT_WORD[String(S.spec.sig.slot || '')] || '시황') + ' 초안'
+          : '');
     }
   }
   function shortsThumbCanvas() {
@@ -30743,6 +30839,8 @@ var CSVoice = (function () {
     eyes: function (p) { return foxEyeSpots(p); },
     tplNames: function () { return TPL_NAME; },
     layout: function () { return { safe: SAFE, slots: SLOTS, gap: SLOT_GAP, gapCut: GAP, cw: CW, ch: CH }; },
+    sigStamp: sigStamp,
+    sigStampClear: sigStampClear,
     eviSlot: function (o) { return eviRefresh(o || {}); },
     evi: eviInfo,
     eviOn: function (v) { return arguments.length ? eviSetOn(v) : eviOn(); },
