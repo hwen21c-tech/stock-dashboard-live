@@ -3404,6 +3404,11 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
 .tl-flow.fut{color:#fcd34d; border-top:none; padding-top:1px; margin-top:0;}
 .tl-flow.fut b{color:#fde68a;}
 .tl-flow.at{color:#64748b; font-size:7.5px; border-top:none; padding-top:1px; margin-top:0;}
+    /* 직전 완료 슬롯 대비 증감 괄호 (2026-11-30) — 플러스 빨강 / 마이너스 파랑 / 0 회색 */
+    .tl-flow em.dl{font-style:normal; font-size:0.88em; font-weight:900; margin-left:2px; letter-spacing:-0.2px;}
+    .tl-flow em.dl.dup{color:#ff7a7a;}
+    .tl-flow em.dl.ddn{color:#6cb2ff;}
+    .tl-flow em.dl.dfl{color:#94a3b8;}
 .tl-flow.mut{color:#64748b;}
 .tl-money{display:block; margin-top:2px; font-size:8.5px; line-height:1.42; color:#6ee7b7; word-break:keep-all;}
 .tl-money b{color:#a7f3d0; font-weight:900; margin-left:2px;}
@@ -3490,6 +3495,13 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
     .hfc .hfc-idx>span{color:#94a3b8;font-weight:800;white-space:nowrap;}
     .hfc .hfc-idx>b{color:#f1f5f9;font-weight:900;}
     .hfc .hfc-idx>i{font-style:normal;font-weight:900;font-size:9px;text-align:right;}
+    /* 직전 대비 증감 괄호 (2026-11-30) — 본수치보다 살짝 작게, 플러스 빨강 / 마이너스 파랑 / 0 회색 */
+    .hfc .hfc-idx>i em.dl{font-style:normal;font-size:0.88em;font-weight:800;margin-left:1px;letter-spacing:-0.2px;}
+    .hfc .hfc-line .nv,.tl-flow .nv{display:inline-block;white-space:nowrap;margin-right:6px;}
+    .hfc .hfc-line .nv:last-child,.tl-flow .nv:last-child{margin-right:0;}
+    .hfc em.dl.dup,.hfc .hfc-idx>i em.dl.dup{color:#ff7a7a;}
+    .hfc em.dl.ddn,.hfc .hfc-idx>i em.dl.ddn{color:#6cb2ff;}
+    .hfc em.dl.dfl,.hfc .hfc-idx>i em.dl.dfl{color:#94a3b8;}
     .hfc .up{color:#fda4af;}
     .hfc .dn{color:#7dd3fc;}
     .hfc .flat{color:#e2e8f0;}
@@ -8049,6 +8061,37 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
     return (x > 0 ? '+' : x < 0 ? '-' : '') + Math.abs(Math.round(x)).toLocaleString('ko-KR') + '계약';
   }
 
+  /* ── 직전 완료 슬롯 대비 증감(Δ) — 괄호 표시 · 플러스 빨강 / 마이너스 파랑 (2026-11-30 사용자 지시) ──
+     · 같은 항목에 실측값이 있는 '바로 앞 슬롯'과만 비교한다(값이 없는 미집계 슬롯은 건너뛴다).
+     · 첫 완료 슬롯은 비교 대상이 없어 괄호를 붙이지 않고, 0 은 중립 회색으로 둔다. */
+  function hfPrevVal(slots, i, pick) {
+    for (var j = i - 1; j >= 0; j -= 1) {
+      var v = num(pick(slots[j] || {}));
+      if (v !== null) return v;
+    }
+    return null;
+  }
+  function dSign(v) { return v > 0 ? '+' : v < 0 ? '-' : ''; }
+  /* kind: 'pct'(등락률 %p) · 'eok'(억/조) · 'fut'(계약) */
+  function hfDelta(cur, prev, kind) {
+    var c = num(cur), p = num(prev);
+    if (c === null || p === null) return '';
+    var d = c - p, txt;
+    if (kind === 'pct') {
+      d = Math.round(d * 100) / 100;
+      txt = dSign(d) + Math.abs(d).toFixed(2) + '%';
+    } else if (kind === 'fut') {
+      d = Math.round(d);
+      txt = dSign(d) + Math.abs(d).toLocaleString('ko-KR') + '계약';
+    } else {
+      d = Math.round(d);
+      txt = dSign(d) + (Math.abs(d) >= 10000
+        ? (Math.abs(d) / 10000).toFixed(2) + '조'
+        : Math.abs(d).toLocaleString('ko-KR') + '억');
+    }
+    return '<em class="dl ' + (d > 0 ? 'dup' : d < 0 ? 'ddn' : 'dfl') + '">(' + txt + ')</em>';
+  }
+
   /* 서버가 만든 1줄 코멘트에서 'HH시 · ' 와, 카드에 이미 숫자로 있는 코스피·코스닥 등락률 구간을 덜어 낸다 */
   function hfComment(s) {
     var cm = String((s && s.comment) || slotComment(s) || '').trim();
@@ -8061,7 +8104,7 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
   }
 
   /* 슬롯 1장 — tl-chip 양식 */
-  function hfCard(s, nextT, nowM) {
+  function hfCard(s, nextT, nowM, slots, idx) {
     s = s || {};
     var t = String(s.t || '');
     var k = num(s.k), q = num(s.q), kp = num(s.kp), qp = num(s.qp);
@@ -8074,22 +8117,38 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
       (done ? '<span class="tl-badge b-keep">✅ 실측</span>'
         : (miss ? '<span class="tl-badge b-wait">⬜ 미집계</span>' : '<span class="tl-badge b-wait">⏳ 대기</span>'));
     if (done) {
+      /* 직전 실측 슬롯 대비 증감 — 슬롯 목록과 현재 위치를 넘겨 바로 앞 실측값을 찾는다 */
+      var pKp = hfPrevVal(slots, idx, function (x) { return x.kp; });
+      var pQp = hfPrevVal(slots, idx, function (x) { return x.qp; });
       h += '<div class="hfc-idx"><span>코스피</span><b>' + (k !== null ? price(k) : '--') + '</b>' +
-        '<i class="' + cls(kp) + '">' + (kp !== null ? pct(kp) : '--') + '</i></div>' +
+        '<i class="' + cls(kp) + '">' + (kp !== null ? pct(kp) : '--') + hfDelta(kp, pKp, 'pct') + '</i></div>' +
         '<div class="hfc-idx"><span>코스닥</span><b>' + (q !== null ? price(q) : '--') + '</b>' +
-        '<i class="' + cls(qp) + '">' + (qp !== null ? pct(qp) : '--') + '</i></div>';
-      var lines = '';
-      if (sp.foreign !== null || sp.organ !== null) {
-        lines += '<span class="hfc-line">외인 <b class="' + cls(sp.foreign) + '">' + eokSigned(sp.foreign) + '</b>' +
-          ' · 기관 <b class="' + cls(sp.organ) + '">' + eokSigned(sp.organ) + '</b></span>';
-      }
+        '<i class="' + cls(qp) + '">' + (qp !== null ? pct(qp) : '--') + hfDelta(qp, pQp, 'pct') + '</i></div>';
       var qf = num(s.qf), qo = num(s.qo);
+      var pSp = {
+        foreign: hfPrevVal(slots, idx, function (x) { return supplyOf(x).foreign; }),
+        organ: hfPrevVal(slots, idx, function (x) { return supplyOf(x).organ; }),
+        futures: hfPrevVal(slots, idx, function (x) { return supplyOf(x).futures; }),
+        qf: hfPrevVal(slots, idx, function (x) { return num(x.qf); }),
+        qo: hfPrevVal(slots, idx, function (x) { return num(x.qo); })
+      };
+      var lines = '';
+      /* 값과 증감 괄호는 한 덩어리(.nv)로 묶는다 — 좁은 카드에서 '(-1,442억)'만 다음 줄로 떨어지지 않게 */
+      if (sp.foreign !== null || sp.organ !== null) {
+        lines += '<span class="hfc-line"><span class="nv">외인 <b class="' + cls(sp.foreign) + '">' + eokSigned(sp.foreign) + '</b>' +
+          hfDelta(sp.foreign, pSp.foreign, 'eok') + '</span>' +
+          '<span class="nv">기관 <b class="' + cls(sp.organ) + '">' + eokSigned(sp.organ) + '</b>' +
+          hfDelta(sp.organ, pSp.organ, 'eok') + '</span></span>';
+      }
       if (qf !== null || qo !== null) {
-        lines += '<span class="hfc-line mut">코스닥 외인 <b class="' + cls(qf) + '">' + eokSigned(qf) + '</b>' +
-          ' · 기관 <b class="' + cls(qo) + '">' + eokSigned(qo) + '</b></span>';
+        lines += '<span class="hfc-line mut"><span class="nv">코스닥 외인 <b class="' + cls(qf) + '">' + eokSigned(qf) + '</b>' +
+          hfDelta(qf, pSp.qf, 'eok') + '</span>' +
+          '<span class="nv">기관 <b class="' + cls(qo) + '">' + eokSigned(qo) + '</b>' +
+          hfDelta(qo, pSp.qo, 'eok') + '</span></span>';
       }
       if (sp.futures !== null) {
-        lines += '<span class="hfc-line fut">선물 <b class="' + cls(sp.futures) + '">' + contractSigned(sp.futures) + '</b></span>';
+        lines += '<span class="hfc-line fut"><span class="nv">선물 <b class="' + cls(sp.futures) + '">' + contractSigned(sp.futures) + '</b>' +
+          hfDelta(sp.futures, pSp.futures, 'fut') + '</span></span>';
       }
       h += lines || '<span class="hfc-line mut">수급 미집계</span>';
       var at = s.n || ((s.supply && s.supply.at) ? s.supply.at + ' 실측' : '');
@@ -8119,7 +8178,7 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
       if (num(s.k) === null && num(s.q) === null && hfHm(s.t) >= nowM) { nextT = s.t; break; }
     }
     var html = '';
-    for (var j = 0; j < slots.length; j += 1) html += hfCard(slots[j], nextT, nowM);
+    for (var j = 0; j < slots.length; j += 1) html += hfCard(slots[j], nextT, nowM, slots, j);
     wrap.innerHTML = html;
   }
 
@@ -22869,10 +22928,31 @@ window.BijoongTab = {
   }
   function tlCls(v){ var x=tlNum(v); if(x===null) return 'flat'; return x>0?'up':(x<0?'dn':'flat'); }
 
-  function tlSupplyHtml(s){
+  /* 직전 '완료(done)' 슬롯 대비 증감 — 괄호 · 플러스 빨강 / 마이너스 파랑 (2026-11-30 사용자 지시)
+     · 08:50 처럼 미집계(state!=='done' 또는 값 없음)인 슬롯은 건너뛰고 마지막 실측 슬롯과 비교한다. */
+  function tlDelta(cur, prev, kind){
+    var c=tlNum(cur), p=tlNum(prev);
+    if(c===null||p===null) return '';
+    var d=Math.round(c-p), sign=d>0?'+':(d<0?'-':'');
+    var a=Math.abs(d), txt;
+    if(kind==='fut') txt=sign+a.toLocaleString('ko-KR')+'계약';
+    else if(a>=10000) txt=sign+(a/10000).toFixed(2)+'조';
+    else txt=sign+a.toLocaleString('ko-KR')+'억';
+    return '<em class="dl '+(d>0?'dup':(d<0?'ddn':'dfl'))+'">('+txt+')</em>';
+  }
+  function tlPrevDone(list, i){
+    for(var j=i-1;j>=0;j-=1){
+      var s=list[j]; if(!s||s.state!=='done') continue;
+      var sp=s.supply||{}, k=(sp.kospi||{}), f=(sp.fut||{});
+      if(tlNum(k.foreign)!==null||tlNum(k.organ)!==null||tlNum(f.foreign)!==null) return s;
+    }
+    return null;
+  }
+
+  function tlSupplyHtml(s, prev){
     var sup=s.supply||{};
     var k=sup.kospi||{}, f=sup.fut||{};
-    var d=(sup.diff||{}), dk=d.kospi||{}, df=d.fut||{};
+    var psup=(prev&&prev.supply)||{}, pk=psup.kospi||{}, pf=psup.fut||{};
     var hasK=(tlNum(k.foreign)!==null)||(tlNum(k.organ)!==null);
     var hasF=(tlNum(f.foreign)!==null);
     if(!hasK&&!hasF){
@@ -22883,15 +22963,15 @@ window.BijoongTab = {
     var out='';
     if(hasK){
       out+='<span class="tl-flow">'+
-        '<b class="'+tlCls(k.foreign)+'">외인 '+tlEok(k.foreign)+'</b>'+
-        (tlNum(dk.foreign)!==null?(' <i>Δ'+tlSigned(dk.foreign,'')+'</i>'):'')+
-        ' · <b class="'+tlCls(k.organ)+'">기관 '+tlEok(k.organ)+'</b>'+
-        (tlNum(dk.organ)!==null?(' <i>Δ'+tlSigned(dk.organ,'')+'</i>'):'')+
+        '<span class="nv"><b class="'+tlCls(k.foreign)+'">외인 '+tlEok(k.foreign)+'</b>'+
+        tlDelta(k.foreign, pk.foreign, 'eok')+'</span>'+
+        '<span class="nv"><b class="'+tlCls(k.organ)+'">기관 '+tlEok(k.organ)+'</b>'+
+        tlDelta(k.organ, pk.organ, 'eok')+'</span>'+
         '</span>';
     }
     if(hasF){
-      out+='<span class="tl-flow fut">선물 <b class="'+tlCls(f.foreign)+'">'+tlSigned(f.foreign,'계약')+'</b>'+
-        (tlNum(df.foreign)!==null?(' <i>Δ'+tlSigned(df.foreign,'')+'</i>'):'')+'</span>';
+      out+='<span class="tl-flow fut"><span class="nv">선물 <b class="'+tlCls(f.foreign)+'">'+tlSigned(f.foreign,'계약')+'</b>'+
+        tlDelta(f.foreign, pf.foreign, 'fut')+'</span></span>';
     }
     if(sup.at){
       out+='<span class="tl-flow at">'+esc(sup.at)+' 실측'+(sup.bizdate?'':'')+'</span>';
@@ -22987,7 +23067,7 @@ window.BijoongTab = {
           '<span class="tl-badge '+badgeCls(s.status)+'">'+esc(s.statusLabel||'')+'</span>'+
           '<span class="tl-theme"><b>'+esc(s.leadName||'')+'</b> '+esc(s.leadChg||'')+'</span>'+
           '<span class="tl-theme mut">'+esc(s.leadSub||'')+'</span>'+
-          tlSupplyHtml(s)+tlMoneyHtml(s)+'</button>';
+          tlSupplyHtml(s, tlPrevDone(slots, i))+tlMoneyHtml(s)+'</button>';
       }else{
         /* ⬜ '미집계(miss)' = 시각은 지났는데 그 시각 기록이 없는 슬롯(2026-11-27)
            — '대기'와 섞이면 지나간 슬롯이 아직 올 시각처럼 읽힌다. */
