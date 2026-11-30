@@ -1760,6 +1760,10 @@ def briefing_baseline_text(script_dir, limit=4):
     FACTS 의 [기준선] 은 daily_levels.json 기반이라 지난 값일 수 있다(11/26 값이 남아
     있는 경우). 모델이 오늘 발표본과 다른 기준선을 쓰지 않게, 오늘 브리핑 문장을
     근거로 함께 보여 준다. 파일이 없으면 빈 문자열.
+    · briefings/YYYY-MM-DD_*.md (사용자 로컬 실행) — 가장 최근 브리핑부터
+    · 없으면 latest-briefing.json 요약·발췌 (Actions 체크아웃)
+    ※ 자동 생성 콘텐츠·옛 회차 본문까지 훑으면 이미 깨진 아침 시나리오(4,880~4,960)가
+      지금 값처럼 섞였다 — 오늘 브리핑이 없으면 비워 두는 편이 안전하다.
     """
     root = dashboard_root(script_dir) or os.path.abspath(os.path.join(script_dir, ".."))
     day = kst_now().strftime("%Y-%m-%d")
@@ -1780,6 +1784,7 @@ def briefing_baseline_text(script_dir, limit=4):
             except (OSError, UnicodeDecodeError):
                 continue
     if not texts:
+        # Actions 체크아웃에는 briefings/ 가 없다 — 오늘 화면에 이미 나간 문장에서 찾는다
         p = os.path.join(root, "public", "data", "latest-briefing.json")
         try:
             with open(p, encoding="utf-8") as fh:
