@@ -3075,6 +3075,8 @@ async function buildFkZone(ctx) {
  *   오늘 실시간 테마 구성종목(fetchClosingThemeMembers 상위 10테마 전체)에서
  *   테마당 대장(상승률 1위)·부대장(대금 1위)을 뽑고, 조건(테마 +1%↑ · 종목 +5%↑)은
  *   F존·K존과 같은 잣대를 쓴다. 대장주가 겹치는 유사 테마는 건너뛴다.
+ *   ⚡ 2026-11-30 사용자 확정 — F존과 똑같이 **대금 100억↑ · 주가 1,000원↑ 하한**을 적용한다
+ *      (동전주·저대금 종목은 대장 자리에서도 제외 · 하한 값은 FK_RULES 한 곳에서 가져온다).
  *
  *  계산 예산
  *   · 기준(과거 3분봉): 저장소 JSON → Supabase 공용 행 → 없으면 이번 요청에서 계산.
@@ -3086,6 +3088,10 @@ const HAM_RULES = {
   themeTop: 4,
   minThemePct: 1.0,
   minStockPct: 5.0,
+  /* 후보 하한 — 2026-11-30 사용자 지시 "햄버거도 F존과 똑같이 100억·동전주 제외".
+     값을 따로 적지 않고 FK_RULES 를 그대로 물려받는다(F존 기준이 바뀌면 같이 바뀐다). */
+  minValueEok: FK_RULES.minValueEok,
+  minPrice: FK_RULES.minPrice,
   maxCodes: 8,          // 기준·오늘 분봉 조회 예산(8종목 ≈ 2~3초)
   lazyBaseCodes: 8,     // 요청당 즉석 계산할 기준 수 — 계산값은 Supabase·메모리에 남아 다음부터는 즉시
   budgetMs: 12000,      // v4 부터 09:15 이후 전 구간 분봉(120봉/페이지)을 이어 붙이므로 여유를 둔다
@@ -3093,7 +3099,7 @@ const HAM_RULES = {
 };
 let HAM_CACHE = null;
 
-/** 오늘 강한 테마의 대장·부대장 — F존과 같은 fkPickLeaders 를 그대로 쓴다(잣대 통일) */
+/** 오늘 강한 테마의 대장·부대장 — F존과 같은 fkPickLeaders 를 그대로 쓰고, 하한(100억·1,000원)까지 같은 값을 넘긴다(잣대 통일) */
 function hamCandidates(memberRows) {
   const rows = (memberRows || []).map((r) => ({
     code: r.code,
@@ -3105,7 +3111,12 @@ function hamCandidates(memberRows) {
     themeName: r.themeName,
     themeRank: numOrNull(r.themeRank),
   }));
-  const picked = fkPickLeaders(rows, new Set(), { themeLimit: HAM_RULES.themeTop });
+  /* 하한(minValueEok·minPrice)까지 F존과 같은 값을 넘긴다 — 대장 자리도 예외가 아니다. */
+  const picked = fkPickLeaders(rows, new Set(), {
+    themeLimit: HAM_RULES.themeTop,
+    minValueEok: HAM_RULES.minValueEok,
+    minPrice: HAM_RULES.minPrice,
+  });
   return {
     items: picked.items.slice(0, HAM_RULES.maxCodes).map((x) => Object.assign({}, x, {
       pctNow: x.pct,
@@ -3113,6 +3124,7 @@ function hamCandidates(memberRows) {
     })),
     themes: picked.themes,
     skipped: picked.skipped,
+    floorDropped: picked.floorDropped,
   };
 }
 
@@ -3190,12 +3202,16 @@ async function buildHamburger(ctx) {
       minThemePct: HAM_RULES.minThemePct,
       minStockPct: HAM_RULES.minStockPct,
       maxCodes: HAM_RULES.maxCodes,
-      candidateRule: '오늘 강한 테마(평균 +' + HAM_RULES.minThemePct + '%↑)의 대장(상승률)·부대장(대금) · 종목 +' + HAM_RULES.minStockPct + '%↑',
+      minValueEok: HAM_RULES.minValueEok,
+      minPrice: HAM_RULES.minPrice,
+      candidateRule: '오늘 강한 테마(평균 +' + HAM_RULES.minThemePct + '%↑)의 대장(상승률)·부대장(대금) · 종목 +' + HAM_RULES.minStockPct + '%↑ · 대금 ' + HAM_RULES.minValueEok + '억↑ · 주가 ' + HAM_RULES.minPrice.toLocaleString('ko-KR') + '원↑',
+      floorRule: 'F존과 같은 하한 — 대금 ' + HAM_RULES.minValueEok + '억↑ · 주가 ' + HAM_RULES.minPrice.toLocaleString('ko-KR') + '원↑만 (대장 포함 · 동전주 제외)',
       showRule: '성립 종목만 카드로 — 기준 미달·실패 패턴은 숫자로만 남깁니다',
     }),
     themes: [],
     items: [],
-    counts: { candidates: 0, pass: 0, blocked: 0, wait: 0, noBase: 0, valueShort: 0, excluded: 0, shown: 0 },
+    floorDropped: [],
+    counts: { candidates: 0, pass: 0, blocked: 0, wait: 0, noBase: 0, valueShort: 0, floorDropped: 0, excluded: 0, shown: 0 },
     watchLabel: '',
     errors: [],
     note: '',
@@ -3221,8 +3237,11 @@ async function buildHamburger(ctx) {
 
   const pick = hamCandidates(members);
   out.themes = pick.themes;
+  out.floorDropped = pick.floorDropped || [];
+  out.counts.floorDropped = out.floorDropped.length;
   if (!pick.items.length) {
-    out.note = '오늘 테마에서 조건(테마 +' + HAM_RULES.minThemePct + '%↑ · 종목 +' + HAM_RULES.minStockPct + '%↑)을 채운 대장·부대장이 없습니다 — 기준을 임의로 완화하지 않습니다.';
+    out.note = '오늘 테마에서 조건(테마 +' + HAM_RULES.minThemePct + '%↑ · 종목 +' + HAM_RULES.minStockPct + '%↑ · 대금 ' +
+      HAM_RULES.minValueEok + '억↑ · 주가 ' + HAM_RULES.minPrice.toLocaleString('ko-KR') + '원↑)을 채운 대장·부대장이 없습니다 — 기준을 임의로 완화하지 않습니다.';
     return out;
   }
 
@@ -3269,7 +3288,9 @@ async function buildHamburger(ctx) {
     Math.round(hamburger.HAM.baseBodyMin * 100) + '%↑ · 윗꼬리 ' + Math.round(hamburger.HAM.baseUpperWickMax * 100) + '%↓) 1일만 보고, ' +
     '장 초반 혼란(09:00~09:14)을 뺀 <b>09:15 이후(09:15~15:20) 3분봉 중 최대 거래대금 ' + hamburger.HAM.minBase3mEok + '억↑</b>일 때만 기준으로 인정하며' +
     '(20억 미만이면 과거 날로 거슬러 올라가지 않고 제외), 오늘도 <b>09:15 이후(장중이면 현재까지) 최대 3분봉 대금</b>이 그 기준을 넘고 ' +
-    '긴 위꼬리·도지·음봉·일봉 역배열이 없을 때만 성립입니다. 낮은 구간은 🚀 돌파, 높은 구간은 🧲 3분봉 5선 눌림 타점으로 봅니다 — 자세한 기준은 📖 매매원칙 보기.';
+    '긴 위꼬리·도지·음봉·일봉 역배열이 없을 때만 성립입니다. ' +
+    '후보는 F존과 같은 하한(<b>대금 ' + HAM_RULES.minValueEok + '억↑ · 주가 ' + HAM_RULES.minPrice.toLocaleString('ko-KR') + '원↑</b>)을 적용해 동전주·저대금 종목은 애초에 대상에서 뺍니다. ' +
+    '낮은 구간은 🚀 돌파, 높은 구간은 🧲 3분봉 5선 눌림 타점으로 봅니다 — 자세한 기준은 📖 매매원칙 보기.';
   /* 09:00~09:29 — 후보는 보여 주고 '⏳ 09:30 이전 관망' 배지(원전: 30분을 지켜본 뒤 매매) */
   out.watchLabel = (p0.wd !== 'Sat' && p0.wd !== 'Sun' && p0.minutes >= hamburger.HAM.watchFrom && p0.minutes < hamburger.HAM.watchTo)
     ? hamburger.publicRules().watchLabel : '';

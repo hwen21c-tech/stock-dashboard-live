@@ -12,7 +12,9 @@
  *   ③ F존 대금·주가 하한 : 대장 포함 전 후보가 대금 100억↑ · 주가 1,000원↑ (2026-11-30 사용자 지시)
  *                          → 대금 100억 미만 동전주(크라우드웍스·큐리언트)가 빠지고 근거가 남는다
  *   ④ 오늘 섹션 : 같은 하한이 적용되고, 하한에 걸린 대장 자리는 그 테마의 다음 종목이 이어받는다
- *   ⑤ 회귀 : 하한 opts 를 주지 않으면(햄버거 후보 등) 예전 규칙 그대로 · 코드 중복 0 · 분봉 예산
+ *   ⑤ 햄버거 후보 : hamCandidates 도 F존과 같은 하한(대금 100억↑ · 주가 1,000원↑)을 쓴다 (2026-11-30)
+ *                          → 동전주·저대금 대장이 빠지고 floorDropped 에 근거가 남는다
+ *   ⑥ 회귀 : 하한 opts 를 주지 않는 호출은 예전 규칙 그대로 · 코드 중복 0 · 분봉 예산
  */
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +24,7 @@ const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const tabs = require('./api/tabs-live.js');
-const { fkPickLeaders, FK_RULES } = tabs;
+const { fkPickLeaders, hamCandidates, FK_RULES, HAM_RULES } = tabs;
 
 let pass = 0;
 let fail = 0;
@@ -212,7 +214,7 @@ const synthPrev = [
 ];
 const noFloor = fkPickLeaders(synthPrev, new Set(), { deputyMinEok: FK_RULES.prevDeputyMinEok });
 const noFloorNames = noFloor.items.map((x) => x.name);
-check('하한 opts 없이(햄버거 후보 등) 부르면 기존 규칙 그대로 — 40억 대장 유지', noFloorNames.includes('대장E'), noFloorNames.join(', '));
+check('하한 opts 없이 부르면(하한 없는 호출) 기존 규칙 그대로 — 40억 대장 유지', noFloorNames.includes('대장E'), noFloorNames.join(', '));
 check('하한 opts 없이는 floorDropped 가 비어 있다(다른 화면에 영향 0)', noFloor.floorDropped.length === 0, String(noFloor.floorDropped.length));
 check('부대장 90억·비상한가는 300억 필터로 제외', !noFloorNames.includes('부대장E'), noFloorNames.join(', '));
 check('상한가 부대장은 40억이어도 유지(같은 테마 상한가 2종)', noFloorNames.includes('부대장F(상한가)'), noFloorNames.join(', '));
@@ -233,6 +235,62 @@ const synPick = fkPickLeaders(synthDup, new Set(), FLOOR);
 const synThemes = synPick.themes.map((t) => t.name);
 check('합성: 대장주 중복 테마는 1회만 채택', synThemes.filter((n) => /테마A/.test(n)).length === 1, synThemes.join(' > '));
 check('합성: 300억↑ 테마(B)가 등락률 1위 소형 테마(C)보다 앞', synThemes.indexOf('테마B') >= 0 && synThemes.indexOf('테마B') < synThemes.indexOf('테마C'), synThemes.join(' > '));
+
+/* ---------------- 5) 🍔 불개미 햄버거 후보 — F존과 같은 하한 (2026-11-30) ---------------- */
+const hamRows = [
+  /* 테마R: 대장이 동전주(800원) → 하한에서 빠지고 둘째가 대장이 된다 */
+  { code: 'H1', name: '햄동전대장', changePct: 29.9, value: 300e8, price: 800, themeName: '테마R', themeRank: 1 },
+  { code: 'H2', name: '햄R둘째', changePct: 12.5, value: 250e8, price: 12000, themeName: '테마R', themeRank: 1 },
+  { code: 'H3', name: '햄R부대장', changePct: 6.5, value: 400e8, price: 15000, themeName: '테마R', themeRank: 1 },
+  /* 테마S: 대장은 정상(150억·5,000원), 부대장은 대금 45억·주가 900원 → 부대장만 빠진다 */
+  { code: 'H4', name: '햄S대장', changePct: 18.0, value: 150e8, price: 5000, themeName: '테마S', themeRank: 2 },
+  { code: 'H5', name: '햄S부대장', changePct: 7.5, value: 45e8, price: 900, themeName: '테마S', themeRank: 2 },
+  /* 테마T: 전부 하한 미달 → 테마 자체가 후보에서 사라진다 */
+  { code: 'H6', name: '햄T대장', changePct: 14.0, value: 60e8, price: 2500, themeName: '테마T', themeRank: 3 },
+  { code: 'H7', name: '햄T둘째', changePct: 9.0, value: 25e8, price: 4000, themeName: '테마T', themeRank: 3 },
+];
+const hamPick = hamCandidates(hamRows);
+const hamNames = hamPick.items.map((x) => x.name);
+console.log('\n▶ 🍔 햄버거 후보 (하한 검증용 합성 · F존과 같은 잣대)');
+hamPick.items.forEach((x) => console.log(`   ${x.role} ${x.name} · ${x.themeName} · ${x.pct}% · ${x.valueEok}억 · ${x.quotePrice}원`));
+console.log(`   하한 제외: ${hamPick.floorDropped.map((s) => `${s.name} ${s.valueEok}억·${s.price}원(${s.reason})`).join(' · ') || '없음'}`);
+
+check(
+  '햄버거 하한 값은 F존(FK_RULES)과 같은 100억·1,000원',
+  HAM_RULES.minValueEok === FK_RULES.minValueEok && HAM_RULES.minPrice === FK_RULES.minPrice,
+  `ham ${HAM_RULES.minValueEok}억·${HAM_RULES.minPrice}원 / fk ${FK_RULES.minValueEok}억·${FK_RULES.minPrice}원`,
+);
+check(
+  `햄버거 후보 전원 대금 ${HAM_RULES.minValueEok}억↑ · 주가 ${HAM_RULES.minPrice}원↑ (대장 포함)`,
+  hamPick.items.length > 0 && hamPick.items.every((x) => x.valueEok >= HAM_RULES.minValueEok && x.quotePrice >= HAM_RULES.minPrice),
+  hamPick.items.map((x) => `${x.name} ${x.valueEok}억·${x.quotePrice}원`).join(' · ') || '없음',
+);
+check(
+  '햄버거 동전주 대장(800원·300억)은 빠지고 테마R 둘째가 대장이 된다',
+  !hamNames.includes('햄동전대장') && hamPick.items.some((x) => x.name === '햄R둘째' && x.role === '대장'),
+  hamPick.items.filter((x) => x.themeName === '테마R').map((x) => `${x.role}:${x.name}`).join(' · ') || '없음',
+);
+check(
+  '햄버거 대금 45억·900원 부대장은 빠지고 테마S는 대장 1종목만',
+  !hamNames.includes('햄S부대장') && hamPick.items.filter((x) => x.themeName === '테마S').length === 1,
+  hamPick.items.filter((x) => x.themeName === '테마S').map((x) => `${x.role}:${x.name}`).join(' · ') || '없음',
+);
+check(
+  '햄버거 하한 미달만 있는 테마T는 통째로 사라진다',
+  !hamPick.themes.some((t) => t.name === '테마T') && hamPick.floorDropped.some((x) => x.themeName === '테마T'),
+  hamPick.themes.map((t) => t.name).join(' · ') || '없음',
+);
+check(
+  '햄버거에서 빠진 종목은 floorDropped 에 대금·주가·사유와 함께 남는다(검증·보고 근거)',
+  ['햄동전대장', '햄S부대장', '햄T대장', '햄T둘째'].every((n) => hamPick.floorDropped.some((x) => x.name === n))
+    && hamPick.floorDropped.every((x) => x.valueEok !== null && x.price !== null && ['value', 'price', 'value_price'].includes(x.reason)),
+  hamPick.floorDropped.map((x) => `${x.name} ${x.valueEok}억·${x.price}원(${x.reason})`).join(' · ') || '없음',
+);
+check(
+  `햄버거 후보는 ${HAM_RULES.maxCodes}종목 이내(분봉 조회 예산 유지)`,
+  hamPick.items.length <= HAM_RULES.maxCodes,
+  `${hamPick.items.length}종목`,
+);
 
 /* ---------------- 4) 회귀: 후보 없음·이상치·분봉 예산 ---------------- */
 check('후보 없음 → 빈 배열(가짜 후보 생성 없음)', fkPickLeaders([], new Set(), FLOOR).items.length === 0);
