@@ -908,9 +908,16 @@
      *  byCode 는 '장전 미체결 종목을 걸러낸' 지도라서, 그걸로만 표시하면
      *  체결이 없는 종목은 표시가 없어 '전일 종가'로 구분되지 않는다. */
     var markMap = allByCode || byCode || {};
+    /* 응답의 장 상태 — PREOPEN 이 아니면 프리마켓 표시를 모두 지운다(정규장 종목을 흐리게 두지 않는다). */
+    var anyQ = null;
+    for (var mk0 in markMap) { anyQ = markMap[mk0]; break; }
+    var preopenResp = anyQ ? String(anyQ.marketStatus || '').toUpperCase() === 'PREOPEN' : false;
     Array.prototype.forEach.call(box.querySelectorAll('[data-pm-code]'), function (el) {
       var code = el.getAttribute('data-pm-code');
-      var mk = pmMarkOf(markMap[code]);
+      var q = markMap[code];
+      if (!q) return;                       /* 응답에 없는 코드 — 다른 근거(NXT 랭킹)가 붙인 표시를 지우지 않는다 */
+      if (!preopenResp) { el.removeAttribute('data-pm-live'); return; }
+      var mk = pmMarkOf(q);
       if (mk === '1' || mk === '0') el.setAttribute('data-pm-live', mk);
       else el.removeAttribute('data-pm-live');
     });

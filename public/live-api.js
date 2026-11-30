@@ -1524,6 +1524,7 @@
     cacheHit: false,   // sessionStorage 캐시로 먼저 그렸는지
     prevQuotes: {},    // ⑦ 반짝임 판정용 직전 시세(종목코드 → 가격·등락률)
     pmContext: false,  // ⚡ 프리마켓 체결 구분을 붙일 응답인가(08:00~09:00 + 실제 프리 체결이 있을 때)
+    nxtPre: false,     // NXT 랭킹 응답이 PRE_MARKET(프리마켓 체결)인가
     folds: {},          // 접힘 목록 사용자 상태(기본 접힘)
     afterMinValue: null, // 3번 탭 '시간외 대금 10억↑만 보기' 토글 상태(null=기본 ON)
     tv: null,            // 당일 거래대금 1분 버킷(종목코드 → [[분, 억], ...])
@@ -2827,7 +2828,7 @@
       '<span style="' + pmSpanStyle(bg, fg) + '">' + esc(badge) + '</span></div>';
   }
 
-  function pmQuoteHtml(it, showValue) {
+  function pmQuoteHtml(it, showValue, pmLive) {
     var pct = isNum(it.changePct) ? it.changePct : null;
     var onclick = 'event.stopPropagation();' + inPlaceOpenJs(it.name, it.code,
       isNum(it.price) ? fmt(it.price) + '원' : '', pct === null ? '' : pctTxt(pct));
@@ -2838,6 +2839,8 @@
         : '');   /* NXT 병기 표기에는 '(통합(KRX+NXT))' 접미사를 겹쳐 쓰지 않는다 */
     return '<span class="pm-q" data-pm-code="' + esc(it.code || '') + '" data-pm-name="' + esc(it.name || '') + '"' +
       (showValue ? ' data-pm-show="value"' : '') +
+      /* ⚡ 프리마켓 실체결 표시 — 근거가 분명한 행(테마 livePct · NXT 랭킹 PRE_MARKET)에만 '1'을 붙인다 */
+      (pmLive ? ' data-pm-live="1"' : '') +
       ' style="color:' + colFor(pct) + '; font-weight:800; cursor:pointer;"' +
       ' title="눌러서 이 자리에서 실시간 차트 팝업" onclick="' + esc(onclick) + '">' + esc(txt) + '</span>';
   }
@@ -2851,7 +2854,7 @@
     var rise = isNum(t.riseCount) ? t.riseCount : 0;
     var total = isNum(t.stockCount) ? t.stockCount : (rise + (t.fallCount || 0) + (t.steadyCount || 0));
     var stxt = stocks.length
-      ? stocks.map(function (s) { return pmQuoteHtml(s, true); }).join(' · ')
+      ? stocks.map(function (s) { return pmQuoteHtml(s, true, isNum(s.livePct) || s.livePhase === '프리마켓'); }).join(' · ')
       : '<span style="color:#64748b;">구성종목 응답 없음</span>';
     return '<div style="font-size:10.5px; color:#cbd5e1; margin-top:3px; line-height:1.5;">' +
       '• <strong style="color:#fff;" title="' + esc(t.avgPctBasisLabel || '대금 300억↑ 종목 평균 등락률 · 합산 거래대금') + '">' + esc(t.rank) + '위 ' +
@@ -2872,7 +2875,7 @@
     var pct = isNum(it.changePct) ? it.changePct : null;
     var role = roleTxt || pmLeadRole(pct).txt;
     return '<div style="font-size:10.5px; color:#cbd5e1; margin-top:3px; line-height:1.5;">' +
-      '• <strong style="color:#fca5a5;">' + esc(role) + '</strong> ' + pmQuoteHtml(it, true) + '</div>';
+      '• <strong style="color:#fca5a5;">' + esc(role) + '</strong> ' + pmQuoteHtml(it, true, state.nxtPre) + '</div>';
   }
 
   /* 카드를 그린 뒤 — 모달(window.PM_LIVE)도 같은 HTML 로 채운다 */
@@ -2937,6 +2940,8 @@
   function renderNxtTracks(body, stamp) {
     var box = document.getElementById('premarketRadarBox');
     if (!box) return 0;
+    /* NXT 랭킹이 PRE_MARKET 응답이면 그 행들은 오늘 프리마켓에 실제 체결된 종목이다 */
+    state.nxtPre = String(((body.nxtLeaders || {}).sessionType) || '') === 'PRE_MARKET';
     var cards = $$('#premarketRadarBox div[onclick*="openPremarketDetail"]');
     if (!cards.length) return 0;
     var applied = 0;
@@ -2982,7 +2987,7 @@
         'rgba(56,189,248,0.2)', '#7dd3fc') +
         search.map(function (it, i) {
           return '<div style="font-size:10.5px; color:#cbd5e1; margin-top:3px; line-height:1.5;">• ' +
-            (i + 1) + '위 ' + pmQuoteHtml(it, true) + '</div>';
+            (i + 1) + '위 ' + pmQuoteHtml(it, true, state.nxtPre) + '</div>';
         }).join('');
       if (cards[2].getAttribute('data-sig') !== shtml) {
         cards[2].innerHTML = shtml;
