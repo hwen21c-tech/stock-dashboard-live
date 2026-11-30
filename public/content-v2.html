@@ -5295,11 +5295,18 @@ var CSVoice = (function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoInit);
   else setTimeout(autoInit, 0);
 
+  /* 저장된 값을 '현수' → '인준'으로 옮긴다(옮길 게 없으면 그대로) */
+  function migrateVoice(key) {
+    var k = String(key == null ? '' : key);
+    var alias = unHyunsu(k);
+    return alias || k;
+  }
+
   return {
     KO: KO, EL_DEF: EL_DEF, resolve: resolve, selectValueFor: selectValueFor,
     fill: fill, refreshAll: refreshAll, loadEl: loadEl, request: request,
     ready: ready, label: label, elKey: elKey, pct: pct, list: elList,
-    cleanKey: cleanKey, openKeyPanel: openKeyPanel
+    cleanKey: cleanKey, openKeyPanel: openKeyPanel, migrateVoice: migrateVoice
   };
 })();
 
@@ -23639,6 +23646,13 @@ var CSVoice = (function () {
     if (!c.voicePick || typeof c.voicePick !== 'object') c.voicePick = {};
     if (!c.speedPick || typeof c.speedPick !== 'object') c.speedPick = {};
     if (!c.pin || typeof c.pin !== 'object') c.pin = {};
+    /* 🎙 2026-11-30 — 저장된 '현수' 성우 선택은 응답이 끊기는 성우라 인준으로 옮겨 저장한다(한 번만) */
+    try {
+      if (window.CSVoice && typeof CSVoice.migrateVoice === 'function') {
+        c.voice = CSVoice.migrateVoice(c.voice);
+        for (var dk in c.voicePick) if (Object.prototype.hasOwnProperty.call(c.voicePick, dk)) c.voicePick[dk] = CSVoice.migrateVoice(c.voicePick[dk]);
+      }
+    } catch (eV) {}
     return c;
   }
   function saveCfg() { lsSet(CFG_KEY, JSON.stringify(S.cfg)); }
