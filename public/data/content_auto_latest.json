@@ -1,6 +1,6 @@
 {
  "schema": "studio-content-auto/v2",
- "updatedAt": "2026-12-01T07:55:00+09:00",
+ "updatedAt": "2026-12-01T07:53:00+09:00",
  "date": "2026-12-01",
  "dateLabel": "12/1(화)",
  "latestSlot": "pre",
@@ -16,7 +16,7 @@
   "pre": {
    "slot": "pre",
    "slotLabel": "🌅 12/1(화) 장전(개장 전)",
-   "updatedAt": "2026-12-01T07:55:00+09:00",
+   "updatedAt": "2026-12-01T07:53:00+09:00",
    "date": "2026-12-01",
    "source": "briefings/2026-12-01_0730.md",
    "dir": "downloads/content_auto/2026-12-01/pre",
