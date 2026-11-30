@@ -2665,7 +2665,11 @@ async function fetchFlowTimeline(req) {
   const hit = idxCacheGet(key, IDX_TIMELINE_TTL_MS);
   if (hit) return hit;
   /* 요청 호스트가 안 되면 x-forwarded-host 로 한 번 더(내부 호스트가 섞이는 배포가 있다) */
-  const hosts = host === altHost || !altHost ? [host] : [host, altHost];
+  /* 2026-11-30: 프리뷰 배포 호스트(…-hash-team.vercel.app)는 보호되어 401 이 온다.
+     그때는 프로덕션 도메인으로 한 번 더 시도해 슬롯별 수급이 '미집계'로 비지 않게 한다. */
+  const prodHost = String(process.env.VERCEL_PROJECT_PRODUCTION_URL || '')
+    .replace(/^https?:\/\//, '').split('/')[0].trim();
+  const hosts = Array.from(new Set([host, altHost, prodHost].filter(Boolean)));
   let lastErr = null;
   for (const hv of hosts) {
     try {
