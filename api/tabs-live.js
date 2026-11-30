@@ -2624,10 +2624,20 @@ function fkDroppedDeputyLine(list) {
 
 /** 대금·주가 하한으로 뺀 F존 후보 — 화면 각주용 한 문장 (2026-11-30) */
 function fkFloorDroppedLine(list, sectionLabel) {
-  const arr = (list || []).filter((x) => x && x.name);
+  const seen = new Set();
+  const arr = [];
+  (list || []).forEach((x) => {
+    if (!x || !x.name) return;
+    const key = x.code || x.name;
+    if (seen.has(key)) return;   // 같은 종목이 여러 테마에 있어도 한 번만 센다
+    seen.add(key);
+    arr.push(x);
+  });
   if (!arr.length) return '';
   const brief = (x) => {
-    const v = x.valueEok === null || x.valueEok === undefined ? '대금 미확인' : '대금 ' + x.valueEok + '억';
+    const v = x.valueEok === null || x.valueEok === undefined
+      ? '대금 미확인'
+      : (x.valueEok < 1 ? '대금 1억 미만' : '대금 ' + x.valueEok + '억');
     const p = x.price === null || x.price === undefined ? '주가 미확인' : Math.round(x.price).toLocaleString('ko-KR') + '원';
     return x.name + ' ' + v + '·' + p;
   };
