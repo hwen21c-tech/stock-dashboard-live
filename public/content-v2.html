@@ -542,6 +542,30 @@
   .wvth img{width:62px;height:62px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
   .wvth figcaption{font-size:9.6px;color:var(--faint);font-weight:800;margin-top:2px}
   #wvVideo{width:100%;max-width:240px;border-radius:12px;background:#000;border:1px solid var(--line)}
+  /* ⏱️ 시간대 원클릭 템플릿 — 대본·공식·배지·시그니처 색까지 한 번에 (2026-12-01) */
+  .wvpresetrow{display:flex;flex-wrap:wrap;gap:7px}
+  .wvpreset{position:relative;flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:3px;
+    padding:9px 11px 9px 15px;border-radius:11px;border:1px solid var(--line);background:#0a1424;text-align:left;cursor:pointer;overflow:hidden}
+  .wvpreset::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tone,#475569)}
+  .wvpreset b{font-size:12px;font-weight:900;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wvpreset span{font-size:9.9px;font-weight:700;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wvpreset .now{position:absolute;top:5px;right:6px;font-size:9px;font-weight:900;font-style:normal;line-height:1;
+    letter-spacing:.02em;padding:3px 6px;border-radius:999px;white-space:nowrap;
+    background:#f59e0b;color:#1a1204;box-shadow:0 2px 8px rgba(245,158,11,.32)}
+  .wvpreset.has-now b{padding-right:56px}
+  .wvpreset[data-tone=pre]{--tone:#c9a45c}
+  .wvpreset[data-tone=lunch]{--tone:#0e8aa6}
+  .wvpreset[data-tone=close]{--tone:#9f1239}
+  .wvpreset[data-tone=after]{--tone:#7c3aed}
+  .wvpreset.on{border-color:var(--tone,#38bdf8);background:linear-gradient(135deg,rgba(148,163,184,.18),rgba(148,163,184,.05))}
+  .wvpreset.on b{color:#f8fafc}
+  .wvpreset.on span{color:#cbd5e1}
+  .wvpreset:disabled{opacity:.72;cursor:progress}
+  html[data-theme="light"] .wvpreset{background:#ffffff;border:1px solid var(--line)}
+  html[data-theme="light"] .wvpreset b{color:#27364a}
+  html[data-theme="light"] .wvpreset.on{border-color:var(--tone,#0369a1);background:linear-gradient(135deg,rgba(148,163,184,.20),rgba(148,163,184,.06))}
+  html[data-theme="light"] .wvpreset.on b{color:#0f172a}
+  html[data-theme="light"] .wvpreset.on span{color:#334155}
   .wvtplrow{display:flex;flex-wrap:wrap;gap:7px}
   .wvtpl{flex:1 1 132px;min-width:0;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0a1424;text-align:left;cursor:pointer}
   .wvtpl b{font-size:11.4px;font-weight:900;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4286,15 +4310,11 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
       <button class="btn small ghost" id="wvSampleBtn" type="button" data-wvsample="1">🧪 샘플로 바로 만들기</button>
       <button class="btn small ghost" id="wvSetBtn" type="button">⚙ 옵션</button>
     </div>
-    <div class="wvslotrow" role="group" aria-label="폭스시그널 시간대 1클릭 — 실측 데이터·공식·레이아웃 자동 전환">
-      <span class="flabel">🦊 시간대 1클릭 — 이 생성기에 적용</span>
-      <button class="btn small" type="button" data-cs-slot="pre" data-cs-slot-mode="wvid">🌅 장전</button>
-      <button class="btn small" type="button" data-cs-slot="noon" data-cs-slot-mode="wvid">☀️ 점심</button>
-      <button class="btn small" type="button" data-cs-slot="close" data-cs-slot-mode="wvid">🌆 정규마감</button>
-      <button class="btn small" type="button" data-cs-slot="after" data-cs-slot-mode="wvid">🌙 애프터장</button>
+    <div class="wvslotrow" role="group" aria-label="폭스시그널 주말 에버그린 — 30초 사전·주간 오답노트">
+      <span class="flabel">🦊 주말 에버그린 — 새 시세 없이 공식·샘플만</span>
       <button class="btn small" type="button" data-cs-slot="dict" data-cs-slot-mode="wvid" title="토요일 에버그린 — 용어 정의 → 실제 사례 → 체크 3가지, 5컷">📘 30초 사전</button>
       <button class="btn small" type="button" data-cs-slot="review" data-cs-slot-mode="wvid" title="일요일 복기 — 성적표 → 맞춘 판단 → 빗나간 점 → 다음 주 if→then, 5컷">📊 주간 오답노트</button>
-      <span class="hint" style="margin:0;flex:1 1 200px;min-width:0">누르면 그 시간대 <b>피클 초안</b>이 있으면 먼저 불러오고, 없으면 실측을 읽어 <b>폭스시그널 공식·카드 레이아웃·5컷 미리보기</b>까지 세팅합니다(성우 고정값 유지). <b>📘 30초 사전 · 📊 주간 오답노트</b>는 주말용 — 새 시세 없이 공식·샘플만 올립니다.</span>
+      <span class="hint" style="margin:0;flex:1 1 200px;min-width:0">평일 <b>🌅 장전 · ☀️ 점심 · 🔔 장마감 · 🌙 애프터</b>는 아래 <b>⏱️ 시간대 원클릭 템플릿</b>(영상 양식 바로 위)에서 한 번에 — 대본·공식·배지·시그니처 색까지. 여기 <b>📘 30초 사전 · 📊 주간 오답노트</b>는 주말용입니다.</span>
     </div>
     <div class="wvpaste" id="wvPaste" hidden>
       <div class="wvrow" style="gap:6px">
@@ -4340,6 +4360,16 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
         <button class="btn small primary" id="wvPickleCopy" type="button" title="지금 대본·컷별 배치 메모·디자인/양식을 한 덩어리로 복사합니다 — 채팅에 붙여넣으면 그대로 반영합니다">📋 피클 수정요청 복사</button>
       </div>
       <div class="hint" style="margin:0">메모는 이 브라우저에 저장됩니다. 새 모션·요소가 필요하면 복사해서 채팅에 붙여넣어 주세요.</div>
+    </div>
+    <div class="wvrow" style="gap:6px;align-items:baseline">
+      <span class="flabel" style="margin:0">⏱️ 시간대 원클릭 템플릿</span>
+      <span class="hint" id="wvPresetHint" style="margin:0;flex:1 1 200px;min-width:0">한 번에 ① 그 시간대 <b>대본</b> ② <b>흥행 공식</b> ③ <b>상단 배지</b> ④ <b>시그니처 색</b>까지 — 장전 네이비·골드 / 점심 틸·스카이 / 장마감 버건디·크림 / 애프터 딥퍼플·차콜. 지금 시각에 맞는 버튼에 <b>지금 추천</b>.</span>
+    </div>
+    <div class="wvpresetrow" id="wvPresetRow" role="group" aria-label="시간대 원클릭 템플릿 — 장전·점심·장마감·애프터">
+      <button class="wvpreset" type="button" data-wvpreset="pre" data-cs-slot="pre" data-cs-slot-mode="wvid" data-tone="pre" aria-pressed="false" title="장전 템플릿 — 밤사이 미장·야간선물·새벽 재료로 대본·공식 1번·상단 배지·네이비·골드 색까지 한 번에"><b>🌅 장전 템플릿</b><span>밤사이 미장 · 야간선물 · 새벽 재료</span><em class="now" hidden>지금 추천</em></button>
+      <button class="wvpreset" type="button" data-wvpreset="lunch" data-cs-slot="noon" data-cs-slot-mode="wvid" data-tone="lunch" aria-pressed="false" title="점심 템플릿 — 오전 기준선·오전 수급으로 대본·공식 2번·상단 배지·틸·스카이 색까지 한 번에"><b>☀️ 점심 템플릿</b><span>오전 기준선 · 오전 수급</span><em class="now" hidden>지금 추천</em></button>
+      <button class="wvpreset" type="button" data-wvpreset="close" data-cs-slot="close" data-cs-slot-mode="wvid" data-tone="close" aria-pressed="false" title="장마감 템플릿 — 정규장 수급 궤적·주도주로 대본·공식 3번·상단 배지·버건디·크림 색까지 한 번에"><b>🔔 장마감 템플릿</b><span>정규장 수급 궤적 · 주도주</span><em class="now" hidden>지금 추천</em></button>
+      <button class="wvpreset" type="button" data-wvpreset="after" data-cs-slot="after" data-cs-slot-mode="wvid" data-tone="after" aria-pressed="false" title="애프터 템플릿 — NXT 생존·야간선물·내일 전략으로 대본·공식 4번·상단 배지·딥퍼플·차콜 색까지 한 번에"><b>🌙 애프터 템플릿</b><span>NXT 생존 · 야간선물 · 내일 전략</span><em class="now" hidden>지금 추천</em></button>
     </div>
     <div class="wvtplrow" role="group" aria-label="영상 양식 선택 — 4종 모두 세이프 존·자동 줄바꿈·3단 그리드 동일">
       <button class="wvtpl on" type="button" data-wvtpl="card" aria-pressed="true"><b>📊 정보/시황 카드형</b><span>훅 + 핵심 포인트 카드 + 자막</span></button>
@@ -14196,6 +14226,7 @@ var CSVoice = (function () {
     document.addEventListener('click', function(ev){
       var b = ev.target && ev.target.closest ? ev.target.closest('[data-cs-slot]') : null;
       if (!b) return;
+      if (b.hasAttribute && b.hasAttribute('data-wvpreset')) return;   /* ⏱️ 시간대 템플릿은 아래 전용 핸들러가 맡는다 */
       ev.preventDefault();
       var slot = b.getAttribute('data-cs-slot');
       var mode = b.getAttribute('data-cs-slot-mode') || 'shorts';
@@ -14216,6 +14247,145 @@ var CSVoice = (function () {
         try { document.documentElement.setAttribute('data-cs-auto', 'ready'); } catch (e3) {}
       }).catch(function () {});
     });
+  })();
+
+  /* ---------- ⏱️ 시간대 원클릭 템플릿 (🌅 장전 · ☀️ 점심 · 🔔 장마감 · 🌙 애프터) · 2026-12-01 ----------
+     · 🎨 영상 양식 행 바로 위 버튼 4개. 한 번에
+       ① 그 시간대 '오늘자' 피클 초안(없으면 그 시간대 공식·샘플·관제탑 실측)
+       ② 🎯 분야 흥행 공식(1 장전 / 2 점심 / 3 정규마감 / 4 애프터장)
+       ③ 🏷️ 상단 배지 문구(🌅 장전 · ☀️ 점심 · 🌆 정규마감 · 🌙 통합마감)
+       ④ 시간대 시그니처 색(상단 밴드·배지·강조·인트로 날짜 스탬프·엔딩 카드)까지 세팅한다.
+     · 지금 시각(06~11 장전 / 11~15 점심 / 15~19 장마감 / 19~06 애프터)에 맞는 버튼에 '지금 추천'.
+     · 기존 범용 양식(카드형·차트형·내용 맞춤·사진형)을 누르면 색은 기본 톤으로 돌아간다. */
+  var WVP_SLOT = { pre: 'pre', lunch: 'noon', close: 'close', after: 'after' };
+  var WVP_LABEL = { pre: '🌅 장전', lunch: '☀️ 점심', close: '🔔 장마감', after: '🌙 애프터' };
+  var WVP_TONE = { pre: '네이비·골드', lunch: '틸·스카이', close: '버건디·크림', after: '딥퍼플·차콜' };
+  var WVP_DEFAULT_HINT = '한 번에 ① 그 시간대 <b>대본</b> ② <b>흥행 공식</b> ③ <b>상단 배지</b> ④ <b>시그니처 색</b>까지 — 장전 네이비·골드 / 점심 틸·스카이 / 장마감 버건디·크림 / 애프터 딥퍼플·차콜. 지금 시각에 맞는 버튼에 <b>지금 추천</b>.';
+  var WVP_ACTIVE = '', WVP_BUSY = false;
+  function wvpNowKey() {
+    /* KST(UTC+9) 기준 — 기기 시간대가 달라도 한국장 시간으로 고른다 */
+    var d = new Date();
+    var kst = new Date(d.getTime() + d.getTimezoneOffset() * 60000 + 9 * 3600000);
+    var m = kst.getHours() * 60 + kst.getMinutes();
+    if (m >= 6 * 60 && m < 11 * 60) return 'pre';
+    if (m >= 11 * 60 && m < 15 * 60) return 'lunch';
+    if (m >= 15 * 60 && m < 19 * 60) return 'close';
+    return 'after';
+  }
+  function wvpHint(html) {
+    var el = document.getElementById('wvPresetHint');
+    if (el) el.innerHTML = html;
+  }
+  function wvpMark(active) {
+    WVP_ACTIVE = active || '';
+    var now = wvpNowKey();
+    var list = document.querySelectorAll('#wvPresetRow [data-wvpreset]');
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i], k = b.getAttribute('data-wvpreset'), on = !!WVP_ACTIVE && k === WVP_ACTIVE;
+      try { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } catch (e) {}
+      var nb = b.querySelector('.now'), showNow = (k === now);
+      if (nb) nb.hidden = !showNow;
+      try { b.classList.toggle('has-now', showNow); } catch (e2) {}   /* 배지가 제목 줄을 덮지 않게 자리를 비운다 */
+    }
+  }
+  function wvpInfo() {
+    var f = null, tpl = '', tone = '', who = '', badge = '', cuts = 0;
+    try { f = (window.WVID && window.WVID.formulaNow) ? window.WVID.formulaNow() : null; } catch (e1a) { f = null; }
+    try { if (!f) f = (window.WVID && window.WVID.formula) ? window.WVID.formula() : null; } catch (e1) {}
+    try { tpl = csTplText((window.WVID && window.WVID.tpl) ? window.WVID.tpl() : ''); } catch (e2) {}
+    try { tone = (window.WVID && window.WVID.toneOf) ? window.WVID.toneOf() : ''; } catch (e3) {}
+    try { badge = (window.WVID && window.WVID.badgeNow) ? String(window.WVID.badgeNow() || '') : ''; } catch (e4) {}
+    try { who = csVoice(); } catch (e5) {}
+    try { cuts = (window.WVID && window.WVID.timeline) ? window.WVID.timeline().length : 0; } catch (e6) {}
+    return { formula: f ? { key: f.key, name: f.name, tag: f.tag } : null, tpl: tpl, tone: tone,
+      toneWord: WVP_TONE[tone] || '', badge: badge, voice: who, cuts: cuts };
+  }
+  function wvpRun(key, btn) {
+    if (WVP_BUSY) return Promise.resolve(false);
+    var slot = WVP_SLOT[key] || 'pre';
+    WVP_BUSY = true;
+    if (SLOT_DEF[slot]) CS_SLOT = slot;          /* 다음 [⚡ 생성 직전 세팅]도 이 시간대로 이어진다 */
+    wvpMark(key);
+    if (btn) { try { spinner(btn, true, '세팅 중…'); } catch (e0) {} }
+    wvpHint('⏳ <b>' + WVP_LABEL[key] + ' 템플릿</b> — 대본·공식·배지·색을 맞추는 중…');
+    return Promise.resolve().then(function () {
+      return runSlot(slot, 'wvid', null);
+    }).then(function (ok) {
+      /* 어디서 왔는지 — 오늘자 피클 초안이면 'draft', 없으면 관제탑 실측·샘플 */
+      return feedFetch(false).catch(function () { return null; }).then(function (j) {
+        var node = j ? feedNode(j, slot) : null;
+        return { ok: ok !== false, from: (node && node.shorts && feedIsToday(node)) ? 'draft' : 'live' };
+      });
+    }).then(function (r) {
+      var g = null;
+      try { g = csGenReady(); } catch (e7) { g = null; }        /* 펼침 · 양식 · [▶ 생성] 자리 스크롤 */
+      var tone = '';
+      try { if (window.WVID && window.WVID.toneSet) tone = window.WVID.toneSet(key); } catch (e8) { tone = ''; }
+      var inf = wvpInfo();
+      var from = (r.from === 'draft') ? '📥 피클 초안' : '🦊 관제탑 실측·샘플';
+      var bits = [];
+      if (inf.cuts) bits.push(inf.cuts + '컷');
+      if (inf.formula && inf.formula.name) bits.push('공식 <b>' + esc(String(inf.formula.tag || '') + ' ' + String(inf.formula.name || '')) + '</b>');
+      if (inf.badge && inf.badge !== '샘플' && !/^샘플/.test(inf.badge)) bits.push('배지 <b>' + esc(inf.badge) + '</b>');
+      if (inf.toneWord) bits.push('<b>' + esc(inf.toneWord) + '</b> 톤');
+      var scrollTxt = (g && g.scroll) ? ' — <b>[▶ 생성]</b>만 누르면 됩니다.' : '';
+      if (r.ok) {
+        var msg = '✅ <b>' + WVP_LABEL[key] + ' 템플릿</b> — ' + from + (bits.length ? ' · ' + bits.join(' · ') : '') + scrollTxt;
+        wvpHint(msg);
+        try { csState(msg, 'ok'); } catch (e9) {}
+        try { toast('⏱️ ' + WVP_LABEL[key] + ' 템플릿 세팅 — ' + (inf.cuts ? inf.cuts + '컷 · ' : '') +
+          (inf.formula ? String(inf.formula.name || '') + ' · ' : '') + (inf.badge || '') + ' · [▶ 생성]만 누르세요.'); } catch (e10) {}
+      } else {
+        var bad = '⚠ <b>' + WVP_LABEL[key] + ' 템플릿</b> — 그 시간대 오늘자 초안이 없고 관제탑 실측도 받지 못했습니다. 작업하던 대본은 그대로 두었습니다.';
+        wvpHint(bad);
+        try { csState(bad, 'bad'); } catch (e11) {}
+      }
+      var info = { key: key, slot: slot, ok: r.ok, from: r.from, tone: tone, tpl: inf.tpl, formula: inf.formula,
+        badge: inf.badge, cuts: inf.cuts, voice: inf.voice, scroll: !!(g && g.scroll), at: Date.now() };
+      window.WVP_INFO = info;
+      try { document.documentElement.setAttribute('data-wvp', r.ok ? 'ready' : 'fail'); } catch (e12) {}
+      return info;
+    }).catch(function (e) {
+      var m = '⚠ ' + WVP_LABEL[key] + ' 템플릿 세팅 중 오류 — ' + esc(String((e && e.message) || e));
+      wvpHint(m);
+      window.WVP_INFO = { key: key, slot: slot, ok: false, error: String((e && e.message) || e), at: Date.now() };
+      try { document.documentElement.setAttribute('data-wvp', 'error'); } catch (e13) {}
+      return false;
+    }).then(function (r2) {
+      WVP_BUSY = false;
+      if (btn) { try { spinner(btn, false); } catch (e14) {} }
+      return r2;
+    });
+  }
+  (function () {
+    document.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('[data-wvpreset]') : null;
+      if (!b) return;
+      ev.preventDefault();
+      wvpRun(b.getAttribute('data-wvpreset'), b);
+    });
+    /* 범용 양식 버튼 — 누르면 시간대 시그니처 색은 기본 톤(오렌지)으로 돌아간다 */
+    var tplBtns = document.querySelectorAll('#wvPanel [data-wvtpl]');
+    for (var i = 0; i < tplBtns.length; i++) {
+      tplBtns[i].addEventListener('click', function () {
+        try { if (window.WVID && window.WVID.toneClear) window.WVID.toneClear(); } catch (e) {}
+        wvpMark('');
+        wvpHint(WVP_DEFAULT_HINT);
+      });
+    }
+    /* 처음 표시 — 저장된 시간대 톤이 있으면 그 버튼을 켜 두고, 지금 시각 버튼에는 '지금 추천' */
+    function wvpBoot() {
+      var t = '';
+      try { t = (window.WVID && window.WVID.toneOf) ? window.WVID.toneOf() : ''; } catch (e) { t = ''; }
+      wvpMark(t || WVP_ACTIVE || '');
+    }
+    var tries = 0;
+    (function tick() {
+      tries++;
+      if (window.WVID || tries > 80) { wvpBoot(); return; }
+      setTimeout(tick, 100);
+    })();
+    setInterval(function () { wvpMark(WVP_ACTIVE); }, 60000);
   })();
 
   /* ---------- 📥 피클 자동 초안 (data/content_auto_latest.json) ----------
@@ -23291,6 +23461,34 @@ var CSVoice = (function () {
   /* 🎨 2026-11-25 톤 통일 — 인포그래픽(signal.css)과 같은 쿨그레이 바탕 · 딥차콜 상단 바 · 오렌지 포인트 */
   var FX = { cream: '#F8FAFC', page: '#EEF2F7', band: '#E7EDF5', navy: '#0F172A', wine: '#F97316', paper: '#FFFFFF',
     charcoal: '#0F172A', charcoal2: '#1E293B', orange: '#F97316', edge: '#E2E8F0', soft: '#F4F6F9' };
+  /* ⏱️ 시간대 시그니처 톤 (2026-12-01) — 장전 네이비·골드 / 점심 틸·스카이 / 장마감 버건디·크림 / 애프터 딥퍼플·차콜
+     · 영상 양식(카드·차트·내용 맞춤·사진)과 무관하게 **상단 밴드·배지·강조 포인트·인트로 날짜 스탬프·엔딩 카드**에만 입힌다.
+     · ⏱️ 시간대 템플릿 버튼이 S.cfg.tone 을 세우고, 범용 양식 버튼을 누르면 비운다 → 비어 있으면 지금까지의 기본 톤(오렌지) 그대로. */
+  var TONE_DEF = {
+    pre:   { name: '장전',   accent: '#C9A45C', ink: '#0B1F3A', text: '#8A6516', band: '#0B1F3A', band2: '#17324F', card: '#FBF7EC', rule: 'rgba(201,164,92,.92)' },
+    lunch: { name: '점심',   accent: '#0E8AA6', ink: '#FFFFFF', text: '#0E6F86', band: '#0A3C48', band2: '#115263', card: '#F1FAFC', rule: 'rgba(14,138,166,.92)' },
+    close: { name: '장마감', accent: '#9F1239', ink: '#FFF8EF', text: '#9F1239', band: '#4A1220', band2: '#65182C', card: '#FBF2E5', rule: 'rgba(159,18,57,.92)' },
+    after: { name: '애프터', accent: '#7C3AED', ink: '#FFFFFF', text: '#5B21B6', band: '#211A45', band2: '#312668', card: '#F4F1FC', rule: 'rgba(124,58,237,.92)' }
+  };
+  function toneKey() {
+    var k = (S && S.cfg && S.cfg.tone) || '';
+    return TONE_DEF[k] ? k : '';
+  }
+  function toneSkin() { return TONE_DEF[toneKey()] || null; }
+  function toneAccent() { var t = toneSkin(); return t ? t.accent : FX.orange; }   /* 배지·막대·라인 */
+  function toneInk() { var t = toneSkin(); return t ? t.ink : '#FFFFFF'; }         /* 강조색 위에 얹는 글자 */
+  function toneText() { var t = toneSkin(); return t ? t.text : FX.orange; }       /* 밝은 바탕 위 강조 글자 */
+  function toneCard() { var t = toneSkin(); return t ? t.card : FX.paper; }        /* 엔딩 카드 바탕 */
+  function toneSet(key) {
+    key = String(key == null ? '' : key);
+    if (key === 'noon') key = 'lunch';
+    if (!TONE_DEF[key]) key = '';
+    S.cfg = S.cfg || {};
+    S.cfg.tone = key;
+    try { saveCfg(); } catch (e) {}
+    try { redraw(); } catch (e2) {}
+    return key;
+  }
   var FOX = {
     SRC: { main: 'assets/fox/fox_main.png', surprise: 'assets/fox/fox_surprise.png',
            analyze: 'assets/fox/fox_analyze.png', cheer: 'assets/fox/fox_cheer.png' },
@@ -23946,15 +24144,16 @@ var CSVoice = (function () {
     ctx.fillStyle = FX.page;
     ctx.fillRect(0, 0, CW, CH);
     var hb = FXG.head.y + FXG.head.h + 30;
+    var T = toneSkin();        /* ⏱️ 시간대 템플릿이면 그 시간대 밴드·포인트 색, 아니면 지금까지의 딥차콜·오렌지 */
     var lg = ctx.createLinearGradient(0, 0, 0, hb);
-    lg.addColorStop(0, FX.charcoal); lg.addColorStop(1, FX.charcoal2);
+    lg.addColorStop(0, T ? T.band : FX.charcoal); lg.addColorStop(1, T ? T.band2 : FX.charcoal2);
     ctx.fillStyle = lg;
     ctx.fillRect(0, 0, CW, hb);
-    ctx.fillStyle = FX.orange;
+    ctx.fillStyle = toneAccent();
     ctx.fillRect(0, hb - 3, CW, 3);
-    ctx.fillStyle = FX.charcoal;
+    ctx.fillStyle = T ? T.band : FX.charcoal;
     ctx.fillRect(0, FXG.tick.y - 24, CW, CH - FXG.tick.y + 24);
-    ctx.fillStyle = FX.orange;
+    ctx.fillStyle = toneAccent();
     ctx.fillRect(0, FXG.tick.y - 24, CW, 3);
   }
   /* ══════════════════════════════════════════════════════════════════════
@@ -23997,7 +24196,7 @@ var CSVoice = (function () {
       ? { bg: '#0B1220', band: '#0F172A', hair: 'rgba(248,250,252,.14)', ink: '#F8FAFC', sub: 'rgba(248,250,252,.68)',
           wm: 'rgba(248,250,252,.44)', num: '#FDA4AF', accent: '#F97316', pill: '#F97316', pillInk: '#FFFFFF', chip: 'rgba(248,250,252,.10)' }
       : { bg: FX.page, band: FX.band, hair: 'rgba(15,23,42,.10)', ink: '#0F172A', sub: 'rgba(15,23,42,.58)',
-          wm: 'rgba(15,23,42,.42)', num: '#0F172A', accent: FX.orange, pill: '#0F172A', pillInk: '#FFFFFF', chip: '#F1F5F9' };
+          wm: 'rgba(15,23,42,.42)', num: '#0F172A', accent: toneText(), pill: '#0F172A', pillInk: '#FFFFFF', chip: '#F1F5F9' };
   }
   function riskColorOn(lv) {
     if (!INV) return riskColor(lv);
@@ -24064,10 +24263,10 @@ var CSVoice = (function () {
     ctx.fillStyle = 'rgba(248,243,234,.96)';
     ctx.fill();
     ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-    ctx.strokeStyle = FX.wine; ctx.lineWidth = 5;
+    ctx.strokeStyle = toneAccent(); ctx.lineWidth = 5;
     rr(ctx, -w / 2, -h / 2, w, h, 18);
     ctx.stroke();
-    ctx.fillStyle = FX.wine;
+    ctx.fillStyle = toneAccent();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(lab, 0, 3);
     ctx.restore();
@@ -24455,19 +24654,19 @@ var CSVoice = (function () {
     return true;
   }
   var FX_KPI_PAL = { get num() { return fxPal().num; }, get ink() { return fxPal().ink; }, get sub() { return fxPal().sub; },
-    rule1: FX.wine, get rule2() { return INV ? 'rgba(248,243,234,.34)' : 'rgba(16,32,47,.30)'; } };
+    get rule1() { return toneAccent(); }, get rule2() { return INV ? 'rgba(248,243,234,.34)' : 'rgba(16,32,47,.30)'; } };
 
   /* ---------- ④ 시각물 — 꺾은선 / 막대표 / 번호 리스트 ---------- */
-  var FX_TREND_PAL = { card: FX.paper, edge: 'rgba(16,32,47,.18)', spine: 'rgba(16,32,47,.92)', label: FX.wine,
-    ink: FX.navy, sub: 'rgba(16,32,47,.60)', num: FX.wine, grid: 'rgba(16,32,47,.26)', line: FX.wine,
-    fill: 'rgba(159,18,57,.075)', prev: 'rgba(16,32,47,.45)', dot: FX.navy, ring: '#FFFFFF',
-    lensBg: FX.paper, lensEdge: FX.wine, zoomTag: FX.wine };
-  var FX_BAR_PAL = { card: FX.paper, edge: 'rgba(16,32,47,.18)', spine: 'rgba(16,32,47,.92)', label: FX.wine,
-    ink: FX.navy, sub: 'rgba(16,32,47,.60)', num: FX.wine, chip: 'rgba(16,32,47,.09)',
-    bar1: FX.wine, bar2: 'rgba(16,32,47,.55)', bar2tip: 'rgba(16,32,47,.82)', rule: 'rgba(16,32,47,.10)',
+  var FX_TREND_PAL = { card: FX.paper, edge: 'rgba(16,32,47,.18)', spine: 'rgba(16,32,47,.92)', get label() { return toneText(); },
+    ink: FX.navy, sub: 'rgba(16,32,47,.60)', get num() { return toneText(); }, grid: 'rgba(16,32,47,.26)', get line() { return toneAccent(); },
+    get fill() { return hexA(toneAccent(), .075); }, prev: 'rgba(16,32,47,.45)', dot: FX.navy, ring: '#FFFFFF',
+    lensBg: FX.paper, get lensEdge() { return toneAccent(); }, get zoomTag() { return toneAccent(); } };
+  var FX_BAR_PAL = { card: FX.paper, edge: 'rgba(16,32,47,.18)', spine: 'rgba(16,32,47,.92)', get label() { return toneText(); },
+    ink: FX.navy, sub: 'rgba(16,32,47,.60)', get num() { return toneText(); }, chip: 'rgba(16,32,47,.09)',
+    get bar1() { return toneAccent(); }, bar2: 'rgba(16,32,47,.55)', bar2tip: 'rgba(16,32,47,.82)', rule: 'rgba(16,32,47,.10)',
     numCol: function (it) { return fxNumCol(it && it.disp, it && it.label); } };
-  var FX_LIST_PAL = { card: FX.paper, edge: 'rgba(16,32,47,.18)', spine: 'rgba(16,32,47,.92)', label: FX.wine,
-    ink: FX.navy, sub: 'rgba(16,32,47,.60)', num: FX.wine, rule: 'rgba(16,32,47,.12)',
+  var FX_LIST_PAL = { card: FX.paper, edge: 'rgba(16,32,47,.18)', spine: 'rgba(16,32,47,.92)', get label() { return toneText(); },
+    ink: FX.navy, sub: 'rgba(16,32,47,.60)', get num() { return toneText(); }, rule: 'rgba(16,32,47,.12)',
     numCol: function (it) { return fxNumCol(it && it.disp, it && it.label); } };
   function roleTrendPal(d) {
     var R = ROLE[d];
@@ -25373,7 +25572,7 @@ var CSVoice = (function () {
     var y = FXG.head.y, h = FXG.head.h;
     /* 좌 — 브랜드(딥차콜 바 위 흰 글씨 + 오렌지 점) · 날짜 */
     ctx.save();
-    ctx.fillStyle = FX.orange;
+    ctx.fillStyle = toneAccent();
     ctx.beginPath(); ctx.arc(SAFE.x + 7, y + h / 2, 7, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     rec(SAFE.x, y + h / 2 - 7, 14, 14, 'fx-brand-dot');
@@ -25400,8 +25599,8 @@ var CSVoice = (function () {
         bw = Math.min(right - SAFE.x - 300, ctx.measureText(slot).width + 42);
       }
       var bx = right - bw, by = y + (h - bh) / 2;
-      panel(ctx, bx, by, bw, bh, bh / 2, FX.orange, null, 0, 'fx-slot');
-      txLine(ctx, slot, bx + bw / 2, by + bh / 2 + 1, sf, '#FFFFFF', 'center', 'fx-slot-text');
+      panel(ctx, bx, by, bw, bh, bh / 2, toneAccent(), null, 0, 'fx-slot');
+      txLine(ctx, slot, bx + bw / 2, by + bh / 2 + 1, sf, toneInk(), 'center', 'fx-slot-text');
       right = bx - 16;
     }
     ctx.font = dfont;
@@ -25412,7 +25611,7 @@ var CSVoice = (function () {
     panel(ctx, SAFE.x, py, SAFE.w, 6, 3, 'rgba(248,250,252,.20)', null, 0, 'fx-prog-track');
     var den = Math.max(.1, total || 0);
     var fr = Math.min(1, (t || 0) / den);
-    panel(ctx, SAFE.x, py, Math.max(8, SAFE.w * fr), 6, 3, FX.orange, null, 0, 'fx-prog');
+    panel(ctx, SAFE.x, py, Math.max(8, SAFE.w * fr), 6, 3, toneAccent(), null, 0, 'fx-prog');
     (cuts || []).forEach(function (c) {
       if (!(c.start > 0)) return;
       var cx = SAFE.x + SAFE.w * (c.start / den);
@@ -25988,7 +26187,7 @@ var CSVoice = (function () {
     ctx.fillStyle = '#F8FAFC';
     ctx.fillText(t, 60 + slide, g.y + g.h / 2 + 1);
     ctx.textAlign = 'right';
-    ctx.fillStyle = FX.orange;
+    ctx.fillStyle = toneAccent();      /* ⏱️ 시간대 템플릿이면 하단 바 브랜드 점도 그 시간대 색 */
     ctx.font = '900 19px ' + FF;
     ctx.fillText('● FOX SIGNAL', CW - 60, g.y + g.h / 2 + 1);
     ctx.restore();
@@ -25996,6 +26195,7 @@ var CSVoice = (function () {
   /* ⑥ 엔딩 시그니처 — 헤드라인·KPI·시각물 밴드를 덮는 카드 */
   var FX_NEXT = { '1': '☀️ 점심 시황', '2': '🌆 정규마감 시황', '3': '🌙 애프터장 결산', '4': '🌅 내일 장전 시황', '5': '🌙 애프터장 결산' };
   function drawFoxEnding(ctx, cut, tIn) {
+    var T = toneSkin();       /* ⏱️ 시간대 템플릿이면 그 시간대 색(장마감=버건디·크림 등), 아니면 기본 */
     var left = (cut && cut.dur ? cut.dur : 0) - tIn;
     if (left > 1.5) return;
     var a = Math.min(1, Math.max(0, (1.5 - left) / .24));
@@ -26015,22 +26215,22 @@ var CSVoice = (function () {
       ctx.shadowColor = 'rgba(16,32,47,.26)';
       ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
     }
-    panel(ctx, x, y, w, h, 26, FX.paper, 'rgba(201,162,94,.92)', 3, 'fx-end-card');
+    panel(ctx, x, y, w, h, 26, toneCard(), T ? T.rule : 'rgba(201,162,94,.92)', 3, 'fx-end-card');
     ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     var cy0 = y + 60;
-    panel(ctx, x + 48, cy0 + 6, 8, 108, 4, FX.wine, null, 0, 'fx-end-rule');
+    panel(ctx, x + 48, cy0 + 6, 8, 108, 4, toneAccent(), null, 0, 'fx-end-rule');
     var f1 = fitText(ctx, '🦊 오늘도 끝까지 봐주셔서 고마워요', { w: w - 150, h: 62, base: 44, min: 24, weight: 900, lh: 1.16 });
-    txLine(ctx, f1.lines[0] || '', x + 78, cy0 + 34, f1.font, FX.navy, 'left', 'fx-end-1');
+    txLine(ctx, f1.lines[0] || '', x + 78, cy0 + 34, f1.font, T ? T.band : FX.navy, 'left', 'fx-end-1');
     var f2 = fitText(ctx, '상세 표·차트는 프로필 링크 티스토리에서', { w: w - 150, h: 44, base: 30, min: 18, weight: 800, lh: 1.2 });
     txLine(ctx, f2.lines[0] || '', x + 78, cy0 + 92, f2.font, 'rgba(16,32,47,.72)', 'left', 'fx-end-2');
     var lab = 'NEXT ▶ ' + (FX_NEXT[formulaKey('fox')] || '다음 시황');
     var bf = '900 28px ' + FF;
     ctx.font = bf;
     var bw = Math.min(w - 200, ctx.measureText(lab).width + 60);
-    panel(ctx, x + 78, cy0 + 148, bw, 60, 30, FX.navy, null, 0, 'fx-end-next');
-    txLine(ctx, lab, x + 78 + bw / 2, cy0 + 179, bf, FX.cream, 'center', 'fx-end-next-t');
+    panel(ctx, x + 78, cy0 + 148, bw, 60, 30, T ? T.band : FX.navy, null, 0, 'fx-end-next');
+    txLine(ctx, lab, x + 78 + bw / 2, cy0 + 179, bf, T ? T.ink : FX.cream, 'center', 'fx-end-next-t');
     panel(ctx, x + 78, cy0 + 238, 120, 6, 3, 'rgba(16,32,47,.14)', null, 0, 'fx-end-rule2');
-    txLine(ctx, 'youtube.com/@폭스시그널', x + 78, cy0 + 282, '800 26px ' + FF, FX.wine, 'left', 'fx-end-3');
+    txLine(ctx, 'youtube.com/@폭스시그널', x + 78, cy0 + 282, '800 26px ' + FF, toneAccent(), 'left', 'fx-end-3');
     var fs = 320;
     drawFox(ctx, foxPoseOf(cut, 0), x + w - fs - 40, y + h - fs - 46, fs);
     var noteTxt = '폭스시그널 · 고밀도 리서치 노트 · 1080 × 1920';
@@ -30929,6 +31129,13 @@ var CSVoice = (function () {
     thumbSave: saveShortsThumb,
     stampLabel: fxStampLabel,
     tone: foxTone,
+    toneOf: toneKey,
+    toneSet: toneSet,
+    /* 🎯 지금 공식 — 폭스시그널(1·2·3·4…)까지 이름·태그를 돌려준다(formula() 는 역할 채널 전용) */
+    formulaNow: function () { var d = formulaDesign(), f = d ? formulaOf(d) : null; return (d && f) ? { design: d, key: formulaKey(d), name: f.name, tag: f.tag } : null; },
+    toneClear: function () { return toneSet(''); },
+    toneDefs: function () { return TONE_DEF; },
+    badgeNow: function () { try { return (S.spec && S.spec.badge) || foxSlotBadge(); } catch (e) { return ''; } },
     warnIdx: function () { return foxWarnIdx(S.cuts); },
     stepAt: foxStepAt,
     timeline: function () { return (S.cuts || []).map(function (c) { return { start: +c.start.toFixed(2), dur: +c.dur.toFixed(2), text: c.text }; }); },
