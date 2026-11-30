@@ -14,12 +14,15 @@
    · 테마    : /api/tabs-live 의 themes[].stocks 매칭 → 못 찾으면 /api/stock-live?mode=theme
                (하루 1회만 조회하고 결과를 localStorage 에 캐시)
    · 카드/차트 클릭 = 상세 차트 팝업(openDetail → /api/stock-chart 실측 일봉)
+   · 테마 묶음: 전일/당일 그룹 안에서 소속 테마가 같은 종목끼리 섹션으로 모은다.
+                정렬 = 관종 수 많은 테마 → 테마 순위 높은 순 → 미매칭 맨 아래,
+                같은 테마 안 = 실시간 등락률 내림차순.
    ========================================================================== */
 (function () {
   'use strict';
   if (window.WatchTab && window.WatchTab.version) return;
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var LS_UI = 'wl.tab.ui.v1';
   var LS_THEME = 'wl.theme.v1';
   var LIVE_MS = 20000;
@@ -43,6 +46,8 @@
     timerTabs: null,
     queue: [],
     active: 0,
+    orderSig: '',
+    renderAt: 0,
     msg: ''
   };
 
@@ -118,6 +123,20 @@
       + '#tabWatchlist .wlt-grp{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin:4px 0 -2px;font-size:11.5px;font-weight:900;color:#fde68a}'
       + '#tabWatchlist .wlt-grp.old{color:#bae6fd}'
       + '#tabWatchlist .wlt-grp .ln{flex:1 1 auto;height:1px;background:rgba(148,163,184,.22)}'
+      /* 테마 묶음 섹션 — 같은 테마 카드만 한 덩어리로 모아 보여 준다 */
+      + '#tabWatchlist .wlt-sec{grid-column:1/-1;min-width:0;border:1px solid rgba(56,189,248,.22);border-radius:11px;'
+      + 'background:rgba(15,23,42,.5);padding:8px 9px 9px}'
+      + '#tabWatchlist .wlt-sec.none{border-color:rgba(148,163,184,.2);background:rgba(15,23,42,.32)}'
+      + '#tabWatchlist .wlt-sec-h{display:flex;align-items:center;gap:6px;margin:0 0 7px;font-size:11px;font-weight:900;color:#7dd3fc}'
+      + '#tabWatchlist .wlt-sec.none .wlt-sec-h{color:#94a3b8}'
+      + '#tabWatchlist .wlt-sec-h .ws-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      + '#tabWatchlist .wlt-sec-h .ln{flex:1 1 auto;height:1px;background:rgba(56,189,248,.22)}'
+      + '#tabWatchlist .wlt-sec.none .wlt-sec-h .ln{background:rgba(148,163,184,.22)}'
+      + '#tabWatchlist .wlt-sec-h .ws-n{flex:0 0 auto;font-size:10px;font-weight:900;color:#e0f2fe;background:rgba(56,189,248,.14);'
+      + 'border:1px solid rgba(56,189,248,.32);border-radius:9px;padding:1px 6px}'
+      + '#tabWatchlist .wlt-sec.none .wlt-sec-h .ws-n{color:#cbd5e1;background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.28)}'
+      + '#tabWatchlist .wlt-sec-h .ws-r{flex:0 0 auto;font-size:9.5px;font-weight:800;color:#64748b}'
+      + '#tabWatchlist .wlt-sec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:10px}'
       + '#tabWatchlist .wl-card{background:#0b0f17;border:1px solid #1a2336;border-radius:10px;padding:10px 11px;min-width:0;'
       + 'cursor:pointer;text-align:left;color:inherit;font:inherit;transition:border-color .15s,background .15s}'
       + '#tabWatchlist .wl-card:hover{border-color:#f59e0b;background:#131a29}'
@@ -155,6 +174,7 @@
       + 'background:#0b1220;color:#94a3b8;font-size:11.5px;line-height:1.7;text-align:center}'
       + '#tabWatchlist .wlt-empty b{color:#fbbf24}'
       + '@media (max-width:430px){#tabWatchlist .wl-grid{grid-template-columns:1fr}'
+      + '#tabWatchlist .wlt-sec-grid{grid-template-columns:1fr}'
       + '#tabWatchlist .wl-mini{height:124px}}';
     var st = document.createElement('style');
     st.id = 'wlTabCss';
@@ -259,6 +279,20 @@
   }
 
   /* ------------------------------------------------------------ 렌더 */
+  /* 현재 필터(전체/전일/당일 · 테마 칩)를 통과한 항목 */
+  function visibleItems() {
+    return list().filter(function (it) {
+      var b = bucketOf(it);
+      if (ST.view === 'today' && b !== 'today') return false;
+      if (ST.view === 'prev' && b !== 'prev') return false;
+      if (ST.theme !== 'all') {
+        var t = themeOf(it.code);
+        if (!t || t.name !== ST.theme) return false;
+      }
+      return true;
+    });
+  }
+
   function render() {
     if (!ST.mounted && !mount()) return;
     var items = list();
@@ -302,19 +336,12 @@
     }
 
     /* 카드 */
-    var shown = items.filter(function (it) {
-      var b = bucketOf(it);
-      if (ST.view === 'today' && b !== 'today') return false;
-      if (ST.view === 'prev' && b !== 'prev') return false;
-      if (ST.theme !== 'all') {
-        var t = themeOf(it.code);
-        if (!t || t.name !== ST.theme) return false;
-      }
-      return true;
-    });
+    var shown = visibleItems();
     var grid = $('wltGrid');
     if (!grid) return;
     if (!shown.length) {
+      ST.orderSig = '';
+      ST.renderAt = Date.now();
       grid.innerHTML = '<div class="wlt-empty">' + (nAll
         ? '이 필터에 해당하는 관심종목이 <b>0건</b>입니다 — 다른 필터 칩을 눌러 보세요.'
         : '아직 <b>★</b> 한 종목이 없습니다.<br>위 <b>➕ 종목 검색 추가</b>로 담거나, 다른 탭 종목 카드의 <b style="color:#fbbf24">☆</b> 를 누르세요.') + '</div>';
@@ -323,20 +350,87 @@
     var todayList = shown.filter(function (it) { return bucketOf(it) === 'today'; });
     var prevList = shown.filter(function (it) { return bucketOf(it) !== 'today'; });
     var out = '';
+    var seq = [];   /* 지금 그려진 카드 순서 — 시세가 들어와 순서가 달라지면 다시 그린다 */
     if (todayList.length && ST.view === 'all') {
       out += '<div class="wlt-grp"><span>🌙 당일 관종 (종베 후보)</span><span class="ln"></span><span>' + todayList.length + '</span></div>';
+      seq.push('#today#');
     }
-    out += todayList.map(cardHtml).join('');
+    out += sectionsHtml(todayList, seq);
     if (prevList.length && ST.view === 'all') {
       out += '<div class="wlt-grp old"><span>🌅 전일 관종 (오늘 볼 종목)</span><span class="ln"></span><span>' + prevList.length + '</span></div>';
+      seq.push('#prev#');
     }
-    out += prevList.map(cardHtml).join('');
+    out += sectionsHtml(prevList, seq);
+    ST.orderSig = seq.join('|');
+    ST.renderAt = Date.now();
     grid.innerHTML = out;
 
     paintPrices();
     scheduleCharts();
     resolveMissingThemes();
     paintSrc();
+  }
+
+  /* ------------------------------------------------- 테마 묶음 섹션
+     전일/당일 그룹 안에서 소속 테마가 같은 종목끼리 한 덩어리로 모은다.
+       정렬 ① 그 테마의 관종 수 많은 순 ② 테마 순위 높은(숫자 작은) 순 ③ 이름순
+            → 테마 미매칭은 언제나 맨 아래
+       같은 테마 안 = 실시간 등락률 내림차순(시세가 아직 없으면 담은 순서 유지)
+     테마는 watchlist.js 처럼 '추정하지 않는다' — 매칭 실패는 미매칭 묶음으로 남는다. */
+  function pctOf(it) {
+    var p = it && it.code ? ST.prices[it.code] : null;
+    var v = p ? Number(p.changePct) : NaN;
+    return isFinite(v) ? v : null;
+  }
+  function themeGroupsOf(items) {
+    var map = {}, order = [];
+    items.forEach(function (it) {
+      var t = themeOf(it.code);
+      var named = !!(t && t.name);
+      var k = named ? 't:' + t.name : '__none';
+      var g = map[k];
+      if (!g) { g = map[k] = { key: k, name: named ? String(t.name) : '', rank: null, items: [] }; order.push(k); }
+      g.items.push(it);
+      var r = named ? Number(t.rank) : NaN;
+      if (isFinite(r) && r > 0 && (g.rank == null || r < g.rank)) g.rank = r;
+    });
+    var groups = order.map(function (k) { return map[k]; });
+    groups.forEach(function (g) {
+      g.items.sort(function (a, b) {
+        var pa = pctOf(a), pb = pctOf(b);
+        if (pa == null && pb == null) return 0;
+        if (pa == null) return 1;
+        if (pb == null) return -1;
+        return pb - pa;
+      });
+    });
+    groups.sort(function (a, b) {
+      if (a.key === '__none') return 1;
+      if (b.key === '__none') return -1;
+      if (b.items.length !== a.items.length) return b.items.length - a.items.length;
+      var ar = a.rank, br = b.rank;
+      if (ar != null && br != null && ar !== br) return ar - br;
+      if (ar != null && br == null) return -1;
+      if (ar == null && br != null) return 1;
+      return a.name.localeCompare(b.name);
+    });
+    return groups;
+  }
+  function sectionsHtml(items, seq) {
+    if (!items.length) return '';
+    return themeGroupsOf(items).map(function (g) {
+      var none = g.key === '__none' || !g.name;
+      var label = none ? '📌 테마 미매칭' : '🔥 ' + g.name;
+      var inner = g.items.map(function (it) {
+        if (seq) seq.push(keyOf(it));
+        return cardHtml(it);
+      }).join('');
+      return '<section class="wlt-sec' + (none ? ' none' : '') + '" data-theme-key="' + esc(g.key) + '">'
+        + '<div class="wlt-sec-h"><span class="ws-t">' + esc(label) + '</span>'
+        + (g.rank ? '<span class="ws-r">' + g.rank + '위</span>' : '')
+        + '<span class="ln"></span><span class="ws-n">' + g.items.length + '종목</span></div>'
+        + '<div class="wlt-sec-grid">' + inner + '</div></section>';
+    }).join('');
   }
 
   function chip(view, label, n, on, cls) {
@@ -490,8 +584,24 @@
         ST.liveAt = Date.now();
         paintPrices();
         paintSrc();
+        /* 같은 테마 안 정렬은 등락률 순 — 시세가 처음 들어와 순서가 달라지면 다시 그린다 */
+        if (orderChanged()) render();
       })
       .catch(function () { paintSrc(); });
+  }
+
+  function orderChanged() {
+    if (!ST.orderSig || !ST.renderAt) return false;
+    if (Date.now() - ST.renderAt < 2500) return false;   /* 그린 직후 재진입 방지 */
+    var seq = [];
+    var shown = visibleItems();
+    var today = shown.filter(function (it) { return bucketOf(it) === 'today'; });
+    var prev = shown.filter(function (it) { return bucketOf(it) !== 'today'; });
+    if (today.length && ST.view === 'all') seq.push('#today#');
+    sectionsHtml(today, seq);
+    if (prev.length && ST.view === 'all') seq.push('#prev#');
+    sectionsHtml(prev, seq);
+    return seq.join('|') !== ST.orderSig;
   }
 
   /* ------------------------------------------------------------ 테마 */
