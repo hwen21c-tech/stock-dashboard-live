@@ -4118,11 +4118,11 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
 
 <!-- ================= 📱 쇼츠 스튜디오 (대본 → 🦊 폭스시그널 → 1080×1920 영상) ================= -->
 <section id="panelShorts" role="tabpanel" aria-labelledby="tabShorts" hidden>
-  <!-- ⚡ 생성 직전까지 원클릭 세팅 — 시간대 초안(없으면 관제탑 실측) + 🎨 내용 맞춤(스마트) + 현수 1.20x + [▶ 생성] 스크롤까지 한 번에 -->
+  <!-- ⚡ 생성 직전까지 원클릭 세팅 — 시간대 초안(없으면 관제탑 실측) + 🎨 내용 맞춤(스마트) + 인준 1.20x + [▶ 생성] 스크롤까지 한 번에 -->
   <div class="csauto" id="csAutoBar">
     <div class="csauto-t">
       <b>⚡ 생성 직전까지 원클릭 세팅</b>
-      <span class="csauto-s" id="csAutoState">지금 고른 시간대(없으면 오늘 최신) 초안 → 🎨 내용 맞춤(스마트) · 성우 현수 1.20x · <b>[▶ 생성]</b>까지 한 번에 세팅합니다.</span>
+      <span class="csauto-s" id="csAutoState">지금 고른 시간대(없으면 오늘 최신) 초안 → 🎨 내용 맞춤(스마트) · 성우 인준 1.20x · <b>[▶ 생성]</b>까지 한 번에 세팅합니다.</span>
     </div>
     <button class="btn primary big csauto-btn" id="csAutoBtn" type="button" title="이 시간대(없으면 최신) 초안이 있으면 그 대본을, 없으면 관제탑 실측 재료로 대본을 올리고 🎨 내용 맞춤(스마트)·성우·[▶ 생성] 자리까지 한 번에 세팅합니다">⚡ 생성 직전까지 원클릭 세팅</button>
   </div>
@@ -4142,14 +4142,14 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
             <button class="btn small primary" type="button" data-cs-slot="noon">☀️ 점심</button>
             <button class="btn small primary" type="button" data-cs-slot="close">🌆 정규마감</button>
             <button class="btn small primary" type="button" data-cs-slot="after">🌙 애프터장</button>
-            <button class="btn small primary" type="button" data-cs-slot="weekend" title="피클이 주말에 써 둔 주말 뉴스 6컷 대본(weekend_news)을 불러와 🗞️ 주말 뉴스 정리 공식 · 성우 현수 1.25x · 미리보기까지 세팅합니다">🗞️ 주말 뉴스</button>
+            <button class="btn small primary" type="button" data-cs-slot="weekend" title="피클이 주말에 써 둔 주말 뉴스 6컷 대본(weekend_news)을 불러와 🗞️ 주말 뉴스 정리 공식 · 성우 인준 1.25x · 미리보기까지 세팅합니다">🗞️ 주말 뉴스</button>
             <button class="btn small" type="button" data-cs-slot="dict" title="토요일 에버그린 — 사이드카·VIX·거래대금 300억·NXT 같은 용어를 5컷으로">📘 30초 사전</button>
             <button class="btn small" type="button" data-cs-slot="review" title="일요일 복기 — 이번 주 성적표·맞춘 판단·빗나간 포인트·다음 주 if→then">📊 주간 오답노트</button>
             <button class="btn small" type="button" data-feed-draft="shorts" title="피클이 만들어 둔 최신 초안(블로그·쇼츠)을 이 화면에 다시 불러옵니다">📥 피클 최신 초안 다시 불러오기</button>
           </div>
           <div class="slotstate" id="shSlotState" hidden></div>
           <div class="foxsc" id="foxScShorts" hidden></div>
-          <p class="hint" style="margin-top:6px">누르면 그 시간대 <b>관제탑 실측·NXT 애프터마켓·뉴스</b>를 읽어 참고 자료와 주제를 채우고, <b>폭스시그널 공식</b>과 <b>🎬 영상 레이아웃</b>을 그 시간대로 바꿉니다. <b>블로그 글을 쓰지 않아도</b> 바로 동작합니다. 주말의 <b>📘 30초 사전(토)</b>·<b>📊 주간 오답노트(일)</b>는 새 시세가 없어 <b>공식과 5컷 샘플만</b> 올립니다(확인된 사례·브리핑 기록만). <b>🗞️ 주말 뉴스</b>는 <b>피클이 주말에 써 둔 6컷 대본</b>을 그대로 불러와 🗞️ 주말 뉴스 정리 공식·성우 현수 1.25x·미리보기까지 세팅합니다.</p>
+          <p class="hint" style="margin-top:6px">누르면 그 시간대 <b>관제탑 실측·NXT 애프터마켓·뉴스</b>를 읽어 참고 자료와 주제를 채우고, <b>폭스시그널 공식</b>과 <b>🎬 영상 레이아웃</b>을 그 시간대로 바꿉니다. <b>블로그 글을 쓰지 않아도</b> 바로 동작합니다. 주말의 <b>📘 30초 사전(토)</b>·<b>📊 주간 오답노트(일)</b>는 새 시세가 없어 <b>공식과 5컷 샘플만</b> 올립니다(확인된 사례·브리핑 기록만). <b>🗞️ 주말 뉴스</b>는 <b>피클이 주말에 써 둔 6컷 대본</b>을 그대로 불러와 🗞️ 주말 뉴스 정리 공식·성우 인준 1.25x·미리보기까지 세팅합니다.</p>
           <div class="store-note">
             <span id="shThemeInfo">테마를 고르면 이 브라우저에 저장됩니다</span>
             <button class="linkbtn" id="shThemeReset" type="button">이 테마만 1번으로</button>
@@ -4781,7 +4781,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
         <div class="gd-card">
           <div class="gd-ch"><b>📱 쇼츠</b><span>🦊 폭스시그널 공식</span></div>
           <div class="gd-step"><span class="n">1</span><span class="t"><b>시간대</b> — <span class="k">📱 쇼츠</span> 탭의 <span class="k">🦊 폭스시그널 시간대 1클릭</span>에서 <span class="k">🌅 장전</span>·<span class="k">☀️ 점심</span>·<span class="k">🌆 정규마감</span>·<span class="k">🌙 애프터장</span> 중 하나를 누릅니다(토요일 <span class="k">📘 30초 사전</span>·일요일 <span class="k">📊 주간 오답노트</span>).</span></div>
-          <div class="gd-step"><span class="n">2</span><span class="t"><b>⚡ 원클릭 세팅</b> — 상단 <span class="k">⚡ 생성 직전까지 원클릭 세팅</span>을 누릅니다. 대본·양식·성우(현수 1.20x)·<span class="k">▶ 생성</span> 자리까지 세팅됩니다.</span></div>
+          <div class="gd-step"><span class="n">2</span><span class="t"><b>⚡ 원클릭 세팅</b> — 상단 <span class="k">⚡ 생성 직전까지 원클릭 세팅</span>을 누릅니다. 대본·양식·성우(인준 1.20x)·<span class="k">▶ 생성</span> 자리까지 세팅됩니다.</span></div>
           <div class="gd-step"><span class="n">3</span><span class="t"><b>영상 생성</b> — <span class="k">▶ 생성</span>을 누르고 진행률이 100%가 되면 <span class="k">⬇ 영상 저장</span>(MP4, 브라우저가 못 만들면 WebM).</span></div>
           <div class="gd-step"><span class="n">4</span><span class="t"><b>올리기</b> — <span class="k">📋 업로드 세트 복사</span>로 제목·설명·해시태그·고정 댓글을 한 번에 복사합니다. 자막이 필요하면 <span class="k">📝 자막 SRT 복사</span> → 캡컷에서 불러오기.</span></div>
         </div>
@@ -4997,7 +4997,10 @@ var CSVoice = (function () {
     return true;
   }
 
-  /* 한국어 무료 성우 — /api/tts?voices=1 실측 검증 3종 (+ 어제 쇼핑 쇼츠 v2 톤 프리셋) */
+  /* 🚨 2026-11-30 — '현수(Hyunsu)' 계열 성우는 마이크로소프트 Edge 쪽 응답이 자주 끊긴다.
+     실측: ko-KR-HyunsuMultilingualNeural 요청 6회 중 1회만 성공(나머지 ECONNRESET·빈 오디오).
+     그래서 목록에서 빼고 같은 남성 톤인 '인준'으로 이어 준다(아래 HYUNSU_ALIAS — 저장된 선택 자동 이전).
+     · 컷은 선히·인준 둘 다 4/4 성공 · 1~2초로 안정적이었다. */
   var KO = [
     { key: 'ko:ko-KR-SunHiNeural:bright', voice: 'ko-KR-SunHiNeural', pitch: '+2Hz', speed: 1.12,
       name: '선히 · 릴스·쇼핑 밝은 톤 (어제 쇼츠 v2 · 속도 1.12x)' },
@@ -5005,13 +5008,28 @@ var CSVoice = (function () {
       name: '선히 · 기본 (맑고 밝은 여성)' },
     { key: 'ko:ko-KR-InJoonNeural', voice: 'ko-KR-InJoonNeural', pitch: '+0Hz',
       name: '인준 · 차분한 남성 (시황·정보)' },
-    { key: 'ko:ko-KR-HyunsuMultilingualNeural', voice: 'ko-KR-HyunsuMultilingualNeural', pitch: '+0Hz',
-      name: '현수 · 또렷한 남성 (다국어)' },
+    { key: 'ko:ko-KR-InJoonNeural:bold', voice: 'ko-KR-InJoonNeural', pitch: '-2Hz', speed: 1.1,
+      name: '인준 · 또렷한 남성 (폭스 · -2Hz · 1.10x)' },
     { key: 'ko:ko-KR-InJoonNeural:cute', voice: 'ko-KR-InJoonNeural', pitch: '+5Hz', speed: 1.06,
-      name: '인준 · 귀여운 남자 톤 (폭스 · +5Hz · 1.06x)' },
-    { key: 'ko:ko-KR-HyunsuMultilingualNeural:cute', voice: 'ko-KR-HyunsuMultilingualNeural', pitch: '+5Hz', speed: 1.06,
-      name: '현수 · 귀여운 남자 톤 (폭스 · +5Hz · 1.06x)' }
+      name: '인준 · 귀여운 남자 톤 (폭스 · +5Hz · 1.06x)' }
   ];
+  /* 예전에 저장된 '현수' 선택(라디오·프리셋·프로필)을 인준으로 이어 준다 */
+  var HYUNSU_ALIAS = {
+    'ko:ko-KR-HyunsuMultilingualNeural': 'ko:ko-KR-InJoonNeural:bold',
+    'ko:ko-KR-HyunsuMultilingualNeural:cute': 'ko:ko-KR-InJoonNeural:cute',
+    'ko:ko-KR-HyunsuNeural': 'ko:ko-KR-InJoonNeural:bold',
+    'ko:ko-KR-HyunsuNeural:cute': 'ko:ko-KR-InJoonNeural:cute'
+  };
+  var HYUNSU_SAY = false;
+  function unHyunsu(k) {
+    var hit = HYUNSU_ALIAS[k];
+    if (hit) return hit;
+    if (/Hyunsu/i.test(k)) {
+      var m = /:cute$/.test(k);
+      return m ? 'ko:ko-KR-InJoonNeural:cute' : 'ko:ko-KR-InJoonNeural:bold';
+    }
+    return '';
+  }
 
   /* ElevenLabs 기본 6종 (계정 보이스는 /v1/voices 로 추가된다) */
   var EL_DEF = [
@@ -5055,6 +5073,11 @@ var CSVoice = (function () {
   /* 어떤 키(새 형식·예전 별칭·예전 voice_id)든 하나의 성우 객체로 */
   function resolve(key) {
     var k = String(key == null ? '' : key).trim();
+    var alias = unHyunsu(k);
+    if (alias) {
+      if (!HYUNSU_SAY) { HYUNSU_SAY = true; elSay('현수 성우는 지금 응답이 자주 끊겨서, 같은 남성 톤인 ‹인준›으로 이어 갑니다 — 성우 칸에서 언제든 바꿀 수 있어요.'); }
+      k = alias;
+    }
     var ko = koFind(k);
     if (ko) return { engine: 'ko', key: ko.key, id: ko.voice, voice: ko.voice, pitch: ko.pitch || '+0Hz', name: ko.name, speedHint: ko.speed || 0, n: ko.name };
     if (k.indexOf('ko:') === 0) {
@@ -5164,6 +5187,60 @@ var CSVoice = (function () {
     return '음성 서버 오류 ' + res.status;
   }
 
+  /* ── 🇰🇷 한국어 성우 요청 안정화 (2026-11-30) ──────────────────────────
+     · 컷 음성을 여러 개 동시에 요청하면 Edge 쪽이 일부 연결을 끊는다 → 동시 2개까지만 보낸다.
+     · 일시 오류(5xx·요청과다·빈 오디오)는 0.8초 쉬고 **1회만** 더 시도한다.
+     · 서버(/api/tts)는 voice 요청이 실패하면 다른 목소리로 바꿔치기하지 않고 503 을 준다.
+       그래서 실패한 컷은 '다른 성우'가 아니라 '무음/실패'로 드러난다(성우 섞임 원천 차단). */
+  var KO_PAR = 2, koBusy = 0, koWait = [];
+  function koSlot() {
+    if (koBusy < KO_PAR) { koBusy++; return Promise.resolve(); }
+    return new Promise(function (res) { koWait.push(res); });
+  }
+  function koFree() {
+    var next = koWait.shift();
+    if (next) next(); else koBusy = Math.max(0, koBusy - 1);
+  }
+  function koDelay(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+  function koOnce(body, v, speed, want) {
+    return fetch(base() + '/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: body, voice: v.voice, rate: pct(speed), pitch: v.pitch || '+0Hz' })
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) {
+        var reason = '';
+        try { reason = JSON.parse(t).reason || ''; } catch (e) { reason = String(t).slice(0, 80); }
+        var err = new Error('한국어 성우 오류 ' + r.status + (reason ? ' (' + reason + ')' : ''));
+        err.status = r.status; err.reason = reason;
+        err.retryable = (r.status >= 500 || r.status === 429);   /* 400·422 는 다시 해도 같다 */
+        throw err;
+      });
+      return r[want]();
+    }).then(function (out) {
+      if ((want === 'arrayBuffer' && out.byteLength < 800) || (want === 'blob' && out.size < 800)) {
+        var e2 = new Error('음성이 비어 있습니다. 잠시 뒤 다시 시도해 주세요.');
+        e2.retryable = true;
+        throw e2;
+      }
+      return out;
+    });
+  }
+  function koSpeak(body, v, speed, want) {
+    var tries = 0;
+    function attempt() {
+      tries++;
+      return koSlot().then(function () {
+        return koOnce(body, v, speed, want).then(function (out) { koFree(); return out; },
+          function (e) { koFree(); throw e; });
+      }).catch(function (e) {
+        if (tries >= 2 || (e && e.retryable === false)) throw e;
+        return koDelay(800).then(attempt);
+      });
+    }
+    return attempt();
+  }
+
   /* 합성 — kind: 'blob' | 'arraybuffer' */
   function request(text, key, speed, kind) {
     var v = resolve(key);
@@ -5172,23 +5249,7 @@ var CSVoice = (function () {
     var want = kind === 'arraybuffer' ? 'arrayBuffer' : 'blob';
 
     if (v.engine === 'ko') {
-      return fetch(base() + '/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: body, voice: v.voice, rate: pct(speed), pitch: v.pitch || '+0Hz' })
-      }).then(function (r) {
-        if (!r.ok) return r.text().then(function (t) {
-          var reason = '';
-          try { reason = JSON.parse(t).reason || ''; } catch (e) { reason = String(t).slice(0, 80); }
-          throw new Error('한국어 성우 오류 ' + r.status + (reason ? ' (' + reason + ')' : ''));
-        });
-        return r[want]();
-      }).then(function (out) {
-        if ((kind === 'arraybuffer' && out.byteLength < 800) || (want === 'blob' && out.size < 800)) {
-          throw new Error('음성이 비어 있습니다. 잠시 뒤 다시 시도해 주세요.');
-        }
-        return out;
-      });
+      return koSpeak(body, v, speed, want);
     }
 
     var k = cleanKey(elKey());
@@ -13688,7 +13749,7 @@ var CSVoice = (function () {
       if (sel && sel.options){
         for (var i = 0; i < sel.options.length; i++){
           var ov = String(sel.options[i].value || ''), ot = String(sel.options[i].textContent || '');
-          if (/Hyunsu|현수/.test(ov) || /현수/.test(ot)){
+          if (/Hyunsu|현수|또렷한 남성/.test(ov) || /현수|또렷한 남성/.test(ot)){
             if (sel.value !== sel.options[i].value){
               sel.value = sel.options[i].value;
               try { sel.dispatchEvent(new Event('change', { bubbles: true })); } catch (e0) {}
@@ -13746,7 +13807,7 @@ var CSVoice = (function () {
       /* 이 컨셉의 고정 성우·속도 안내 줄이 이전 값(1.20x)으로 남아 있으면 실제 값으로 다시 쓴다 */
       try {
         if (window.WVID && window.WVID.say) window.WVID.say('🦊 <b>폭스시그널 에디토리얼</b> · 🗞️ <b>주말 뉴스 정리</b> — 피클 초안 ' + rs.cuts +
-          '컷을 올렸습니다 · 🎙️ <b>' + esc(vv.voice || '현수') + '</b> · <b>[▶ 생성]</b>만 누르면 됩니다.', 'good');
+          '컷을 올렸습니다 · 🎙️ <b>' + esc(vv.voice || '인준') + '</b> · <b>[▶ 생성]</b>만 누르면 됩니다.', 'good');
       } catch (eSay) {}
       if (sst){
         sst.hidden = false;
@@ -14379,7 +14440,7 @@ var CSVoice = (function () {
       var scrollOk = goShScroll();
       /* 캔버스·미리보기가 그려지며 높이가 바뀌므로 한 번 더 맞춘다 */
       setTimeout(function(){ goShOpen(); if (!scrollOk) scrollOk = goShScroll(); }, 700);
-      var who = rs.voice || '현수 1.20x';
+      var who = rs.voice || '인준 · 또렷한 남성 1.20x';
       var stale = !!(node && !feedIsToday(node));
       /* 배너는 1~2줄 — 슬롯 이름 · 컷 수 · 성우 · [▶ 생성]만 남긴다(내부 작업 태그는 goShSlotShort 가 뗀다) */
       if (rs.ok){
@@ -23274,7 +23335,7 @@ var CSVoice = (function () {
   ];
   var PRESETS = {
     stock: { name: '📈 주식 채널', accent: '#38bdf8', cap: '#fde047', bgm: 'news', wm: '연오랑의 3분 시황',
-             voiceKo: 'ko:ko-KR-HyunsuMultilingualNeural', speed: 1.20 },
+             voiceKo: 'ko:ko-KR-InJoonNeural:bold', speed: 1.20 },
     deal: { name: '🏷️ 특가·핫템 채널', accent: '#f472b6', cap: '#fbbf24', bgm: 'bright', wm: '연오랑의 특가 레이더',
             voiceKo: 'ko:ko-KR-SunHiNeural:bright', speed: 1.12 }
   };
@@ -26636,7 +26697,7 @@ var CSVoice = (function () {
      컨셉을 바꾸면  고정값 → 마지막 값 → 기본값  순서로 되살린다. */
   var VOICE_PRESET = {
     dark: { voice: 'ko:ko-KR-SunHiNeural', speed: 1.00, label: '선히 · 기본 1.00x' },
-    fox: { voice: 'ko:ko-KR-HyunsuMultilingualNeural', speed: 1.20, label: '현수 · 또렷한 남성 1.20x' },
+    fox: { voice: 'ko:ko-KR-InJoonNeural:bold', speed: 1.20, label: '인준 · 또렷한 남성 1.20x' },
     shiba: { voice: 'ko:ko-KR-SunHiNeural:bright', speed: 1.12, label: '선히 · 밝은 톤 1.12x' },
     bunny: { voice: 'ko:ko-KR-SunHiNeural:bright', speed: 1.12, label: '선히 · 밝은 톤 1.12x' },
     penguin: { voice: 'ko:ko-KR-SunHiNeural:bright', speed: 1.12, label: '선히 · 밝은 톤 1.12x' }
@@ -29094,8 +29155,17 @@ var CSVoice = (function () {
     }).then(function (plan) {
       if (S.abort) return;
       S.cuts = plan.cuts; S.total = plan.total + (S.sigLead || 0);
+      /* 🎙 2026-11-30 — 한 컷이라도 성우 합성이 끝내 실패하면 영상을 만들지 않는다.
+         예전에는 그 컷만 구글 번역기 목소리로 바꿔치기해서 '중간에 다른 성우'가 나왔고,
+         지금은 다른 목소리로 바꾸지 않으므로, 섞인 영상이나 무음 영상 대신 실패를 분명히 알린다. */
       if (plan.failed.length) {
-        say('⚠️ ' + plan.failed.length + '개 컷은 음성 합성에 실패해 무음 타이밍으로 갑니다(' + plan.failed.join(',') + '컷). 나머지는 정상입니다.');
+        var who = '성우';
+        try { who = '성우 ‹' + CSVoice.resolve(S.cfg.voice).name + '›'; } catch (e) {}
+        fail(plan.failed.length + '개 컷의 음성 합성이 실패해 영상을 만들지 않았습니다 — ' +
+          plan.failed.join(' · ') + '. 다른 목소리로 바꿔 섞지 않았습니다. ' +
+          who + ' 응답이 잠시 불안정할 수 있으니 30초 뒤 [▶ 생성]을 다시 누르거나, 성우 칸에서 ' +
+          '‹인준 · 또렷한 남성› · ‹선히›로 바꾸고 생성해 주세요.');
+        return;
       }
       return renderAll(actx, plan);
     }).catch(function (err) {
@@ -29120,7 +29190,7 @@ var CSVoice = (function () {
         say('🎙 ' + (i + 1) + ' / ' + spec.cuts.length + '컷 음성 준비 중…');
         /* 성우에게 넘기는 글자만 발음으로 — 화면 자막(c.text·c.tts)은 숫자 그대로 그린다 */
         var ttsText = S.cfg.numNorm ? koSpeechText(c.tts) : c.tts;
-        var p = hasVoice ? ttsTimed(actx, ttsText).catch(function () { failed.push(i + 1); return { buf: null, wt: null }; }) : Promise.resolve({ buf: null, wt: null });
+        var p = hasVoice ? ttsTimed(actx, ttsText).catch(function (err) { failed.push((i + 1) + '컷' + (err && err.message ? '(' + String(err.message).slice(0, 60) + ')' : '')); return { buf: null, wt: null }; }) : Promise.resolve({ buf: null, wt: null });
         return p.then(function (got) {
           var buf = (got && got.buf) || null, wt = (got && got.wt) || null;
           /* 한국어 성우는 /api/tts 의 rate 로 이미 빨라진 음성이 온다 → 재생 배속 1 · 길이도 그대로 쓴다

@@ -16,7 +16,10 @@
  *
  *  Edge TTS 는 마이크로소프트의 무료 신경망 성우(Read Aloud) 프로토콜을 직접 말한다.
  *  npm 의존성 없이 TLS 위에서 WebSocket 프레임을 직접 주고받으므로 Vercel 빌드가 가볍다.
- *  실패하면 JSON({ ok:false, reason }) 을 돌려주고, 클라이언트는 기기 음성으로 폴백한다.
+ *  voice 요청이 실패하면 같은 성우로 최대 2회 더 재시도하고, 그래도 안 되면
+ *  503 JSON({ ok:false, reason:'edge_unavailable', attempts }) 을 돌려준다.
+ *  ⚠️ voice 가 지정된 요청은 절대 다른 엔진(구글 번역기 목소리)으로 바꿔치기하지 않는다 —
+ *     컷마다 성우가 섞이던 2026-11-30 버그의 원인이었다.
  */
 
 const https = require('https');
@@ -29,8 +32,11 @@ const MAX_LEN = 2000;
 /* 성우 목록                                                            */
 /* ------------------------------------------------------------------ */
 
-/* Edge TTS 가 실제로 소리를 내는 한국어 성우 — 2026-11-20 실측 검증 완료.
-   (ko-KR-BongJin·GookMin·JiMin·SeoHyeon·SoonBok·YuJin 등은 목록에서 이미 빠져 있어 넣지 않는다) */
+/* Edge TTS 가 실제로 소리를 내는 한국어 성우 — 2026-11-30 재실측
+   (ko-KR-BongJin·GookMin·JiMin·SeoHyeon·SoonBok·YuJin 등은 목록에서 이미 빠져 있어 넣지 않는다)
+   ⚠️ 2026-11-30 — ko-KR-HyunsuMultilingualNeural 은 응답이 자주 끊겨(연속 6회 중 5회 ECONNRESET)
+   목록에서 뺐다. 같은 이름의 ko-KR-HyunsuNeural 도 같은 증상이었다.
+   살아 있는 두 성우(선히·인준)는 각각 4/4 성공 · 1~2초로 안정적이다. */
 const KO_VOICES = [
   {
     id: 'ko-KR-SunHiNeural', name: '선히 (SunHi)', gender: 'Female', locale: 'ko-KR',
@@ -39,10 +45,6 @@ const KO_VOICES = [
   {
     id: 'ko-KR-InJoonNeural', name: '인준 (InJoon)', gender: 'Male', locale: 'ko-KR',
     desc: '차분하고 안정적인 남성 · 시황·정보 전달', tags: ['남성', '차분']
-  },
-  {
-    id: 'ko-KR-HyunsuMultilingualNeural', name: '현수 (Hyunsu Multilingual)', gender: 'Male', locale: 'ko-KR',
-    desc: '또렷한 남성 · 다국어 지원', tags: ['남성', '또렷']
   }
 ];
 
@@ -328,6 +330,10 @@ function sendJson(res, code, body) {
   res.end(JSON.stringify(body));
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms | 0)));
+}
+
 function sendMp3(res, buf) {
   res.statusCode = 200;
   res.setHeader('Content-Type', 'audio/mpeg');
@@ -404,8 +410,8 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 200, {
       ok: true,
       engine: 'edge',
-      updated: '2026-11-20',
-      note: '키 없이 무제한 · 마이크로소프트 Edge 신경망 성우(ko-KR) 실측 검증분',
+      updated: '2026-11-30',
+      note: '키 없이 무제한 · 마이크로소프트 Edge 신경망 성우(ko-KR) — 2026-11-30 재실측분(선히·인준)',
       voices: KO_VOICES.map((v) => ({
         id: v.id, name: v.name, gender: v.gender, locale: v.locale,
         engine: 'edge', desc: v.desc, tags: v.tags
@@ -470,34 +476,65 @@ module.exports = async function handler(req, res) {
   }
 
   const cut = text.slice(0, MAX_LEN);
-  /* Edge TTS 는 한 번에 대략 3,000자까지 안정적이지만 응답 지연을 줄이려 2,000자로 자른다 */
-  try {
-    const buf = await edgeSession({
-      voice: vid,
-      text: cut,
-      rate: normRate(rate, speed),
-      pitch: normPitch(pitch),
-      timeoutMs: 25000
-    });
-    if (!buf || buf.length < 800) {
-      return sendJson(res, 502, { ok: false, reason: 'empty_audio', bytes: buf ? buf.length : 0, voice: vid });
+  /* Edge TTS 는 한 번에 대략 3,000자까지 안정적이지만 응답 지연을 줄이려 2,000자로 자른다
+
+     🎙 2026-11-30 — 성우 섞임 차단
+     예전에는 Edge 합성이 한 번 실패하면 조용히 구글 번역기 목소리(googleTts)로
+     바꿔치기해서 200 으로 내려보냈다. 그래서 쇼츠 한 컷만 갑자기 다른 성우가 됐다.
+     이제는 ① 같은 성우로 짧게 쉬며 최대 2회 더 시도하고
+              ② 그래도 실패하면 **다른 목소리로 바꾸지 않고** 503 으로 실패를 알린다.
+     (voice 없이 lang 만 온 구형 eBook 호출만 위쪽에서 예전처럼 Google TTS 를 쓴다) */
+  const startedAt = Date.now();
+  /* 긴 글(수백 자 이상)은 합성이 느릴 수 있어 1회 시도만 넉넉히 준다(합계 47초 < maxDuration 60초) */
+  const firstTimeout = cut.length > 800 ? 22000 : 12000;
+  const ATTEMPT_TIMEOUTS = [firstTimeout, 12000, 12000];   /* 1회 + 재시도 2회 */
+  const RETRY_DELAYS = [350, 700];
+  const rateQ = normRate(rate, speed);
+  const pitchQ = normPitch(pitch);
+  const attempts = [];
+  let buf = null;
+  let lastMsg = '';
+
+  for (let attempt = 0; attempt < ATTEMPT_TIMEOUTS.length; attempt++) {
+    if (attempt > 0) await sleep(RETRY_DELAYS[attempt - 1] || 700);
+    try {
+      const got = await edgeSession({
+        voice: vid,
+        text: cut,
+        rate: rateQ,
+        pitch: pitchQ,
+        timeoutMs: ATTEMPT_TIMEOUTS[attempt]
+      });
+      if (got && got.length >= 800) { buf = got; break; }
+      lastMsg = 'empty_audio';
+      attempts.push({ attempt: attempt + 1, error: 'empty_audio', bytes: got ? got.length : 0 });
+    } catch (e) {
+      lastMsg = String((e && e.message) || e);
+      attempts.push({ attempt: attempt + 1, error: lastMsg.slice(0, 160) });
     }
+  }
+
+  if (buf) {
     res.setHeader('X-TTS-Voice', vid);
     res.setHeader('X-TTS-Chars', String(Array.from(cut).length));
+    res.setHeader('X-TTS-Tries', String(attempts.length + 1));
+    res.setHeader('X-TTS-Ms', String(Date.now() - startedAt));
     return sendMp3(res, buf);
-  } catch (e) {
-    const msg = String((e && e.message) || e);
-    if (process.env.TTS_DEBUG) res.setHeader('X-TTS-Err', encodeURIComponent(msg).slice(0, 300));
-    /* Edge 가 막히면 예전 Google 음성으로라도 소리를 내준다(무음보다 낫다) */
-    try {
-      const buf = await googleTts('ko', cut.slice(0, 120), 1);
-      if (buf && buf.length >= 500) {
-        res.setHeader('X-TTS-Fallback', 'google');
-        return sendMp3(res, buf);
-      }
-    } catch (e2) { /* 무시 */ }
-    return sendJson(res, 502, { ok: false, reason: 'edge_error', message: msg, voice: vid });
   }
+
+  /* 재시도까지 실패 — 절대 다른 성우(구글 번역기)로 섞지 않는다. 클라이언트가 어느 컷이
+     실패했는지 알 수 있도록 503 + 시도 내역을 돌려준다. */
+  res.setHeader('X-TTS-Tries', String(attempts.length));
+  res.setHeader('X-TTS-No-Fallback', '1');
+  if (process.env.TTS_DEBUG) res.setHeader('X-TTS-Err', encodeURIComponent(lastMsg).slice(0, 300));
+  return sendJson(res, 503, {
+    ok: false,
+    reason: 'edge_unavailable',
+    message: '성우(Edge TTS) 합성이 ' + attempts.length + '회 모두 실패했습니다 — 다른 목소리로 바꾸지 않았습니다.',
+    voice: vid,
+    attempts,
+    ms: Date.now() - startedAt
+  });
 };
 
 module.exports.KO_VOICES = KO_VOICES;
