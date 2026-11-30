@@ -3553,6 +3553,22 @@
     }
     /* 출전 화면이 이미 그려져 있으면 복습 개수 한 줄도 맞춘다 */
     try { WeakBadge.paint(); } catch (e) { /* */ }
+    /* ☁️ 클라우드에서 새 값이 내려오면 페이지를 새로고침하지 않고 숫자만 조용히 맞춘다.
+       (다른 태블릿이 판을 끝낼 때마다 location.reload 로 화면이 튕기던 문제의 대체 경로) */
+    document.addEventListener('pkmcloud:refresh', function () { quietSync(); });
+  }
+
+  function quietSync() {
+    try {
+      const prof = (typeof Profiles !== 'undefined' && Profiles.active) ? Profiles.active() : null;
+      if (prof && Profiles.loadDex) S.dex = Profiles.loadDex(prof.id);
+    } catch (e) { /* */ }
+    try { renderDexBadge(); } catch (e) { /* */ }
+    try { if (!q('#dexModal').hidden) renderDex(false); } catch (e) { /* */ }
+    try { UI.rank(); } catch (e) { /* */ }
+    try { UI.balls(); } catch (e) { /* */ }
+    try { UI.missionBadge(); } catch (e) { /* */ }
+    try { QuotaLock.check(); } catch (e) { /* */ }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

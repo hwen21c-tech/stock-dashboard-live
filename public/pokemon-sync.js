@@ -464,6 +464,7 @@
         m.lastPushAt = now;
         m.lastSyncAt = now;
         syncSeen(m, keys);
+        noteQBase(m);
         metaSave(m);
         S.lastAt = now;
         setState('ok', '되돌렸어요 (' + n + '개)');
@@ -608,6 +609,71 @@
     }
     return any ? JSON.stringify(out) : '';
   }
+  /* 🎯 하루 판수(pkm.quota.v1) — { v, date:'YYYY-MM-DD', limit, plays:{p1,p2,guest} }
+     두 태블릿이 각자 자기 몫을 쌓는데 마지막에 올린 기기 값으로 통째로 덮으면 다른 아이의 판수가 사라진다.
+     · 날짜가 다르면 더 새로운 날짜(오늘)를 통째로 쓴다 — 어제 탭이 남아 있어도 오늘 것을 지우지 않는다.
+     · 같은 날짜면 슬롯별로 '마지막으로 합의된 값(qbase)'과 비교하는 3-way 병합:
+         · 이 기기가 바꾼 슬롯  → 이 기기 값(아빠의 초기화·추가 포함)
+         · 클라우드가 바꾼 슬롯 → 클라우드 값(다른 태블릿의 판수)
+         · 둘 다 바뀐 슬롯      → 판수를 잃지 않게 더 많은 쪽
+     · limit(아빠가 정한 하루 판수)도 바뀐 쪽을 따른다. */
+  var QUOTA_KEY = 'pkm.quota.v1';
+  var QUOTA_SLOTS = ['p1', 'p2', 'guest'];
+  function quotaNum(v) { var n = Number(v); return isFinite(n) && n > 0 ? Math.round(n) : 0; }
+  function quotaOf(raw) {
+    var o = jp(raw, null);
+    if (!o || typeof o !== 'object') return null;
+    var pl = (o.plays && typeof o.plays === 'object') ? o.plays : {};
+    var out = { date: typeof o.date === 'string' ? o.date : '', limit: quotaNum(o.limit), plays: {} };
+    for (var i = 0; i < QUOTA_SLOTS.length; i++) out.plays[QUOTA_SLOTS[i]] = quotaNum(pl[QUOTA_SLOTS[i]]);
+    for (var k in pl) {                       /* 게스트 밖의 슬롯 이름도 버리지 않는다 */
+      if (QUOTA_SLOTS.indexOf(k) < 0) out.plays[k] = quotaNum(pl[k]);
+    }
+    return out;
+  }
+  function quotaJson(o) {
+    return JSON.stringify({ v: 1, date: o.date, limit: o.limit, plays: o.plays });
+  }
+  function mergeQuota(remoteRaw, localRaw, baseRaw) {
+    var r = quotaOf(remoteRaw), l = quotaOf(localRaw), b = quotaOf(baseRaw);
+    if (!l) return remoteRaw;
+    if (!r) return localRaw;
+
+    /* 날짜가 다르면 더 새로운 날짜 쪽을 통째로 쓴다(하루 판수는 날짜가 바뀌면 0부터) */
+    if (l.date && r.date && l.date !== r.date) {
+      var win = l.date > r.date ? l : r;
+      return quotaJson({ date: win.date, limit: win.limit, plays: win.plays });
+    }
+
+    var plays = {}, k;
+    for (k in l.plays) plays[k] = l.plays[k];
+    for (k in r.plays) {
+      var lv = quotaNum(l.plays[k]), rv = quotaNum(r.plays[k]);
+      if (!Object.prototype.hasOwnProperty.call(l.plays, k)) { plays[k] = rv; continue; }
+      if (lv === rv) { plays[k] = lv; continue; }
+      if (b && b.plays && Object.prototype.hasOwnProperty.call(b.plays, k)) {
+        var bv = quotaNum(b.plays[k]);
+        if (lv === bv) { plays[k] = rv; continue; }   /* 이 기기는 그대로 → 클라우드가 바뀐 쪽 */
+        if (rv === bv) { plays[k] = lv; continue; }   /* 클라우드는 그대로 → 이 기기가 바뀐 쪽 */
+      }
+      plays[k] = Math.max(lv, rv);                   /* 둘 다 바뀐 경우엔 판수를 잃지 않는 쪽 */
+    }
+
+    var limit = l.limit;
+    if (b) {
+      if (l.limit === b.limit) limit = r.limit;
+      else if (r.limit === b.limit) limit = l.limit;
+    }
+    return quotaJson({ date: l.date || r.date, limit: limit, plays: plays });
+  }
+  /* 마지막으로 합의된 판수 값을 기억한다 — 다음 병합에서 '누가 바꿨는지' 가리는 기준 */
+  function noteQBase(m) {
+    try {
+      var v = lsGet(QUOTA_KEY);
+      if (v != null) m.qbase = v;
+    } catch (e) { /* */ }
+    return m;
+  }
   function mergeDex(remoteRaw, localRaw, prevIds) {
     var r = jp(remoteRaw, {}) || {}, l = jp(localRaw, {}) || {};
     var rIds = Array.isArray(r.ids) ? r.ids : [];
@@ -734,6 +800,8 @@
         } else if (k === COIN_KEY && remoteKeys[k] != null) {
           var mc = mergeCoins(remoteKeys[k], local[k]);
           keys[k] = mc || local[k];
+        } else if (k === QUOTA_KEY && remoteKeys[k] != null) {
+          keys[k] = mergeQuota(remoteKeys[k], local[k], m0.qbase);
         } else {
           keys[k] = local[k];
         }
@@ -744,8 +812,9 @@
         if (same) {
           m0.remoteAt = row.updated_at; m0.hash = hashOf(remoteKeys); m0.lastSyncAt = Date.now();
           syncSeen(m0, keys);
-          metaSave(m0);
           convergeLocal(keys, remoteKeys);
+          noteQBase(m0);
+          metaSave(m0);
           setState('ok', '이미 같아요');
           return 'same';
         }
@@ -763,9 +832,10 @@
         m.lastPushAt = Date.now();
         m.lastSyncAt = Date.now();
         syncSeen(m, keys);
-        metaSave(m);
         dirty = {};
         convergeLocal(keys, remoteKeys);   /* 합쳐진 결과를 이 기기에도 되돌려 놓는다 */
+        noteQBase(m);
+        metaSave(m);
         S.lastAt = Date.now();
         setState('ok', '올렸어요 (' + sent + '개)');
         try { if (bc) bc.postMessage({ t: 'pushed', code: c.code }); } catch (e) { /* */ }
@@ -782,7 +852,7 @@
     applying = true;
     try {
       for (var k in keys) {
-        if (!startsWith(k, 'pkm.shared.dex.v1.') && k !== GIFT_KEY && k !== COIN_KEY) continue;
+        if (!startsWith(k, 'pkm.shared.dex.v1.') && k !== GIFT_KEY && k !== COIN_KEY && k !== QUOTA_KEY) continue;
         if (typeof keys[k] !== 'string') continue;
         if (lsGet(k) !== keys[k]) lsSet(k, keys[k]);
       }
@@ -852,6 +922,7 @@
       m.hash = rh;
       m.lastPullAt = Date.now();
       if (changed || isNew) m.lastSyncAt = Date.now();
+      noteQBase(m);
       metaSave(m);
       S.lastAt = Date.now();
       if (changed) {
@@ -867,13 +938,16 @@
     }).then(function (r) { pulling = false; return r; });
   }
 
-  /* 데이터가 새로 들어왔을 때 화면 갱신 — 페이지 고유 렌더러에 알리고, 필요하면 한 번 새로고침 */
+  /* 데이터가 새로 들어왔을 때 화면 갱신 — 페이지 고유 렌더러에 알리고, 필요하면 한 번 새로고침
+     ─ 기본은 '조용히 반영'만 한다. 두 태블릿이 동시에 놀면 상대가 판을 끝낼 때마다 클라우드 값이
+       들어오는데, 그때마다 location.reload() 를 때리면 화면이 튕기고 PWA 이동이 '페이지 없음'으로 꼬인다.
+     ─ 새로고침은 사용자가 직접 누른 경우(⬇️ 지금 받기 · ⏪ 이전 백업 되돌리기)에만 opts.reload 로 허용. */
   function notifyApplied(n, opts) {
     try { window.dispatchEvent(new CustomEvent('pkmcloud:applied', { detail: { count: n } })); } catch (e) { /* */ }
     try { document.dispatchEvent(new Event('pkmcloud:refresh')); } catch (e) { /* */ }
     /* 페이지들이 이미 그려 둔 화면을 다시 그리게 pageshow 를 한 번 흉내 낸다 */
     try { window.dispatchEvent(new Event('pageshow')); } catch (e) { /* */ }
-    if (opts && opts.noReload) return;
+    if (!opts || !opts.reload) return;
     reloadSoon();
   }
   function reloadSoon() {
@@ -928,7 +1002,8 @@
     var c = cfg();
     S.code = c.code;
     emit();
-    pull({ noReload: false }).then(function (r) {
+    /* boot 도 조용히 받기만 한다 — 두 태블릿이 동시에 들어와도 페이지를 새로고침하지 않는다 */
+    pull({ noReload: true }).then(function (r) {
       if (r === 'noRow') {
         if (hasMeaningfulLocal()) push();
       } else if (r === 'upToDate' || r === 'same') {
@@ -1256,7 +1331,7 @@
         if (r === 'restored' || r === 'same') {
           toast('⏪ ' + slot.name + ' 시점으로 되돌렸어요');
           msg('되돌렸어요 · 화면을 새로 고칩니다');
-          setTimeout(function () { notifyApplied(1); }, 520);
+          setTimeout(function () { notifyApplied(1, { reload: true }); }, 520);
         } else if (r === 'empty') {
           toast('이 슬롯에는 아직 백업이 없어요', true);
           loadSlots().then(function () { renderMain(); });
@@ -1283,7 +1358,7 @@
     if (q) q.addEventListener('click', function () {
       if (!confirm('클라우드에 있는 내용으로 이 기기를 맞출까요?\n(이 기기에서 아직 안 올린 최근 변경은 사라질 수 있어요)')) return;
       q.disabled = true; msg('받는 중…');
-      pull({ force: true }).then(function (r) {
+      pull({ force: true, reload: true }).then(function (r) {
         q.disabled = false;
         if (r === 'applied') { msg('받았어요 · 화면을 새로 고칩니다'); }
         else if (r === 'upToDate' || r === 'same') msg('이미 최신이에요');
@@ -1370,6 +1445,7 @@
     isSyncKey: isSyncKey,
     collectLocal: collectLocal,
     mergeDex: mergeDex,          /* 검증용 — 지운 기록·다시 잡은 기록 합치기 규칙 */
+    mergeQuota: mergeQuota,      /* 검증용 — 하루 판수(p1·p2·게스트) 슬롯별 병합 규칙 */
     restoreSlot: restoreSlot,    /* ⏪ 이전 백업 복원 — '_am' | '_pm' | '_night' */
     loadSlots: loadSlots,        /* 3슬롯 최근 저장 시각 읽기 */
     slots: function () { return { meta: slotMeta, ready: slotReady, list: SLOTS }; },
