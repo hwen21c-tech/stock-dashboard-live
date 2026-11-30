@@ -1,17 +1,17 @@
 {
  "schema": "fox-signal-scorecard/v1",
- "updatedAt": "2026-11-30T16:24:08+09:00",
+ "updatedAt": "2026-11-30T20:15:54+09:00",
  "asOfTradingDay": "2026-11-30",
  "basis": "네이버 일봉(OHLC) 실측 · 브리핑·초안에 적힌 종목·기준선만 채점(해석 없음)",
- "headline": "레인보우로보틱스 2213억 +7.89% · 에이엘로봇 1044억 +0.71% · 에이비엘바이오 693억 +4.80%",
+ "headline": "레인보우로보틱스 2213억 +8.46% · 에이엘로봇 1044억 +0.26% · 에이비엘바이오 693억 +5.43%",
  "summary": {
   "measured": 10,
   "up": 6,
   "down": 0,
   "held": 4,
   "broken": 0,
-  "pending": 1,
-  "items": 11
+  "pending": 3,
+  "items": 13
  },
  "items": [
   {
@@ -31,8 +31,8 @@
     "open": 27300.0,
     "high": 27450.0,
     "low": 25000.0,
-    "close": 25350.0,
-    "changePct": 7.19,
+    "close": 25550.0,
+    "changePct": 8.03,
     "verdict": "상승"
    }
   },
@@ -53,8 +53,8 @@
     "open": 11910.0,
     "high": 12260.0,
     "low": 11200.0,
-    "close": 11420.0,
-    "changePct": 0.71,
+    "close": 11370.0,
+    "changePct": 0.26,
     "verdict": "상승"
    }
   },
@@ -75,8 +75,8 @@
     "open": 47550.0,
     "high": 50600.0,
     "low": 46750.0,
-    "close": 50200.0,
-    "changePct": 4.8,
+    "close": 50500.0,
+    "changePct": 5.43,
     "verdict": "상승"
    }
   },
@@ -97,8 +97,8 @@
     "open": 565000.0,
     "high": 593000.0,
     "low": 549000.0,
-    "close": 574000.0,
-    "changePct": 7.89,
+    "close": 577000.0,
+    "changePct": 8.46,
     "verdict": "상승"
    }
   },
@@ -241,12 +241,44 @@
    "kind": "index",
    "market": "코스피",
    "name": "코스피",
-   "source": "briefings/2026-11-30_1600.md",
-   "sourceLabel": "16:00 정규장 마감 브리핑",
-   "signalAt": "2026-11-30T16:00:00+09:00",
+   "source": "briefings/2026-11-30_2000.md",
+   "sourceLabel": "20:00 애프터마켓 최종 결산 · 통합 마감 브리핑",
+   "signalAt": "2026-11-30T20:00:00+09:00",
    "targetTradeDate": null,
    "level": 5180.0,
    "levelKind": "지지",
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
+   }
+  },
+  {
+   "id": "stock:356680:2026-11-30:20:00 애프터마켓 최종 결산 · 통합 마감 브리핑",
+   "kind": "stock",
+   "name": "엑스게이트",
+   "code": "356680",
+   "source": "briefings/2026-11-30_2000.md",
+   "sourceLabel": "20:00 애프터마켓 최종 결산 · 통합 마감 브리핑",
+   "signalAt": "2026-11-30T20:00:00+09:00",
+   "targetTradeDate": null,
+   "valueEok": 2158.0,
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
+   }
+  },
+  {
+   "id": "stock:456010:2026-11-30:20:00 애프터마켓 최종 결산 · 통합 마감 브리핑",
+   "kind": "stock",
+   "name": "아이씨티케이",
+   "code": "456010",
+   "source": "briefings/2026-11-30_2000.md",
+   "sourceLabel": "20:00 애프터마켓 최종 결산 · 통합 마감 브리핑",
+   "signalAt": "2026-11-30T20:00:00+09:00",
+   "targetTradeDate": null,
+   "valueEok": 328.0,
    "verdict": "검증 대기",
    "result": {
     "verdict": "검증 대기",
@@ -352,8 +384,8 @@
    "name": "레인보우로보틱스",
    "code": "277810",
    "valueEok": 2213.0,
-   "changePct": 7.89,
-   "close": 574000.0,
+   "changePct": 8.46,
+   "close": 577000.0,
    "tradeDate": "2026-11-30",
    "theme": null,
    "themePct": null,
@@ -365,8 +397,8 @@
    "name": "에이엘로봇",
    "code": "471800",
    "valueEok": 1044.0,
-   "changePct": 0.71,
-   "close": 11420.0,
+   "changePct": 0.26,
+   "close": 11370.0,
    "tradeDate": "2026-11-30",
    "theme": null,
    "themePct": null,
@@ -378,8 +410,8 @@
    "name": "에이비엘바이오",
    "code": "298380",
    "valueEok": 693.0,
-   "changePct": 4.8,
-   "close": 50200.0,
+   "changePct": 5.43,
+   "close": 50500.0,
    "tradeDate": "2026-11-30",
    "theme": null,
    "themePct": null,
@@ -391,8 +423,8 @@
    "name": "클로봇",
    "code": "466100",
    "valueEok": 681.0,
-   "changePct": 7.19,
-   "close": 25350.0,
+   "changePct": 8.03,
+   "close": 25550.0,
    "tradeDate": "2026-11-30",
    "theme": null,
    "themePct": null,
@@ -431,7 +463,7 @@
   ],
   "briefings": [
    "briefings/2026-11-30_0730.md",
-   "briefings/2026-11-30_1600.md",
+   "briefings/2026-11-30_2000.md",
    "briefings/2026-11-27_0730.md",
    "briefings/2026-11-27_2000.md"
   ]
