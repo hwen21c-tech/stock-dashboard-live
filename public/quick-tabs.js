@@ -14,6 +14,7 @@
   if (window.QuickTabs) return;
 
   var TAB_VIEW = {
+    tabWatchlist: 'watchlist',
     tabOverview: 'overview', tabSupply: 'supply', tabAftermarket: 'aftermarket',
     tabAnalysis: 'analysis', tabNews: 'news', tabManju: 'manju', tabCalendar: 'calendar',
     tabRnzone: 'rnzone', tabJongbe: 'jongbe', tabHonginki: 'honginki',
@@ -25,8 +26,9 @@
     var st = document.createElement('style');
     st.id = 'qtCss';
     st.textContent = [
-      /* 중복 탭 버튼 숨김 — 메인만 남긴다(과열 제외 토글도 퀵 버튼으로 옮겨 중복) */
-      '.view-tabs .tab-btn:not([data-view="overview"]){display:none !important}',
+      /* 중복 탭 버튼 숨김 — 메인·★ 관심종목만 남긴다(과열 제외 토글도 퀵 버튼으로 옮겨 중복)
+         2026-11-30: 사용자가 '메인 바로 앞 ★ 관심종목 탭'을 요청해 관심종목은 예외로 남긴다. */
+      '.view-tabs .tab-btn:not([data-view="overview"]):not([data-view="watchlist"]){display:none !important}',
       /* 퀵 버튼 두 줄 */
       '.sd-quickrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px;max-width:100%}',
       '.sd-quickrow .btn-action{white-space:nowrap}',
@@ -63,6 +65,12 @@
       if (v === 'overview') mainBtn.classList.add('qt-main-active');
       else mainBtn.classList.remove('qt-main-active');
     }
+    /* ★ 관심종목은 탭 바에 같이 남는다 — 지금 보고 있는 화면이면 탭도 강조 */
+    var wlBtn = document.querySelector('.view-tabs .tab-btn[data-view="watchlist"]');
+    if (wlBtn) {
+      if (v === 'watchlist') wlBtn.classList.add('qt-main-active');
+      else wlBtn.classList.remove('qt-main-active');
+    }
     window.__QT = { view: v };
     return v;
   }
@@ -90,6 +98,18 @@
     window.switchView = wrapped;
   }
 
+  /* ★ 관심종목 개수 — 탭 라벨과 상단 노란 버튼의 숫자를 저장소와 맞춘다 */
+  function syncWlCount() {
+    var n = null;
+    try { n = (window.StockWatch && typeof window.StockWatch.list === 'function') ? window.StockWatch.list().length : null; } catch (e) { n = null; }
+    if (n === null) return;
+    var lab = document.getElementById('wlTabCount');
+    if (lab && lab.textContent !== '(' + n + ')') lab.textContent = '(' + n + ')';
+    var hb = document.getElementById('wlHdrBtn');
+    var badge = hb ? hb.querySelector('.wl-badge') : null;
+    if (badge && badge.textContent !== String(n)) badge.textContent = String(n);
+  }
+
   function boot() {
     css();
     hook();
@@ -100,6 +120,7 @@
       var v = currentView();
       if (!window.__QT || window.__QT.view !== v) sync(v);
       syncOh();
+      syncWlCount();
     }, 900);
     syncOh();
   }

@@ -10,7 +10,7 @@
   'use strict';
   if (window.StockWatch && window.StockWatch.version) return;
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';   /* 2026-11-30 — 전일/당일 관종(addedDate·bucket) + 전용 탭 연동 */
   var LS = 'stock.watch.v1';
   var LS_META = 'stock.watch.meta.v1';
   var SUP = {
@@ -33,6 +33,13 @@
   };
 
   function now() { return Date.now(); }
+  /* ── KST 오늘 날짜(YYYY-MM-DD) — '전일 관종 / 당일 관종' 자동 구분의 기준.
+     서버·기기 시간대와 무관하게 항상 한국시간 날짜로 계산한다(UTC+9 고정). */
+  function kstToday(ts) {
+    var d = new Date((typeof ts === 'number' ? ts : Date.now()) + 9 * 3600 * 1000);
+    var m = d.getUTCMonth() + 1, day = d.getUTCDate();
+    return d.getUTCFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+  }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } }
   function esc(s) {
@@ -54,6 +61,10 @@
         var it = items[k];
         if (!it || typeof it !== 'object') { delete items[k]; return; }
         if (typeof it.at !== 'number') it.at = 0;
+        /* 전일/당일(addedDate·bucket)은 '없으면 전일 관종'으로 읽기만 한다.
+           값을 지어 넣지 않아야 클라우드와 로컬이 같은 JSON 으로 남고, 단순히 탭을 여는 것만으로
+           서버에 쓰기가 발생하지 않는다(옛 항목을 수정할 때도 addedDate 는 비워 둔다). */
+        if (typeof it.addedDate !== 'string') delete it.addedDate;
       });
       S.items = items;
       S.at = typeof d.at === 'number' ? d.at : 0;
@@ -99,6 +110,8 @@
       if (!twin.buy && it.buy) twin.buy = it.buy;
       if (!twin.stop && it.stop) twin.stop = it.stop;
       if (!twin.memo && it.memo) twin.memo = it.memo;
+      if (it.addedDate && !twin.addedDate) twin.addedDate = it.addedDate;
+      if (it.bucket && !twin.bucket) { twin.bucket = it.bucket; twin.bucketDate = it.bucketDate || ''; }
       twin.at = Math.max(twin.at || 0, it.at || 0);
       S.items[k] = { code: '', name: it.name, at: now(), del: true };
     });
@@ -107,19 +120,28 @@
   function upsert(meta, patch) {
     var key = keyOf(meta.code, meta.name);
     var cur = S.items[key] || {};
+    /* 지운 뒤 다시 담는 경우(del:true)도 '새로 담은 것'으로 본다 */
+    var isNew = !S.items[key] || S.items[key].del === true;
+    var t = kstToday();
     var it = {
       code: meta.code || cur.code || '',
       name: meta.name || cur.name || '',
       market: meta.market || cur.market || '',
       buy: cur.buy || '', stop: cur.stop || '', memo: cur.memo || '',
+      addedDate: cur.addedDate || '',
+      bucket: cur.bucket || '',
+      bucketDate: cur.bucketDate || '',
       at: now(), del: false
     };
+    /* 오늘(KST) 새로 ★ 한 종목 = 당일 관종 / 옛 항목은 전일 관종 그대로 둔다 */
+    if (isNew) { it.addedDate = t; it.bucket = 'today'; it.bucketDate = t; }
     if (patch) for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) it[k] = patch[k];
     it.at = now();
     S.items[key] = it;
     dedupe();
     saveLocal(true);
     refreshUI();
+    notify();
     return it;
   }
   function remove(meta) {
@@ -130,7 +152,41 @@
     saveLocal(true);
     if (!count()) S.clearedAt = now();
     refreshUI();
+    notify();
   }
+
+  /* ── 전일/당일 관종 ──────────────────────────────────────────────
+     · 사용자가 오늘 직접 옮긴 값(bucket + bucketDate=오늘)이 있으면 그 값을 쓴다.
+     · 없으면 addedDate 가 오늘(KST)인지로 자동 판정 → 날짜가 바뀌면 어제의 당일 관종이
+       자동으로 전일 관종이 된다(값을 고쳐 쓰지 않으므로 기기·클라우드 어디서 봐도 같다). */
+  function bucketOf(it) {
+    if (!it || it.del) return 'prev';
+    var t = kstToday();
+    if ((it.bucket === 'today' || it.bucket === 'prev') && it.bucketDate === t) return it.bucket;
+    return it.addedDate === t ? 'today' : 'prev';
+  }
+  function setBucket(meta, b) {
+    var key = keyOf(meta.code, meta.name);
+    var cur = live(key);
+    if (!cur) return null;
+    cur.bucket = (b === 'today') ? 'today' : 'prev';
+    cur.bucketDate = kstToday();
+    cur.at = now();
+    S.items[key] = cur;
+    saveLocal(true);
+    refreshUI();
+    notify();
+    return cur;
+  }
+
+  /* 화면(전용 탭 등)이 데이터 변화를 바로 알 수 있게 하는 구독 */
+  var listeners = [];
+  function notify() {
+    for (var i = 0; i < listeners.length; i += 1) {
+      try { listeners[i](); } catch (e) { /* 구독자 오류가 저장을 막지 않는다 */ }
+    }
+  }
+  function onChange(fn) { if (typeof fn === 'function') listeners.push(fn); }
 
   /* ---------------------------------------------------------- 클라우드 */
   function api(path) { return SUP.url + '/rest/v1/' + SUP.table + path; }
@@ -222,6 +278,7 @@
         dedupe();
         saveLocal(false);
         refreshUI();
+        notify();
       }
       S.remoteAt = row ? row.updated_at : null;
       S.lastSync = now();
@@ -736,10 +793,14 @@
     var b = document.createElement('button');
     b.id = 'wlHdrBtn';
     b.className = 'btn-action wl-hbtn';
+    b.setAttribute('data-quick', 'watchlist');   /* 퀵 탭 줄에서 '지금 보는 화면' 강조 연동 */
     b.style.cssText = 'background:#2a2113; color:#fde68a; border-color:#f59e0b; font-weight:800; cursor:pointer;';
     b.innerHTML = '★ 관심종목<span class="wl-badge">0</span>';
     b.addEventListener('click', function (e) {
       e.preventDefault();
+      /* 2026-11-30 — 상단 노란 버튼은 '★ 관심종목' 전용 탭으로 바로 이동한다.
+         (탭이 없는 화면에서는 예전처럼 드로어를 연다) */
+      if (window.WatchTab && typeof window.WatchTab.open === 'function') { window.WatchTab.open(); return; }
       var d = document.getElementById('wlDrawer');
       if (d && d.classList.contains('open')) closeDrawer(); else openDrawer();
     });
@@ -815,10 +876,17 @@
       var key = keyOf(meta.code, meta.name);
       if (live(key)) remove(meta); else upsert(meta, patch || {});
     },
-    note: function (meta, patch) { upsert(meta, patch); },
     isWatched: function (code, name) { return watched(keyOf(code, name)); },
     get: function (code, name) { return live(keyOf(code, name)) || null; },
     list: list,
+    items: function () { return S.items; },
+    todayKst: kstToday,
+    bucketOf: bucketOf,
+    setBucket: setBucket,
+    remove: remove,
+    note: function (meta, patch) { return upsert(meta, patch || {}); },
+    edit: function (meta, el) { openEditor(meta, el || null); },
+    onChange: onChange,
     open: openDrawer,
     close: closeDrawer,
     onlyMine: function (v) { S.onlyMine = v !== false; saveMetaOnly(); refreshUI(); },

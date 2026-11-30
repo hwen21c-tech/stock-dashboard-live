@@ -5499,6 +5499,7 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
     <button type="button" id="sdQuickRefresh" class="sd-quick-refresh" onclick="if(window.TabsLive){window.TabsLive.quickRefresh();}" title="KIS·네이버·스탁이지를 지금 바로 다시 조회합니다">🔄 즉시 새로고침</button>
   </div>
   <div class="view-tabs">
+    <button class="tab-btn" data-view="watchlist" onclick="switchView('watchlist', this)" style="border-color:#f59e0b; color:#fde68a; font-weight:800;">★ 관심종목 <span id="wlTabCount" style="color:#fbbf24; font-weight:900;">(0)</span></button>
     <button class="tab-btn active" data-view="overview" onclick="switchView('overview', this)">⚡ 메인 (테마·신고가·상한가)</button>
     <button class="tab-btn" data-view="bijoong" onclick="switchView('bijoong', this)" style="border-color:#34d399; color:#6ee7b7;">📊 비중법사 (기준봉·1일차·4분할)</button>
     <button class="tab-btn" data-view="honginki" onclick="switchView('honginki', this)" style="border-color:#a855f7; color:#d8b4fe;">🎯 홍인기 D+0·1·2 (3일 눌림·타점)</button>
@@ -5566,6 +5567,11 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
   <!-- 🕘 상단 「시간별 지수 흐름」 요약 바 + 「투자자별 수급」 띠는 2026-11-27 사용자 지시로
        메인 탭 「⏱️ 시간별 흐름」 통합 박스(오늘 종가베팅 공략 후보 바로 아래)로 옮겼다.
        같은 데이터(window.INDEX_HOURLY_FLOW · INDEX_FLOW_SUPPLY)를 그 박스가 그린다. -->
+  <!-- ★ 관심종목 전용 탭 — watchlist-tab.js 가 이 안을 그린다 (2026-11-30 신설)
+       · 저장소는 기존 watchlist.js(localStorage + Supabase stock_0623) 그대로
+       · 전일/당일 자동 구분 · 테마 필터 · 일봉 130봉 미니차트 · 카드 클릭 = 상세 차트 팝업 -->
+  <div id="tabWatchlist" style="display:none; padding-top:10px;"></div>
+
   <div id="tabOverview">
     <!-- 🌐 실시간 시세 레이더 (전 종목 /api/stock-live 20초 폴링 · live-extra.js 가 채운다) -->
     <div class="premarket-radar-box" id="premarketRadarBox" style="margin-bottom: 12px; background: linear-gradient(135deg, rgba(30,27,75,0.85) 0%, rgba(15,23,42,0.95) 100%); border: 1px solid #4338ca; border-radius: 10px; padding: 11px 13px;">
@@ -12893,6 +12899,7 @@ function bindTouchGestures(cv, opts) {
         var tBj = document.getElementById('tabBijoong');
         var tKk = document.getElementById('tabKkangto');
         var tIp = document.getElementById('tabIpo');
+        var tWl = document.getElementById('tabWatchlist');
 
         if (tO) tO.style.display = (view === 'overview') ? 'block' : 'none';
         if (tS) tS.style.display = (view === 'supply') ? 'block' : 'none';
@@ -12907,6 +12914,7 @@ function bindTouchGestures(cv, opts) {
         if (tBj) tBj.style.display = (view === 'bijoong') ? 'block' : 'none';
         if (tKk) tKk.style.display = (view === 'kkangto') ? 'block' : 'none';
         if (tIp) tIp.style.display = (view === 'ipo') ? 'block' : 'none';
+        if (tWl) tWl.style.display = (view === 'watchlist') ? 'block' : 'none';
         if (view === 'ipo' && window.IpoTab) { try { window.IpoTab.onShow(); } catch(e){} }
         if (view === 'analysis' && window.__renderGemSlots) { try { window.__renderGemSlots(); } catch(e){} }
 
@@ -12950,6 +12958,14 @@ function bindTouchGestures(cv, opts) {
             if (view === 'kkangto') window.KkangtoTab.onShow();
             else window.KkangtoTab.onHide();
           } catch(e) { console.error('KkangtoTab hook error:', e); }
+        }
+
+        // ★ 관심종목 전용 탭 — 열 때 카드·미니차트·실시간 폴링 시작, 닫으면 중지 (2026-11-30)
+        if (window.WatchTab) {
+          try {
+            if (view === 'watchlist') window.WatchTab.onShow();
+            else window.WatchTab.onHide();
+          } catch(e) { console.error('WatchTab hook error:', e); }
         }
 
         try {
@@ -22478,6 +22494,8 @@ window.BijoongTab = {
 
   <!-- ⭐ 관심종목(★) · 매수/손절/메모 · ☁️ Supabase(stock_0623) 폰·PC 동기화 -->
   <script defer src="watchlist.js"></script>
+  <!-- ★ 관심종목 전용 탭 (전일/당일 · 테마 필터 · 일봉 130봉 미니차트) — 2026-11-30 -->
+  <script defer src="watchlist-tab.js"></script>
 
   <!-- 📈 깡토 추세추종 탭 (전고점 5% 이내·돌파 스캔 · 2% 룰 5유닛 계산기 · 핵심선 차트) -->
   <script defer src="live-kkangto.js"></script>
