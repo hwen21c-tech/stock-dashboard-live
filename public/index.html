@@ -3348,11 +3348,27 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
 /* 시간별 수급 이동 타임라인 */
 .tl-box{margin:12px 0 8px; border:1px solid #0e7490; border-radius:10px; padding:9px 10px;
   background:linear-gradient(135deg,rgba(8,47,73,0.6) 0%,rgba(15,23,42,0.96) 60%,rgba(15,23,42,0.98) 100%);}
-.tl-head{display:flex; justify-content:space-between; align-items:baseline; gap:6px; flex-wrap:wrap;}
+.tl-head{display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; cursor:pointer;}
 .tl-title{font-size:12.5px; font-weight:900; color:#a5f3fc; line-height:1.35;}
 .tl-title .tl-sub{font-size:10px; font-weight:800; color:#67e8f9; margin-left:2px;}
 .tl-legend{display:flex; gap:4px; flex-wrap:wrap;}
 .tl-legend span{font-size:8.5px; font-weight:800; border-radius:3px; padding:1px 4px; border:1px solid #334155; color:#cbd5e1; background:rgba(2,6,23,0.6);}
+/* 🧭 시간별 수급 이동 — ⏱️ 시간별 흐름과 같은 기본 접힘 + 우측 슬롯 뱃지·펼치기 버튼 + 최신 1줄 요약 바 (2026-11-30 사용자 지시) */
+.tl-box.collapsed{padding-bottom:8px;}
+.tl-box.collapsed .tl-body{display:none;}
+.tl-badges{display:flex; align-items:center; gap:5px; flex-wrap:wrap;}
+.tl-badge-h{font-size:9.5px; font-weight:800; padding:2px 6px; border-radius:4px; white-space:nowrap;
+  background:rgba(56,189,248,0.16); color:#7dd3fc; border:1px solid rgba(56,189,248,0.45);}
+.tl-badge-h.wait{background:rgba(100,116,139,0.22); color:#cbd5e1; border-color:#475569;}
+.tl-toggle{font-size:10px; font-weight:900; padding:2px 8px; border-radius:4px; cursor:pointer; white-space:nowrap;
+  font-family:inherit; background:rgba(56,189,248,0.18); color:#e0f2fe; border:1px solid rgba(56,189,248,0.55);}
+.tl-toggle:active{transform:scale(0.97);}
+.tl-line{display:none; margin-top:6px; padding:5px 7px; border-radius:6px; font-size:10px; line-height:1.5; color:#e2e8f0;
+  background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.22); word-break:keep-all;}
+.tl-box.collapsed .tl-line{display:block;}
+.tl-line b{color:#a5f3fc;}
+.tl-line .mut{color:#64748b;}
+.tl-body .tl-legend{margin-top:5px;}
 .tl-scroll{display:flex; align-items:stretch; gap:6px; overflow-x:auto; padding:7px 1px 4px;
   -webkit-overflow-scrolling:touch; scrollbar-width:thin;}
 .tl-scroll::-webkit-scrollbar{height:4px;}
@@ -8231,19 +8247,30 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
 
 
 
-  <!-- 🧭 시간별 수급 이동 타임라인 (08:50 → 16:00 · 실측만 · 장중 상시 펼침) -->
-  <div class="tl-box" id="tlBox">
-    <div class="tl-head">
+  <!-- 🧭 시간별 수급 이동 타임라인 (08:50 → 17:30 · 실측만)
+       · 2026-11-30 사용자 지시 — ⏱️ 시간별 흐름과 같은 구조로 개편.
+         기본 접힘 + 우측 슬롯 뱃지·펼치기/접기 버튼 + 헤더 아래 최신 1줄 요약 바(접혀 있어도 항상 보인다).
+         펼침 상태는 저장하지 않으므로 새로고침하면 항상 접힌 채로 시작하고, 20초 폴링·탭 전환에는 펼침이 유지된다. -->
+  <div class="tl-box collapsed" id="tlBox" data-live="0">
+    <div class="tl-head" role="button" tabindex="0" aria-expanded="false" aria-controls="tlBody"
+         onclick="tlToggle()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tlToggle();}">
       <div class="tl-title">🧭 시간별 수급 이동 <span class="tl-sub">(08:50 → 17:30 · 외인·기관 수급 Δ + 테마 대금 순증 · 실측만)</span></div>
+      <div class="tl-badges">
+        <span class="tl-badge-h wait" id="tlSlotBadge">🧭 대기</span>
+        <button type="button" class="tl-toggle" id="tlToggleBtn" aria-expanded="false" onclick="event.stopPropagation();tlToggle()">펼치기</button>
+      </div>
+    </div>
+    <div class="tl-line" id="tlCollapsedLine">수급 이동 기록을 불러오는 중…</div>
+    <div class="tl-body" id="tlBody">
       <div class="tl-legend">
         <span style="border-color:#10b981; color:#6ee7b7;">🟢 유지</span>
         <span style="border-color:#f43f5e; color:#fda4af;">🔴 신규 유입</span>
         <span style="border-color:#f59e0b; color:#fcd34d;">🔀 수급 이동</span>
         <span style="border-color:#34d399; color:#6ee7b7;">💸 대금 순증</span><span>⏳ 대기</span>
       </div>
+      <div class="tl-scroll" id="tlScroll"></div>
+      <div class="tl-foot" id="tlFoot"></div>
     </div>
-    <div class="tl-scroll" id="tlScroll"></div>
-    <div class="tl-foot" id="tlFoot"></div>
   </div>
     <!-- WATCH_BOX_START -->
     <!-- 👀 지금 봐야 할 섹터 & 종목 (🧭 시간별 수급 이동 바로 아래 · 접기/펴기 · localStorage 기억) -->
@@ -17721,6 +17748,12 @@ function openDetail(title, v1, v2, desc, label1, label2) {
         if (!doc || !doc.body) return false;
 
         var tabIds = ['tabOverview', 'tabBijoong', 'tabSupply', 'tabAftermarket', 'tabAnalysis', 'tabNews', 'tabManju', 'tabRnzone', 'tabJongbe', 'tabCalendar', 'tabHonginki'];
+        /* 🧭 시간별 수급 이동 접힘/펼침은 핫스왑(무깜벙임 교체) 뒤에도 유지한다 */
+        var keepTlOpen = false;
+        try {
+          var tbOld = document.getElementById('tlBox');
+          keepTlOpen = !!(tbOld && tbOld.className.indexOf('collapsed') < 0);
+        } catch (eTl) { keepTlOpen = false; }
         var activeTabId = 'tabOverview';
         for (var i = 0; i < tabIds.length; i++) {
           var t = document.getElementById(tabIds[i]);
@@ -17753,6 +17786,19 @@ function openDetail(title, v1, v2, desc, label1, label2) {
             }
             curTab.style.display = (tabIds[j] === activeTabId) ? 'block' : 'none';
           }
+        }
+
+        if (keepTlOpen) {
+          try {
+            var tbNew = document.getElementById('tlBox');
+            if (tbNew && tbNew.className.indexOf('collapsed') >= 0) {
+              tbNew.className = tbNew.className.replace(/\s*collapsed/g, '');
+              var tbBtn = document.getElementById('tlToggleBtn');
+              if (tbBtn) { tbBtn.textContent = '접기'; tbBtn.setAttribute('aria-expanded', 'true'); }
+              var tbHead = tbNew.querySelector('.tl-head');
+              if (tbHead) tbHead.setAttribute('aria-expanded', 'true');
+            }
+          } catch (eTl2) { /* noop */ }
         }
 
         try {
@@ -22876,6 +22922,43 @@ window.BijoongTab = {
     return '';
   }
 
+  /* 접힌 헤더 1줄 요약 — 가장 최근 완료(done) 슬롯의 실측값만 쓴다(추측·전일 값 없음)
+     예) 13:00 · 엑스게이트 +22.67% · 외인 +1.26조 · 기관 -4,061억 · 선물 -1,277계약 · 양자암호/양자컴퓨팅 */
+  function tlSummaryHtml(s){
+    if(!s) return '';
+    var sup=s.supply||{}, k=sup.kospi||{}, f=sup.fut||{};
+    var bits=[];
+    if(s.leadName) bits.push(esc(s.leadName)+(s.leadChg?(' '+esc(s.leadChg)):''));
+    if(tlNum(k.foreign)!==null) bits.push('외인 '+tlEok(k.foreign));
+    if(tlNum(k.organ)!==null) bits.push('기관 '+tlEok(k.organ));
+    if(tlNum(f.foreign)!==null) bits.push('선물 '+tlSigned(f.foreign,'계약'));
+    var th=(s.themes||[]).filter(function(x){ return x && x.name; })[0];
+    if(th) bits.push(esc(tlName(th.name,16)));
+    var at=(s.measured && s.measured!==s.t) ? (' <span class="mut">('+esc(s.measured)+' 실측)</span>') : '';
+    return '<b>'+esc(s.t)+'</b>'+at+(bits.length?(' · '+bits.join(' · ')):' <span class="mut">실측값 기록 없음</span>');
+  }
+
+  /* 헤더 뱃지·접힘 요약 바 — 접힘/펼침과 무관하게 항상 최신 실측으로 갱신한다 */
+  function tlHeadInfo(slots, latest){
+    var badge=document.getElementById('tlSlotBadge');
+    var line=document.getElementById('tlCollapsedLine');
+    var list=slots||[];
+    var doneCnt=list.filter(function(s){ return s && s.state==='done'; }).length;
+    if(badge){
+      if(latest){
+        badge.className='tl-badge-h';
+        badge.textContent='🧭 '+(latest.measured||latest.t)+' 실측 · '+doneCnt+'/'+list.length+'슬롯';
+      }else{
+        badge.className='tl-badge-h wait';
+        badge.textContent='🧭 대기';
+      }
+    }
+    if(line){
+      line.innerHTML = latest ? tlSummaryHtml(latest)
+        : '<span class="mut">오늘 수급 이동 기록이 아직 없습니다.</span>';
+    }
+  }
+
   function renderTimeline(){
     var wrap=document.getElementById('tlScroll'); if(!wrap) return;
     var data=window.FLOW_TIMELINE||{};
@@ -22886,6 +22969,7 @@ window.BijoongTab = {
         '<span class="tl-badge b-wait">⏳ 대기</span>'+
         '<span class="tl-theme">'+(data.date?('마지막 기록 '+esc(data.date)+' '+esc(data.updated||'')):'기록 없음')+
         ' — 새 거래일 데이터가 들어오면 슬롯이 채워집니다(전일 값을 오늘로 표시하지 않음)</span></div>';
+      tlHeadInfo([], null);
       if(foot) foot.innerHTML='지금 <b>'+hhmm()+'</b> · 오늘자 타임라인 데이터 없음(추측값 없음)';
       return;
     }
@@ -22916,6 +23000,9 @@ window.BijoongTab = {
       }
     });
     wrap.innerHTML=html;
+    /* 헤더 뱃지·1줄 요약 바는 가장 최근 완료 슬롯 기준(완료 슬롯이 없으면 대기 문구) */
+    var doneList=slots.filter(function(s){ return s && s.state==='done'; });
+    tlHeadInfo(slots, doneList.length?doneList[doneList.length-1]:null);
     wrap.querySelectorAll('.tl-chip.done').forEach(function(el){
       el.addEventListener('click', function(){ openSlot(el.getAttribute('data-tl')); });
     });
@@ -22928,6 +23015,21 @@ window.BijoongTab = {
         '※ 완료된 슬롯을 누르면 그 시간대 <b>외인·기관 수급 변화</b>와 <b>테마 대금 순증</b> 상세가 열립니다. 아직 도래하지 않은 슬롯은 브리핑 전까지 <b>가짜·추측 수치 없이</b> 대기로 둡니다.';
     }
   }
+
+  /* 🧭 시간별 수급 이동 접기/펼치기 — ⏱️ 시간별 흐름과 같은 동작
+     · 새로고침 = 기본 접힘 / 20초 폴링·탭 전환 = 사용자가 펼쳤으면 그대로 유지(저장값 없음) */
+  window.tlToggle=function(){
+    var box=document.getElementById('tlBox'); if(!box) return;
+    var collapsed=box.className.indexOf('collapsed')>=0;
+    if(collapsed) box.className=box.className.replace(/\s*collapsed/g,'');
+    else box.className=(box.className+' collapsed').replace(/\s+/g,' ').trim();
+    var head=box.querySelector('.tl-head');
+    var tg=document.getElementById('tlToggleBtn');
+    if(head) head.setAttribute('aria-expanded', collapsed?'true':'false');
+    if(tg){ tg.textContent=collapsed?'접기':'펼치기'; tg.setAttribute('aria-expanded', collapsed?'true':'false'); }
+    /* 펼칠 때 최신 값으로 한 번 더 그린다(폴링 전에 비어 보이지 않게) */
+    if(collapsed){ try{ renderTimeline(); }catch(e){ /* noop */ } }
+  };
 
   /* ── 슬롯 상세 팝업: 수급 박스 + 테마 대금 순증 + 잠정 수급 배지 ── */
   function tlFlowRow(label, row, diffRow, unit, fmt){
@@ -23199,6 +23301,11 @@ window.BijoongTab = {
     if(!pmTouched) pmCollapsed = afterOpen();
     if(!seTouched) seCollapsed = afterOpen();
     renderPmState(); renderSeSnap(); renderSeState(); renderTimeline(); renderGemSlots(); flowFetchLatest(); watchCards();
+    /* 🧭 시간별 수급 이동은 기본 접힘 — 클래스·라벨·aria 를 모두 접힌 상태로 맞춘다(저장값 없음) */
+    var tlBox=document.getElementById('tlBox');
+    if(tlBox && tlBox.className.indexOf('collapsed')<0) tlBox.className=(tlBox.className+' collapsed').replace(/\s+/g,' ').trim();
+    var tlBtn=document.getElementById('tlToggleBtn');
+    if(tlBtn){ tlBtn.textContent='펼치기'; tlBtn.setAttribute('aria-expanded','false'); }
   }
 
   /* 동적 본체(Vercel)는 /data/flow_timeline_today.json 을 읽어 슬롯을 즉시 따라간다.
