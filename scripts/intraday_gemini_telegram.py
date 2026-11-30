@@ -145,7 +145,7 @@ DEFAULT_MODELS = [
 
 # 1회 호출 타임아웃 — 이 시간을 넘긴 모델은 버리고 다음 모델로 간다(총 소요 상한은 GEMINI_WALL_BUDGET).
 GEMINI_TIMEOUT_DEFAULT = 30
-GEMINI_WALL_BUDGET = 150  # 초 — Gemini 생성에 쓸 수 있는 전체 시간(3분 → 2분30초)
+GEMINI_WALL_BUDGET = 180  # 초 — Gemini 생성에 쓸 수 있는 전체 시간(모델 폴백+재작성 1회 포함)
 RETRYABLE = {429, 500, 502, 503, 504}
 
 # 텔레그램 한 통 4,096자 · 목표 2,000~3,200자
@@ -1493,6 +1493,10 @@ SYSTEM_PROMPT = """너는 한국 주식 채널 '폭스시그널'의 장중 정�
     미장 숫자가 없거나 '새 정규장 값이 없다'고 적혀 있으면 미장 줄을 통째로 뺀다(예전 값을 오늘처럼 쓰지 않는다).
 17. [시나리오 오답 노트]의 숫자는 그날(과거) 값이다. 오늘 수치처럼 쓰지 않고 '피할 것'·'체크포인트'의
     원칙으로만 반영한다(예: '연속이 확인되지 않은 수급은 전환 1일차로만 본다').
+18. 숫자 표기: FACTS의 값을 그대로 옮긴다. 지수는 10원 단위로 줄여 써도 된다(5,151.24 → 5,150).
+    수급 금액은 '1조 2,550억'처럼 조·억으로 끊어 써도 된다(12,550억).
+    오늘 브리핑에서 이미 발표한 시나리오 구간·기준선(예: 5,000·5,070·5,150)은 FACTS에 없어도 인용할 수 있다
+    — 다만 발표한 그대로의 값만 쓰고, 오늘 브리핑·FACTS 어디에도 없는 숫자를 새로 만들지 않는다.
 
 [출력 형식]
 {헤드라인 한 줄 — 지수 방향 + 핵심 수급 또는 대장 테마, 30자 안팎}
@@ -1525,7 +1529,7 @@ SYSTEM_PROMPT = """너는 한국 주식 채널 '폭스시그널'의 장중 정�
 - 대장 {종목} {등락률} ({거래대금})
 - 동반 {종목} {등락률} ({거래대금})
 - {FACTS에 그 테마에 붙은 뉴스 헤드라인. 없으면 '재료 뉴스 미수신'}
-- {테마2} {등락률} — 구성 {상승}상승/{하락}하락
+- {테마2} {등락률} — 구성 {종목수}종목 중 상승 {상승} · 하락 {하락}
 - 대장 {종목} {등락률} ({거래대금})
 - 재료: {헤드라인 또는 미수신}
 - 공시: {FACTS의 그 테마 '당일 공시' — 주요 공시가 없으면 '주요 공시 없음'}
@@ -1662,23 +1666,161 @@ def numbers_in(text):
     return out
 
 
-def allowed_numbers(ftext):
+def _allow_variants(allowed, v):
+    """한 실측값에서 파생될 수 있는 '같은 숫자의 다른 표기'를 허용 집합에 넣는다."""
+    allowed.add(round(v, 4))
+    allowed.add(float(round(v)))          # 정수 반올림 허용
+    allowed.add(float(math.floor(v)))     # 내림 표기 허용 (4,697.51 → 4,697)
+    allowed.add(float(math.ceil(v)))      # 올림 표기 허용
+    allowed.add(round(v, 1))              # 소수 1자리 반올림 허용
+    allowed.add(round(v, 2))
+    if abs(v) >= 100:                     # 억 → 조 변환 허용
+        allowed.add(round(v / 10000, 1))
+        allowed.add(round(v / 10000, 2))
+        # 십·백 단위 반올림/절사 표기 허용 (5,151.24 → 5,150 / 4,915.68 → 4,920)
+        #   장중 본문은 지수를 10원 단위로 읽기 좋게 줄여 쓴다 — 창작이 아니다.
+        for step in (10, 100):
+            allowed.add(float(round(v / step) * step))
+            allowed.add(float(math.floor(v / step) * step))
+            allowed.add(float(math.ceil(v / step) * step))
+    if abs(v) >= 10000:                   # 원 → 억/조 표기 변환 허용
+        allowed.add(round(v / 1e8, 1))
+        allowed.add(round(v / 1e8, 0))
+        # '1조 2,550억' 처럼 조 단위로 끊어 쓴 표기 허용 (12,550억 → 조 1 · 나머지 2,550)
+        iv = int(v)
+        allowed.add(float(iv // 10000))
+        allowed.add(float(iv % 10000))
+
+
+def allowed_numbers(ftext, extra_text=""):
+    """검증에 통과시킬 숫자 집합 — FACTS + 당일 브리핑·기준선 원문(extra_text)."""
     allowed = set()
-    for v in numbers_in(ftext):
-        allowed.add(round(v, 4))
-        allowed.add(float(round(v)))          # 정수 반올림 허용
-        allowed.add(float(math.floor(v)))     # 내림 표기 허용 (4,697.51 → 4,697)
-        allowed.add(float(math.ceil(v)))      # 올림 표기 허용
-        allowed.add(round(v, 1))              # 소수 1자리 반올림 허용
-        allowed.add(round(v, 2))
-        if abs(v) >= 100:                     # 억 → 조 변환 허용
-            allowed.add(round(v / 10000, 1))
-            allowed.add(round(v / 10000, 2))
-        if abs(v) >= 10000:                   # 원 → 억/조 표기 변환 허용
-            allowed.add(round(v / 1e8, 1))
-            allowed.add(round(v / 1e8, 0))
+    for text in (ftext, extra_text or ""):
+        if not text:
+            continue
+        for v in numbers_in(text):
+            _allow_variants(allowed, v)
     allowed |= SAFE_INTS
     return allowed
+
+
+# 당일 브리핑·화면 피드 — 시나리오/기준선 숫자의 출처(2026-11-30 13:00 오탐 재발 방지)
+CONTEXT_NUM_FILES = (
+    "public/data/content_auto_latest.json",     # 오늘 자동 생성 콘텐츠(시나리오·기준선·수급 문장)
+    "public/data/latest-briefing.json",         # 오늘 마지막 정규 브리핑(요약·본문 발췌)
+    "public/data/daily_levels.json",
+    "public/data/opening-picks.json",
+    "public/data/scenario_retro_notes.json",    # 시나리오 오답 노트(과거 교훈 숫자)
+    "public/data/flow_timeline_today.json",     # 오늘 앞선 회차(발송본 전문)
+    "public/data/index_hourly_flow.json",
+)
+
+
+def context_number_text(script_dir):
+    """오늘 발행한 브리핑·시나리오·기준선의 숫자 원문을 모은다.
+
+    13:00 실행에서 `5,150`(당일 08:50·12:00 브리핑의 시나리오 상단)을 근거 없는 숫자로
+    오탐해 정상 본문(3,258자·3,375자)이 전부 탈락했다. 숫자 검증은 FACTS 만 보므로
+    '오늘 이미 발표한 기준선'을 알 수 없었다 — 그래서 오늘 것만 따로 모아 허용한다.
+    (파일이 없으면 조용히 건너뛴다 — Actions 체크아웃에는 briefings/ 가 없다)
+    """
+    root = dashboard_root(script_dir) or os.path.abspath(os.path.join(script_dir, ".."))
+    day = kst_now().strftime("%Y-%m-%d")
+    paths = []
+    # ① 로컬 아카이브 원문: <repo>/briefings/, <워크스페이스>/briefings/
+    for d in (os.path.join(root, "briefings"),
+              os.path.join(os.path.dirname(os.path.abspath(root)), "briefings")):
+        if not os.path.isdir(d):
+            continue
+        try:
+            names = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for name in names:
+            if name.startswith(day) and name.endswith((".md", ".txt")):
+                paths.append(os.path.join(d, name))
+    # ② 화면 피드(배포본에 늘 있는 것)
+    for rel in CONTEXT_NUM_FILES:
+        p = os.path.join(root, rel)
+        if os.path.exists(p):
+            paths.append(p)
+    chunks = []
+    for p in paths:
+        try:
+            with open(p, encoding="utf-8") as fh:
+                chunks.append(fh.read())
+        except (OSError, UnicodeDecodeError):
+            continue
+    return "\n".join(chunks)
+
+
+def briefing_baseline_text(script_dir, limit=4):
+    """오늘 이미 발표한 시나리오·기준선 줄을 짧게 발췌해 FACTS 끝에 붙인다.
+
+    FACTS 의 [기준선] 은 daily_levels.json 기반이라 지난 값일 수 있다(11/26 값이 남아
+    있는 경우). 모델이 오늘 발표본과 다른 기준선을 쓰지 않게, 오늘 브리핑 문장을
+    근거로 함께 보여 준다. 파일이 없으면 빈 문자열.
+    """
+    root = dashboard_root(script_dir) or os.path.abspath(os.path.join(script_dir, ".."))
+    day = kst_now().strftime("%Y-%m-%d")
+    texts = []
+    for d in (os.path.join(root, "briefings"),
+              os.path.join(os.path.dirname(os.path.abspath(root)), "briefings")):
+        if not os.path.isdir(d):
+            continue
+        try:
+            names = sorted((n for n in os.listdir(d) if n.startswith(day) and n.endswith(".md")),
+                           reverse=True)   # 가장 최근 브리핑부터
+        except OSError:
+            continue
+        for name in names:
+            try:
+                with open(os.path.join(d, name), encoding="utf-8") as fh:
+                    texts.append(fh.read())
+            except (OSError, UnicodeDecodeError):
+                continue
+    if not texts:
+        p = os.path.join(root, "public", "data", "latest-briefing.json")
+        try:
+            with open(p, encoding="utf-8") as fh:
+                d = json.load(fh)
+            texts.append(str(d.get("summaryLine") or ""))
+            texts.append(str(d.get("bodyExcerpt") or ""))
+        except (OSError, ValueError):
+            pass
+    seen, picked = set(), []
+    range_re = re.compile(r"\d{1,3}(?:,\d{3})+\s*[~∼\-–]\s*\d{1,3}(?:,\d{3})+")   # 4,875~4,990 같은 지수 구간
+    for t in texts:
+        for raw in t.splitlines():
+            s = raw.strip()
+            if not s or s.startswith("■") or len(s) > 180:
+                continue
+            if s.startswith("|"):   # 시나리오 표 행 → 셀을 ' · '로 이어 읽게 만든다
+                cells = [c.strip() for c in s.strip("|").split("|")]
+                if all(set(c) <= set("-: ") for c in cells):
+                    continue
+                s = " · ".join(c for c in cells if c)
+                if len(s) > 180:
+                    continue
+            # 범위 숫자 + (시나리오/기준선 단어 ∪ 확률·구간이 함께 있는 표 행)만
+            if not range_re.search(s):
+                continue
+            if not (re.search("시나리오|기준선", s)
+                    or (s.count(" · ") >= 2 and re.search(r"\d+\s*%", s))):
+                continue
+            s = re.sub(r"^[-•]\s*", "", s.replace("**", "").replace("`", "")).strip()
+            if s in seen:
+                continue
+            seen.add(s)
+            picked.append(s[:170])
+            if len(picked) >= limit:
+                break
+        if len(picked) >= limit:
+            break
+    if not picked:
+        return ""
+    return "\n[오늘 브리핑 기준선·시나리오 (이미 발표한 값 — 그대로 인용할 것)]\n" + "\n".join(
+        f"- {s}" for s in picked)
 
 
 def body_min_chars(facts):
@@ -1724,7 +1866,7 @@ def normalize_headers(body):
     return "\n".join(out)
 
 
-def validate_body(body, ftext, phase=None, min_chars=BODY_MIN):
+def validate_body(body, ftext, phase=None, min_chars=BODY_MIN, allowed=None, context_text=""):
     """(ok, 문제점 리스트). 숫자 창작·형식 누락·분량 미달을 잡는다."""
     problems = []
     lines = [ln.strip() for ln in body.strip().splitlines() if ln.strip()]
@@ -1806,7 +1948,7 @@ def validate_body(body, ftext, phase=None, min_chars=BODY_MIN):
     if phase in ("장전", "프리마켓") and "출발" in body:
         problems.append(f"국면 불일치: {phase}인데 '출발' 서술")
 
-    allowed = allowed_numbers(ftext)
+    allowed = allowed if allowed is not None else allowed_numbers(ftext, context_text)
     unknown = []
     for n in numbers_in(body):
         hit = any(abs(n - a) <= 0.011 or (a != 0 and abs(n - a) / abs(a) < 1e-9) for a in allowed)
@@ -1918,8 +2060,12 @@ def _breadth(r):
     return f"{int(b['up'])}:{int(b['down'])}"
 
 
-def fallback_body(f):
-    """Gemini 실패 시 — 실측값만으로 같은 5블록 양식."""
+def fallback_body(f, interpret_lines=None):
+    """Gemini 실패 시 — 실측값만으로 같은 5블록 양식.
+
+    interpret_lines: 검증에서 숫자·어휘만 걸린 Gemini 초안에서 추려낸 [해석] 줄.
+    넘기면 '해석 생략'으로 끝내지 않고 그 문장을 그대로 살린다(2026-11-30 13:00 재발 방지).
+    """
     k, q = f["indices"][0], f["indices"][1]
     fl = f.get("flows") or {}
     fu = f.get("futures")
@@ -2028,7 +2174,10 @@ def fallback_body(f):
             break
     if streak_rows:
         flow.append("연속 수급(확정): " + " / ".join(streak_rows))
-    flow.append("[해석] 수급 해석 문장은 Gemini 응답 실패로 생략했습니다. 위 수치는 수집된 실측값 그대로입니다.")
+    if interpret_lines:
+        flow.extend(interpret_lines)
+    else:
+        flow.append("[해석] 수급 해석 문장은 Gemini 응답 실패로 생략했습니다. 위 수치는 수집된 실측값 그대로입니다.")
 
     # 🔥
     themes = []
@@ -2777,6 +2926,46 @@ def write_timeline(root, slot_t, slot, now, patch_html=True):
     return changed, data
 
 
+SOFT_PROBLEMS = ("근거 없는 숫자", "근거 없는 원인 어휘", "분량 부족")
+
+
+def only_soft_problems(problems):
+    """형식·섹션·국면은 다 맞고 숫자·어휘·분량만 걸린 초안인가 — 살릴 가치가 있는 초안."""
+    return bool(problems) and all(p.startswith(SOFT_PROBLEMS) for p in problems)
+
+
+def salvage_interpret_lines(drafts, allowed, limit=3):
+    """숫자·어휘만 걸린 초안에서 '[해석]' 줄만 골라 다시 검수해 살린다.
+
+    본문 전체를 대체 본문으로 내보내야 하더라도, 수급 해석은 오늘 실측을 읽은
+    Gemini 문장이 낫다 — '해석 생략'으로 끝내지 않기 위한 안전망(2026-11-30).
+    숫자가 허용 집합 밖이거나 마크다운이 섞인 줄은 버리고, 최대 limit 줄만 쓴다.
+    """
+    out = []
+    for d in sorted(drafts, key=lambda x: -x["chars"]):
+        if not only_soft_problems(d["problems"]):
+            continue
+        for ln in d["text"].splitlines():
+            s = re.sub(r"^[-•*]\s*", "", ln.strip()).strip()
+            if not s.startswith("[해석]"):
+                continue
+            body = s[len("[해석]"):].strip()
+            if not (20 <= len(body) <= 320):
+                continue
+            if "**" in s or "##" in s:
+                continue
+            bad = [n for n in numbers_in(body) if not any(abs(n - a) <= 0.011 for a in allowed)]
+            if bad:
+                continue
+            if s not in out:
+                out.append(s)
+            if len(out) >= limit:
+                break
+        if len(out) >= limit:
+            break
+    return out
+
+
 def repo_root_of(path):
     """파일이 속한 git 저장소 루트(없으면 None)."""
     p = os.path.abspath(path)
@@ -2789,8 +2978,16 @@ def repo_root_of(path):
         p = parent
 
 
-def git_commit_push(repo, files, message, push=False):
-    """그 저장소에 속한 파일만 커밋(원하면 push). 실패해도 발송은 성공이므로 예외를 던지지 않는다."""
+def git_commit_push(repo, files, message, push=False, retries=3, reapply=None):
+    """그 저장소에 속한 파일만 커밋(원하면 push). 실패해도 발송은 성공이므로 예외를 던지지 않는다.
+
+    2026-11-30 13:00 실행에서 `git push` 가 'fetch first' 로 거부됐다(동시 푸시: 관제탑 직접 커밋)
+    고, 있던 재시도 코드는 `origin/HEAD` 를 upstream 으로 썼는데 Actions 체크아웃에는
+    origin/HEAD 가 없어 rebase 가 늘 실패했다. → 실제 브랜치명을 읽어 `origin/<br>` 로
+    rebase 하고, 최대 3회까지 다시 시도한다.
+    reapply: rebase 충돌 시 콜백 — 같은 JSON 을 상대도 고쳤을 때, 상대(원격) 버전을 택한 뒤
+    내 회차를 다시 써 넣는다(타임라인은 슬롯 병합이므로 이게 맞다).
+    """
     import subprocess
 
     def run(args, **kw):
@@ -2803,34 +3000,67 @@ def git_commit_push(repo, files, message, push=False):
         return False, "이 저장소 파일 없음"
     if not os.path.isdir(os.path.join(base, ".git")):
         return False, "git 저장소가 아님(파일만 갱신)"
+    br = (run(["git", "rev-parse", "--abbrev-ref", "HEAD"]).stdout or "main").strip() or "main"
     try:
         add = run(["git", "add", "--"] + rel)
         if add.returncode != 0:
             return False, f"add 실패: {(add.stderr or '')[:160]}"
         staged = run(["git", "diff", "--cached", "--quiet", "--"] + rel)
         if staged.returncode == 0:
-            return True, "변경 없음(이미 반영된 슬롯)"
-        com = run(["git", "-c", "user.name=github-actions[bot]",
-                   "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-                   "commit", "-m", message, "--"] + rel)
-        if com.returncode != 0:
-            return False, f"커밋 실패: {(com.stderr or com.stdout or '')[:160]}"
+            # 새 변경은 없지만 '이미 커밋하고 푸시만 실패한' 상태일 수 있다 — 그때는 푸시를 시도한다
+            ahead = run(["git", "rev-list", "--count", f"origin/{br}..HEAD"])
+            ahead_n = (ahead.stdout or "0").strip() if ahead.returncode == 0 else "0"
+            if not (push and ahead_n not in ("", "0")):
+                return True, "변경 없음(이미 반영된 슬롯)"
+        else:
+            com = run(["git", "-c", "user.name=github-actions[bot]",
+                       "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+                       "commit", "-m", message, "--"] + rel)
+            if com.returncode != 0:
+                return False, f"커밋 실패: {(com.stderr or com.stdout or '')[:160]}"
     except Exception as e:  # noqa: BLE001
         return False, f"커밋 예외: {e}"
     if not push:
         return True, "커밋만(푸시 생략)"
-    p = run(["git", "push", "origin", "HEAD"])
-    if p.returncode != 0:
-        # 원격이 앞서 있으면(30분 동기화와 겹침) rebase 후 한 번 더
-        run(["git", "fetch", "origin", "--depth=1"])
-        rb = run(["git", "rebase", "--autostash", "origin/HEAD"])
+
+    ident = ["-c", "user.name=github-actions[bot]",
+             "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"]
+    notes = []
+    for attempt in range(1, retries + 1):
+        p = run(["git", "push", "origin", f"HEAD:refs/heads/{br}"])
+        if p.returncode == 0:
+            return True, ("커밋·푸시 완료" if attempt == 1 else f"커밋·푸시 완료({attempt}회차)")
+        first = ((p.stderr or p.stdout or "").strip().splitlines() or ["?"])[0][:110]
+        notes.append(f"{attempt}회:{first}")
+        if attempt >= retries:
+            break
+        # 원격이 앞서 있으면: 깊이를 늘려 받고 rebase 후 다시 push
+        run(["git", "fetch", "--deepen=50", "origin", f"+refs/heads/{br}:refs/remotes/origin/{br}"])
+        run(["git", "fetch", "origin", f"+refs/heads/{br}:refs/remotes/origin/{br}"])
+        rb = run(["git"] + ident + ["rebase", "--autostash", f"origin/{br}"])
         if rb.returncode != 0:
-            run(["git", "rebase", "--abort"])
-            return False, f"푸시 실패(원격 충돌): {(p.stderr or '')[:160]}"
-        p = run(["git", "push", "origin", "HEAD"])
-    if p.returncode != 0:
-        return False, f"푸시 실패: {(p.stderr or p.stdout or '')[:200]}"
-    return True, "커밋·푸시 완료"
+            conflicted = (run(["git", "diff", "--name-only", "--diff-filter=U"]).stdout or "").split()
+            handled = False
+            if conflicted and reapply is not None:
+                # rebase 중 'ours' = 상대(원격) 브랜치 — 원격 버전을 택고 내 회차를 다시 써 넣는다
+                run(["git", "checkout", "--ours", "--"] + conflicted)
+                try:
+                    reapply()
+                    run(["git", "add", "--"] + conflicted)
+                    cont = run(["git"] + ident + ["rebase", "--continue"],
+                               env={**os.environ, "GIT_EDITOR": "true"})
+                    handled = cont.returncode == 0
+                    if not handled:
+                        notes.append("rebase 계속 실패")
+                except Exception as e:  # noqa: BLE001
+                    notes.append(f"재적용 오류: {str(e)[:60]}")
+            if not handled:
+                run(["git", "rebase", "--abort"])
+                last = ((rb.stderr or rb.stdout or "").strip().splitlines() or ["?"])[-1][:110]
+                notes.append(f"rebase 실패:{last}")
+                break
+        time.sleep(min(2 * attempt, 6))
+    return False, "푸시 실패 — " + " / ".join(notes[:3])
 
 
 def apply_timeline(facts, slot_t, measured, body, generator, script_dir,
@@ -2867,7 +3097,10 @@ def apply_timeline(facts, slot_t, measured, body, generator, script_dir,
     for rr, files in groups.items():
         if not rr:
             continue
-        ok, note = git_commit_push(rr, files, msg, push=push)
+        def _reapply(_root=root):
+            """rebase 충돌 시: 원격 버전 위에 이번 회차 슬롯만 다시 병합한다."""
+            write_timeline(_root, slot_t, slot, now, patch_html=patch_html)
+        ok, note = git_commit_push(rr, files, msg, push=push, reapply=_reapply)
         log(("✓ " if ok else "⚠️ ") + f"타임라인 git({os.path.basename(rr)}): {note}")
         if not ok and push:
             log("   → 워크플로 permissions(contents: write) 또는 원격 상태를 확인해야 합니다")
@@ -2913,7 +3146,7 @@ def main(argv=None):
     ap.add_argument("--deep-budget", type=float, default=25.0,
                     help="심화 분석(네트워크)에 쓸 최대 초 — 넘기면 남은 항목은 버린다")
     ap.add_argument("--timeout", type=int, default=GEMINI_TIMEOUT_DEFAULT,
-                    help=f"Gemini 호출 1회 타임아웃(초, 기본 {GEMINI_TIMEOUT_DEFAULT}) — 큰 모델은 +5초")
+                    help=f"Gemini 호출 1회 타임아웃 기준(초, 기본 {GEMINI_TIMEOUT_DEFAULT}) — flash-lite ±0, flash +10, 3.8-flash/pro +25")
     ap.add_argument("--max-tokens", type=int, default=4096, help="Gemini maxOutputTokens")
     ap.add_argument("--summary", default=None, help="결과 JSON 을 Actions 요약(markdown)으로 출력")
     ap.add_argument("--timeline-slot", default=None,
@@ -2997,6 +3230,12 @@ def main(argv=None):
                     deep=not args.no_deep, deep_budget=args.deep_budget)
     ftext = facts_text(facts)
 
+    # 오늘 이미 발표한 시나리오·기준선 — 모델이 다른 기준선을 쓰지 않게 계산기에 붙인다
+    baseline_txt = "" if args.no_ai else briefing_baseline_text(script_dir)
+    if baseline_txt:
+        ftext = ftext + "\n" + baseline_txt
+        log(f"📌 오늘 브리핑 기준선 발췌 {baseline_txt.count(chr(10))}줄 — FACTS에 함께 전달")
+
     if args.print_facts:
         print(ftext)
         return 0
@@ -3015,21 +3254,32 @@ def main(argv=None):
     body = None
     validation = None
     soft_best = None   # 분량만 모자란 초안 — 형식·숫자를 통과한 것 중 가장 긴 것
+    drafts = []        # 탈락한 초안 전체 — 안전망([해석] 구제·위반 지목 재작성)이 다시 본다
+    salvage_lines = []
     if not args.no_ai and api_key:
         models = [args.model] if args.model else (
             [m.strip() for m in args.models.split(",") if m.strip()] if args.models else DEFAULT_MODELS
         )
+        # 숫자 허용 집합: FACTS + 오늘 브리핑·시나리오·기준선 원문
+        ctx_text = context_number_text(script_dir)
+        allowed = allowed_numbers(ftext, ctx_text)
+        log(f"🔢 숫자 허용 — FACTS {len(numbers_in(ftext))}개 + 기준선·브리핑 원문 {len(ctx_text):,}자 "
+            f"→ 허용 표기 {len(allowed):,}개")
         base_text = f"FACTS:\n{ftext}\n\n위 FACTS만으로 5블록 장중 브리핑 본문을 작성하라."
         started = time.time()
 
         def model_timeout(name):
-            """1회 호출 타임아웃 — lite 30초, 큰 모델 35초(기본값 기준)."""
-            return args.timeout + (0 if "flash-lite" in name else 5)
+            """1회 호출 타임아웃 — lite 30초, 3.5-flash 40초, 3.8-flash 55초(우선순위)."""
+            if "flash-lite" in name:
+                return args.timeout
+            if name.endswith("3.8-flash") or "pro" in name:
+                return args.timeout + 25
+            return args.timeout + 10
 
-        def try_models(model_list, pass_no):
+        def try_models(model_list, pass_no, start_prompt=None):
             nonlocal body, validation, soft_best
             for model in model_list:
-                prompt = base_text
+                prompt = start_prompt or base_text
                 for attempt in (1, 2):
                     if time.time() - started > GEMINI_WALL_BUDGET:
                         log(f"… Gemini 전체 시간 {GEMINI_WALL_BUDGET}초 초과 — 남은 모델 건너뜀")
@@ -3044,10 +3294,12 @@ def main(argv=None):
                         )
                         cand = clean_body(text)
                         ok, problems = validate_body(cand, ftext, phase=(facts.get("tabs") or {}).get("session_phase"),
-                                                     min_chars=body_min_chars(facts))
+                                                     min_chars=body_min_chars(facts), allowed=allowed)
                         gens.append({"model": model, "pass": pass_no, "attempt": attempt, "ok": ok,
                                      "problems": problems, "chars": len(cand),
                                      "sec": round(time.time() - t0, 1), "usage": usage})
+                        drafts.append({"model": model, "text": cand, "problems": problems,
+                                       "chars": len(cand), "pass": pass_no})
                         if ok:
                             body = cand
                             validation = {"ok": True, "problems": [], "chars": len(cand)}
@@ -3104,12 +3356,45 @@ def main(argv=None):
             }
             log(f"↺ 분량 미달 최선 초안 채택 ({soft_best[0]}자, {soft_best[3]})")
 
+        # ── 안전망 ①: 위반 항목만 콕 집어 1회 더 (2026-11-30) ────────────
+        #   섹션·형식·국면은 다 맞고 숫자·어휘만 걸린 초안이 있으면, 그 초안을 그대로 주고
+        #   지적된 항목만 고치게 한 번 더 요청한다(전 모델 재생성보다 빠르고 정확).
+        if not body:
+            fixable = [d for d in drafts
+                       if only_soft_problems(d["problems"]) and d["chars"] >= body_min_chars(facts)]
+            if fixable and time.time() - started < GEMINI_WALL_BUDGET - 25:
+                fix = max(fixable, key=lambda d: d["chars"])
+                log(f"↺ 위반 항목만 지목해 1회 재작성 요청 ({fix['model']} {fix['chars']}자, "
+                    f"{fix['problems']})")
+                repair_prompt = (base_text + "\n\n[직전 초안]\n" + fix["text"] +
+                                 "\n\n[검증에서 지적된 항목 — 이 항목만 고친다]\n" +
+                                 "\n".join(f"- {p}" for p in fix["problems"]) +
+                                 "\n\n지적된 숫자·어휘는 FACTS·오늘 기준선에 없다. 다른 숫자로 바꿔 새로 만들지 말고,"
+                                 " 그 숫자가 들어간 문장은 삭제하거나 FACTS의 실제 값으로 바꾼다."
+                                 " 나머지 문장·5블록 형식·분량은 그대로 두고 전체 본문을 다시 출력하라.")
+                try_models([fix["model"]], 3, start_prompt=repair_prompt)
+                if not body and soft_best:
+                    b = soft_best
+                    body = b[1]
+                    validation = {"ok": True, "problems": ["분량 미달이나 형식·숫자 검증 통과 → 최선 초안 채택"] + b[2],
+                                  "chars": b[0], "model": b[3]}
+
+        # ── 안전망 ②: 그래도 없으면 [해석] 줄만 구제해 대체 본문에 살린다 ─────
+        #   '해석 문장은 Gemini 응답 실패로 생략했습니다'로 끝내지 않는다.
+        if not body and drafts:
+            salvage_lines = salvage_interpret_lines(drafts, allowed)
+            if salvage_lines:
+                log(f"↺ [해석] 구제 {len(salvage_lines)}줄 — 숫자·어휘 재검수 통과분만 대체 본문에 싣는다")
+
     generator = "gemini"
     if not body:
-        body = fallback_body(facts)
+        body = fallback_body(facts, interpret_lines=salvage_lines)
         generator = "fallback"
-        validation = {"ok": True, "problems": ["Gemini 미사용 — 실측 대체 본문"], "chars": len(body)}
-        log("⚠️ Gemini 본문 없음 → 실측 대체 본문으로 발송")
+        note = (f" — 검수한 [해석] {len(salvage_lines)}줄 구제" if salvage_lines else "")
+        validation = {"ok": True,
+                      "problems": [f"Gemini 초안은 숫자·어휘 검증 탈락 → 실측 대체 본문{note}"],
+                      "chars": len(body), "salvaged_interpretations": len(salvage_lines)}
+        log(f"⚠️ Gemini 본문 없음 → 실측 대체 본문으로 발송{note}")
 
     # Gemini 실패 시에만 '실측 요약'임을 밝힌다(공개 헤더에는 AI 표기를 넣지 않는다)
     header_line = header if generator == "gemini" else f"{header} (실측 요약)"
