@@ -1,173 +1,19 @@
 {
  "schema": "fox-signal-scorecard/v1",
- "updatedAt": "2026-11-30T12:24:21+09:00",
+ "updatedAt": "2026-11-30T16:24:08+09:00",
  "asOfTradingDay": "2026-11-30",
  "basis": "네이버 일봉(OHLC) 실측 · 브리핑·초안에 적힌 종목·기준선만 채점(해석 없음)",
- "headline": "레인보우로보틱스 2213억 +9.40% · 에이엘로봇 1044억 +1.23% · 에이엘로봇 1044억 +1.23%",
+ "headline": "레인보우로보틱스 2213억 +7.89% · 에이엘로봇 1044억 +0.71% · 에이비엘바이오 693억 +4.80%",
  "summary": {
-  "measured": 17,
-  "up": 11,
+  "measured": 10,
+  "up": 6,
   "down": 0,
-  "held": 6,
+  "held": 4,
   "broken": 0,
-  "pending": 0,
-  "items": 17
+  "pending": 1,
+  "items": 11
  },
  "items": [
-  {
-   "id": "stock:466100:2026-11-30:피클 초안(pre)",
-   "kind": "stock",
-   "name": "클로봇",
-   "code": "466100",
-   "source": "data/content_auto_latest.json",
-   "sourceLabel": "피클 초안(pre)",
-   "signalAt": "2026-11-30T20:10:00+09:00",
-   "targetTradeDate": "2026-11-30",
-   "valueEok": 681.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-11-30",
-    "prevClose": 23650.0,
-    "open": 27300.0,
-    "high": 27450.0,
-    "low": 25100.0,
-    "close": 25500.0,
-    "changePct": 7.82,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "stock:471800:2026-11-30:피클 초안(pre)",
-   "kind": "stock",
-   "name": "에이엘로봇",
-   "code": "471800",
-   "source": "data/content_auto_latest.json",
-   "sourceLabel": "피클 초안(pre)",
-   "signalAt": "2026-11-30T20:10:00+09:00",
-   "targetTradeDate": "2026-11-30",
-   "valueEok": 1044.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-11-30",
-    "prevClose": 11340.0,
-    "open": 11910.0,
-    "high": 12260.0,
-    "low": 11200.0,
-    "close": 11480.0,
-    "changePct": 1.23,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "stock:298380:2026-11-30:피클 초안(pre)",
-   "kind": "stock",
-   "name": "에이비엘바이오",
-   "code": "298380",
-   "source": "data/content_auto_latest.json",
-   "sourceLabel": "피클 초안(pre)",
-   "signalAt": "2026-11-30T20:10:00+09:00",
-   "targetTradeDate": "2026-11-30",
-   "valueEok": 693.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-11-30",
-    "prevClose": 47900.0,
-    "open": 47550.0,
-    "high": 50600.0,
-    "low": 46750.0,
-    "close": 49500.0,
-    "changePct": 3.34,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "stock:006800:2026-11-30:피클 초안(pre)",
-   "kind": "stock",
-   "name": "미래에셋증권",
-   "code": "006800",
-   "source": "data/content_auto_latest.json",
-   "sourceLabel": "피클 초안(pre)",
-   "signalAt": "2026-11-30T20:10:00+09:00",
-   "targetTradeDate": "2026-11-30",
-   "valueEok": 655.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-11-30",
-    "prevClose": 23350.0,
-    "open": 24500.0,
-    "high": 25650.0,
-    "low": 23950.0,
-    "close": 25050.0,
-    "changePct": 7.28,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "stock:232680:2026-11-30:피클 초안(pre)",
-   "kind": "stock",
-   "name": "라온로보틱스",
-   "code": "232680",
-   "source": "data/content_auto_latest.json",
-   "sourceLabel": "피클 초안(pre)",
-   "signalAt": "2026-11-30T20:10:00+09:00",
-   "targetTradeDate": "2026-11-30",
-   "valueEok": 745.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-11-30",
-    "prevClose": 15220.0,
-    "open": 16060.0,
-    "high": 16350.0,
-    "low": 15200.0,
-    "close": 15460.0,
-    "changePct": 1.58,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "level:코스피:5000.0:지지:2026-11-30",
-   "kind": "index",
-   "market": "코스피",
-   "name": "코스피",
-   "source": "briefings/2026-11-30_0850.md",
-   "sourceLabel": "08:50 프리마켓 마감 & 09:00 시초가 타점 브리핑",
-   "signalAt": "2026-11-30T08:50:00+09:00",
-   "targetTradeDate": "2026-11-30",
-   "level": 5000.0,
-   "levelKind": "지지",
-   "verdict": "유지",
-   "result": {
-    "tradeDate": "2026-11-30",
-    "close": 5142.94,
-    "low": 5012.87,
-    "high": 5142.94,
-    "held": true,
-    "verdict": "유지",
-    "gapPct": 2.86
-   }
-  },
-  {
-   "id": "level:코스피:4923.52:지지:2026-11-30",
-   "kind": "index",
-   "market": "코스피",
-   "name": "코스피",
-   "source": "briefings/2026-11-30_0850.md",
-   "sourceLabel": "08:50 프리마켓 마감 & 09:00 시초가 타점 브리핑",
-   "signalAt": "2026-11-30T08:50:00+09:00",
-   "targetTradeDate": "2026-11-30",
-   "level": 4923.52,
-   "levelKind": "지지",
-   "verdict": "유지",
-   "result": {
-    "tradeDate": "2026-11-30",
-    "close": 5142.94,
-    "low": 5012.87,
-    "high": 5142.94,
-    "held": true,
-    "verdict": "유지",
-    "gapPct": 4.46
-   }
-  },
   {
    "id": "stock:466100:2026-11-30:07:30 장전 시황 브리핑",
    "kind": "stock",
@@ -184,9 +30,9 @@
     "prevClose": 23650.0,
     "open": 27300.0,
     "high": 27450.0,
-    "low": 25100.0,
-    "close": 25500.0,
-    "changePct": 7.82,
+    "low": 25000.0,
+    "close": 25350.0,
+    "changePct": 7.19,
     "verdict": "상승"
    }
   },
@@ -207,8 +53,8 @@
     "open": 11910.0,
     "high": 12260.0,
     "low": 11200.0,
-    "close": 11480.0,
-    "changePct": 1.23,
+    "close": 11420.0,
+    "changePct": 0.71,
     "verdict": "상승"
    }
   },
@@ -229,8 +75,8 @@
     "open": 47550.0,
     "high": 50600.0,
     "low": 46750.0,
-    "close": 49500.0,
-    "changePct": 3.34,
+    "close": 50200.0,
+    "changePct": 4.8,
     "verdict": "상승"
    }
   },
@@ -249,10 +95,10 @@
     "tradeDate": "2026-11-30",
     "prevClose": 532000.0,
     "open": 565000.0,
-    "high": 583000.0,
+    "high": 593000.0,
     "low": 549000.0,
-    "close": 582000.0,
-    "changePct": 9.4,
+    "close": 574000.0,
+    "changePct": 7.89,
     "verdict": "상승"
    }
   },
@@ -270,12 +116,12 @@
    "verdict": "유지",
    "result": {
     "tradeDate": "2026-11-30",
-    "close": 5142.94,
+    "close": 5221.17,
     "low": 5012.87,
-    "high": 5142.94,
+    "high": 5221.17,
     "held": true,
     "verdict": "유지",
-    "gapPct": 5.39
+    "gapPct": 6.99
    }
   },
   {
@@ -292,12 +138,12 @@
    "verdict": "유지",
    "result": {
     "tradeDate": "2026-11-30",
-    "close": 5142.94,
+    "close": 5221.17,
     "low": 5012.87,
-    "high": 5142.94,
+    "high": 5221.17,
     "held": true,
     "verdict": "유지",
-    "gapPct": 9.48
+    "gapPct": 11.15
    }
   },
   {
@@ -315,10 +161,10 @@
     "tradeDate": "2026-11-30",
     "prevClose": 108300.0,
     "open": 108000.0,
-    "high": 111900.0,
+    "high": 115500.0,
     "low": 105300.0,
-    "close": 109900.0,
-    "changePct": 1.48,
+    "close": 113300.0,
+    "changePct": 4.62,
     "verdict": "상승"
    }
   },
@@ -336,12 +182,12 @@
    "verdict": "유지",
    "result": {
     "tradeDate": "2026-11-30",
-    "close": 5142.94,
+    "close": 5221.17,
     "low": 5012.87,
-    "high": 5142.94,
+    "high": 5221.17,
     "held": true,
     "verdict": "유지",
-    "gapPct": 5.39
+    "gapPct": 6.99
    }
   },
   {
@@ -389,39 +235,57 @@
    }
   }
  ],
- "pending": [],
+ "pending": [
+  {
+   "id": "level:코스피:5180.0:지지:2026-11-30",
+   "kind": "index",
+   "market": "코스피",
+   "name": "코스피",
+   "source": "briefings/2026-11-30_1600.md",
+   "sourceLabel": "16:00 정규장 마감 브리핑",
+   "signalAt": "2026-11-30T16:00:00+09:00",
+   "targetTradeDate": null,
+   "level": 5180.0,
+   "levelKind": "지지",
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
+   }
+  }
+ ],
  "supply": {
-  "basisLabel": "2026-11-26(목)",
-  "basisDate": "20261126",
+  "basisLabel": "2026-11-27(금)",
+  "basisDate": "20261127",
   "source": "네이버 종목별 투자자별 매매동향(거래소 확정)",
   "confirmed": true,
   "foreignBuy": [
    {
+    "code": "005930",
+    "name": "삼성전자",
+    "market": "코스피",
+    "pct": 4.66,
+    "foreignEok": 4586.1,
+    "organEok": 889.3,
+    "valueText": "41,460억"
+   },
+   {
     "code": "000660",
     "name": "SK하이닉스",
     "market": "코스피",
-    "pct": 4.04,
-    "foreignEok": 3126.5,
-    "organEok": -715.3,
-    "valueText": "31,310억"
-   },
-   {
-    "code": "009150",
-    "name": "삼성전기",
-    "market": "코스피",
-    "pct": 4.95,
-    "foreignEok": 655.2,
-    "organEok": 583.7,
-    "valueText": "6,954억"
+    "pct": 5.31,
+    "foreignEok": 4087.0,
+    "organEok": -2677.2,
+    "valueText": "73,934억"
    },
    {
     "code": "036930",
     "name": "주성엔지니어링",
     "market": "코스닥",
-    "pct": 7.95,
-    "foreignEok": 152.0,
-    "organEok": 66.9,
-    "valueText": "3,112억"
+    "pct": 13.07,
+    "foreignEok": 503.2,
+    "organEok": 215.0,
+    "valueText": "2,838억"
    }
   ],
   "organBuy": [
@@ -429,57 +293,57 @@
     "code": "005930",
     "name": "삼성전자",
     "market": "코스피",
-    "pct": 2.76,
-    "foreignEok": -922.3,
-    "organEok": 3193.8,
-    "valueText": "24,169억"
+    "pct": 4.66,
+    "foreignEok": 4586.1,
+    "organEok": 889.3,
+    "valueText": "41,460억"
    },
    {
-    "code": "009150",
-    "name": "삼성전기",
+    "code": "006400",
+    "name": "삼성SDI",
     "market": "코스피",
-    "pct": 4.95,
-    "foreignEok": 655.2,
-    "organEok": 583.7,
-    "valueText": "6,954억"
+    "pct": 7.48,
+    "foreignEok": 226.8,
+    "organEok": 731.4,
+    "valueText": "2,677억"
    },
    {
-    "code": "402340",
-    "name": "SK스퀘어",
+    "code": "326030",
+    "name": "SK바이오팜",
     "market": "코스피",
-    "pct": 4.34,
-    "foreignEok": 123.0,
-    "organEok": 353.2,
-    "valueText": "2,679억"
+    "pct": 6.9,
+    "foreignEok": -115.0,
+    "organEok": 375.6,
+    "valueText": "293억"
    }
   ],
   "foreignSell": [
    {
-    "code": "005930",
-    "name": "삼성전자",
+    "code": "278470",
+    "name": "에이피알",
     "market": "코스피",
-    "pct": 2.76,
-    "foreignEok": -922.3,
-    "organEok": 3193.8,
-    "valueText": "24,169억"
+    "pct": -7.56,
+    "foreignEok": -771.2,
+    "organEok": 178.6,
+    "valueText": "1,204억"
    },
    {
-    "code": "105560",
-    "name": "KB금융",
+    "code": "039490",
+    "name": "키움증권",
     "market": "코스피",
-    "pct": -2.09,
-    "foreignEok": -444.7,
-    "organEok": 315.0,
-    "valueText": "904억"
+    "pct": 16.06,
+    "foreignEok": -312.9,
+    "organEok": 307.6,
+    "valueText": "1,117억"
    },
    {
-    "code": "003490",
-    "name": "대한항공",
-    "market": "코스피",
-    "pct": -4.34,
-    "foreignEok": -288.7,
-    "organEok": 142.2,
-    "valueText": "506억"
+    "code": "298380",
+    "name": "에이비엘바이오",
+    "market": "코스닥",
+    "pct": 27.56,
+    "foreignEok": -146.1,
+    "organEok": 192.6,
+    "valueText": "393억"
    }
   ]
  },
@@ -488,8 +352,8 @@
    "name": "레인보우로보틱스",
    "code": "277810",
    "valueEok": 2213.0,
-   "changePct": 9.4,
-   "close": 582000.0,
+   "changePct": 7.89,
+   "close": 574000.0,
    "tradeDate": "2026-11-30",
    "theme": null,
    "themePct": null,
@@ -501,34 +365,8 @@
    "name": "에이엘로봇",
    "code": "471800",
    "valueEok": 1044.0,
-   "changePct": 1.23,
-   "close": 11480.0,
-   "tradeDate": "2026-11-30",
-   "theme": null,
-   "themePct": null,
-   "themeRank": null,
-   "lowLiquidity": false,
-   "valueBasis": "KRX 일별매매정보 확정"
-  },
-  {
-   "name": "에이엘로봇",
-   "code": "471800",
-   "valueEok": 1044.0,
-   "changePct": 1.23,
-   "close": 11480.0,
-   "tradeDate": "2026-11-30",
-   "theme": null,
-   "themePct": null,
-   "themeRank": null,
-   "lowLiquidity": false,
-   "valueBasis": "KRX 일별매매정보 확정"
-  },
-  {
-   "name": "라온로보틱스",
-   "code": "232680",
-   "valueEok": 745.0,
-   "changePct": 1.58,
-   "close": 15460.0,
+   "changePct": 0.71,
+   "close": 11420.0,
    "tradeDate": "2026-11-30",
    "theme": null,
    "themePct": null,
@@ -540,8 +378,34 @@
    "name": "에이비엘바이오",
    "code": "298380",
    "valueEok": 693.0,
-   "changePct": 3.34,
-   "close": 49500.0,
+   "changePct": 4.8,
+   "close": 50200.0,
+   "tradeDate": "2026-11-30",
+   "theme": null,
+   "themePct": null,
+   "themeRank": null,
+   "lowLiquidity": false,
+   "valueBasis": "KRX 일별매매정보 확정"
+  },
+  {
+   "name": "클로봇",
+   "code": "466100",
+   "valueEok": 681.0,
+   "changePct": 7.19,
+   "close": 25350.0,
+   "tradeDate": "2026-11-30",
+   "theme": null,
+   "themePct": null,
+   "themeRank": null,
+   "lowLiquidity": false,
+   "valueBasis": "KRX 일별매매정보 확정"
+  },
+  {
+   "name": "올릭스",
+   "code": "226950",
+   "valueEok": 368.0,
+   "changePct": 4.62,
+   "close": 113300.0,
    "tradeDate": "2026-11-30",
    "theme": null,
    "themePct": null,
@@ -567,7 +431,7 @@
   ],
   "briefings": [
    "briefings/2026-11-30_0730.md",
-   "briefings/2026-11-30_0850.md",
+   "briefings/2026-11-30_1600.md",
    "briefings/2026-11-27_0730.md",
    "briefings/2026-11-27_2000.md"
   ]
