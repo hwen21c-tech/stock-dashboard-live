@@ -475,7 +475,7 @@
 
   /* ------------------------------- 데코레이션 ------------------------------- */
 
-  var STATS = { chips: 0, official: 0, calc: 0, nodes: 0, flagged: 0, missingData: 0 };
+  var STATS = { chips: 0, official: 0, calc: 0, live: 0, nodes: 0, flagged: 0, missingData: 0 };
   var decorating = false;
 
   function targets() {
@@ -552,7 +552,7 @@
     buildIndex();
     decorating = true;
     try {
-      STATS = { chips: 0, official: 0, calc: 0, nodes: 0, flagged: 0, missingData: 0 };
+      STATS = { chips: 0, official: 0, calc: 0, live: 0, nodes: 0, flagged: 0, missingData: 0 };
       targets().forEach(function (t) { decorateWithin(t); });
       recomputeStats();
       updateToggle();
@@ -564,12 +564,14 @@
 
   /** 배지 개수는 DOM에서 다시 센다(재스캔 때 이미 배지가 붙은 노드는 건너뛰므로) */
   function recomputeStats() {
-    var chips = 0, official = 0, calc = 0, nodes = 0;
+    var chips = 0, official = 0, calc = 0, live = 0, nodes = 0;
     targets().forEach(function (t) {
       var list = t.querySelectorAll('.oh-chip');
       for (var i = 0; i < list.length; i++) {
         chips++;
-        if (list[i].classList.contains('oh-calc')) calc++;
+        var cl = list[i].classList;
+        if (cl.contains('oh-calc')) calc++;
+        else if (cl.contains('oh-live-hot') || cl.contains('oh-live-warn')) live++;
         else official++;
       }
       nodes += t.querySelectorAll('[data-oh-key]').length;
@@ -577,6 +579,7 @@
     STATS.chips = chips;
     STATS.official = official;
     STATS.calc = calc;
+    STATS.live = live;
     STATS.nodes = nodes;
     STATS.flagged = document.querySelectorAll('.oh-flagged').length;
   }
@@ -607,7 +610,7 @@
     btn.textContent = (isExcluded() ? '📈 과열 제외 중' : '📈 과열 제외') + (n ? ' · ' + n : '');
     btn.title =
       '켜면 단기과열·시장경보가 붙은 종목을 흐리게 표시합니다. ' +
-      '현재 ' + STATS.official + '개 공식 경보 칩 · ' + STATS.calc + '개 일봉 계산 칩.';
+      '현재 ' + STATS.official + '개 공식 경보 칩 · ' + STATS.live + '개 단기과열 칩 · ' + STATS.calc + '개 20일 계산 칩.';
   }
 
   function toggleExclude() {
