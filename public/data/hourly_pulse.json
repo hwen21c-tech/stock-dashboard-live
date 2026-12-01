@@ -1,0 +1,49 @@
+{
+ "date": "2026-12-02",
+ "slot": "08:00",
+ "savedAt": "2026-12-02 08:10",
+ "source": "api:/api/stock-live?mode=hourly_pulse",
+ "hourlyPulse": {
+  "ok": true,
+  "date": "2026-12-02",
+  "slot": "08:00",
+  "phase": "premarket",
+  "tag": "프리마켓",
+  "title": "🕐 08:00 시장 한줄 요약",
+  "facts": [
+   {
+    "key": "premarket",
+    "label": "NXT 프리마켓",
+    "value": "상승 37 · 하락 2 / 40종목",
+    "tone": "up",
+    "sub": "대금 상위 08:10 체결 · 석경에이티 +30.00% · 칩스앤미디어 +22.84%"
+   },
+   {
+    "key": "night",
+    "label": "야간선물",
+    "value": "+2.38% (840.05)",
+    "tone": "up",
+    "sub": "코스피200 근월물 · KIS"
+   },
+   {
+    "key": "opening",
+    "label": "장전 주목",
+    "value": "치매 +11.64%",
+    "tone": "up",
+    "sub": "전일(12/01) 1위 테마 · 상위 5종목 평균"
+   }
+  ],
+  "line": "프리마켓은 석경에이티 같은 종목이 +30.00% 움직이고 있어요. 야간선물은 +2.38%로 마감했어요. 9시 시초가가 크게 벌어지면 추격보다 9시 30분 눌림을 보세요.",
+  "updatedAt": "08:10",
+  "nextSlot": "09:00",
+  "sources": {
+   "index": "naver-polling(현재)",
+   "supply": "코스피+코스닥 누적(장중 잠정)",
+   "theme": null,
+   "premarket": "naver-nxt",
+   "nightFutures": "kis-futures(CM)",
+   "opening": "last-dynamic-themes"
+  },
+  "note": null
+ }
+}
