@@ -152,6 +152,8 @@ def make_theme(no, name, rows):
         cands.append((r, eok < MIN_LEADER_EOK, eok))
     cands.sort(key=lambda c: (c[1], -c[0]["changePct"]))
     kept = [x for x in allp if abs(x) < OUTLIER_ABS_PCT]
+    # 2026-12-02 사용자 요청 #84370 — 화면 표시 기준 = 구성종목 등락률 상위 5종목 평균(±100% 이상 제외)
+    top5 = sorted(kept, reverse=True)[:5]
     return {
         "rank": 0,
         "themeNo": no,
@@ -159,6 +161,8 @@ def make_theme(no, name, rows):
         "keyword": name,
         "_cands": cands,
         "top4Avg": round(sum(pcts) / len(pcts), 2) if pcts else None,
+        "top5Avg": round(sum(top5) / len(top5), 2) if top5 else None,
+        "top5Count": len(top5) or None,
         "top4Sum": sum_value,
         "avgPct": round(sum(kept) / len(kept), 2) if kept else None,
         "sumValueText": money_text(sum_value),

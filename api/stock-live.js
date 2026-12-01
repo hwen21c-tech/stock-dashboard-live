@@ -33,6 +33,9 @@ const fkzone = require('../lib/fkzone');
 const hamburgerLib = require('../lib/hamburger');
 // 🔥 단기과열 — 종가베팅 카드와 **같은 함수**(computeOverheat)로 계산한다(2026-12-01 사용자 지시).
 const supplyContinuity = require('../lib/supply-continuity');
+// 🕐 1시간 간격 시장 한줄 요약 — 슬롯별 지수·수급·대응 한 줄(2026-12-02 사용자 요청 #84349·#84370).
+//    순수 함수만 담은 모듈이라 같은 규칙을 Actions 스크립트·정적 파일과 공유한다.
+const hourlyPulse = require('../lib/hourly-pulse');
 
 /* ⚡ 반응속도(2026-11-27): 10초는 체커에서 검색 후 다시 누를 때마다 서버까지 내려갔다.
  *   장중 시세는 15초 안에서 충분히 '지금 값'이고, 그 15초 동안은 Vercel CDN 이 즉시(0.05초) 답한다.
@@ -1329,15 +1332,19 @@ function themeKey(name) {
 
 /* 테마 상위 4종목 평균 등락률 — 네이버 테마 상세의 종목별 등락률(fluctuationsRatio) 실측.
  *  관제탑 주도테마맵이 쓰는 '노출 상위 4종목 평균'과 같은 재료를, 이 종목의 테마에 대해서만 계산한다. */
-function themeTop4Avg(detail) {
+function themeTopNAvg(detail, n) {
   const stocks = (detail && detail.stocks) || [];
   const pcts = stocks
     .map((s) => parseNum(s && s.fluctuationsRatio))
     .filter((v) => typeof v === 'number')
     .sort((a, b) => b - a)
-    .slice(0, 4);
+    .slice(0, n);
   if (!pcts.length) return null;
   return Number((pcts.reduce((a, b) => a + b, 0) / pcts.length).toFixed(2));
+}
+
+function themeTop4Avg(detail) {
+  return themeTopNAvg(detail, 4);
 }
 
 /**
@@ -1497,7 +1504,9 @@ async function handleStockTheme(res, q, fresh) {
   let description = null;
   let stockNote = null;
   let top4Avg = null;
+  let top5Avg = null;
   let top4 = [];
+  let top5 = [];
   if (primary) {
     try {
       const d = await fetchJson(`${THEME_DETAIL_URL}${primary.no}?page=1&pageSize=100`, {
@@ -1507,8 +1516,9 @@ async function handleStockTheme(res, q, fresh) {
       description = (d && d.themeDescription) || null;
       const map = (d && d.themeItemInfoMap) || {};
       stockNote = map[code] || null;
-      top4Avg = themeTop4Avg(d);
-      top4 = ((d && d.stocks) || [])
+      top4Avg = themeTopNAvg(d, 4);
+      top5Avg = themeTopNAvg(d, 5);
+      const topRows = ((d && d.stocks) || [])
         .map((s) => ({
           code: s.itemCode || null,
           name: s.stockName || null,
@@ -1516,13 +1526,19 @@ async function handleStockTheme(res, q, fresh) {
           value: parseNum(s.accumulatedTradingValue),
         }))
         .filter((s) => s.code && typeof s.changePct === 'number')
-        .sort((a, b) => b.changePct - a.changePct)
-        .slice(0, 4);
+        .sort((a, b) => b.changePct - a.changePct);
+      top4 = topRows.slice(0, 4);
+      top5 = topRows.slice(0, 5);
     } catch (e) {
       errors.push('테마 상세: ' + String((e && e.message) || e));
     }
     if (top4Avg == null) top4Avg = primary.prevTopAvg;
+    /* 상위 5종목 평균(2026-12-02 사용자 요청 #84370) — 화면에 보이는 테마 등락률 기준.
+     *  상세를 받지 못하면 만들지 않고 null 로 두며, 화면은 기존 값(미확인)을 보인다. */
     primary.top4Avg = top4Avg == null ? null : top4Avg;
+    primary.top5Avg = top5Avg == null ? null : top5Avg;
+    primary.avgLabel = top5Avg == null ? null : '상위 5종목 평균';
+    primary.avgBasisCount = top5.length || null;
   }
 
   const signal = primary
@@ -1551,7 +1567,7 @@ async function handleStockTheme(res, q, fresh) {
   if (stockPct != null && primary) {
     const pctTxt = (stockPct > 0 ? '+' : '') + stockPct.toFixed(2) + '%';
     const themeStrong = signal.key === 'green' || (isFinite(Number(top4Avg)) && Number(top4Avg) >= 0.5);
-    const themeTxt = isFinite(Number(top4Avg)) ? '테마 상위4 평균 ' + (Number(top4Avg) > 0 ? '+' : '') + Number(top4Avg).toFixed(2) + '%' : null;
+    const themeTxt = isFinite(Number(top5Avg)) ? '테마 상위5 평균 ' + (Number(top5Avg) > 0 ? '+' : '') + Number(top5Avg).toFixed(2) + '%' : (isFinite(Number(top4Avg)) ? '테마 상위4 평균 ' + (Number(top4Avg) > 0 ? '+' : '') + Number(top4Avg).toFixed(2) + '%' : null);
     if (themeStrong && stockPct < -1) {
       align = {
         key: 'against',
@@ -1614,6 +1630,9 @@ async function handleStockTheme(res, q, fresh) {
     stockPct: stockPct == null ? null : stockPct,
     align,
     top4,
+    top5,
+    /* 2026-12-02 — 테마 등락률 표시 기준 = 상위 5종목 평균 */
+    avgLabel: top5Avg == null ? null : '상위 5종목 평균',
     description,
     stockNote,
     prevDayTop: prevTop.slice(0, 8),
@@ -1745,14 +1764,28 @@ function summarizeTheme(detail, label) {
     .slice()
     .sort((a, b) => (b.valueEok || 0) - (a.valueEok || 0));
   const pcts = quoted.map((s) => s.changePct).sort((a, b) => b - a);
+  const byPct = quoted.slice().sort((a, b) => b.changePct - a.changePct);
   const top4 = pcts.slice(0, 4);
+  /* 🎯 타일 등락률 = 테마 안 등락률 상위 5종목 평균 (2026-12-02 사용자 요청 #84370).
+   *  · 구성종목이 5개 미만이면 있는 종목 수 그대로 평균한다(빈 몫을 0으로 채우지 않는다).
+   *  · 구성종목 목록이 아예 없을 때만 네이버 공식 전체 평균(changeRate)을 그대로 쓴다 —
+   *    그때는 값의 출처가 다르므로 avgBasis 를 바꿔 화면이 밝힐 수 있게 한다. */
+  const top5 = pcts.slice(0, 5);
+  const top5Avg = top5.length
+    ? Number((top5.reduce((a, b) => a + b, 0) / top5.length).toFixed(2))
+    : null;
+  const avg = top5Avg != null ? top5Avg : (detail.changeRate != null ? detail.changeRate : null);
   return {
     no: detail.no,
     name: detail.name,
     label: label || detail.name,
-    avgPct: detail.changeRate != null ? detail.changeRate : quoted.length
-      ? Number((pcts.reduce((a, b) => a + b, 0) / pcts.length).toFixed(2))
-      : null,
+    avgPct: avg,
+    avgPctNaver: detail.changeRate == null ? null : detail.changeRate,
+    top5Avg,
+    top5Count: top5.length,
+    avgBasis: top5Avg != null ? 'top5' : (detail.changeRate != null ? 'naver-all' : null),
+    avgLabel: top5Avg != null ? '상위 5종목 평균' : (detail.changeRate != null ? '네이버 전체 평균' : null),
+    top5Names: byPct.slice(0, 5).map((s) => s.name).filter(Boolean),
     top4Avg: top4.length ? Number((top4.reduce((a, b) => a + b, 0) / top4.length).toFixed(2)) : null,
     valueEok: withValue.length ? Math.round(valueSum) : null,
     valueCount: withValue.length,
@@ -1811,8 +1844,8 @@ async function handleThemeMap(res, fresh) {
     tradeDate,
     asOf: generatedAtKst,
     basisLabel: tradeDate
-      ? `직전 거래일(${tradeDate}) 네이버 테마 실측 · 타일 크기=구성 합산 거래대금`
-      : '네이버 테마 실측',
+      ? `직전 거래일(${tradeDate}) 네이버 테마 실측 · 타일 크기=구성 합산 거래대금 · 등락률=상위 5종목 평균`
+      : '네이버 테마 실측 · 등락률=상위 5종목 평균',
     themeTotal: THEME_MAP_PICK.length,
     tiles,
     errors,
@@ -1855,6 +1888,9 @@ async function handleThemeMembers(res, q, fresh) {
     const stocks = detail.stocks
       .slice()
       .sort((a, b) => (b.valueEok || 0) - (a.valueEok || 0) || (b.changePct || 0) - (a.changePct || 0));
+    const pcts = detail.stocks.map((s) => s.changePct).filter((v) => typeof v === 'number').sort((a, b) => b - a);
+    const top5 = pcts.slice(0, 5);
+    const top5Avg = top5.length ? Number((top5.reduce((a, b) => a + b, 0) / top5.length).toFixed(2)) : null;
     const body = {
       ok: true,
       mode: 'theme-members',
@@ -1862,6 +1898,9 @@ async function handleThemeMembers(res, q, fresh) {
         no: detail.no,
         name: detail.name,
         changeRate: detail.changeRate,
+        /* 2026-12-02 — 시트 머리의 '평균'도 상위 5종목 평균으로 통일(타일과 같은 값) */
+        top5Avg,
+        avgLabel: top5Avg == null ? null : '상위 5종목 평균',
         riseCount: detail.riseCount,
         fallCount: detail.fallCount,
         stockCount: detail.stockCount,
@@ -1875,7 +1914,7 @@ async function handleThemeMembers(res, q, fresh) {
         changePct: s.changePct,
         valueEok: s.valueEok == null ? null : Math.round(s.valueEok),
       })),
-      basisLabel: '네이버 테마 구성종목 실측 · 거래대금 내림차순',
+      basisLabel: '네이버 테마 구성종목 실측 · 거래대금 내림차순 · 등락률=상위 5종목 평균',
       marketStatus: detail.marketStatus,
       generatedAt: new Date().toISOString(),
       generatedAtKst,
@@ -2797,6 +2836,176 @@ function hourlyComment(t, kp, qp, f, o, ff, theme) {
 }
 
 
+/* ==========================================================================
+ * 🕐 1시간 간격 시장 한줄 요약 (hourlyPulse) — 2026-12-02 사용자 요청 #84349 · #84370
+ * --------------------------------------------------------------------------
+ *  · 슬롯(08:00 · 09:00 · 10:00~16:00 · 17:30 · 20:00)마다 지수·수급·주도 테마와
+ *    '지금 계좌 대응 한 줄'을 만들어 1초 체커 · 폭스 증시노트 · 관제탑이 같이 쓴다.
+ *  · 문장 규칙은 lib/hourly-pulse.js 한 곳에 있다(숫자 → 문장, 같은 숫자 = 같은 문장).
+ *  · 08:00·09:00 은 프리마켓(NXT) 분위기 + 야간선물 마감 + 장전 주목 테마(전일 강세)를
+ *    실제 응답에서만 모은다. 하나도 없으면 그 항을 빼고, 숫자가 전혀 없으면 pulse 를 만들지 않는다.
+ * ========================================================================== */
+const NXT_PULSE_URL = 'https://stock.naver.com/api/domestic/market/stock/default';
+const PULSE_STATIC_TTL_MS = 180000;   // 같은 배포의 data/*.json 은 3분 캐시
+const pulseMem = new Map();
+
+function pulseCacheGet(key, ttl) {
+  const hit = pulseMem.get(key);
+  if (hit && Date.now() - hit.at < ttl) return hit.value;
+  return null;
+}
+function pulseCacheSet(key, value) {
+  if (pulseMem.size > 24) pulseMem.clear();
+  pulseMem.set(key, { at: Date.now(), value });
+  return value;
+}
+
+/** 같은 배포(Vercel·로컬)의 public/data/*.json — 실패하면 null(값을 만들지 않는다). */
+async function fetchSameDeployJson(req, path) {
+  const h = (req && req.headers) || {};
+  const rawHost = h.host || h['x-forwarded-host'] || '';
+  const host = String(rawHost).split(',')[0].trim();
+  if (!host) return null;
+  const key = 'json:' + path + ':' + host;
+  const hit = pulseCacheGet(key, PULSE_STATIC_TTL_MS);
+  if (hit !== null) return hit;
+  const scheme = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? 'http' : 'https';
+  try {
+    const j = await fetchJson(scheme + '://' + host + path, { timeout: 2500 });
+    return pulseCacheSet(key, j && typeof j === 'object' ? j : null);
+  } catch (e) {
+    return pulseCacheSet(key, null);
+  }
+}
+
+/** NXT 프리마켓·애프터마켓 체결 분위기 — 상승/하락 종목 수와 상위 2종목 */
+async function fetchNxtSnapshot() {
+  const key = 'nxt-pulse';
+  const hit = pulseCacheGet(key, 50000);
+  if (hit) return hit;
+  const url = NXT_PULSE_URL + '?tradeType=NXT&marketType=ALL&orderType=up&startIdx=0&pageSize=40';
+  try {
+    const rows = await fetchJson(url, { headers: ALERT_HEADERS, timeout: 4000 });
+    if (!Array.isArray(rows) || !rows.length) return pulseCacheSet(key, null);
+    let up = 0;
+    let down = 0;
+    const traded = [];
+    for (const d of rows) {
+      if (!d || !d.itemcode) continue;
+      if (String(d.type || '') !== 'ST') continue;
+      const vol = parseNum(d.tradeVolume);
+      if (!(vol > 0)) continue;
+      const pct = parseNum(d.prevChangeRate);
+      if (!Number.isFinite(pct)) continue;
+      if (pct > 0) up += 1;
+      else if (pct < 0) down += 1;
+      traded.push({ name: d.itemname || d.itemcode, changePct: pct });
+    }
+    if (!traded.length) return pulseCacheSet(key, null);
+    traded.sort((a, b) => b.changePct - a.changePct);
+    return pulseCacheSet(key, {
+      up,
+      down,
+      total: traded.length,
+      top: traded.slice(0, 3),
+      at: kstWall().hhmm,
+    });
+  } catch (e) {
+    return pulseCacheSet(key, null);
+  }
+}
+
+/** 야간선물(코스피200 근월물 · KIS CM) 마지막 체결 — 실패하면 null */
+async function fetchNightFuturesPulse() {
+  if (!kis || !kis.isConfigured || !kis.isConfigured() || typeof kis.fetchFuturesQuote !== 'function') return null;
+  const key = 'night-fut';
+  const hit = pulseCacheGet(key, 120000);
+  if (hit) return hit;
+  try {
+    const q = await kis.fetchFuturesQuote({ marketDiv: 'CM', timeout: 4500 });
+    if (!q || !q.ok || !Number.isFinite(q.changePct) || !q.hasTrade) return pulseCacheSet(key, null);
+    return pulseCacheSet(key, {
+      price: Number.isFinite(q.price) ? q.price : null,
+      changePct: q.changePct,
+      at: q.lastTradeTime || null,
+    });
+  } catch (e) {
+    return pulseCacheSet(key, null);
+  }
+}
+
+/**
+ * 장전 주목 테마 — 오늘 opening-picks(08:50 생성)가 있으면 그것을, 없으면
+ * 직전 거래일 마감 테마 1위(last-dynamic-themes)를 '전일 강세'로 쓴다.
+ */
+function pickOpeningHint(todayIso, opening, lastThemes) {
+  const op = opening && typeof opening === 'object' ? opening : null;
+  if (op && (op.date === todayIso || op.forDate === todayIso)) {
+    const picks = Array.isArray(op.picks) ? op.picks : [];
+    const p0 = picks[0] || null;
+    const leaders = Array.isArray(op.leaderPicks) ? op.leaderPicks : [];
+    const l0 = leaders[0] || null;
+    const theme = p0 && p0.themeText ? String(p0.themeText).split('(')[0].trim() : null;
+    if (theme || l0) {
+      return {
+        theme,
+        themePct: p0 && Number.isFinite(p0.chg) ? p0.chg : null,
+        leader: l0 && l0.name ? l0.name : null,
+        leaderPct: l0 && Number.isFinite(l0.chg) ? l0.chg : null,
+        date: op.leaderFor || op.forDate || null,
+        source: 'opening-picks',
+      };
+    }
+  }
+  const lt = lastThemes && typeof lastThemes === 'object' ? lastThemes : null;
+  const th = lt && Array.isArray(lt.themes) ? lt.themes[0] : null;
+  if (th && th.name) {
+    const pct = Number.isFinite(th.top5Avg) ? th.top5Avg
+      : Number.isFinite(th.top4Avg) ? th.top4Avg
+        : Number.isFinite(th.avgPct) ? th.avgPct : null;
+    return {
+      theme: String(th.name),
+      themePct: pct,
+      leader: th.leaderName || null,
+      leaderPct: null,
+      date: lt.asOfDate ? `${String(lt.asOfDate).slice(4, 6)}/${String(lt.asOfDate).slice(6, 8)}` : null,
+      source: 'last-dynamic-themes',
+    };
+  }
+  return null;
+}
+
+/** 슬롯 하나에 필요한 실측만 모아 pulse 로 만든다(값이 없으면 그 항을 비운다). */
+async function buildHourlyPulse(req, indices, flow, supply, timeline) {
+  const p = kstWall();
+  const slot = hourlyPulse.currentSlot(p.minutes);
+  if (!slot) return null;
+  const needPre = slot.phase === 'premarket' || slot.phase === 'open' || slot.phase === 'after';
+  const needFut = slot.phase === 'premarket' || slot.phase === 'open';
+
+  const [nxtR, futR, openingR, lastR] = await Promise.allSettled([
+    needPre ? fetchNxtSnapshot() : Promise.resolve(null),
+    needFut ? fetchNightFuturesPulse() : Promise.resolve(null),
+    needPre ? fetchSameDeployJson(req, '/data/opening-picks.json') : Promise.resolve(null),
+    needPre ? fetchSameDeployJson(req, '/data/last-dynamic-themes.json') : Promise.resolve(null),
+  ]);
+  const take = (r) => (r.status === 'fulfilled' ? r.value : null);
+
+  const themeHint = timeline ? timelineThemeHint(timeline, slot.t) : null;
+  const pulse = hourlyPulse.buildPulse({
+    now: p,
+    indices,
+    flow,
+    supply,
+    theme: themeHint,
+    premarket: take(nxtR),
+    nightFutures: take(futR),
+    opening: pickOpeningHint(p.date, take(openingR), take(lastR)),
+    marketNote: (p.weekday === 0 || p.weekday === 6) ? '주말에는 시장이 열리지 않아 직전 거래일 요약을 보여 드려요.' : null,
+  });
+  return pulse && pulse.ok ? pulse : null;
+}
+
 function mdLabel(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
   return m ? `${Number(m[2])}/${Number(m[3])}` : '';
@@ -2882,13 +3091,23 @@ async function buildIndexFlowBundle(req, indices) {
     /* 분봉이 없다 = 개장 전·휴장. 타임라인에 오늘 실측 백업이 있으면 그것만 쓴다. */
     const fx = tl && tl.index_hourly_flow;
     if (fx && fx.date === p.date && Array.isArray(fx.slots) && fx.slots.length) {
+      const backupFlow = { date: fx.date, updated: fx.updated || p.hhmm, source: 'timeline', slots: fx.slots };
+      const backupPulse = await buildHourlyPulse(req, indices, backupFlow, supply, tl).catch(() => null);
       return idxCacheSet(cacheKey, {
-        flow: { date: fx.date, updated: fx.updated || p.hhmm, source: 'timeline', slots: fx.slots },
+        flow: backupFlow,
         supply,
+        pulse: backupPulse,
+        timeline: tl,
         errors: errors.concat(['naver-minute: 오늘 분봉 없음 → 타임라인 백업 사용']),
       });
     }
-    return idxCacheSet(cacheKey, { flow: null, supply, errors: errors.concat(['naver-minute: 오늘 분봉 없음']) });
+    return idxCacheSet(cacheKey, {
+      flow: null,
+      supply,
+      pulse: null,
+      timeline: tl,
+      errors: errors.concat(['naver-minute: 오늘 분봉 없음']),
+    });
   }
 
   const prevClose = (key) => {
@@ -2958,7 +3177,8 @@ async function buildIndexFlowBundle(req, indices) {
   }
 
   const flow = { date: p.date, updated: p.hhmm, source: 'naver-minute', slots };
-  return idxCacheSet(cacheKey, { flow, supply, errors });
+  const pulse = await buildHourlyPulse(req, indices, flow, supply, tl).catch(() => null);
+  return idxCacheSet(cacheKey, { flow, supply, pulse, timeline: tl, errors });
 }
 
 /* ==========================================================================
@@ -3105,6 +3325,42 @@ async function handleIndexFlow(res, req) {
     elapsedMs: Date.now() - started,
     indexHourlyFlow: (bundle && bundle.flow) || null,
     indexFlowSupply: (bundle && bundle.supply) || null,
+    /* 🕐 1시간 간격 시장 한줄 요약 — 같은 계산을 한 번만 하고 슬롯 문장을 함께 내려준다 */
+    hourlyPulse: (bundle && bundle.pulse) || null,
+    errors: errors.concat((bundle && bundle.errors) || []),
+  };
+  return sendJson(res, 200, body, CACHE_CONTROL);
+}
+
+/**
+ * ?mode=hourly_pulse — 🕐 1시간 간격 시장 한줄 요약만 가볍게 받는 경로.
+ *  · 1초 체커·폭스 증시노트·관제탑이 60초마다 부르는 주소다(새 함수 파일 없이 이 파일의 mode 라우트).
+ *  · 정시 슬롯을 서버가 자기 KST 시계로 고르므로 클라이언트 시계가 틀어져도 같은 슬롯을 본다.
+ *  · 값이 없으면 ok:false + reason — 화면은 data/hourly_pulse.json(정적)으로 폴백한다.
+ */
+async function handleHourlyPulse(res, req) {
+  const started = Date.now();
+  const errors = [];
+  let indices = [];
+  try {
+    indices = await fetchIndices();
+  } catch (e) {
+    errors.push(`naver-index: ${String((e && e.message) || e)}`);
+  }
+  let bundle = null;
+  try {
+    bundle = await buildIndexFlowBundle(req, indices);
+  } catch (e) {
+    errors.push(`hourly-pulse: ${String((e && e.message) || e)}`);
+  }
+  const pulse = (bundle && bundle.pulse) || null;
+  const body = {
+    ok: Boolean(pulse),
+    mode: 'hourly_pulse',
+    generatedAtKst: kstLabel(new Date()),
+    elapsedMs: Date.now() - started,
+    hourlyPulse: pulse,
+    nextSlot: pulse ? pulse.nextSlot : null,
     errors: errors.concat((bundle && bundle.errors) || []),
   };
   return sendJson(res, 200, body, CACHE_CONTROL);
@@ -3129,6 +3385,9 @@ module.exports = async function handler(req, res) {
 
   // ?mode=index_flow — 🕘 시간별 지수 흐름만(경량). 정적 페이지 60초 폴링·점검용
   if (q.mode === 'index_flow') return handleIndexFlow(res, req);
+
+  // ?mode=hourly_pulse — 🕐 1시간 간격 시장 한줄 요약만(경량). 체커·증시노트·관제탑 60초 폴링용
+  if (q.mode === 'hourly_pulse') return handleHourlyPulse(res, req);
 
   // ?mode=overheat&codes=126340,271160 — 🔥 단기과열 (종가베팅과 같은 함수·같은 기준)
   if (q.mode === 'overheat') return handleOverheat(res, q);
@@ -3298,6 +3557,7 @@ module.exports = async function handler(req, res) {
 
   if (indexFlowBundle && indexFlowBundle.flow) body.indexHourlyFlow = indexFlowBundle.flow;
   if (indexFlowBundle && indexFlowBundle.supply) body.indexFlowSupply = indexFlowBundle.supply;
+  if (indexFlowBundle && indexFlowBundle.pulse) body.hourlyPulse = indexFlowBundle.pulse;
 
   if (kisSummary) {
     body.kis = {

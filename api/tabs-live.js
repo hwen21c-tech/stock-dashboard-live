@@ -827,6 +827,11 @@ function mapStaticThemes(map, premarket) {
     const avgPct = pcts.length
       ? Number((pcts.reduce((a, b) => a + b, 0) / pcts.length).toFixed(2))
       : null;
+    /* 2026-12-02 — 폴백 테마도 화면 기중을 상위 5종목 평균으로 맞춘다 */
+    const top5Pcts = pcts.slice().sort((a, b) => b - a).slice(0, 5);
+    const top5Avg = top5Pcts.length
+      ? Number((top5Pcts.reduce((a, b) => a + b, 0) / top5Pcts.length).toFixed(2))
+      : null;
     // 프리마켓 평균은 "그 테마 종목 중 절반 이상이 프리마켓에서 거래됐을 때"만 낸다.
     //  1~2종목만 거래된 테마의 평균을 테마 등락률처럼 보여 주면 오해를 만든다.
     const needLive = Math.max(2, Math.ceil(stocks.length / 2));
@@ -842,6 +847,9 @@ function mapStaticThemes(map, premarket) {
       pricedCount: priced.length,
       avgPct,
       avgPctLive,
+      top5Avg,
+      top5Count: top5Pcts.length || null,
+      top5Basis: top5Pcts.length ? 'members-top5' : null,
       livePricedCount: livePcts.length,
       liveCoverage: `${livePcts.length}/${stocks.length}`,
       livePhase: livePcts.length ? '프리마켓' : null,
@@ -1017,6 +1025,18 @@ async function buildDynamicThemes(mark) {
       ? Number((shownPcts.reduce((a, b) => a + b, 0) / shownPcts.length).toFixed(2))
       : null;
     const top4Sum = shown.reduce((acc, x) => acc + (typeof x.value === 'number' ? x.value : 0), 0);
+    /* 🎯 테마 등락률 표시 기준 = 테마 구성종목 중 등락률 상위 5종목 평균 (2026-12-02 사용자 요청 #84370)
+     *  · 순위(basisPct = 대금 300억↑ 평균)는 11/24 사용자 확정 규칙 그대로 두고, **보이는 숫자만** 바꾼다.
+     *  · 구성종목이 5개 미만이면 있는 종목 수 평균. 목록이 없으면 네이버 공식 평균(changeRate)으로 폴백. */
+    const memberPcts = (r.value || [])
+      .map((x) => x.changePct)
+      .filter((v) => typeof v === 'number')
+      .sort((a, b) => b - a);
+    const top5List = memberPcts.slice(0, 5);
+    const top5Calc = top5List.length
+      ? Number((top5List.reduce((a, b) => a + b, 0) / top5List.length).toFixed(2))
+      : null;
+    const top5Avg = top5Calc != null ? top5Calc : (g.changeRate != null ? g.changeRate : null);
     themes.push({
       rank: themes.length + 1,
       name: g.name,
@@ -1025,6 +1045,9 @@ async function buildDynamicThemes(mark) {
       avgPct: g.changeRate,       // 네이버 공식 테마 평균(전체 종목) — 참고용
       avgPctLive: null,
       top4Avg,                    // 노출 상위 4종목 평균 — 참고값
+      top5Avg,                    // 테마 전체구성 상위 5종목 평균 — 화면 표시 기준
+      top5Count: top5List.length,
+      top5Basis: top5Calc != null ? 'members-top5' : (g.changeRate != null ? 'naver-all' : null),
       top4Sum,
       /* 순위·막대 = 대금 300억↑ 평균(없으면 100억↑ 저유동성) */
       basisPct: basis.pct,
@@ -1083,6 +1106,15 @@ function mergeThemeQuotes(themes, map, premarket) {
     const pcts = priced.map((s) => s.changePct).filter((v) => typeof v === 'number');
     const sumValue = stocks.reduce((acc, s) => acc + (typeof s.value === 'number' ? s.value : 0), 0);
     const top4Pcts = stocks.slice(0, THEME_STOCK_TOP).map((x) => x.changePct).filter((v) => typeof v === 'number');
+    /* 2026-12-02 — 화면에 보이는 테마 등락률 = 구성종목 등락률 상위 5종목 평균 */
+    const memberTop5 = (merged.length ? merged : t.stocks || [])
+      .map((x) => x.changePct)
+      .filter((v) => typeof v === 'number')
+      .sort((a, b) => b - a)
+      .slice(0, 5);
+    const top5Calc = memberTop5.length
+      ? Number((memberTop5.reduce((a, b) => a + b, 0) / memberTop5.length).toFixed(2))
+      : null;
     /* 순위 기준도 바뀬 통합(KRX+NXT) 대금으로 다시 섬다 — 테마 **전체** 종목으로 계산(노출 4종목만이 아니다).
      *  (2026-11-24 사용자 확정: 대금 300억↑ 종목 평균 → 없으면 100억↑ 저유동성) */
     const basis = liquidAvgPct(merged.length ? merged : t.stocks || []);
@@ -1099,6 +1131,9 @@ function mergeThemeQuotes(themes, map, premarket) {
       top4Avg: top4Pcts.length
         ? Number((top4Pcts.reduce((a, b) => a + b, 0) / top4Pcts.length).toFixed(2))
         : t.top4Avg,
+      top5Avg: top5Calc != null ? top5Calc : (t.top5Avg == null ? null : t.top5Avg),
+      top5Count: memberTop5.length || null,
+      top5Basis: top5Calc != null ? 'members-top5' : (t.top5Basis || null),
       top4Sum: sumValue,
       sumValue,
       sumValueText: formatKoreanMoney(sumValue),

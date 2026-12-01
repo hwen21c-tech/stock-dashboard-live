@@ -4187,9 +4187,13 @@
   }
 
   function dynThemeHtml(t) {
-    /* 헤더 등락률은 대금 300억↑ 종목 평균(avg) — 전체 종목 평균(avgPct)은 참고값으로만 둔다.
-     *  테마 순위도 같은 기준으로 /api/tabs-live 가 매겨서 내려준다. */
-    var avg = isNum(t.avgPctCalc) ? t.avgPctCalc : (isNum(t.top4Avg) ? t.top4Avg : (isNum(t.avgPct) ? t.avgPct : null));
+    /* 🎯 테마 등락률 = 테마별 상위 5종목 평균 (2026-12-02 사용자 요청 #84370).
+     *  · 순위는 그대로 대금 300억↑ 종목 평균(avgPctCalc, 11/24 확정 규칙)이고,
+     *    카드에 보이는 숫자만 top5Avg 로 바꿔 '테마 안에서 실제로 강한 5종목'이 바로 보이게 한다.
+     *  · top5Avg 가 없으면 기존 순서(avgPctCalc → top4Avg → avgPct)로 폴백한다. */
+    var avg5 = isNum(t.top5Avg) ? t.top5Avg : null;
+    var avg = avg5 !== null ? avg5 : (isNum(t.avgPctCalc) ? t.avgPctCalc : (isNum(t.top4Avg) ? t.top4Avg : (isNum(t.avgPct) ? t.avgPct : null)));
+    var avgLabel = avg5 !== null ? '상위 5종목 평균' : (t.avgPctBasisLabel || null);
     var stocks = t.stocks || [];
     var rise = isNum(t.riseCount) ? t.riseCount : 0;
     var fall = isNum(t.fallCount) ? t.fallCount : 0;
@@ -4233,12 +4237,12 @@
       '<div class="theme-block" data-live="1" data-theme-no="' + esc(t.themeNo || '') + '"' +
         (blockMark ? ' data-pm-live="' + blockMark + '"' : '') + '>' +
         '<div class="theme-header">' +
-          '<span class="theme-name" title="순위·등락률 = ' + esc(t.avgPctBasisLabel || '테마 등락률') + '">' + esc(t.rank) + '위 ' + (isSe ? '🔗 ' : '🔥 ') + esc(t.name) + '</span>' + nameBadge + lowBadge + joinBadge + searchBadge +
+          '<span class="theme-name" title="순위 = ' + esc(t.avgPctBasisLabel || '대금 300억↑ 종목 평균') + ' · 표시 등락률 = ' + esc(avgLabel || '테마 등락률') + '">' + esc(t.rank) + '위 ' + (isSe ? '🔗 ' : '🔥 ') + esc(t.name) + '</span>' + nameBadge + lowBadge + joinBadge + searchBadge +
           '<span class="theme-avg" style="color:' + colFor(avg) + '; font-weight:800; font-feature-settings:\'tnum\'; font-size:13px;">' +
             esc(slPct(avg)) +
-            (t.avgPctBasisLabel
+            (avgLabel
               ? '<span style="font-size:9px; color:#94a3b8; font-weight:700; margin-left:3px; letter-spacing:-0.2px;">' +
-                esc(t.avgPctBasisLabel) + '</span>'
+                esc(avgLabel) + '</span>'
               : '') +
             ' <span style="font-size:10px; color:' + spreadColor + '; font-weight:700; margin-left:4px; letter-spacing:-0.2px;" title="테마 구성종목 중 당일 상승 종목 비율(확산도)">' +
               '(합산 ' + esc(t.sumValueText || '—') + spread + ')</span>' +
