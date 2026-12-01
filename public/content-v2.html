@@ -2830,7 +2830,10 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
         <option value="living">🏠 생활지혜</option>
         <option value="cooking">🍳 요리</option>
         <option value="hottem">🏷️ SNS 핫템</option>
-        <option value="economy">💹 경제</option>
+        <option value="economy">💹 도서·경제</option>
+        <option value="econ">💰 경제·재테크</option>
+        <option value="revu">🎁 리뷰</option>
+        <option value="daily">☕ 일상·에세이</option>
         <option value="stock">📈 주식</option>
         <option value="selfhelp">📘 자기계발</option>
         <option value="novel">📖 소설</option>
@@ -32117,7 +32120,8 @@ var CSVoice = (function () {
 
   /* ---------- 테마 칩 → ②번 버튼 강조 전환 ---------- */
   var NAMES = { travel: '✈️ 여행(특가)', selfhelp: '📘 자기계발', economy: '💹 경제', novel: '📖 소설',
-    stock: '📈 주식시장분석', living: '🏠 생활지혜', cooking: '🍳 요리', parenting: '👨‍👩‍👧 육아', hottem: '🏷️ SNS 핫템' };
+    stock: '📈 주식시장분석', living: '🏠 생활지혜', cooking: '🍳 요리', parenting: '👨‍👩‍👧 육아', hottem: '🏷️ SNS 핫템',
+    econ: '💰 경제·재테크', revu: '🎁 리뷰', daily: '☕ 일상·에세이' };
   function theme(){
     try { if (window.CS2_BLOG_AUTO && window.CS2_BLOG_AUTO.theme) return window.CS2_BLOG_AUTO.theme() || ''; } catch (e) {}
     var on = document.querySelector('#formChips .fchip.on');
