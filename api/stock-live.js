@@ -3090,23 +3090,19 @@ async function buildIndexFlowBundle(req, indices) {
   if (!kSeries.length && !qSeries.length) {
     /* 분봉이 없다 = 개장 전·휴장. 타임라인에 오늘 실측 백업이 있으면 그것만 쓴다. */
     const fx = tl && tl.index_hourly_flow;
-    if (fx && fx.date === p.date && Array.isArray(fx.slots) && fx.slots.length) {
-      const backupFlow = { date: fx.date, updated: fx.updated || p.hhmm, source: 'timeline', slots: fx.slots };
-      const backupPulse = await buildHourlyPulse(req, indices, backupFlow, supply, tl).catch(() => null);
-      return idxCacheSet(cacheKey, {
-        flow: backupFlow,
-        supply,
-        pulse: backupPulse,
-        timeline: tl,
-        errors: errors.concat(['naver-minute: 오늘 분봉 없음 → 타임라인 백업 사용']),
-      });
-    }
+    const backupFlow = (fx && fx.date === p.date && Array.isArray(fx.slots) && fx.slots.length)
+      ? { date: fx.date, updated: fx.updated || p.hhmm, source: 'timeline', slots: fx.slots }
+      : null;
+    /* 🕐 08:00 프리마켓 슬롯은 정규장 분봉이 없어도 만들 수 있다(NXT·야간선물·장전 주목 테마). */
+    const backupPulse = await buildHourlyPulse(req, indices, backupFlow, supply, tl).catch(() => null);
     return idxCacheSet(cacheKey, {
-      flow: null,
+      flow: backupFlow,
       supply,
-      pulse: null,
+      pulse: backupPulse,
       timeline: tl,
-      errors: errors.concat(['naver-minute: 오늘 분봉 없음']),
+      errors: errors.concat([
+        backupFlow ? 'naver-minute: 오늘 분봉 없음 → 타임라인 백업 사용' : 'naver-minute: 오늘 분봉 없음',
+      ]),
     });
   }
 
