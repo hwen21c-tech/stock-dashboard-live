@@ -36,6 +36,8 @@ const supplyContinuity = require('../lib/supply-continuity');
 // 🕐 1시간 간격 시장 한줄 요약 — 슬롯별 지수·수급·대응 한 줄(2026-12-02 사용자 요청 #84349·#84370).
 //    순수 함수만 담은 모듈이라 같은 규칙을 Actions 스크립트·정적 파일과 공유한다.
 const hourlyPulse = require('../lib/hourly-pulse');
+// 🌅 프리마켓(NXT) 테마 집계 — 장 시작 전 네이버 테마가 전 종목 0.00%를 줄 때 실제 체결로 다시 센다(2026-12-02 #84590).
+const premarketThemes = require('../lib/premarket-themes');
 
 /* ⚡ 반응속도(2026-11-27): 10초는 체커에서 검색 후 다시 누를 때마다 서버까지 내려갔다.
  *   장중 시세는 15초 안에서 충분히 '지금 값'이고, 그 15초 동안은 Vercel CDN 이 즉시(0.05초) 답한다.
@@ -1803,8 +1805,103 @@ function summarizeTheme(detail, label) {
   };
 }
 
+/* ==========================================================================
+ * 🌅 NXT 프리마켓 테마 — 08:00~08:59(KRX PREOPEN)에는 네이버 테마 상세가
+ *    전 종목 changePct=0 · 거래대금 null 을 준다. 그대로 내보내면 테마맵 타일이 전부
+ *    0.00%가 되고, 실제로 NXT 에서 오르는 테마(온디바이스 AI·전고체 등)가 사라진다.
+ *  · 그래서 프리마켓이거나 타일이 전부 0 이면 **NXT 실제 체결**을 종목→테마 색인
+ *    (public/data/theme-membership.json byCode)으로 묶어 상위 5종목 평균·거래대금을 다시 센다.
+ *  · NXT 체결이 하나도 없을 때만 직전 거래일 마감 스냅샷(last-dynamic-themes.json)으로 폴백한다.
+ *  · 전 타일 0.00% 를 그대로 내려보내는 경로는 없다(2026-12-02 사용자 제보 #84590).
+ * ========================================================================== */
+const NXT_THEME_URL = 'https://stock.naver.com/api/domestic/market/stock/default';
+const NXT_THEME_MEM_MS = 45000;
+const nxtThemeMem = { at: 0, value: null };
+
+/** NXT 랭킹 한 페이지 → 표준 체결 목록(체결 0건·주식 아닌 것 제외) */
+async function fetchNxtThemeTradesPage(orderType, pageSize) {
+  const url = NXT_THEME_URL +
+    '?tradeType=NXT&marketType=ALL&orderType=' + encodeURIComponent(orderType) +
+    '&startIdx=0&pageSize=' + String(pageSize);
+  const rows = await fetchJson(url, { headers: ALERT_HEADERS, timeout: 4500 });
+  if (!Array.isArray(rows)) return [];
+  const out = [];
+  rows.forEach((d) => {
+    if (!d || !d.itemcode) return;
+    if (String(d.type || '') !== 'ST') return;
+    const vol = parseNum(d.tradeVolume);
+    if (!(vol > 0)) return;
+    const pct = parseNum(d.prevChangeRate);
+    if (!Number.isFinite(pct)) return;
+    out.push({
+      code: String(d.itemcode),
+      name: d.itemname || String(d.itemcode),
+      price: parseNum(d.nowPrice),
+      changePct: pct,
+      value: parseNum(d.tradeAmount) || 0,
+      volume: vol,
+      market: d.sosok === '1' ? 'KOSDAQ' : d.sosok === '0' ? 'KOSPI' : null,
+      session: d.tradingSessionType || null,
+    });
+  });
+  return out;
+}
+
+/** NXT 체결(대금 상위 120 + 상승 상위 100 합집합·코드 중복 제거) — 45초 메모리 캐시 */
+async function fetchNxtThemeTrades() {
+  if (nxtThemeMem.value && Date.now() - nxtThemeMem.at < NXT_THEME_MEM_MS) return nxtThemeMem.value;
+  const [qR, uR] = await Promise.allSettled([
+    fetchNxtThemeTradesPage('quantTop', 120),
+    fetchNxtThemeTradesPage('up', 100),
+  ]);
+  const list = [];
+  const byCode = Object.create(null);
+  const sessions = {};
+  [qR, uR].forEach((r) => {
+    if (r.status !== 'fulfilled') return;
+    r.value.forEach((t) => {
+      if (byCode[t.code]) return;
+      byCode[t.code] = t;
+      list.push(t);
+      const k = t.session || 'UNKNOWN';
+      sessions[k] = (sessions[k] || 0) + 1;
+    });
+  });
+  const session = Object.keys(sessions).sort((a, b) => sessions[b] - sessions[a])[0] || null;
+  const value = { list, byCode, session, at: Date.now() };
+  nxtThemeMem.at = Date.now();
+  nxtThemeMem.value = value;
+  return value;
+}
+
+/** THEME_MEMBER.themes 의 테마번호 → 구성종목 수(타일 '구성 N종목' 표기용) */
+function themeStockCountMap() {
+  const out = Object.create(null);
+  const list = THEME_MEMBER && Array.isArray(THEME_MEMBER.themes) ? THEME_MEMBER.themes : [];
+  list.forEach((t) => {
+    if (t && t.no && (t.stockCount || t.stockCount === 0)) out[String(t.no)] = t.stockCount;
+  });
+  return out;
+}
+
+/** NXT 체결 → theme_map 타일 (없으면 null — 부르는 쪽이 직전 마감으로 폴백한다) */
+async function buildNxtThemeTiles(limit) {
+  const nxt = await fetchNxtThemeTrades();
+  if (!nxt || !nxt.list.length) return null;
+  if (!THEME_MEMBER || !THEME_MEMBER.byCode) return null;
+  const groups = premarketThemes.groupTradesByTheme(nxt.list, THEME_MEMBER.byCode, { minTrades: 2 });
+  if (!groups.length) return null;
+  const tiles = premarketThemes.tilesFromGroups(groups, {
+    limit: limit || 25,
+    stockCountByNo: themeStockCountMap(),
+  });
+  if (!tiles.length) return null;
+  return { tiles, session: nxt.session, trades: nxt.list.length, tradesAt: nxt.at };
+}
+
 async function handleThemeMap(res, fresh) {
   const generatedAtKst = kstLabel(new Date());
+  const wall = kstWall();
   const key = 'theme-map';
   if (!fresh) {
     const hit = themeMapCache.get(key);
@@ -1814,39 +1911,85 @@ async function handleThemeMap(res, fresh) {
     }
   }
   const errors = [];
-  const settled = await mapLimit(THEME_MAP_PICK, 6, (p) => fetchThemeDetail(p.no));
-  const tiles = [];
+  const pre = premarketThemes.inPremarket(wall.minutes);
+  /* 프리마켓에는 KRX 테마 상세 25개가 전부 0.00% — 받을 이유가 없고 응답만 느려진다. 바로 NXT 로 간다. */
+  let tiles = [];
   let tradeDate = null;
   let marketStatus = null;
-  settled.forEach((r, i) => {
-    const pick = THEME_MAP_PICK[i];
-    if (!r || r.__error) {
-      errors.push(`${pick.label}(${pick.no}): ${(r && r.__error) || '빈 응답'}`);
-      return;
+  if (!pre) {
+    const settled = await mapLimit(THEME_MAP_PICK, 6, (p) => fetchThemeDetail(p.no));
+    settled.forEach((r, i) => {
+      const pick = THEME_MAP_PICK[i];
+      if (!r || r.__error) {
+        errors.push(`${pick.label}(${pick.no}): ${(r && r.__error) || '빈 응답'}`);
+        return;
+      }
+      if (!r.name || !r.stocks.length) {
+        errors.push(`${pick.label}(${pick.no}): 구성종목 없음`);
+        return;
+      }
+      if (!tradeDate) {
+        const withAt = r.stocks.find((s) => s.tradedAt);
+        if (withAt) tradeDate = String(withAt.tradedAt).slice(0, 10);
+      }
+      if (!marketStatus && r.marketStatus) marketStatus = r.marketStatus;
+      tiles.push(summarizeTheme(r, pick.label));
+    });
+    tiles.sort((a, b) => (b.valueEok || 0) - (a.valueEok || 0));
+  }
+
+  /* 🚫 가드: 프리마켓이거나 25개가 전부 0.00% 면 KRX 값을 화면에 내보내지 않는다. */
+  const krxFlat = premarketThemes.tilesAreFlat(tiles);
+  let source = 'naver-theme';
+  let asOf = generatedAtKst;
+  let basisLabel = tradeDate
+    ? `직전 거래일(${tradeDate}) 네이버 테마 실측 · 타일 크기=구성 합산 거래대금 · 등락률=상위 5종목 평균`
+    : '네이버 테마 실측 · 등락률=상위 5종목 평균';
+  let premarket = false;
+  let prevDayLabel = null;
+
+  if (pre || krxFlat) {
+    let nxt = null;
+    try {
+      nxt = await buildNxtThemeTiles(25);
+    } catch (e) {
+      errors.push(`nxt: ${String((e && e.message) || e)}`);
     }
-    if (!r.name || !r.stocks.length) {
-      errors.push(`${pick.label}(${pick.no}): 구성종목 없음`);
-      return;
+    if (nxt && nxt.tiles.length) {
+      tiles = nxt.tiles;
+      source = 'nxt-premarket';
+      premarket = true;
+      tradeDate = wall.date;
+      marketStatus = marketStatus || 'PREOPEN';
+      asOf = `${wall.hhmm} NXT 프리마켓`;
+      basisLabel = `NXT 프리마켓 실측(${wall.hhmm} · ${nxt.trades}종목 체결) · 타일 크기=NXT 체결 거래대금 · 등락률=상위 5종목 평균`;
+    } else if (krxFlat) {
+      /* NXT 체결이 하나도 없을 때만(휴장·개장 직전) 직전 거래일 마감 스냅샷으로 */
+      const prev = premarketThemes.prevDayTiles(THEME_PREV, { limit: 25 });
+      if (prev.length) {
+        tiles = prev;
+        source = 'prev-day';
+        prevDayLabel = (THEME_PREV && THEME_PREV.shortLabel) || null;
+        asOf = prevDayLabel ? `${prevDayLabel} 정규장 마감` : generatedAtKst;
+        basisLabel = `직전 거래일(${prevDayLabel || (THEME_PREV && THEME_PREV.asOfDate) || '—'}) 마감 테마 · 타일 크기=합산 거래대금 · 등락률=기준 등락률`;
+      } else {
+        tiles = [];
+        errors.push('theme: NXT 체결·직전 마감 스냅샷이 모두 비어 타일을 만들지 못했습니다.');
+      }
     }
-    if (!tradeDate) {
-      const withAt = r.stocks.find((s) => s.tradedAt);
-      if (withAt) tradeDate = String(withAt.tradedAt).slice(0, 10);
-    }
-    if (!marketStatus && r.marketStatus) marketStatus = r.marketStatus;
-    tiles.push(summarizeTheme(r, pick.label));
-  });
-  tiles.sort((a, b) => (b.valueEok || 0) - (a.valueEok || 0));
+  }
 
   const body = {
     ok: tiles.length > 0,
     mode: 'theme-map',
     marketStatus,
     tradeDate,
-    asOf: generatedAtKst,
-    basisLabel: tradeDate
-      ? `직전 거래일(${tradeDate}) 네이버 테마 실측 · 타일 크기=구성 합산 거래대금 · 등락률=상위 5종목 평균`
-      : '네이버 테마 실측 · 등락률=상위 5종목 평균',
-    themeTotal: THEME_MAP_PICK.length,
+    asOf,
+    basisLabel,
+    source,
+    premarket,
+    prevDayLabel,
+    themeTotal: premarket ? tiles.length : THEME_MAP_PICK.length,
     tiles,
     errors,
     generatedAt: new Date().toISOString(),
@@ -1885,28 +2028,51 @@ async function handleThemeMembers(res, q, fresh) {
   }
   try {
     const detail = await fetchThemeDetail(no);
-    const stocks = detail.stocks
+    /* 🌅 프리마켓에는 KRX 테마 상세가 구성종목 전부 0.00%·대금 null — 타일은 NXT 값인데
+     *  팝업만 0.00%면 같은 화면에서 두 값이 어긋난다. 체결이 있으면 NXT 값으로 채운다(2026-12-02). */
+    let nxtMerged = false;
+    let stocks = detail.stocks.map((s) => ({ ...s }));
+    const flatDetail = stocks.length > 0 && stocks.every((s) => s.changePct == null || Math.abs(s.changePct) < 0.005);
+    if (flatDetail) {
+      const nxt = await fetchNxtThemeTrades().catch(() => null);
+      if (nxt && nxt.list.length) {
+        stocks = stocks.map((s) => {
+          const t = nxt.byCode[s.code];
+          if (!t) return { ...s, changePct: null, valueEok: null };
+          return {
+            ...s,
+            price: typeof t.price === 'number' ? t.price : s.price,
+            changePct: t.changePct,
+            valueEok: t.value ? Math.round(t.value / 1e8) : null,
+          };
+        });
+        nxtMerged = true;
+      }
+    }
+    const sorted = stocks
       .slice()
-      .sort((a, b) => (b.valueEok || 0) - (a.valueEok || 0) || (b.changePct || 0) - (a.changePct || 0));
-    const pcts = detail.stocks.map((s) => s.changePct).filter((v) => typeof v === 'number').sort((a, b) => b - a);
+      .sort((a, b) => (b.valueEok ?? -1) - (a.valueEok ?? -1) || (b.changePct ?? -999) - (a.changePct ?? -999));
+    const pcts = stocks.map((s) => s.changePct).filter((v) => typeof v === 'number').sort((a, b) => b - a);
     const top5 = pcts.slice(0, 5);
     const top5Avg = top5.length ? Number((top5.reduce((a, b) => a + b, 0) / top5.length).toFixed(2)) : null;
+    const rise = stocks.filter((s) => typeof s.changePct === 'number' && s.changePct > 0).length;
+    const fall = stocks.filter((s) => typeof s.changePct === 'number' && s.changePct < 0).length;
     const body = {
       ok: true,
       mode: 'theme-members',
       theme: {
         no: detail.no,
         name: detail.name,
-        changeRate: detail.changeRate,
+        changeRate: nxtMerged ? null : detail.changeRate,
         /* 2026-12-02 — 시트 머리의 '평균'도 상위 5종목 평균으로 통일(타일과 같은 값) */
         top5Avg,
-        avgLabel: top5Avg == null ? null : '상위 5종목 평균',
-        riseCount: detail.riseCount,
-        fallCount: detail.fallCount,
+        avgLabel: top5Avg == null ? null : (nxtMerged ? '상위 5종목 평균(NXT)' : '상위 5종목 평균'),
+        riseCount: nxtMerged ? rise : detail.riseCount,
+        fallCount: nxtMerged ? fall : detail.fallCount,
         stockCount: detail.stockCount,
         description: detail.description,
       },
-      stocks: stocks.map((s) => ({
+      stocks: sorted.map((s) => ({
         code: s.code,
         name: s.name,
         market: s.market,
@@ -1914,8 +2080,11 @@ async function handleThemeMembers(res, q, fresh) {
         changePct: s.changePct,
         valueEok: s.valueEok == null ? null : Math.round(s.valueEok),
       })),
-      basisLabel: '네이버 테마 구성종목 실측 · 거래대금 내림차순 · 등락률=상위 5종목 평균',
-      marketStatus: detail.marketStatus,
+      basisLabel: nxtMerged
+        ? 'NXT 프리마켓 실측 · 거래대금 내림차순 · 등락률=상위 5종목 평균 (체결 없는 종목은 —)'
+        : '네이버 테마 구성종목 실측 · 거래대금 내림차순 · 등락률=상위 5종목 평균',
+      premarket: nxtMerged,
+      marketStatus: nxtMerged ? 'PREOPEN' : detail.marketStatus,
       generatedAt: new Date().toISOString(),
       generatedAtKst,
     };
