@@ -1,6 +1,6 @@
 {
  "schema": "fox-stock-snapshot/v1",
- "updatedAt": "2026-12-01T16:08:05+09:00",
+ "updatedAt": "2026-12-01T20:10:47+09:00",
  "basis": "네이버 일봉 마지막 거래일 종가(장 마감 후 스냅샷) · 실시간은 /api/stock-live",
  "tradeDate": "2026-12-01",
  "indices": [
@@ -31,20 +31,9 @@
    "open": 18800.0,
    "high": 20550.0,
    "low": 18740.0,
-   "close": 19570.0,
-   "changePct": 5.5,
+   "close": 19650.0,
+   "changePct": 5.93,
    "valueEok": 2158.0
-  },
-  {
-   "code": "126340",
-   "name": "비나텍",
-   "tradeDate": "2026-12-01",
-   "open": 122000.0,
-   "high": 122800.0,
-   "low": 110600.0,
-   "close": 117700.0,
-   "changePct": 22.35,
-   "valueEok": 1524.0
   },
   {
    "code": "456010",
@@ -53,9 +42,53 @@
    "open": 23600.0,
    "high": 29500.0,
    "low": 22850.0,
-   "close": 28500.0,
-   "changePct": 22.84,
+   "close": 28450.0,
+   "changePct": 22.63,
    "valueEok": 328.0
+  },
+  {
+   "code": "053800",
+   "name": "안랩",
+   "tradeDate": "2026-12-01",
+   "open": 183500.0,
+   "high": 196600.0,
+   "low": 171500.0,
+   "close": 184800.0,
+   "changePct": 4.35,
+   "valueEok": 3390.0
+  },
+  {
+   "code": "006400",
+   "name": "삼성SDI",
+   "tradeDate": "2026-12-01",
+   "open": 476000.0,
+   "high": 497000.0,
+   "low": 470500.0,
+   "close": 480000.0,
+   "changePct": 1.8,
+   "valueEok": 4798.0
+  },
+  {
+   "code": "034020",
+   "name": "두산에너빌리티",
+   "tradeDate": "2026-12-01",
+   "open": 48850.0,
+   "high": 49400.0,
+   "low": 47500.0,
+   "close": 49200.0,
+   "changePct": 4.24,
+   "valueEok": 3137.0
+  },
+  {
+   "code": "402340",
+   "name": "SK스퀘어",
+   "tradeDate": "2026-12-01",
+   "open": 786000.0,
+   "high": 823000.0,
+   "low": 770000.0,
+   "close": 812000.0,
+   "changePct": 4.37,
+   "valueEok": 7624.0
   }
  ]
 }
