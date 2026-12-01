@@ -2878,36 +2878,45 @@ async function fetchSameDeployJson(req, path) {
   }
 }
 
-/** NXT 프리마켓·애프터마켓 체결 분위기 — 상승/하락 종목 수와 상위 2종목 */
+/** NXT 프리마켓·애프터마켓 체결 분위기 — 거래대금 상위 40종목의 상승/하락 수 + 상승 상위 3종목
+ *  · up 랭킹만 쓰면 '상승 종목만' 받아서 하락이 항상 0이 된다(08:03 실측). 그래서 세는 기준은
+ *    거래대금(quantTop)으로 잡고, 상위 상승 종목은 up 랭킹에서 따로 받는다. */
 async function fetchNxtSnapshot() {
   const key = 'nxt-pulse';
   const hit = pulseCacheGet(key, 50000);
   if (hit) return hit;
-  const url = NXT_PULSE_URL + '?tradeType=NXT&marketType=ALL&orderType=up&startIdx=0&pageSize=40';
-  try {
-    const rows = await fetchJson(url, { headers: ALERT_HEADERS, timeout: 4000 });
-    if (!Array.isArray(rows) || !rows.length) return pulseCacheSet(key, null);
-    let up = 0;
-    let down = 0;
-    const traded = [];
+  const base = NXT_PULSE_URL + '?tradeType=NXT&marketType=ALL&orderType=';
+  const parse = (rows) => {
+    const out = [];
+    if (!Array.isArray(rows)) return out;
     for (const d of rows) {
       if (!d || !d.itemcode) continue;
       if (String(d.type || '') !== 'ST') continue;
-      const vol = parseNum(d.tradeVolume);
-      if (!(vol > 0)) continue;
+      if (!(parseNum(d.tradeVolume) > 0)) continue;
       const pct = parseNum(d.prevChangeRate);
       if (!Number.isFinite(pct)) continue;
-      if (pct > 0) up += 1;
-      else if (pct < 0) down += 1;
-      traded.push({ name: d.itemname || d.itemcode, changePct: pct });
+      out.push({ name: d.itemname || d.itemcode, changePct: pct, value: parseNum(d.tradeAmount) || 0 });
     }
-    if (!traded.length) return pulseCacheSet(key, null);
-    traded.sort((a, b) => b.changePct - a.changePct);
+    return out;
+  };
+  try {
+    const [qR, uR] = await Promise.allSettled([
+      fetchJson(base + 'quantTop&startIdx=0&pageSize=40', { headers: ALERT_HEADERS, timeout: 4000 }),
+      fetchJson(base + 'up&startIdx=0&pageSize=20', { headers: ALERT_HEADERS, timeout: 4000 }),
+    ]);
+    const byValue = qR.status === 'fulfilled' ? parse(qR.value) : [];
+    const byPct = uR.status === 'fulfilled' ? parse(uR.value) : [];
+    const base40 = byValue.length ? byValue : byPct;
+    if (!base40.length) return pulseCacheSet(key, null);
+    const up = base40.filter((x) => x.changePct > 0).length;
+    const down = base40.filter((x) => x.changePct < 0).length;
+    const top = (byPct.length ? byPct : base40).slice().sort((a, b) => b.changePct - a.changePct).slice(0, 3);
     return pulseCacheSet(key, {
       up,
       down,
-      total: traded.length,
-      top: traded.slice(0, 3),
+      total: base40.length,
+      basis: byValue.length ? '대금 상위' : '상승 상위',
+      top,
       at: kstWall().hhmm,
     });
   } catch (e) {
