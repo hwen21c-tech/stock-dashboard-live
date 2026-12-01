@@ -3547,7 +3547,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
           <button class="addchip" id="addFormBtn">+ 새 양식 추가</button>
         </div>
         <div class="store-note">
-          <span id="storeInfo">기본 9종 + 내 양식 0개 · 이 브라우저에 저장</span>
+          <span id="storeInfo">기본 12종 + 내 양식 0개 · 이 브라우저에 저장</span>
           <button class="linkbtn" id="resetForms">내 양식 전체 초기화</button>
         </div>
       </div>
@@ -4161,7 +4161,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
             <span class="num">①</span><h2>쇼츠 테마 · 재료</h2>
             <span class="bdg real" id="shThemeBadge">🎬 쇼츠 전용</span>
           </div>
-          <p class="hint">테마를 고르면 <b>아래 카드 2의 1·2·3번 쇼츠 양식</b>과 <b>카드 3의 참고 채널</b>이 그 테마로 바뀝니다. 블로그 9개 테마와는 저장이 따로입니다.</p>
+          <p class="hint">테마를 고르면 <b>아래 카드 2의 1·2·3번 쇼츠 양식</b>과 <b>카드 3의 참고 채널</b>이 그 테마로 바뀝니다. 블로그 테마와는 저장이 따로입니다.</p>
           <div class="chiprow" id="shThemeChips"></div>
           <div class="slotrow" role="group" aria-label="폭스시그널 시간대 1클릭 — 실측 데이터로 공식·대본·영상 레이아웃 세팅">
             <span class="flabel">🦊 폭스시그널 시간대 1클릭</span>
@@ -12222,7 +12222,7 @@ var CSVoice = (function () {
     var badge = $('#refTheme'), list = $('#refList'), btn = $('#refAllBtn');
     if (!theme){
       badge.textContent = '연결 테마 없음';
-      list.innerHTML = '<div class="sempty">이 양식은 기본 9개 테마에 없어 참고 링크가 없습니다.<br>여행·자기계발·경제·소설·주식·생활지혜·요리·육아·SNS 핫템 양식을 고르면 테마별 실제 글이 나옵니다.</div>';
+      list.innerHTML = '<div class="sempty">이 양식은 기본 테마에 없어 참고 링크가 없습니다.<br>여행·도서·경제 책·경제·재테크·소설·주식·생활·리뷰·일상·에세이·요리·육아·SNS 핫템 테마를 고르면 테마별 실제 글이 나옵니다.</div>';
       btn.hidden = true;
       return;
     }
