@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-01T12:28:56+09:00",
+ "updatedAt": "2026-12-01T20:59:49+09:00",
  "dataStamp": "2026-11-24 10:25",
  "source": "deploy_repo/deals.html",
  "total": 126,
@@ -43,19 +43,6 @@
    "image": "",
    "note": "82% 할인 · 2인 기준 68,880원 (4인 환산 128,880원) 🟢",
    "id": "tr_kakao_annyeong",
-   "hot": true
-  },
-  {
-   "title": "🇰🇷 여수 베네치아 호텔&스위트 슈페리어 1박 (3면 오션뷰·루프탑 온수풀 · 80% 할인)",
-   "category": "🏖️ 오션뷰 호텔",
-   "discountPct": 80.5,
-   "price": "96,390원",
-   "origPrice": "495,000원",
-   "place": "국내 · 전남 여수 오동도 / 엑스포",
-   "url": "https://booking.kakao.com/detail/accommodation/297858",
-   "image": "",
-   "note": "80% 할인 · 3인 기준 96,390원 (4인 추가요금은 예약화면 확인) 🟢",
-   "id": "tr_kakao_venezia_yeosu",
    "hot": true
   },
   {
@@ -199,6 +186,19 @@
    "image": "",
    "note": "4인 기준 58,500원 (거실+방 20평) 🟢",
    "id": "tr_kakao_chuncheon_holiday",
+   "hot": true
+  },
+  {
+   "title": "🇰🇷 가평 꼬모키즈풀빌라 1박 (놀이방 딸린 키즈 풀빌라 · 70% 할인)",
+   "category": "🎡 키즈풀빌라",
+   "discountPct": 70.0,
+   "price": "120,000원",
+   "origPrice": "400,000원",
+   "place": "국내 · 경기 가평군 상면",
+   "url": "https://booking.kakao.com/detail/accommodation/290635",
+   "image": "",
+   "note": "70% 할인 · 3인 기준 120,000원 (4인 추가요금은 예약화면 확인) 🟢",
+   "id": "tr_kakao_gomo",
    "hot": true
   }
  ],
