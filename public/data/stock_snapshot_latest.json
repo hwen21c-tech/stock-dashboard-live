@@ -1,137 +1,82 @@
 {
  "schema": "fox-stock-snapshot/v1",
- "updatedAt": "2026-12-01T07:09:34+09:00",
+ "updatedAt": "2026-12-01T12:23:04+09:00",
  "basis": "네이버 일봉 마지막 거래일 종가(장 마감 후 스냅샷) · 실시간은 /api/stock-live",
- "tradeDate": "2026-11-30",
+ "tradeDate": "2026-12-01",
  "indices": [
   {
    "key": "KOSPI",
    "name": "코스피",
-   "price": 5221.17,
-   "open": 5012.87,
-   "high": 5221.17,
-   "low": 5012.87,
-   "changePct": 6.21
+   "price": 5369.7,
+   "open": 5275.4,
+   "high": 5393.06,
+   "low": 5220.55,
+   "changePct": 2.84
   },
   {
    "key": "KOSDAQ",
    "name": "코스닥",
-   "price": 736.55,
-   "open": 721.9,
-   "high": 736.55,
-   "low": 716.02,
-   "changePct": 3.89
+   "price": 744.4,
+   "open": 736.12,
+   "high": 747.55,
+   "low": 734.16,
+   "changePct": 1.07
   }
  ],
  "stocks": [
   {
-   "code": "277810",
-   "name": "레인보우로보틱스",
-   "tradeDate": "2026-11-30",
-   "open": 565000.0,
-   "high": 593000.0,
-   "low": 549000.0,
-   "close": 577000.0,
-   "changePct": 8.46,
-   "valueEok": 2213.0
-  },
-  {
-   "code": "277810",
-   "name": "레인보우로보틱스",
-   "tradeDate": "2026-11-30",
-   "open": 565000.0,
-   "high": 593000.0,
-   "low": 549000.0,
-   "close": 577000.0,
-   "changePct": 8.46,
-   "valueEok": 2213.0
-  },
-  {
-   "code": "471800",
-   "name": "에이엘로봇",
-   "tradeDate": "2026-11-30",
-   "open": 11910.0,
-   "high": 12260.0,
-   "low": 11200.0,
-   "close": 11370.0,
-   "changePct": 0.26,
-   "valueEok": 1044.0
-  },
-  {
-   "code": "471800",
-   "name": "에이엘로봇",
-   "tradeDate": "2026-11-30",
-   "open": 11910.0,
-   "high": 12260.0,
-   "low": 11200.0,
-   "close": 11370.0,
-   "changePct": 0.26,
-   "valueEok": 1044.0
-  },
-  {
-   "code": "298380",
-   "name": "에이비엘바이오",
-   "tradeDate": "2026-11-30",
-   "open": 47550.0,
-   "high": 50600.0,
-   "low": 46750.0,
-   "close": 50500.0,
-   "changePct": 5.43,
-   "valueEok": 693.0
-  },
-  {
-   "code": "298380",
-   "name": "에이비엘바이오",
-   "tradeDate": "2026-11-30",
-   "open": 47550.0,
-   "high": 50600.0,
-   "low": 46750.0,
-   "close": 50500.0,
-   "changePct": 5.43,
-   "valueEok": 693.0
-  },
-  {
-   "code": "466100",
-   "name": "클로봇",
-   "tradeDate": "2026-11-30",
-   "open": 27300.0,
-   "high": 27450.0,
-   "low": 25000.0,
-   "close": 25550.0,
-   "changePct": 8.03,
-   "valueEok": 681.0
-  },
-  {
-   "code": "466100",
-   "name": "클로봇",
-   "tradeDate": "2026-11-30",
-   "open": 27300.0,
-   "high": 27450.0,
-   "low": 25000.0,
-   "close": 25550.0,
-   "changePct": 8.03,
-   "valueEok": 681.0
+   "code": "356680",
+   "name": "엑스게이트",
+   "tradeDate": "2026-12-01",
+   "open": 18800.0,
+   "high": 20550.0,
+   "low": 18740.0,
+   "close": 19430.0,
+   "changePct": 4.74,
+   "valueEok": 2158.0
   },
   {
    "code": "356680",
    "name": "엑스게이트",
-   "tradeDate": "2026-11-30",
-   "open": 14690.0,
-   "high": 18550.0,
-   "low": 14680.0,
-   "close": 18550.0,
-   "changePct": 29.81,
+   "tradeDate": "2026-12-01",
+   "open": 18800.0,
+   "high": 20550.0,
+   "low": 18740.0,
+   "close": 19430.0,
+   "changePct": 4.74,
    "valueEok": 2158.0
+  },
+  {
+   "code": "060720",
+   "name": "KH바텍",
+   "tradeDate": "2026-12-01",
+   "open": 16030.0,
+   "high": 17460.0,
+   "low": 16000.0,
+   "close": 17060.0,
+   "changePct": 3.71,
+   "valueEok": 1482.0
+  },
+  {
+   "code": "000500",
+   "name": "가온전선",
+   "tradeDate": "2026-12-01",
+   "open": 256000.0,
+   "high": 261500.0,
+   "low": 244500.0,
+   "close": 250500.0,
+   "changePct": 3.51,
+   "valueEok": 1104.0
   },
   {
    "code": "456010",
    "name": "아이씨티케이",
-   "tradeDate": "2026-11-30",
-   "open": 21150.0,
-   "high": 23200.0,
-   "low": 21100.0,
-   "close": 23200.0,
-   "changePct": 29.83,
+   "tradeDate": "2026-12-01",
+   "open": 23600.0,
+   "high": 28500.0,
+   "low": 22850.0,
+   "close": 27000.0,
+   "changePct": 16.38,
    "valueEok": 328.0
   }
  ]
