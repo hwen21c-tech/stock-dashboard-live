@@ -2910,7 +2910,8 @@ function lifeCat(key){ return LIFE_CATS[s(key, 12)] || null; }
    · category(위 6개 전용 카테고리)를 고르면 그 카테고리 문체·구성이 붙는다.
    · 카테고리·페르소나 OS 나 아래 '블로그 양식·테마'처럼 theme 만 고른 경우에도 주식 시장(theme=stock)이
      아니면 같은 생활 글 기준을 쓴다 — 같은 테마를 골랐는데 글자수가 900자/2,400자로 갈리면 안 된다. */
-const LIFE_THEMES = { selfhelp: 1, economy: 1, novel: 1, living: 1, cooking: 1, parenting: 1, travel: 1, hottem: 1 };
+const LIFE_THEMES = { selfhelp: 1, economy: 1, novel: 1, living: 1, cooking: 1, parenting: 1, travel: 1, hottem: 1,
+  econ: 1, revu: 1, daily: 1 };   /* 2026-12-02 — 경제·재테크 / 리뷰 / 일상·에세이 전용 테마 */
 function isLifePost(b){
   if (lifeCat(b && b.category)) return true;
   const act = s(b && b.action, 20);
