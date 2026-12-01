@@ -744,7 +744,7 @@
     if (!q) { setMsg('종목명 또는 6자리 코드를 입력하세요.'); return; }
     var w = SW();
     if (!w) { setMsg('⚠️ 관심종목 저장소를 아직 불러오지 못했습니다 — 잠시 후 다시 시도하세요.'); return; }
-    if (/^\d{6}$/.test(q)) {
+    if (/^(?:\d{6}|\d{4}[A-Z]\d)$/.test(q)) {
       var known = (window.stockCodes && window.stockCodes[q]) || '';
       if (!known) {
         for (var nm in (window.stockCodes || {})) {

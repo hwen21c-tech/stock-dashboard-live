@@ -5589,7 +5589,8 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
     <span style="color:#fecaca;">🚨투자경고</span>
     <span style="color:#fca5a5;">🔥투자위험</span>
     <span style="color:#cbd5e1;">⛔거래정지</span> = 네이버 금융 공식 경보(KRX) ·
-    <span style="color:#e9d5ff;">📈5일/20일</span> = 일봉 누적 등락률 계산(<b>공식 지정 아님</b><span class="oh-lg-long"> · 기준 5일 +30% / 20일 +50%</span>)
+    <span style="color:#e9d5ff;">📈20일</span> = 내장 일봉 스냅샷 20일 누적 +50%↑(<b>공식 지정 아님</b>)<span class="oh-lg-long"> · 단기과열(5일 칸)은 아래 🔥 단기과열로 통일</span>
+    <br><span style="color:#fecaca;">🔥 단기과열</span> <span style="color:#fde68a;">⚠️ 단기상승</span> = 종가베팅 탭과 100% 같은 기준(현재가 ÷ 3~5거래일 전 종가 누적 +40%↑ 또는 4일 연속 & 3일 +25%↑ · 오늘 실시간 포함 · 공식 지정 아님)
   </div>
 
     <!-- TICKER BAR (ALL 9 CORE INDICES CLICKABLE WITH CHART POPUPS) -->
@@ -5884,12 +5885,12 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
   function tileCode(t) {
     var c = t.getAttribute('data-code');
     if (c) return c;
-    var m = String(t.getAttribute('onclick') || '').match(/\((\d{6})\)/);
+    var m = String(t.getAttribute('onclick') || '').match(/\(((?:\d{6}|\d{4}[A-Z]\d))\)/);
     return m ? m[1] : '';
   }
   function pmCodes() {
     var out = [];
-    function add(c) { if (c && /^\d{6}$/.test(c) && out.indexOf(c) < 0) out.push(c); }
+    function add(c) { if (c && /^(?:\d{6}|\d{4}[A-Z]\d)$/.test(c) && out.indexOf(c) < 0) out.push(c); }
     qsa('#premarketRadarBox [data-pm-code]').forEach(function (e) { add(e.getAttribute('data-pm-code')); });
     qsa('#tabOverview .theme-grid-8 .stock-tile').forEach(function (t) { add(tileCode(t)); });
     return out;
@@ -14269,13 +14270,13 @@ function bindTouchGestures(cv, opts) {
       /* 제목에서 종목코드를 찾는다 — '에스엠 (041510)' 형태 우선, 없으면 제목 앞머리의 종목명으로 역조회 */
       function codeOf(title) {
         var t = String(title === null || title === undefined ? '' : title);
-        var m = t.match(/\((\d{6})\)/);
+        var m = t.match(/\(((?:\d{6}|\d{4}[A-Z]\d))\)/);
         if (m) return m[1];
         var head = t.split('[')[0].split('(')[0];
         var codes = window.stockCodes || {};
         var best = '', bestLen = 0;
         for (var name in codes) {
-          if (!name || !/^\d{6}$/.test(String(codes[name]))) continue;
+          if (!name || !/^(?:\d{6}|\d{4}[A-Z]\d)$/.test(String(codes[name]))) continue;
           if (head.indexOf(name) !== -1 && name.length > bestLen) { best = codes[name]; bestLen = name.length; }
         }
         return best;
@@ -14324,12 +14325,12 @@ function bindTouchGestures(cv, opts) {
 
     function checkerCodeOf(title, desc){
       var t = String(title || '') + ' ' + String(desc || '');
-      var m = t.match(/\((\d{6})\)/);
+      var m = t.match(/\(((?:\d{6}|\d{4}[A-Z]\d))\)/);
       if (m && m[1]) return m[1];
       var codes = window.stockCodes || {};
       var best = '', bestLen = 0;
       for (var nm in codes){
-        if (!nm || !/^\d{6}$/.test(String(codes[nm]))) continue;
+        if (!nm || !/^(?:\d{6}|\d{4}[A-Z]\d)$/.test(String(codes[nm]))) continue;
         if (t.indexOf(nm) !== -1 && nm.length > bestLen){ best = codes[nm]; bestLen = nm.length; }
       }
       return best || null;
@@ -14703,7 +14704,7 @@ function openDetail(title, v1, v2, desc, label1, label2) {
         } catch (eCode) { matchedCode = null; }
         if (!matchedCode) {
           var sCodes = window.stockCodes || {};
-          var exactTitle = String(title || '').replace(/\s*\(\d{6}\)\s*$/, '').trim();
+          var exactTitle = String(title || '').replace(/\s*\((?:\d{6}|\d{4}[A-Z]\d)\)\s*$/, '').trim();
           for (var name in sCodes) {
             if (!name || name.length < 2) continue;
             if (String(title || '') === name || exactTitle === name) { matchedCode = sCodes[name]; break; }
@@ -18584,7 +18585,7 @@ window.DAILY_500_CANDLES = {"000500":[["20251106",48955.0,49122.0,44454.0,45455.
       var matchedName = null;
       /* ① 제목에 적힌 6자리 종목코드가 내장 DB에 있으면 그것이 가장 확실하다.
             (이름 부분일치로 'HLB'가 'HLB생명과학'을 잡아 다른 종목 차트를 그리던 문제 — 2026-11-22 수리) */
-      var codeM = String(title || '').match(/\((\d{6})\)/);
+      var codeM = String(title || '').match(/\(((?:\d{6}|\d{4}[A-Z]\d))\)/);
       if (codeM && db[codeM[1]]) matchedName = codeM[1];
       if (!matchedName && cleanTitle && db[cleanTitle]) {
         matchedName = cleanTitle;
@@ -22712,7 +22713,7 @@ window.BijoongTab = {
   <script defer src="live-dart.js"></script>
 
   <!-- 🚦 단기과열·시장경보 배지 (공식 경보: /api/stock-live?mode=alerts · 계산: 내장 일봉 DB) -->
-  <script defer src="overheat-badge.js"></script>
+  <script defer src="overheat-badge.js?v=20261201b"></script>
 
   <!-- ⭐ 관심종목(★) · 매수/손절/메모 · ☁️ Supabase(stock_0623) 폰·PC 동기화 -->
   <script defer src="watchlist.js"></script>

@@ -303,10 +303,10 @@
     s = s.split(/[📈⚠🚨🔥⛔👑]/)[0];
     s = s.replace(/\s+/g, ' ').trim();
     s = s.replace(/^[★☆\s]+/, '');
-    s = s.replace(/\s*\(\d{6}\)\s*$/, '');
+    s = s.replace(/\s*\((?:\d{6}|\d{4}[A-Z]\d)\)\s*$/, '');
     s = s.replace(/\s*\[[^\]]*\]\s*$/, '');
     s = s.replace(/\s*\((?:외인|기관|연기금)[^)]*\)\s*$/, '');
-    s = s.replace(/\s*\d{6}\s*$/, '');
+    s = s.replace(/\s*(?:\d{6}|\d{4}[A-Z]\d)\s*$/, '');
     s = s.replace(/\s*\d+일?\s*[+-]?\d+(\.\d+)?%\s*$/, '');
     s = s.replace(/\s+(투자주의|투자경고|투자위험|거래정지|상한가)\s*$/, '');
     return s.trim();
@@ -318,7 +318,7 @@
     try {
       document.querySelectorAll('[data-code],[data-live-code]').forEach(function (n) {
         var code = n.getAttribute('data-code') || n.getAttribute('data-live-code');
-        if (!/^\d{6}$/.test(code || '')) return;
+        if (!/^(?:\d{6}|\d{4}[A-Z]\d)$/.test(code || '')) return;
         var nm = n.querySelector('.nm, .c-name, .card-name span, .st-name, .ssc-name');
         var t = cleanName(nm ? nm.textContent : '');
         if (t && !map[t]) map[t] = code;
@@ -334,7 +334,7 @@
     var clone = node.cloneNode(true);
     Array.prototype.forEach.call(clone.querySelectorAll('.c-code, .c-mkt, .wl-star, .wl-note-chip'), function (n) { n.remove(); });
     Array.prototype.forEach.call(clone.querySelectorAll('span'), function (n) {
-      if (/^\d{6}$/.test((n.textContent || '').trim())) n.remove();
+      if (/^(?:\d{6}|\d{4}[A-Z]\d)$/.test((n.textContent || '').trim())) n.remove();
     });
     return cleanName(clone.textContent);
   }
@@ -345,22 +345,22 @@
     for (var i = 0; i < 4 && node; i++, node = node.parentElement) {
       if (!code) {
         var c = node.getAttribute && (node.getAttribute('data-code') || node.getAttribute('data-live-code') || node.getAttribute('data-live'));
-        if (/^\d{6}$/.test(c || '')) code = c;
+        if (/^(?:\d{6}|\d{4}[A-Z]\d)$/.test(c || '')) code = c;
       }
     }
     var oc = el.getAttribute && el.getAttribute('onclick');
     if (!code && oc) {
-      var m = /(\d{6})/.exec(oc) || /\(\s*'([^']*\d{6}[^']*)'\s*\)/.exec(oc);
-      if (m) { var mm = /(\d{6})/.exec(m[1] || m[0]); if (mm) code = mm[1]; }
+      var m = /((?:\d{6}|\d{4}[A-Z]\d))/.exec(oc) || /\(\s*'([^']*(?:\d{6}|\d{4}[A-Z]\d)[^']*)'\s*\)/.exec(oc);
+      if (m) { var mm = /((?:\d{6}|\d{4}[A-Z]\d))/.exec(m[1] || m[0]); if (mm) code = mm[1]; }
     }
     var raw = nameFrom(el);
-    if (!code) { var cm = /(\d{6})/.exec(raw || ''); if (cm) code = cm[1]; }
-    if (!code && oc) { var om = /'([^']*?)\s*\((\d{6})\)/.exec(oc); if (om) code = om[2]; }
+    if (!code) { var cm = /((?:\d{6}|\d{4}[A-Z]\d))/.exec(raw || ''); if (cm) code = cm[1]; }
+    if (!code && oc) { var om = /'([^']*?)\s*\(((?:\d{6}|\d{4}[A-Z]\d))\)/.exec(oc); if (om) code = om[2]; }
     var name = cleanName(raw);
     if (!name && oc) name = cleanName((/'([^']+)'/.exec(oc) || [])[1]);
     if (!code && name) { var map = codeMap(); if (map[name]) code = map[name]; }
     var mk = el.querySelector ? el.querySelector('.sc-market, .c-mkt') : null;
-    if (mk) market = cleanName(String(mk.textContent || '').replace(/\d{6}/, ''));
+    if (mk) market = cleanName(String(mk.textContent || '').replace(/(?:\d{6}|\d{4}[A-Z]\d)/, ''));
     if (!name) return null;
     if (!code && !name) return null;
     return { code: code || '', name: name, market: market || '' };
@@ -739,7 +739,7 @@
     if (!tEl) return null;
     var txt = (tEl.textContent || '').trim();
     var sub = spec.sub ? ((document.querySelector(spec.sub) || {}).textContent || '') : '';
-    var cm = /(\d{6})/.exec(txt + ' ' + sub);
+    var cm = /((?:\d{6}|\d{4}[A-Z]\d))/.exec(txt + ' ' + sub);
     var nm = cleanName(txt.replace(/^[📈🎯📊\s]+/, '').split('·')[0].split('—')[0]);
     if (!nm && !cm) return null;
     return { code: cm ? cm[1] : (codeMap()[nm] || ''), name: nm, market: '' };

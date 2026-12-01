@@ -4,9 +4,11 @@
  * 목적
  *   ① 공식 경보  : 네이버 금융 「관리·거래정지·경보」(KRX 지정 현황) 목록을 그대로 표시
  *                  → /api/stock-live?mode=alerts  (투자주의 · 투자경고 · 투자위험 · 거래정지)
- *   ② 계산 배지  : 내장 일봉 DB(window.DAILY_500_CANDLES)의 실측 종가로
- *                  5거래일 누적 ≥ +30% / 20거래일 누적 ≥ +50% 를 계산해 표시
- *                  → 공식 지정이 아니므로 색·아이콘·툴팁에서 명확히 구분한다.
+ *   ② 단기과열  : 종가베팅 탭과 **같은 판정**을 서버에서 받아 그린다(2026-12-01 사용자 지시)
+ *                  → /api/stock-live?mode=overheat&codes=...  (lib/supply-continuity.computeOverheat)
+ *                  현재가(네이버 polling) ÷ 3~5거래일 전 종가 +40%↑ 또는 4일 연속·3일 +25%↑ = 🔥 단기과열
+ *                  누적 +25%↑ = ⚠️ 단기상승 / 그 미만은 배지 없음. 화면은 계산하지 않는다.
+ *   ③ 참고 배지  : 내장 일봉 DB(window.DAILY_500_CANDLES)의 20거래일 누적 ≥ +50% (스냅샷 기준)
  *
  * 정직 원칙
  *   - 일봉 데이터가 없는 종목에는 계산 배지를 절대 붙이지 않는다(추정 금지).
@@ -54,6 +56,10 @@
     '.oh-chip.oh-danger{background:#450a0a;color:#fca5a5;border:1px solid #ef4444}',
     '.oh-chip.oh-halt{background:#111827;color:#cbd5e1;border:1px solid #475569}',
     '.oh-chip.oh-calc{background:rgba(192,132,252,.14);color:#e9d5ff;border:1px dashed #a855f7}',
+    '.oh-chip.oh-live-hot{background:#7f1d1d;color:#fecaca;border:1px solid #f97316;font-weight:900}',
+    '.oh-chip.oh-live-warn{background:#78350f;color:#fde68a;border:1px solid #f59e0b}',
+    '.oh-modal-box .ohb-line{margin-top:2px}',
+    '.oh-modal-box .ohb-live{font-weight:800;font-size:11px;line-height:1.5}',
     '.oh-exclude .oh-flagged{opacity:.28;filter:grayscale(.65);transition:opacity .15s}',
     '.oh-toggle.tab-btn{position:relative}',
     '.oh-toggle.on{background:rgba(168,85,247,.2);border-color:#a855f7;color:#e9d5ff;font-weight:800}',
@@ -137,6 +143,103 @@
 
   function overheatFor(key) {
     return compute(seriesFor(key));
+  }
+
+  /* ======================================================================
+   * 🔥 단기과열 — 종가베팅 카드와 같은 판정(/api/stock-live?mode=overheat)
+   *  · 판정은 서버(lib/supply-continuity.computeOverheat)가 한다. 화면은 그 값만 그린다.
+   *  · 코드별 2분 캐시 + 200ms 묶음 요청(테마맵 8테마×4종목이 한 번에 모인다).
+   *  · LIVE.byCode[code] === null 은 '조회는 했고 기준 미달'이라는 뜻(undefined = 아직 조회 전).
+   * ====================================================================== */
+  var LIVE = {
+    ttl: 120000,
+    byCode: {},
+    at: {},
+    queue: {},
+    flushT: null,
+    loading: false,
+    rules: null,
+    basisDate: null,
+    lastErr: null,
+  };
+
+  function liveEntry(code) {
+    if (!code) return undefined;
+    var at = LIVE.at[code];
+    if (!at) return undefined;
+    if (Date.now() - at > LIVE.ttl) return undefined;
+    return LIVE.byCode[code] || null;
+  }
+
+  function liveQueue(code) {
+    if (!code || !isCode(code)) return;
+    if (liveEntry(code) !== undefined) return;
+    LIVE.queue[code] = Date.now();
+    if (LIVE.flushT) return;
+    LIVE.flushT = setTimeout(flushLive, 200);
+  }
+
+  function flushLive() {
+    LIVE.flushT = null;
+    var codes = Object.keys(LIVE.queue);
+    LIVE.queue = {};
+    if (!codes.length) return;
+    var batch = codes.slice(0, 40);
+    codes.slice(40).forEach(function (c) { LIVE.queue[c] = Date.now(); });
+    LIVE.loading = true;
+    var url = '/api/stock-live?mode=overheat&codes=' + batch.join(',');
+    fetch(url, { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var t = Date.now();
+        var items = (d && d.items) || {};
+        batch.forEach(function (c) {
+          LIVE.byCode[c] = items[c] || null;
+          LIVE.at[c] = t;
+        });
+        if (d && d.rules) LIVE.rules = d.rules;
+        if (d && d.basisDate) LIVE.basisDate = d.basisDate;
+        LIVE.lastErr = d && d.ok ? null : ((d && d.message) || 'overheat 응답 없음');
+      })
+      .catch(function (e) {
+        LIVE.lastErr = String((e && e.message) || e);
+      })
+      .then(function () {
+        LIVE.loading = false;
+        try { decorateAll(); } catch (e) {}
+        try {
+          if (MODAL.title && modalOpen()) decorateModal(MODAL.title);
+        } catch (e) {}
+        if (Object.keys(LIVE.queue).length && !LIVE.flushT) LIVE.flushT = setTimeout(flushLive, 200);
+      });
+  }
+
+  function modalOpen() {
+    var ov = document.getElementById('modalOverlay');
+    if (!ov) return false;
+    return String(ov.style.display || '') !== 'none';
+  }
+
+  function signPct1(v) {
+    if (typeof v !== 'number' || !isFinite(v)) return '—';
+    var r = Math.round(v * 10) / 10;
+    return (r > 0 ? '+' : '') + r.toFixed(1) + '%';
+  }
+
+  /** 🔥 단기과열 / ⚠️ 단기상승 칩 — opts.full 이면 서버 뱃지 문구 그대로 */
+  function liveChips(oh, opts) {
+    var out = [];
+    if (!oh || !oh.badge) return out;
+    var hot = oh.level === 'high';
+    var detail =
+      (hot ? '🔥 단기과열' : '⚠️ 단기상승') +
+      ' · ' + (oh.basis || '현재가 ÷ N거래일 전 종가') + ' ' + signPct1(oh.cumPct) +
+      ' (' + oh.cumDays + '일 누적' + (oh.upDays ? ' · ' + oh.upDays + '일 연속' : '') +
+      ' · 3일 ' + signPct1(oh.r3Pct) + ' · 5일 ' + signPct1(oh.r5Pct) + ')' +
+      (oh.note ? ' · ' + oh.note : '') +
+      ' · 오늘 실시간 포함 · 종가베팅 탭과 같은 기준';
+    out.push(makeChip(hot ? 'oh-live-hot' : 'oh-live-warn', opts && opts.full ? oh.badge : (hot ? '🔥 단기과열' : '⚠️ 단기상승'), detail));
+    return out;
   }
 
   function dateLabel(yyyymmdd) {
@@ -235,19 +338,47 @@
     return out;
   }
 
-  /** 일봉 계산 단기과열 칩 */
+  /** 내장 일봉 스냅샷 계산 칩 — 5일 칸은 🔥 단기과열(서버·종가베팅 동일 기준)이 대신한다.
+   *  스냅샷 날짜가 오래된 5일 수치를 그대로 보여 주면 '다른 5일 숫자'가 두 개가 되어 혼란만 커진다(12/1 제보). */
   function calcChips(oh) {
     var out = [];
     if (!oh) return out;
-    var base = '일봉 실측 계산(공식 지정 아님) · ' + dateLabel(oh.baseDate) + ' 종가 기준 · ' +
-      '5일 ' + signPct(oh.chg5) + ' / 20일 ' + signPct(oh.chg20);
+    var base = '내장 일봉 스냅샷(공식 지정 아님) · ' + dateLabel(oh.baseDate) + ' 종가 기준 · 20일 ' + signPct(oh.chg20);
     if (oh.chg20 >= CFG.chg20) {
       out.push(makeChip('oh-calc', '📈20일' + signPct(oh.chg20), base + ' · 20일 누적 급등 기준(+' + CFG.chg20 + '%)'));
     }
-    if (oh.chg5 >= CFG.chg5) {
-      out.push(makeChip('oh-calc', '📈5일' + signPct(oh.chg5), base + ' · 단기과열 기준(5일 +' + CFG.chg5 + '%)'));
-    }
     return out;
+  }
+
+  /** 단기과열 칩이 붙을 범위 — 테마맵 타일(.stock-tile)만. 타일 이름 줄은 말줄임(nowrap)이라
+   *  아래 줄(.st-bottom)에 붙인다. 다른 카드류는 레이아웃이 달라 건드리지 않는다(지시 범위). */
+  function liveScope(el) {
+    return (el.closest && el.closest('.stock-tile')) || null;
+  }
+
+  function chipHost(el) {
+    var scope = liveScope(el);
+    if (!scope) return el;
+    return scope.querySelector('.st-bottom') || scope;
+  }
+
+  /** DOM에서 종목코드 찾기 — 타일의 data-code/onclick="openDetail('이름 (코드)')"까지 본다 */
+  function codeFromNode(el) {
+    var node = el;
+    for (var d = 0; d < 4 && node && node !== document.body; d++) {
+      if (node.getAttribute) {
+        var c = node.getAttribute('data-pm-code') || node.getAttribute('data-code');
+        if (c && isCode(c)) return c;
+        var oc = node.getAttribute('onclick');
+        if (oc) {
+          /* 0158S0 같은 영문 포함 코드도 잡는다(엘리스 차트 미표시 제보 12/1) */
+          var m = String(oc).match(/([0-9]{6}|[0-9]{4}[A-Z][0-9])/);
+          if (m) return m[1];
+        }
+      }
+      node = node.parentElement;
+    }
+    return null;
   }
 
   function signPct(v) {
@@ -371,27 +502,42 @@
 
       var knownKey = el.getAttribute('data-oh-key');
       var r = knownKey ? { key: knownKey } : resolveKey(el);
+      /* 지도만 보고 이름→코드를 못 찾아도, 타일의 data-code/onclick 에 코드가 있으면 그것을 쓴다 */
+      if (!r || !r.key) {
+        var c0 = codeFromNode(el);
+        if (c0) r = { key: c0, code: c0 };
+      }
       if (!r || !r.key) continue;
 
       // 아직 배지가 없는 노드만 후보 검사 (이미 칩이 있으면 보강 단계로)
       if (!knownKey && !isCandidate(el)) continue;
 
       var code = isCode(r.key) ? r.key : codeFor(r.key);
-      var oh = overheatFor(r.key);
+      if (!code) code = codeFromNode(el);
+      var oh = overheatFor(r.key || code);
       var a = alertFor(code) || alertFor(r.key);
+      /* 🔥 단기과열 — 종가베팅과 같은 판정. 아직 없으면 서버에 묶음으로 요청한다 */
+      var lv = code ? liveEntry(code) : undefined;
+      if (code && lv === undefined) liveQueue(code);
 
       // 실시간 렌더가 노드 내용을 다시 그리면 칩이 지워지므로 속성이 아니라 실제 칩으로 판단한다
-      var wantOff = !el.querySelector('.oh-chip:not(.oh-calc)');
+      var host = chipHost(el);
+      var wantOff = !el.querySelector('.oh-chip:not(.oh-calc):not(.oh-live-hot):not(.oh-live-warn)');
       var wantCalc = !el.querySelector('.oh-chip.oh-calc');
+      /* 단기과열 칩은 테마맵 타일의 아래 줄에만 붙는다(다른 카드 레이아웃은 건드리지 않는다) */
+      var liveScopeEl = liveScope(el);
+      var wantLive = !!liveScopeEl && !liveScopeEl.querySelector('.oh-chip.oh-live-hot,.oh-chip.oh-live-warn');
       var off = wantOff ? officialChips(a) : [];
       var cal = wantCalc ? calcChips(oh) : [];
+      var lvc = wantLive && lv ? liveChips(lv) : [];
 
-      if (!off.length && !cal.length) {
-        el.setAttribute('data-oh-key', r.key);
+      if (!off.length && !cal.length && !lvc.length) {
+        el.setAttribute('data-oh-key', r.key || code || '');
         continue;
       }
 
       off.concat(cal).forEach(function (c) { el.appendChild(c); });
+      lvc.forEach(function (c) { host.appendChild(c); });
       el.setAttribute('data-oh-key', r.key);
       added++;
 
@@ -410,6 +556,7 @@
       targets().forEach(function (t) { decorateWithin(t); });
       recomputeStats();
       updateToggle();
+      try { if (MODAL.title && modalOpen()) decorateModal(MODAL.title); } catch (e) {}
     } finally {
       decorating = false;
     }
@@ -509,15 +656,37 @@
     return null;
   }
 
+  var MODAL = { title: null };
+
+  /** 모달 제목 → 종목코드 ("비나텍 (126340)" · 이름만 있는 제목 모두) */
+  function modalCode(title) {
+    var t = clean(title);
+    if (!t) return null;
+    var key = modalKey(t);
+    if (key && isCode(key)) return key;
+    if (key) {
+      var c = codeFor(key);
+      if (c && isCode(c)) return c;
+    }
+    var m = t.match(/(?:^|[^0-9])([0-9]{6}|[0-9]{4}[A-Z][0-9])(?![0-9])/);
+    if (m) return m[1];
+    return null;
+  }
+
   function decorateModal(title) {
-    var box = document.getElementById('ohModalBox');
-    if (box && box.parentNode) box.parentNode.removeChild(box);
-    var key = modalKey(title);
-    if (!key) return;
-    var code = isCode(key) ? key : codeFor(key);
+    MODAL.title = title || MODAL.title;
+    var old = document.getElementById('ohModalBox');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+
+    var code = modalCode(title);
+    if (!code) return;                       /* 지수·브리핑 모달은 대상 아님 */
     var a = alertFor(code);
-    var oh = overheatFor(key);
-    if (!a && !oh) return;
+    var lv = liveEntry(code);                /* undefined = 조회 전 · null = 기준 미달 */
+    if (lv === undefined) liveQueue(code);
+    var snap = overheatFor(code);            /* 내장 일봉 스냅샷(20일 참고값) */
+    var rules = LIVE.rules || {};
+    var highPct = rules.highCumPct || 40;
+    var warnPct = rules.warnCumPct || 25;
 
     var host = document.getElementById('modalRiskBox') || document.getElementById('modalDesc');
     if (!host || !host.parentNode) return;
@@ -527,30 +696,52 @@
     wrap.className = 'oh-modal-box';
     var head = document.createElement('div');
     head.className = 'ohb-head';
-    head.textContent = (a || (oh && (oh.chg5 >= CFG.chg5 || oh.chg20 >= CFG.chg20))) ? '🚦 단기과열 · 시장경보' : '🚦 단기과열 점검';
+    head.textContent = '🚦 단기과열 · 시장경보';
 
-    var chips = officialChips(a).concat(calcChips(oh));
+    var chips = officialChips(a);
+    if (lv) chips = chips.concat(liveChips(lv));
+    if (snap && snap.chg20 != null && snap.chg20 >= CFG.chg20) chips = chips.concat(calcChips(snap));
     chips.forEach(function (c) { head.appendChild(c); });
     wrap.appendChild(head);
 
-    if (!chips.length) {
-      var okLine = document.createElement('div');
-      okLine.style.color = '#86efac';
-      okLine.textContent = '✅ 공식 경보 없음 · 일봉 ' + (oh ? dateLabel(oh.baseDate) : '—') + ' 기준 5일/20일 누적 과열 기준 미달';
-      wrap.appendChild(okLine);
+    /* 🔥 단기과열 한 줄 — 종가베팅 카드와 같은 서버 판정을 그대로 적는다 */
+    var line = document.createElement('div');
+    line.className = 'ohb-line ohb-live';
+    if (lv === undefined) {
+      line.style.color = '#94a3b8';
+      line.textContent = '⏳ 단기과열 계산 중… (네이버 일별 종가 + 오늘 실시간)';
+    } else if (lv) {
+      var hot = lv.level === 'high';
+      line.style.color = hot ? '#fca5a5' : '#fdba74';
+      /* 서버 뱃지 문구를 그대로 두고 근거 수치를 뒤에 붙인다 — 종가베팅 카드와 같은 말.
+       *  칩에 이미 '🔥 단기과열'이 있으므로 괄호 안 근거만 꺼내 쓴다(같은 말 두 번 반복 금지). */
+      var badgeTxt = lv.badge || (hot ? '🔥 단기과열' : '⚠️ 단기상승');
+      var badgeRest = badgeTxt.replace(/^🔥\s*단기과열\s*/, '').replace(/^⚠️\s*단기상승\s*/, '');
+      line.textContent =
+        (badgeRest ? badgeRest + ' — ' : '') +
+        (lv.basis || '현재가 ÷ N거래일 전 종가') + ' ' + signPct1(lv.cumPct) +
+        (lv.trigger === 'streak' ? '' : (lv.upDays ? ' · ' + lv.upDays + '일 연속' : '')) +
+        ' · 3일 ' + signPct1(lv.r3Pct) + ' · 5일 ' + signPct1(lv.r5Pct) + ' (오늘 실시간 포함)' +
+        (lv.note ? ' · ' + lv.note : '');
+    } else {
+      line.style.color = '#86efac';
+      line.textContent =
+        '✅ 단기과열 기준 미달 — 최근 3~5거래일 누적 +' + highPct + '%·4일 연속(+' + warnPct + '%) 어느 쪽도 아님';
     }
+    wrap.appendChild(line);
 
     var note = document.createElement('div');
     note.className = 'ohb-note';
     var parts = [];
+    parts.push(
+      '🔥 단기과열 = 종가베팅 탭과 같은 기준(현재가 ÷ 3~5거래일 전 종가 누적 +' + highPct +
+        '%↑ 또는 4일 연속 & 3일 +' + warnPct + '%↑ · 오늘 실시간 포함) · ⚠️ 단기상승 = 누적 +' + warnPct + '%↑'
+    );
     if (a) parts.push('공식 경보: 네이버 금융 관리·거래정지·경보 목록(KRX 지정 현황)');
-    if (oh) {
-      parts.push(
-        '계산: 일봉 실측 ' + dateLabel(oh.baseDate) + ' 종가 기준 5일 ' + signPct(oh.chg5) +
-          ' / 20일 ' + signPct(oh.chg20) + ' (기준 5일 +' + CFG.chg5 + '%·20일 +' + CFG.chg20 + '%)'
-      );
+    if (snap && snap.chg20 != null) {
+      parts.push('참고(내장 일봉 스냅샷 ' + dateLabel(snap.baseDate) + ' 기준): 20일 ' + signPct(snap.chg20));
     } else {
-      parts.push('이 종목은 내장 일봉 데이터가 없어 계산 배지를 표시하지 않습니다(추정 금지)');
+      parts.push('20일 누적: 내장 일봉 데이터 없음(계산하지 않음)');
     }
     note.textContent = parts.join(' · ');
     wrap.appendChild(note);
@@ -720,10 +911,15 @@
 
   function api() {
     return {
-      version: '1.0.0',
+      version: '1.1.0',
       decorateAll: decorateAll,
       compute: compute,
       overheatFor: overheatFor,
+      liveEntry: liveEntry,
+      liveQueue: liveQueue,
+      liveEnsure: function (codes) {
+        (codes || []).forEach(function (c) { liveQueue(c); });
+      },
       seriesFor: seriesFor,
       codeFor: codeFor,
       alertFor: alertFor,
@@ -744,6 +940,13 @@
           alerts: { ok: ALERT.ok, at: ALERT.at, total: Object.keys(ALERT.byCode).length, counts: ALERT.counts, error: ALERT.error },
           excluded: isExcluded(),
           thresholds: { chg5: CFG.chg5, chg20: CFG.chg20 },
+          live: {
+            cached: Object.keys(LIVE.at).length,
+            loading: LIVE.loading,
+            rules: LIVE.rules,
+            basisDate: LIVE.basisDate,
+            error: LIVE.lastErr,
+          },
         };
       },
       _cfg: CFG,

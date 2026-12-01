@@ -31,6 +31,8 @@ const kis = require('../lib/kis');
 const fkzone = require('../lib/fkzone');
 // 🍔 불개미 햄버거 (2026-11-27) — 팝업에서 이전 장대양봉 날 3분봉 대금과 오늘 장초반 3분봉을 나란히 보여준다.
 const hamburgerLib = require('../lib/hamburger');
+// 🔥 단기과열 — 종가베팅 카드와 **같은 함수**(computeOverheat)로 계산한다(2026-12-01 사용자 지시).
+const supplyContinuity = require('../lib/supply-continuity');
 
 /* ⚡ 반응속도(2026-11-27): 10초는 체커에서 검색 후 다시 누를 때마다 서버까지 내려갔다.
  *   장중 시세는 15초 안에서 충분히 '지금 값'이고, 그 15초 동안은 Vercel CDN 이 즉시(0.05초) 답한다.
@@ -2959,6 +2961,127 @@ async function buildIndexFlowBundle(req, indices) {
   return idxCacheSet(cacheKey, { flow, supply, errors });
 }
 
+/* ==========================================================================
+ * 🔥 ?mode=overheat — 테마맵 카드 · 종목 상세 모달용 '단기과열' (2026-12-01)
+ * --------------------------------------------------------------------------
+ *  사용자 제보(12/1 14:46): 종가베팅 탭에는 '🔥 단기과열 (4일 +42%)'가 뜨는데
+ *  테마맵 카드와 비나텍 상세 모달에는 아무 언급이 없어 혼란스럽다.
+ *
+ *  → 판정은 종가베팅과 **완전히 같은 함수**(lib/supply-continuity · computeOverheat)로 한다.
+ *    · 종가: 네이버 일별 투자자추세(trend)의 closePrice — 종가베팅과 같은 소스·같은 10분 캐시
+ *    · 현재가: 네이버 polling — 카드에 찍히는 값과 같은 소스(오늘 실시간 포함)
+ *    · 기준: 3~5거래일 누적 +40%↑ 또는 4일 연속 상승 & 3일 누적 +25%↑ = 🔥 단기과열
+ *            3~5거래일 누적 +25%↑ = ⚠️ 단기상승, 그 미만은 항목 없음(null)
+ *
+ *  화면은 계산하지 않는다(서버가 준 판정만 그린다 — 종가베팅 카드와 같은 원칙).
+ *  새 함수 파일을 만들지 않기 위한 내부 라우트(무료 플랜 12함수 한도).
+ * ========================================================================== */
+const OVERHEAT_CACHE_CONTROL = 'public, s-maxage=20, stale-while-revalidate=60';
+async function handleOverheat(res, q) {
+  const started = Date.now();
+  const generatedAtKst = kstLabel(new Date());
+  const raw = String(q.codes || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 40);
+  const codes = [];
+  raw.forEach((c) => {
+    if (CODE_RE.test(c) && codes.indexOf(c) === -1) codes.push(c);
+  });
+  if (!codes.length) {
+    return sendJson(
+      res,
+      200,
+      {
+        ok: false, mode: 'overheat', reason: 'no_codes',
+        message: 'codes=종목코드(쉼표 구분, 최대 40)가 필요합니다.',
+        items: {}, generatedAtKst,
+      },
+      'no-store',
+    );
+  }
+
+  const [pricesR, trendsR] = await Promise.allSettled([
+    fetchStocks(codes),
+    Promise.allSettled(codes.map((c) => supplyContinuity.fetchDailyTrend(c))),
+  ]);
+
+  const priceByCode = {};
+  if (pricesR.status === 'fulfilled') {
+    (pricesR.value || []).forEach((s) => {
+      if (s && s.code && typeof s.price === 'number') priceByCode[s.code] = s.price;
+    });
+  }
+  const rowsByCode = new Map();
+  if (trendsR.status === 'fulfilled') {
+    trendsR.value.forEach((r, i) => {
+      if (r.status === 'fulfilled' && r.value && r.value.ok) rowsByCode.set(codes[i], r.value.rows || []);
+    });
+  }
+
+  const today = supplyContinuity.todayKstIso();
+  const items = {};
+  const errors = [];
+  let basisDate = null;
+  let high = 0;
+  let warn = 0;
+  let missing = 0;
+  codes.forEach((code) => {
+    const rows = rowsByCode.get(code);
+    if (!rows || !rows.length) {
+      missing += 1;
+      items[code] = null;
+      return;
+    }
+    if (!basisDate && rows[0] && rows[0].iso) basisDate = rows[0].iso;
+    const price = priceByCode[code];
+    if (!(typeof price === 'number' && price > 0)) {
+      missing += 1;
+      items[code] = null;
+      return;
+    }
+    const oh = supplyContinuity.computeOverheat(price, rows, today);
+    items[code] = oh || null;
+    if (oh) {
+      if (oh.level === 'high') high += 1;
+      else warn += 1;
+    }
+  });
+  if (pricesR.status !== 'fulfilled') {
+    errors.push('naver-polling: ' + String((pricesR.reason && pricesR.reason.message) || pricesR.reason));
+  }
+
+  return sendJson(
+    res,
+    200,
+    {
+      ok: Object.keys(items).length > 0,
+      mode: 'overheat',
+      generatedAtKst,
+      elapsedMs: Date.now() - started,
+      today,
+      basisDate,
+      codes,
+      count: codes.length,
+      high,
+      warn,
+      missing,
+      /* 판정 기준을 화면이 그대로 적을 수 있게 함께 내린다(종가베팅과 같은 값) */
+      rules: {
+        highCumPct: supplyContinuity._const.OH_HIGH_PCT,
+        warnCumPct: supplyContinuity._const.OH_WARN_PCT,
+        span: supplyContinuity._const.SPAN,
+        text: '현재가 ÷ 3~5거래일 전 종가 누적 +40%↑ 또는 4일 연속 상승·3일 +25%↑ → 🔥 단기과열 · +25%↑ → ⚠️ 단기상승',
+        source: 'naver-trend(daily) + naver-polling(현재가) · 종가베팅 카드와 같은 기준',
+      },
+      items,
+      errors,
+    },
+    OVERHEAT_CACHE_CONTROL,
+  );
+}
+
 /** ?mode=index_flow — 정적 페이지·점검이 쓰는 경량 경로(종목·선물·환율 수집 없음) */
 async function handleIndexFlow(res, req) {
   const started = Date.now();
@@ -3006,6 +3129,9 @@ module.exports = async function handler(req, res) {
 
   // ?mode=index_flow — 🕘 시간별 지수 흐름만(경량). 정적 페이지 60초 폴링·점검용
   if (q.mode === 'index_flow') return handleIndexFlow(res, req);
+
+  // ?mode=overheat&codes=126340,271160 — 🔥 단기과열 (종가베팅과 같은 함수·같은 기준)
+  if (q.mode === 'overheat') return handleOverheat(res, q);
 
   // ?kis_test=1 — KIS(한국투자증권) 공식 API 연동 진단 (토큰·시세·수급)
   if (q.kis_test === '1') return handleKisTest(res, q, fresh);

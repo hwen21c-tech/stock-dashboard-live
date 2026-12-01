@@ -444,7 +444,7 @@
 
     Array.prototype.slice.call(tab.querySelectorAll('strong, span, b')).forEach(function (el) {
       if (el.children && el.children.length) return;
-      var m = leafText(el).match(/^(.+?)\s*\((\d{6})\)$/);
+      var m = leafText(el).match(/^(.+?)\s*\(((?:\d{6}|\d{4}[A-Z]\d))\)$/);
       if (!m) return;
       var code = m[2];
       if (map[code]) return;
@@ -723,7 +723,7 @@
   function watchCodes() {
     var codes = [];
     try {
-      rnCodes().forEach(function (c) { if (/^\d{6}$/.test(String(c))) pushCode(codes, c); });
+      rnCodes().forEach(function (c) { if (/^(?:\d{6}|\d{4}[A-Z]\d)$/.test(String(c))) pushCode(codes, c); });
     } catch (e) { /* noop */ }
     try {
       if (window.Jongbe && typeof window.Jongbe.getStocks === 'function') {
@@ -1019,7 +1019,7 @@
   /** 모달 제목 → 종목명 (코드·이모지·등락률·금액·[수급 3위] 같은 꼬리표 제거) */
   function cleanName(title) {
     return String(title || '')
-      .replace(/\((\d{6})\)/g, ' ')
+      .replace(/\(((?:\d{6}|\d{4}[A-Z]\d))\)/g, ' ')
       /* 카드 제목 뒤에 붙는 대괄호 꼬리표([수급 3위]·[외인 순매도 1위] 등)는 종목명이 아니다 */
       .replace(/\[[^\]]{0,30}\]/g, ' ')
       .replace(/[★☆👑🎯🏆⚡☣🔥🔎📊📈📉]/g, ' ')
@@ -1033,7 +1033,7 @@
   }
 
   function codeFromTitle(title) {
-    var m = String(title || '').match(/(?:^|[^\d])(\d{6})(?:[^\d]|$)/);
+    var m = String(title || '').match(/(?:^|[^\d])((?:\d{6}|\d{4}[A-Z]\d))(?:[^\d]|$)/);
     return m ? m[1] : null;
   }
 
@@ -1098,7 +1098,7 @@
         if (timer) clearTimeout(timer);
         if (myId !== codeLookup.reqId) return;         // 그 사이 다른 종목이 열렸다
         var code = body && body.ok === true ? String(body.code || '') : '';
-        if (/^\d{6}$/.test(code)) {
+        if (/^(?:\d{6}|\d{4}[A-Z]\d)$/.test(code)) {
           codeLookup.cache[query] = code;
           setLinks(code);
         } else {

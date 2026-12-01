@@ -265,18 +265,18 @@
   function codeOf(el) {
     if (!el) return '';
     var c = el.getAttribute('data-sp-code') || el.getAttribute('data-code') || '';
-    if (/^\d{6}$/.test(c)) return c;
+    if (/^(?:\d{6}|\d{4}[A-Z]\d)$/.test(c)) return c;
     var oc = el.getAttribute('onclick') || '';
-    var m = oc.match(/'(\d{6})'/);
+    var m = oc.match(/'((?:\d{6}|\d{4}[A-Z]\d))'/);
     if (m) return m[1];
     var t = (el.textContent || '');
-    m = t.match(/\((\d{6})\)/) || t.match(/\b(\d{6})\b/);
+    m = t.match(/\(((?:\d{6}|\d{4}[A-Z]\d))\)/) || t.match(/\b((?:\d{6}|\d{4}[A-Z]\d))\b/);
     return m ? m[1] : '';
   }
   function nameOf(el, code) {
     /* 만쥬 '익일 대응' 카드는 제목(.mi-title)이 종목명이다 — '1순위' 같은 배지를 붙이지 않는다 */
     var mttl = el && el.querySelector ? el.querySelector('.mi-title') : null;
-    if (mttl) return String(mttl.textContent || '').replace(/\(\d{6}\)/, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    if (mttl) return String(mttl.textContent || '').replace(/\((?:\d{6}|\d{4}[A-Z]\d)\)/, '').replace(/\s+/g, ' ').trim().slice(0, 24);
     var n = el.getAttribute('data-sp-name') || el.getAttribute('data-name') || '';
     if (n) return n;
     var t = (el.textContent || '').replace(/\s+/g, ' ').trim();

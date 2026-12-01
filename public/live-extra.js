@@ -473,7 +473,7 @@
       for (var i = 0; i < 6 && card; i += 1) {
         var txt = card.textContent || '';
         if (!nameCard) {
-          var nm = txt.match(/([^\s()]+(?:\s?[^\s()]+)?)\s*\((\d{6})\)/);
+          var nm = txt.match(/([^\s()]+(?:\s?[^\s()]+)?)\s*\(((?:\d{6}|\d{4}[A-Z]\d))\)/);
           if (nm) { name = nm[1].trim(); code = nm[2]; nameCard = card; }
         }
         if (code && /통합대금/.test(txt)) { statCard = card; break; }
@@ -872,7 +872,7 @@
     var out = [];
     Array.prototype.forEach.call(document.querySelectorAll('#premarketRadarBox [data-pm-code]'), function (el) {
       var c = el.getAttribute('data-pm-code');
-      if (c && /^\d{6}$/.test(c) && out.indexOf(c) < 0) out.push(c);
+      if (c && /^(?:\d{6}|\d{4}[A-Z]\d)$/.test(c) && out.indexOf(c) < 0) out.push(c);
     });
     return out;
   }
@@ -1476,7 +1476,7 @@
       .concat(Object.keys(SUPPLY_CODES).map(function (n) { return SUPPLY_CODES[n]; }))
       .concat(afCodes)
       .concat(premarketCodes())
-      .forEach(function (c) { if (c && /^\d{6}$/.test(c) && out.indexOf(c) < 0) out.push(c); });
+      .forEach(function (c) { if (c && /^(?:\d{6}|\d{4}[A-Z]\d)$/.test(c) && out.indexOf(c) < 0) out.push(c); });
     return out;
   }
 
@@ -1628,7 +1628,7 @@
     try {
       if (window.StockWatch && typeof window.StockWatch.list === 'function') {
         return (window.StockWatch.list() || []).filter(function (it) {
-          return it && it.code && /^\d{6}$/.test(String(it.code)) && it.name;
+          return it && it.code && /^(?:\d{6}|\d{4}[A-Z]\d)$/.test(String(it.code)) && it.name;
         });
       }
     } catch (e) { /* noop */ }
