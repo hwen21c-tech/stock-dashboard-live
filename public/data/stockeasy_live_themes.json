@@ -3,187 +3,185 @@
  "source": "스탁이지(stockeasy.intellio.kr) 테마보드 실시간 미리보기 · 익명 공개 응답",
  "sourceApi": "https://stockeasy.intellio.kr/stockdata/api/v1/market-board/landing-data",
  "via": "landing-data",
- "fetchedAt": "2026-12-01 08:59:16",
- "updatedAt": "2026-12-01T08:58:51.488664+09:00",
+ "fetchedAt": "2026-12-01 16:25:09",
+ "updatedAt": "2026-12-01T16:24:44.306771+09:00",
  "updatedAgeMin": 0.4,
  "stale": false,
  "themeCount": 6,
  "codes": [
-  "126340",
+  "357580",
   "336260",
-  "271940",
-  "089890",
   "059090",
-  "089980",
+  "126340",
+  "456010",
+  "115500",
+  "115440",
+  "125210",
   "010120",
-  "078930",
-  "119850",
-  "005090",
-  "114190",
-  "044490",
-  "034020",
-  "338220",
-  "328130",
-  "094170"
+  "006260",
+  "004710",
+  "030520",
+  "462350",
+  "272210"
  ],
  "themes": [
   {
    "rank": 1,
-   "name": "수소",
-   "avgRS": 71,
+   "name": "고체산화물 연료전지",
+   "avgRS": 89,
    "stocks": [
     {
-     "code": "126340",
-     "name": "비나텍",
-     "chg": 26.4,
-     "value_eok": 613.49,
+     "code": "357580",
+     "name": "아모센스",
+     "chg": 29.8,
+     "value_eok": 95.38,
      "verified": true
     },
     {
      "code": "336260",
      "name": "두산퓨얼셀",
-     "chg": 22.0,
-     "value_eok": 452.48,
+     "chg": 11.9,
+     "value_eok": 1345.07,
      "verified": true
     },
     {
-     "code": "271940",
-     "name": "일진하이솔루스",
-     "chg": 7.1,
-     "value_eok": 7.0,
+     "code": "059090",
+     "name": "미코",
+     "chg": 9.2,
+     "value_eok": 379.58,
      "verified": true
     }
    ]
   },
   {
    "rank": 2,
-   "name": "고체산화물 연료전지",
-   "avgRS": 88,
+   "name": "수소",
+   "avgRS": 91,
    "stocks": [
     {
-     "code": "336260",
-     "name": "두산퓨얼셀",
-     "chg": 22.0,
-     "value_eok": 452.48,
+     "code": "126340",
+     "name": "비나텍",
+     "chg": 24.1,
+     "value_eok": 2376.41,
      "verified": true
     },
     {
-     "code": "089890",
-     "name": "코세스",
-     "chg": 18.5,
-     "value_eok": 406.47,
+     "code": "336260",
+     "name": "두산퓨얼셀",
+     "chg": 11.9,
+     "value_eok": 1345.07,
      "verified": true
     },
     {
      "code": "059090",
      "name": "미코",
-     "chg": 5.7,
-     "value_eok": 58.1,
+     "chg": 9.2,
+     "value_eok": 379.58,
      "verified": true
     }
    ]
   },
   {
    "rank": 3,
-   "name": "전력저장장치",
-   "avgRS": 75,
+   "name": "양자암호/양자컴퓨팅",
+   "avgRS": 93,
    "stocks": [
     {
-     "code": "126340",
-     "name": "비나텍",
-     "chg": 26.4,
-     "value_eok": 613.49,
+     "code": "456010",
+     "name": "아이씨티케이",
+     "chg": 21.6,
+     "value_eok": 1742.99,
      "verified": true
     },
     {
-     "code": "089980",
-     "name": "상아프론테크",
-     "chg": 3.8,
-     "value_eok": 1.05,
+     "code": "115500",
+     "name": "케이씨에스",
+     "chg": 13.9,
+     "value_eok": 401.23,
      "verified": true
     },
     {
-     "code": "010120",
-     "name": "LS ELECTRIC",
-     "chg": 3.4,
-     "value_eok": 314.49,
+     "code": "115440",
+     "name": "우리넷",
+     "chg": 7.9,
+     "value_eok": 75.96,
      "verified": true
     }
    ]
   },
   {
    "rank": 4,
-   "name": "데이터센터",
-   "avgRS": 78,
+   "name": "전력저장장치",
+   "avgRS": 89,
    "stocks": [
     {
-     "code": "078930",
-     "name": "GS",
-     "chg": 12.4,
-     "value_eok": 314.37,
+     "code": "126340",
+     "name": "비나텍",
+     "chg": 24.1,
+     "value_eok": 2376.41,
      "verified": true
     },
     {
-     "code": "119850",
-     "name": "지엔씨에너지",
-     "chg": 8.1,
-     "value_eok": 75.71
+     "code": "125210",
+     "name": "아모그린텍",
+     "chg": 8.5,
+     "value_eok": 16.23
     },
     {
-     "code": "005090",
-     "name": "SGC에너지",
-     "chg": 6.5,
-     "value_eok": 12.58
+     "code": "010120",
+     "name": "LS ELECTRIC",
+     "chg": 7.4,
+     "value_eok": 2397.67
     }
    ]
   },
   {
    "rank": 5,
-   "name": "원전",
-   "avgRS": 19,
+   "name": "무선충전기술",
+   "avgRS": 82,
    "stocks": [
     {
-     "code": "114190",
-     "name": "강원에너지",
-     "chg": 11.7,
-     "value_eok": 68.79
+     "code": "357580",
+     "name": "아모센스",
+     "chg": 29.8,
+     "value_eok": 95.38
     },
     {
-     "code": "044490",
-     "name": "태웅",
-     "chg": 7.4,
-     "value_eok": 61.01
+     "code": "006260",
+     "name": "LS",
+     "chg": 3.6,
+     "value_eok": 454.37
     },
     {
-     "code": "034020",
-     "name": "두산에너빌리티",
-     "chg": 4.4,
-     "value_eok": 843.03
+     "code": "004710",
+     "name": "한솔테크닉스",
+     "chg": 3.2,
+     "value_eok": 49.69
     }
    ]
   },
   {
    "rank": 6,
-   "name": "의료기기",
-   "avgRS": 53,
+   "name": "우주항공산업",
+   "avgRS": 66,
    "stocks": [
     {
-     "code": "338220",
-     "name": "뷰노",
-     "chg": 16.1,
-     "value_eok": 131.49
+     "code": "030520",
+     "name": "한컴",
+     "chg": 19.3,
+     "value_eok": 522.11
     },
     {
-     "code": "328130",
-     "name": "루닛",
-     "chg": 8.8,
-     "value_eok": 478.02
+     "code": "462350",
+     "name": "이노스페이스",
+     "chg": 8.4,
+     "value_eok": 257.13
     },
     {
-     "code": "094170",
-     "name": "동운아나텍",
-     "chg": 3.1,
-     "value_eok": 15.77
+     "code": "272210",
+     "name": "한화시스템",
+     "chg": 8.1,
+     "value_eok": 879.94
     }
    ]
   }

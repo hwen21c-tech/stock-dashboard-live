@@ -1,11 +1,24 @@
 {
- "updatedAt": "2026-11-30T19:39:47+09:00",
+ "updatedAt": "2026-12-01T12:28:56+09:00",
  "dataStamp": "2026-11-24 10:25",
  "source": "deploy_repo/deals.html",
  "total": 126,
  "count": 15,
  "hotCount": 15,
  "items": [
+  {
+   "title": "🇰🇷 가평 라비타 키즈 풀빌라 정글짐룸 1박 (92% 할인 · 레고랜드 인접)",
+   "category": "🎡 키즈풀빌라",
+   "discountPct": 92.1,
+   "price": "79,000원",
+   "origPrice": "1,000,000원",
+   "place": "국내 · 경기 가평 설악 / 유명로",
+   "url": "https://booking.kakao.com/detail/accommodation/340531",
+   "image": "",
+   "note": "92% 할인 · 3인 기준 79,000원 (4인 환산 99,000원) 🟢",
+   "id": "tr_kakao_lavita",
+   "hot": true
+  },
   {
    "title": "🇰🇷 통영 원탑풀빌라 선셋 스파 풀빌라 1박 (개별 온수풀·오션뷰 · 86% 할인)",
    "category": "🌴 오션뷰 풀빌라",
@@ -20,15 +33,28 @@
    "hot": true
   },
   {
+   "title": "🇰🇷 가평 안녕오늘풀빌라펜션 201호 1박 (개별수영장 · 82% 할인)",
+   "category": "🎡 키즈풀빌라",
+   "discountPct": 82.7,
+   "price": "68,880원",
+   "origPrice": "399,000원",
+   "place": "국내 · 경기 가평 청평 / 호명리",
+   "url": "https://booking.kakao.com/detail/accommodation/56398",
+   "image": "",
+   "note": "82% 할인 · 2인 기준 68,880원 (4인 환산 128,880원) 🟢",
+   "id": "tr_kakao_annyeong",
+   "hot": true
+  },
+  {
    "title": "🇰🇷 여수 베네치아 호텔&스위트 슈페리어 1박 (3면 오션뷰·루프탑 온수풀 · 80% 할인)",
    "category": "🏖️ 오션뷰 호텔",
-   "discountPct": 80.3,
-   "price": "97,461원",
+   "discountPct": 80.5,
+   "price": "96,390원",
    "origPrice": "495,000원",
    "place": "국내 · 전남 여수 오동도 / 엑스포",
    "url": "https://booking.kakao.com/detail/accommodation/297858",
    "image": "",
-   "note": "80% 할인 · 3인 기준 97,461원 (4인 추가요금은 예약화면 확인) 🟢",
+   "note": "80% 할인 · 3인 기준 96,390원 (4인 추가요금은 예약화면 확인) 🟢",
    "id": "tr_kakao_venezia_yeosu",
    "hot": true
   },
@@ -59,19 +85,6 @@
    "hot": true
   },
   {
-   "title": "🇰🇷 가평 안녕오늘풀빌라펜션 201호 1박 (개별수영장 · 83% 할인)",
-   "category": "🎡 키즈풀빌라",
-   "discountPct": 78.9,
-   "price": "84,000원",
-   "origPrice": "399,000원",
-   "place": "국내 · 경기 가평 청평 / 호명리",
-   "url": "https://booking.kakao.com/detail/accommodation/56398",
-   "image": "",
-   "note": "83% 할인 · 2인 기준 84,000원 (4인 환산 144,000원) 🟢",
-   "id": "tr_kakao_annyeong",
-   "hot": true
-  },
-  {
    "title": "🇰🇷 가평 아토키즈풀빌라 1박 (정상가 40만원 · 77% 할인)",
    "category": "🎡 키즈풀빌라",
    "discountPct": 77.8,
@@ -95,19 +108,6 @@
    "image": "",
    "note": "동탄중심상가 · 2인실 45,000원 🟡",
    "id": "tr_kakao_oasis_dongtan",
-   "hot": true
-  },
-  {
-   "title": "🇰🇷 가평 꼬모키즈풀빌라 1박 (놀이방 딸린 키즈 풀빌라 · 70% 할인)",
-   "category": "🎡 키즈풀빌라",
-   "discountPct": 76.0,
-   "price": "120,000원",
-   "origPrice": "500,000원",
-   "place": "국내 · 경기 가평군 상면",
-   "url": "https://booking.kakao.com/detail/accommodation/290635",
-   "image": "",
-   "note": "70% 할인 · 3인 기준 120,000원 (4인 추가요금은 예약화면 확인) 🟢",
-   "id": "tr_kakao_gomo",
    "hot": true
   },
   {
@@ -150,6 +150,19 @@
    "hot": true
   },
   {
+   "title": "🇰🇷 거제도 파라이소 C동 키즈·스파룸 1박 (두모몽돌해변 · 72% 할인)",
+   "category": "🎡 키즈풀빌라",
+   "discountPct": 72.0,
+   "price": "70,000원",
+   "origPrice": "250,000원",
+   "place": "국내 · 경남 거제 장목 / 두모몽돌해변",
+   "url": "https://booking.kakao.com/detail/accommodation/286867",
+   "image": "",
+   "note": "72% 할인 · 2인 기준 70,000원 (4인 추가요금은 예약화면 확인) 🟢",
+   "id": "tr_kakao_paraiso",
+   "hot": true
+  },
+  {
    "title": "🇰🇷 가평 편한키즈풀빌라 1박 (실내 미온수 수영장 · 71% 할인)",
    "category": "🎡 키즈풀빌라",
    "discountPct": 71.3,
@@ -186,19 +199,6 @@
    "image": "",
    "note": "4인 기준 58,500원 (거실+방 20평) 🟢",
    "id": "tr_kakao_chuncheon_holiday",
-   "hot": true
-  },
-  {
-   "title": "🇰🇷 양평 아이코코키즈앤패밀리풀빌라 키즈패밀리독채 (4인 기준 · 70% 할인)",
-   "category": "🎡 키즈풀빌라",
-   "discountPct": 70.0,
-   "price": "300,000원",
-   "origPrice": "1,000,000원",
-   "place": "국내 · 경기 양평군 강하면",
-   "url": "https://booking.kakao.com/detail/accommodation/63503",
-   "image": "",
-   "note": "70% 할인 · 4인 기준 300,000원 (4인 기준 인원추가 없음) 🟢",
-   "id": "tr_kakao_icoco",
    "hot": true
   }
  ],
