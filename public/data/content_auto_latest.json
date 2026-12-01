@@ -1,6 +1,6 @@
 {
  "schema": "studio-content-auto/v2",
- "updatedAt": "2026-12-01T20:19:17+00:00",
+ "updatedAt": "2026-12-01T20:21:27+09:00",
  "date": "2026-12-01",
  "dateLabel": "12/1(화)",
  "latestSlot": "after",
@@ -847,7 +847,7 @@
   "after": {
    "slot": "after",
    "slotLabel": "🌙 12/1(화) 통합 마감 — NXT 20:00 마감·반도체 3종 정규 종가 돌파·야간선물 콘탱고",
-   "updatedAt": "2026-12-01T20:19:17+00:00",
+   "updatedAt": "2026-12-01T20:21:27+09:00",
    "date": "2026-12-01",
    "source": "briefings/2026-12-01_2000.md",
    "dir": "downloads/content_auto/2026-12-01/after",
