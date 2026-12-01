@@ -1,9 +1,99 @@
 {
  "schema": 1,
- "updatedAt": "2026-11-30T21:09:19+09:00",
- "count": 4,
- "latest": "2026-11-30",
+ "updatedAt": "2026-12-01T16:10:38+09:00",
+ "count": 5,
+ "latest": "2026-12-01",
  "entries": [
+  {
+   "date": "2026-12-01",
+   "label": "2026-12-01(화)",
+   "kind": "auto",
+   "badge": "🤖 자정 자동저장",
+   "savedAt": "2026-12-01T16:10:38+09:00",
+   "title": "12/01 아카이브 — 직전 정규장(11/30) 종가 코스피 5,221.17 (+6.21%) / 코스닥 736.55 (+3.89%)",
+   "closeDate": "2026-11-30",
+   "closeMatchesDate": false,
+   "kospi": {
+    "name": "코스피",
+    "value": "5,221.17",
+    "pct": "+6.21%",
+    "raw": 5221.17,
+    "pctRaw": 6.21,
+    "status": "CLOSE",
+    "asOf": "2026-11-30T20:15:00+09:00",
+    "closeDate": "2026-11-30",
+    "source": "MANJU_DATA.mood.kospi"
+   },
+   "kosdaq": {
+    "name": "코스닥",
+    "value": "736.55",
+    "pct": "+3.89%",
+    "raw": 736.55,
+    "pctRaw": 3.89,
+    "status": "CLOSE",
+    "asOf": "2026-11-30T20:15:00+09:00",
+    "closeDate": "2026-11-30",
+    "source": "MANJU_DATA.mood.kosdaq"
+   },
+   "nightFutures": {
+    "value": "813.90",
+    "pct": "+0.71%",
+    "raw": 813.9,
+    "pctRaw": 0.71,
+    "label": "상단 티커 야간선물 값(한투 KIS 실시간 반영)",
+    "source": "MANJU_DATA.mood.nightFuture"
+   },
+   "supply": {
+    "scanBasis": "2026-11-27(금)",
+    "scanConfirmed": true,
+    "scanSource": "sd_live/public/data/supply-latest.json"
+   },
+   "themes": [
+    {
+     "rank": 1,
+     "name": "수소",
+     "top4Avg": null,
+     "avgPct": null,
+     "sumValueText": null,
+     "riseRatio": null,
+     "leader": "비나텍",
+     "leaderPct": null
+    },
+    {
+     "rank": 2,
+     "name": "고체산화물 연료전지",
+     "top4Avg": null,
+     "avgPct": null,
+     "sumValueText": null,
+     "riseRatio": null,
+     "leader": "두산퓨얼셀",
+     "leaderPct": null
+    },
+    {
+     "rank": 3,
+     "name": "전력저장장치",
+     "top4Avg": null,
+     "avgPct": null,
+     "sumValueText": null,
+     "riseRatio": null,
+     "leader": "비나텍",
+     "leaderPct": null
+    }
+   ],
+   "themeBasis": "2026-12-01 08:59:16",
+   "manjuPicks": [],
+   "manjuNote": null,
+   "briefingCount": 0,
+   "missing": [
+    "수급 기준일 불일치( mood 20261130 ≠ 20261201 ) — 확정치로 쓰지 않음",
+    "종목별 수급 스캔 기준일(20261127)이 아카이브 날짜(20261201)와 다름",
+    "테마맵 기준일(20261130)이 아카이브 날짜(20261201)와 달라 확정 테마로 쓰지 않음",
+    "만쥬 픽 카드(data-manju-code)를 찾지 못함",
+    "briefings 디렉터리 없음",
+    "지수가 직전 정규장(2026-11-30) 종가입니다 — 2026-12-01 마감값이 아닙니다"
+   ],
+   "path": "data/archives/2026-12-01.json"
+  },
   {
    "date": "2026-11-30",
    "label": "2026-11-30(월)",
