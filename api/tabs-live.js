@@ -1190,7 +1190,7 @@ function buildStockEasyThemes(se, map, premarket) {
     if (!t || !t.name) return;
     const stocks = [];
     (t.stocks || []).forEach((s) => {
-      if (!s || !/^\d{6}$/.test(String(s.code || ''))) return;
+      if (!s || !/^(?:\d{6}|\d{4}[A-Z]\d)$/.test(String(s.code || ''))) return;
       const q = map[s.code];
       if (!q || typeof q.price !== 'number') return;
       const hasOver = overTraded(q);
@@ -5220,7 +5220,7 @@ async function fetchChimDartRisks(codes) {
       (d.list || []).forEach((it) => {
         rows += 1;
         const code = String(it.stock_code || '').trim();
-        if (!/^\d{6}$/.test(code) || !want.has(code)) return;
+        if (!/^(?:\d{6}|\d{4}[A-Z]\d)$/.test(code) || !want.has(code)) return;
         const date = String(it.rcept_dt || '');
         const rceptDate = /^\d{8}$/.test(date) ? date.slice(4, 6) + '/' + date.slice(6, 8) : null;
         const label = cls(it.report_nm);
@@ -5498,7 +5498,7 @@ async function buildChimchakhae(ctx) {
    *  · '52주 신고가'·'상한가·임박'·'NXT 상승률 상위'는 테마가 아니라 풀 확장용 라벨이므로 제외한다. */
   const cands = new Map();
   const pushCand = (r, src) => {
-    if (!r || !/^\d{6}$/.test(String(r.code || ''))) return;
+    if (!r || !/^(?:\d{6}|\d{4}[A-Z]\d)$/.test(String(r.code || ''))) return;
     const cur = cands.get(r.code);
     if (cur) {
       cur.sources.push(src);
@@ -6145,7 +6145,7 @@ async function buildClosingPicks(ctx) {
     if (!t || !t.name || !isRealTheme(t.name)) return;
     (t.stocks || []).forEach((s) => {
       const code = String((s && s.code) || '');
-      if (!/^\d{6}$/.test(code)) return;
+      if (!/^(?:\d{6}|\d{4}[A-Z]\d)$/.test(code)) return;
       const prev = themeMembership.get(code);
       if (!prev || (t.rank && (!prev.rank || t.rank < prev.rank))) {
         themeMembership.set(code, { name: t.name, rank: t.rank || null });
@@ -6533,7 +6533,7 @@ module.exports = async function handler(req, res) {
     const codes = String(q.codes || q.code || '')
       .split(',')
       .map((s) => s.trim())
-      .filter((s) => /^\d{6}$/.test(s));
+      .filter((s) => /^(?:\d{6}|\d{4}[A-Z]\d)$/.test(s));
     if (!codes.length) {
       return sendJson(res, 200, Object.assign(head, { ok: false, reason: 'code_required', message: '?code=6자리(또는 ?codes=a,b,c)' }), 'no-store');
     }
@@ -7061,7 +7061,7 @@ module.exports = async function handler(req, res) {
       const codes = [];
       ((r && r.items) || []).forEach((n) => {
         (n.beneficiaryStocks || []).forEach((bs) => {
-          if (bs && /^\d{6}$/.test(String(bs.code || '')) && codes.indexOf(bs.code) < 0) codes.push(bs.code);
+          if (bs && /^(?:\d{6}|\d{4}[A-Z]\d)$/.test(String(bs.code || '')) && codes.indexOf(bs.code) < 0) codes.push(bs.code);
         });
       });
       return codes;
@@ -7176,7 +7176,7 @@ module.exports = async function handler(req, res) {
   const newsCodes = [];
   news.forEach((n) => {
     (n.beneficiaryStocks || []).forEach((bs) => {
-      if (bs && /^\d{6}$/.test(String(bs.code || '')) && newsCodes.indexOf(bs.code) < 0) newsCodes.push(bs.code);
+      if (bs && /^(?:\d{6}|\d{4}[A-Z]\d)$/.test(String(bs.code || '')) && newsCodes.indexOf(bs.code) < 0) newsCodes.push(bs.code);
     });
   });
   let newsLiveMap = {};

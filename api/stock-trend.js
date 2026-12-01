@@ -145,7 +145,7 @@ module.exports = async function handler(req, res) {
   const codes = String(q.codes || q.code || '')
     .split(',')
     .map((s) => s.trim())
-    .filter((s) => /^\d{6}$/.test(s))
+    .filter((s) => /^(?:\d{6}|\d{4}[A-Z]\d)$/.test(s))
     .slice(0, MAX_CODES);
 
   if (!codes.length) {
