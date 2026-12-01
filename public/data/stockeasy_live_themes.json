@@ -3,183 +3,187 @@
  "source": "스탁이지(stockeasy.intellio.kr) 테마보드 실시간 미리보기 · 익명 공개 응답",
  "sourceApi": "https://stockeasy.intellio.kr/stockdata/api/v1/market-board/landing-data",
  "via": "landing-data",
- "fetchedAt": "2026-11-30 09:06:22",
- "updatedAt": "2026-11-30T09:05:57.366814+09:00",
+ "fetchedAt": "2026-12-01 08:59:16",
+ "updatedAt": "2026-12-01T08:58:51.488664+09:00",
  "updatedAgeMin": 0.4,
  "stale": false,
  "themeCount": 6,
  "codes": [
-  "049070",
-  "317830",
-  "466100",
-  "437730",
-  "448900",
-  "059120",
-  "455900",
-  "090360",
-  "129920",
-  "032820",
-  "066570",
-  "056080"
+  "126340",
+  "336260",
+  "271940",
+  "089890",
+  "059090",
+  "089980",
+  "010120",
+  "078930",
+  "119850",
+  "005090",
+  "114190",
+  "044490",
+  "034020",
+  "338220",
+  "328130",
+  "094170"
  ],
  "themes": [
   {
    "rank": 1,
-   "name": "로봇",
-   "avgRS": 53,
+   "name": "수소",
+   "avgRS": 71,
    "stocks": [
     {
-     "code": "049070",
-     "name": "인탑스",
-     "chg": 29.9,
-     "value_eok": 109.99,
+     "code": "126340",
+     "name": "비나텍",
+     "chg": 26.4,
+     "value_eok": 613.49,
      "verified": true
     },
     {
-     "code": "317830",
-     "name": "에스피시스템스",
-     "chg": 16.4,
-     "value_eok": 12.38,
+     "code": "336260",
+     "name": "두산퓨얼셀",
+     "chg": 22.0,
+     "value_eok": 452.48,
      "verified": true
     },
     {
-     "code": "466100",
-     "name": "클로봇",
-     "chg": 14.4,
-     "value_eok": 795.7,
+     "code": "271940",
+     "name": "일진하이솔루스",
+     "chg": 7.1,
+     "value_eok": 7.0,
      "verified": true
     }
    ]
   },
   {
    "rank": 2,
-   "name": "자동차부품",
-   "avgRS": 86,
+   "name": "고체산화물 연료전지",
+   "avgRS": 88,
    "stocks": [
     {
-     "code": "049070",
-     "name": "인탑스",
-     "chg": 29.9,
-     "value_eok": 109.99,
+     "code": "336260",
+     "name": "두산퓨얼셀",
+     "chg": 22.0,
+     "value_eok": 452.48,
      "verified": true
     },
     {
-     "code": "437730",
-     "name": "삼현",
-     "chg": 13.2,
-     "value_eok": 978.71,
+     "code": "089890",
+     "name": "코세스",
+     "chg": 18.5,
+     "value_eok": 406.47,
      "verified": true
     },
     {
-     "code": "448900",
-     "name": "한국피아이엠",
-     "chg": 8.2,
-     "value_eok": 127.26,
+     "code": "059090",
+     "name": "미코",
+     "chg": 5.7,
+     "value_eok": 58.1,
      "verified": true
     }
    ]
   },
   {
    "rank": 3,
-   "name": "피지컬 AI",
-   "avgRS": 83,
+   "name": "전력저장장치",
+   "avgRS": 75,
    "stocks": [
     {
-     "code": "466100",
-     "name": "클로봇",
-     "chg": 14.4,
-     "value_eok": 795.7,
+     "code": "126340",
+     "name": "비나텍",
+     "chg": 26.4,
+     "value_eok": 613.49,
      "verified": true
     },
     {
-     "code": "437730",
-     "name": "삼현",
-     "chg": 13.2,
-     "value_eok": 978.71,
+     "code": "089980",
+     "name": "상아프론테크",
+     "chg": 3.8,
+     "value_eok": 1.05,
      "verified": true
     },
     {
-     "code": "059120",
-     "name": "아진엑스텍",
-     "chg": 11.1,
-     "value_eok": 15.54,
+     "code": "010120",
+     "name": "LS ELECTRIC",
+     "chg": 3.4,
+     "value_eok": 314.49,
      "verified": true
     }
    ]
   },
   {
    "rank": 4,
-   "name": "지능형로봇/인공지능",
-   "avgRS": 54,
+   "name": "데이터센터",
+   "avgRS": 78,
    "stocks": [
     {
-     "code": "466100",
-     "name": "클로봇",
-     "chg": 14.4,
-     "value_eok": 795.7,
+     "code": "078930",
+     "name": "GS",
+     "chg": 12.4,
+     "value_eok": 314.37,
      "verified": true
     },
     {
-     "code": "455900",
-     "name": "엔젤로보틱스",
-     "chg": 14.3,
-     "value_eok": 100.65
+     "code": "119850",
+     "name": "지엔씨에너지",
+     "chg": 8.1,
+     "value_eok": 75.71
     },
     {
-     "code": "090360",
-     "name": "로보스타",
-     "chg": 8.3,
-     "value_eok": 220.19
+     "code": "005090",
+     "name": "SGC에너지",
+     "chg": 6.5,
+     "value_eok": 12.58
     }
    ]
   },
   {
    "rank": 5,
-   "name": "방위산업",
-   "avgRS": 97,
+   "name": "원전",
+   "avgRS": 19,
    "stocks": [
     {
-     "code": "129920",
-     "name": "대성하이텍",
-     "chg": 16.0,
-     "value_eok": 15.51
+     "code": "114190",
+     "name": "강원에너지",
+     "chg": 11.7,
+     "value_eok": 68.79
     },
     {
-     "code": "437730",
-     "name": "삼현",
-     "chg": 13.2,
-     "value_eok": 978.71
+     "code": "044490",
+     "name": "태웅",
+     "chg": 7.4,
+     "value_eok": 61.01
     },
     {
-     "code": "032820",
-     "name": "우리기술",
-     "chg": 5.6,
-     "value_eok": 13.37
+     "code": "034020",
+     "name": "두산에너빌리티",
+     "chg": 4.4,
+     "value_eok": 843.03
     }
    ]
   },
   {
    "rank": 6,
-   "name": "자율주행차",
-   "avgRS": 93,
+   "name": "의료기기",
+   "avgRS": 53,
    "stocks": [
     {
-     "code": "437730",
-     "name": "삼현",
-     "chg": 13.2,
-     "value_eok": 978.71
+     "code": "338220",
+     "name": "뷰노",
+     "chg": 16.1,
+     "value_eok": 131.49
     },
     {
-     "code": "066570",
-     "name": "LG전자",
-     "chg": 6.2,
-     "value_eok": 341.25
+     "code": "328130",
+     "name": "루닛",
+     "chg": 8.8,
+     "value_eok": 478.02
     },
     {
-     "code": "056080",
-     "name": "유진로봇",
-     "chg": 6.0,
-     "value_eok": 25.33
+     "code": "094170",
+     "name": "동운아나텍",
+     "chg": 3.1,
+     "value_eok": 15.77
     }
    ]
   }
