@@ -2895,7 +2895,7 @@ async function fetchNxtSnapshot() {
       if (!(parseNum(d.tradeVolume) > 0)) continue;
       const pct = parseNum(d.prevChangeRate);
       if (!Number.isFinite(pct)) continue;
-      out.push({ name: d.itemname || d.itemcode, changePct: pct, value: parseNum(d.tradeAmount) || 0 });
+      out.push({ name: d.itemname || d.itemcode, changePct: pct, value: parseNum(d.tradeAmount) || 0, session: d.tradingSessionType || null });
     }
     return out;
   };
@@ -2911,11 +2911,16 @@ async function fetchNxtSnapshot() {
     const up = base40.filter((x) => x.changePct > 0).length;
     const down = base40.filter((x) => x.changePct < 0).length;
     const top = (byPct.length ? byPct : base40).slice().sort((a, b) => b.changePct - a.changePct).slice(0, 3);
+    /* 세션 구분 — 09:00 이후 같은 주소가 정규장 값을 줄 수 있어 '프리마켓' 표기는 세션이 PRE_MARKET 일 때만 쓴다 */
+    const sessionCount = {};
+    base40.forEach((x) => { const k = x.session || 'UNKNOWN'; sessionCount[k] = (sessionCount[k] || 0) + 1; });
+    const session = Object.keys(sessionCount).sort((a, b) => sessionCount[b] - sessionCount[a])[0] || null;
     return pulseCacheSet(key, {
       up,
       down,
       total: base40.length,
       basis: byValue.length ? '대금 상위' : '상승 상위',
+      session,
       top,
       at: kstWall().hhmm,
     });
