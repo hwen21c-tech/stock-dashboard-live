@@ -258,6 +258,8 @@ body.locked .gate{display:flex}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pad button{padding:13px 0;font-size:17px;border-radius:12px}
 .gate .err{min-height:18px;margin-top:10px;font-size:12px;font-weight:700;color:var(--red)}
+.gate .keep{display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 12px;font-size:12px;color:var(--mut);cursor:pointer;user-select:none;-webkit-user-select:none}
+.gate .keep input{width:15px;height:15px;margin:0;accent-color:var(--ac);cursor:pointer}
 .shake{animation:shk .32s}
 @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 #ts{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ac);color:var(--acx);padding:10px 16px;border-radius:12px;z-index:90;font-size:13px;max-width:90vw;display:none;box-shadow:0 8px 24px rgba(0,0,0,.3)}
@@ -265,12 +267,13 @@ body.locked .gate{display:flex}
 <div class="gate" id="gate"><div class="box">
 <div class="ic">🔒</div><h2>업무 대시보드</h2><p>가족 PIN 4자리를 입력하세요</p>
 <div class="dots" id="gdots"><i></i><i></i><i></i><i></i></div>
+<label class="keep"><input type="checkbox" id="gkeep" checked> 이 기기에서 잠금 해제 유지</label>
 <div class="pad" id="gpad"><button type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button><button type="button">5</button><button type="button">6</button><button type="button">7</button><button type="button">8</button><button type="button">9</button><button type="button" data-k="del" style="font-size:14px">지우기</button><button type="button">0</button><button type="button" data-k="ok" style="font-size:14px">열기</button></div>
 <div class="err" id="gerr"></div>
 </div></div>
 <div class="wrap">
 <div class="hd"><div class="dt"><div class="d" id="dt"></div><div class="t"><small id="ap"></small><b id="tm"></b></div></div>
-<div><div class="nav"><div class="ng"><button id="bq" class="on">🎤 빠른 입력</button><button id="bw">📝 주간업무 정리</button><button id="br">🎙️ 회의 녹음</button><button id="bn">＋ 일정/회의</button></div><div class="ng util"><button id="tb" title="테마 바꾸기">🎨 스카이</button><button id="bf">⛶ 한 화면</button><button id="lk" title="잠금" aria-label="잠금">🔒</button></div></div>
+<div><div class="nav"><div class="ng"><button id="bq" class="on">🎤 빠른 입력</button><button id="bw">📝 주간업무 정리</button><button id="br">🎙️ 회의 녹음</button><button id="bn">＋ 일정/회의</button></div><div class="ng util"><button id="tb" title="테마 바꾸기">🎨 스카이</button><button id="bf">⛶ 한 화면</button><button id="lk" title="잠금" aria-label="잠금">🔒 잠금</button></div></div>
 <div class="card wcard" style="margin:0"><div class="wb"><span>향후 7일</span><b id="w7n"></b></div><div class="wr"><div class="w7" id="w7"></div><div id="msg"></div></div></div></div></div>
 <div class="sbar"><span class="si">🔍</span><input id="sq" type="text" placeholder="런·회의·할 일 검색" autocomplete="off"><span class="sn" id="sn"></span><button class="sx" id="sx" title="지우기">×</button></div>
 <div class="fbar" id="fbar"><span class="fl">파트</span><button type="button" class="fchip on" data-pf="전체">전체</button><button type="button" class="fchip" data-pf="양극">양극</button><button type="button" class="fchip" data-pf="음극">음극</button><button type="button" class="fchip" data-pf="회의">회의</button><button type="button" class="fchip" data-pf="기타">기타</button></div>
@@ -1074,11 +1077,14 @@ $('nm').onclick=()=>{vm=new Date(vm.getFullYear(),vm.getMonth()+1,1);cal()};
 function tg(){const y=$('f_y').value,r=y==='run',p=y==='etc',mt=y==='meeting';$('rb').style.display=r?'':'none';$('pb').style.display=(p||mt)?'':'none';$('who_w').style.display=p?'':'none';$('loc_l').textContent=mt?'회의장소':'장소';$('mb').style.display=(r||p)?'none':'';$('e_s').style.display=(r||p)?'none':'';$('mr').style.display=(mt&&cur)?'':'none'}
 
 /* ---------------- 🔒 PIN 잠금 */
-const PIN='0623';
+const PIN='0623',PINKEY='wd3.pin.v1';
 let pin='',started=false;
+function pinSaved(){try{return localStorage.getItem(PINKEY)==='1'||sessionStorage.getItem(PINKEY)==='1'||localStorage.getItem('wd3.pin')==='1'}catch(e){return false}}
+function pinClear(){try{localStorage.removeItem(PINKEY);localStorage.removeItem('wd3.pin')}catch(e){}try{sessionStorage.removeItem(PINKEY);sessionStorage.removeItem('wd3.pin')}catch(e){}}
+function pinSave(keep){const g=document.getElementById('gkeep');if(g)keep=!!g.checked;pinClear();try{localStorage.setItem('wd3.pin.keep',keep?'1':'0')}catch(e){}try{(keep?localStorage:sessionStorage).setItem(PINKEY,'1')}catch(e){}}
 function pinRender(){document.querySelectorAll('#gdots i').forEach((d,i)=>d.classList.toggle('on',i<pin.length))}
 function pinTry(){
- if(pin===PIN){try{sessionStorage.setItem('wd3.pin','1')}catch(e){}$('gerr').textContent='';pin='';pinRender();unlock();return}
+ if(pin===PIN){pinSave(true);$('gerr').textContent='';pin='';pinRender();unlock();return}
  $('gerr').textContent='PIN이 맞지 않아요';const g=$('gate');g.classList.add('shake');setTimeout(()=>g.classList.remove('shake'),350);
  pin='';pinRender();
 }
@@ -1094,7 +1100,7 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='Enter'&&pin.length)pinTry();
 });
 $('lk').onclick=()=>{stopRecog();document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));
- try{sessionStorage.removeItem('wd3.pin')}catch(e){}
+ pinClear();
  pin='';pinRender();$('gerr').textContent='';document.body.classList.add('locked')};
 
 /* ---------------- 시작 */
@@ -1115,7 +1121,8 @@ function startApp(){
  setInterval(()=>{if(document.visibilityState==='visible')pullIfNewer()},90000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pullIfNewer()});
 }
-try{if(sessionStorage.getItem('wd3.pin')==='1'){document.body.classList.remove('locked');startApp()}}catch(e){}
+try{var gk=$('gkeep');if(gk)gk.checked=localStorage.getItem('wd3.pin.keep')!=='0'}catch(e){}
+try{if(pinSaved()){document.body.classList.remove('locked');startApp()}}catch(e){}
 })();
 </script>
 </body></html>
