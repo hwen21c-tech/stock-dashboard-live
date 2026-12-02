@@ -478,6 +478,10 @@
   var STATS = { chips: 0, official: 0, calc: 0, live: 0, nodes: 0, flagged: 0, missingData: 0 };
   var decorating = false;
 
+  /* [2026-12-02 성능] 같은 값 재쓰기 금지 — decorateAll 이 관측기 이벤트로 다시 불려도
+   *  DOM 변경이 0건이 되어 자기 증폭 루프가 끊긴다(실측 data-oh-key 150회/초). */
+  function setAttrIf(el, name, v) { if (el.getAttribute(name) !== v) el.setAttribute(name, v); }
+
   function targets() {
     var list = [];
     CFG.tabs.forEach(function (id) {
@@ -532,13 +536,13 @@
       var lvc = wantLive && lv ? liveChips(lv) : [];
 
       if (!off.length && !cal.length && !lvc.length) {
-        el.setAttribute('data-oh-key', r.key || code || '');
+        setAttrIf(el, 'data-oh-key', r.key || code || '');
         continue;
       }
 
       off.concat(cal).forEach(function (c) { el.appendChild(c); });
       lvc.forEach(function (c) { host.appendChild(c); });
-      el.setAttribute('data-oh-key', r.key);
+      setAttrIf(el, 'data-oh-key', r.key);
       added++;
 
       var card = findCard(el) || el;

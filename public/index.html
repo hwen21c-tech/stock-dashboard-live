@@ -490,7 +490,7 @@
       border-radius: 8px;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
       touch-action: manipulation;
       user-select: none;
       -webkit-user-select: none;
@@ -541,7 +541,7 @@
       padding: 10px 12px;
       margin-bottom: 10px;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
     }
     .af-card:active { transform: scale(0.985); background: #1e293b; }
     .af-time {
@@ -636,7 +636,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
     }
     .cal-cell:active, .cal-cell.selected {
       border-color: #38bdf8;
@@ -807,7 +807,7 @@
       border-radius: 6px;
       padding: 6px 7px;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
     }
     .stock-tile:active { transform: scale(0.97); background: #1e293b; }
     .stock-tile.leader { border-left: 3px solid var(--accent-red); background: #172033; }
@@ -830,9 +830,15 @@
     .tv-badge { font-size: 8px; font-weight: 900; color: #fff; background: #e11d48; border-radius: 3px; padding: 0 3px; margin-left: 3px; white-space: nowrap; }
     .st-vol.tv-in { color: #ecfccb; background: rgba(163,230,53,0.14); box-shadow: inset 0 0 0 1px rgba(163,230,53,0.45), 0 0 8px rgba(163,230,53,0.22); border-radius: 4px; padding: 0 4px; }
     .st-vol.tv-in .tv-gain { color: #d9f99d; }
-    .st-vol.tv-hot { color: #ffe4ef; background: rgba(255,45,120,0.18); box-shadow: inset 0 0 0 1px rgba(255,45,120,0.6), 0 0 12px rgba(255,45,120,0.35); border-radius: 4px; padding: 0 4px; animation: tvPulse 1.5s ease-in-out infinite; }
+    .st-vol.tv-hot { color: #ffe4ef; background: rgba(255,45,120,0.18); box-shadow: inset 0 0 0 1px rgba(255,45,120,0.6), 0 0 12px rgba(255,45,120,0.35); border-radius: 4px; padding: 0 4px; position: relative; }
+    .st-vol.tv-hot::after { content: ''; position: absolute; inset: 0; border-radius: 4px; pointer-events: none;
+      box-shadow: inset 0 0 0 1px rgba(255,122,0,0.85), 0 0 16px rgba(255,122,0,0.45);
+      opacity: 0; animation: tvGlow 1.5s ease-in-out infinite; }
     .st-vol.tv-hot .tv-gain { color: #ff9ec4; }
+    /* [2026-12-02 성능] box-shadow 를 매 프레임 다시 칠하던 펄스를, 정지 그림자 + 투명도(컴포지터)로 바꿨다.
+       화면에 보이는 느낌(붐은 테두리·글로우가 1.5초 주기로 밝아짐)은 같고, 페인트는 0회/프레임이 된다. */
     @keyframes tvPulse { 0%, 100% { box-shadow: inset 0 0 0 1px rgba(255,45,120,0.6), 0 0 12px rgba(255,45,120,0.35); } 50% { box-shadow: inset 0 0 0 1px rgba(255,122,0,0.85), 0 0 16px rgba(255,122,0,0.45); } }
+    @keyframes tvGlow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
     .tv-search { display: inline-block; font-size: 9px; font-weight: 900; color: #7dd3fc; background: rgba(56,189,248,0.16); border: 1px solid rgba(56,189,248,0.4); border-radius: 4px; padding: 1px 4px; margin-left: 5px; letter-spacing: -0.2px; white-space: nowrap; }
     /* 👀 지금 봐야 할 섹터 & 종목 (🧭 시간별 수급 이동 바로 아래 접기/펴기 박스) */
     /* 🧭 시간별 수급 이동 박스와 좌우 폭·바깥 여백·모서리·안쪽 패딩을 똑같이 맞춘다 (11/18) */
@@ -881,7 +887,7 @@
       padding: 9px 11px;
       margin-bottom: 8px;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
     }
     .reason-item:active { transform: scale(0.98); background: #1e293b; }
     .ri-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: #fff; }
@@ -906,7 +912,7 @@
       padding: 10px 12px;
       margin-bottom: 10px;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
     }
     .supply-stock-card:active { transform: scale(0.98); background: #1e293b; }
     .ssc-top {
@@ -1010,7 +1016,7 @@
       padding: 10px 12px;
       margin-bottom: 10px;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
     }
     .manju-item:active { transform: scale(0.98); background: #1e293b; }
     .mi-head {
@@ -1064,7 +1070,7 @@
       padding: 11px 13px;
       border-left: 4px solid #0284c7;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
     }
     .timeline-card:active { transform: scale(0.985); background: #172033; }
     .tc-header {
@@ -1332,7 +1338,7 @@
 #tabRnzone         .header-title { font-size: 18px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px; }
 #tabRnzone         .header-badge { font-size: 11px; padding: 3px 8px; border-radius: 6px; background: rgba(56, 189, 248, 0.15); color: var(--accent-blue); font-weight: 700; border: 1px solid rgba(56, 189, 248, 0.3); }
 #tabRnzone         .header-actions { display: flex; gap: 8px; }
-#tabRnzone         .btn { padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid var(--border-color); background: #1e293b; color: #f8fafc; transition: all 0.2s; }
+#tabRnzone         .btn { padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid var(--border-color); background: #1e293b; color: #f8fafc; transition: background .2s, border-color .2s, color .2s 0.2s; }
 #tabRnzone         .btn:hover { background: #334155; }
 #tabRnzone         .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
 
@@ -1386,7 +1392,7 @@
 #tabRnzone         .cat-tab-btn.active { background: #1e293b; color: #38bdf8; border-color: #38bdf8; }
 
 #tabRnzone         .stock-list-grid { display: flex; flex-direction: column; gap: 8px; max-height: 480px; overflow-y: auto; padding-right: 4px; }
-#tabRnzone         .stock-card { background: #0b0f17; border: 1px solid #1a2336; border-radius: 10px; padding: 10px 12px; cursor: pointer; transition: all 0.2s; position: relative; }
+#tabRnzone         .stock-card { background: #0b0f17; border: 1px solid #1a2336; border-radius: 10px; padding: 10px 12px; cursor: pointer; transition: background .2s, border-color .2s, transform .2s 0.2s; position: relative; }
 #tabRnzone         .stock-card:hover { border-color: var(--accent-blue); background: #131a29; }
 #tabRnzone         .stock-card.active { border-color: var(--accent-blue); background: #162033; box-shadow: 0 0 0 1px var(--accent-blue); }
         
@@ -1458,7 +1464,7 @@
       flex-wrap: wrap;
       gap: 12px;
       box-shadow: 0 8px 32px rgba(0,0,0,0.37);
-      backdrop-filter: blur(12px);
+      /* [2026-12-02 성능] 상시 노출 대형 패널의 backdrop-filter 제거 — 모바일 GPU 페인트 부하 */
     }
 #tabJongbe     .header-title {
       display: flex;
@@ -1498,7 +1504,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.2s ease;
+      transition: background .2s, border-color .2s, color .2s, transform .2s;
     }
 #tabJongbe     .btn:hover {
       background: rgba(255, 255, 255, 0.12);
@@ -1539,7 +1545,7 @@
       padding: 14px 16px;
       position: relative;
       overflow: hidden;
-      backdrop-filter: blur(8px);
+      /* [2026-12-02 성능] 상시 노출 대형 패널의 backdrop-filter 제거 — 모바일 GPU 페인트 부하 */
     }
 #tabJongbe     .strategy-card.kang {
       border-left: 4px solid var(--accent-kang);
@@ -1619,7 +1625,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      backdrop-filter: blur(10px);
+      /* [2026-12-02 성능] 상시 노출 대형 패널의 backdrop-filter 제거 — 모바일 GPU 페인트 부하 */
     }
 #tabJongbe     .stock-info-bar {
       display: flex;
@@ -1830,7 +1836,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      backdrop-filter: blur(10px);
+      /* [2026-12-02 성능] 상시 노출 대형 패널의 backdrop-filter 제거 — 모바일 GPU 페인트 부하 */
     }
 #tabJongbe     .list-tabs {
       display: flex;
@@ -1850,7 +1856,7 @@
       border-radius: 7px;
       cursor: pointer;
       text-align: center;
-      transition: all 0.2s;
+      transition: background .2s, color .2s;
     }
 #tabJongbe     .tab-btn.active {
       background: rgba(255,255,255,0.12);
@@ -1880,7 +1886,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      transition: all 0.2s ease;
+      transition: background .2s, border-color .2s, box-shadow .2s, transform .2s;
     }
 #tabJongbe     .stock-card:hover {
       background: rgba(255,255,255,0.07);
@@ -2050,7 +2056,7 @@
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background .15s, border-color .15s, color .15s, transform .15s;
       border: 1px solid transparent;
       user-select: none;
     }
@@ -2087,7 +2093,7 @@
       font-size: 11px;
       font-weight: 800;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: background .2s, border-color .2s, color .2s;
     }
     .dart-badge-btn:hover {
       background: rgba(16, 185, 129, 0.25);
@@ -2282,7 +2288,7 @@
 #tabHonginki .filter-chip {
     background: #0f172a; border: 1px solid #273549; color: #cbd5e1;
     font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
-    cursor: pointer; white-space: nowrap; transition: all .15s;
+    cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, color .15s, transform .15s;
   }
 #tabHonginki .filter-chip b { color: #38bdf8; font-weight: 900; margin-left: 2px; }
 #tabHonginki .filter-chip:active { transform: scale(.97); }
@@ -2944,7 +2950,11 @@
 #tabBijoong .pat.on{color:#0b1120; border-color:#34d399; background:linear-gradient(180deg,#a7f3d0,#34d399);
   box-shadow:0 0 0 1px rgba(52,211,153,.55), 0 0 14px rgba(52,211,153,.55);}
 #tabBijoong .pat.on i{color:#064e3b;}
-#tabBijoong .pat.on.auto{animation:bijPatGlow 1.7s ease-in-out infinite;}
+#tabBijoong .pat.on.auto{position:relative;}
+#tabBijoong .pat.on.auto::after{content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  box-shadow:0 0 0 2px rgba(52,211,153,.8), 0 0 22px rgba(52,211,153,.8);
+  opacity:0; animation:bijPatGlowFade 1.7s ease-in-out infinite;}
+@keyframes bijPatGlowFade{0%,100%{opacity:0}50%{opacity:1}}
 #tabBijoong .pat.on.sim{background:linear-gradient(180deg,#fde68a,#fbbf24); border-color:#fbbf24; color:#3b2a10;
   box-shadow:0 0 0 1px rgba(251,191,36,.5), 0 0 14px rgba(251,191,36,.45);}
 #tabBijoong .pat.on.sim i{color:#78350f;}
@@ -3667,6 +3677,14 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
   background: rgba(148,163,184,0.07); border: 1px dashed rgba(148,163,184,0.28); border-radius: 6px; padding: 5px 7px; }
 .jb-dg-mini-note b { color: #e2e8f0; }
 </style>
+  <style id="perf-tap-css">
+    /* [2026-12-02 성능] 모바일 탭 반응 — 더블탭 확대 대기 없이 손을 떼는 즉시 클릭이 들어간다.
+       (pan·pinch 스크롤은 그대로 허용: manipulation = auto 에서 double-tap zoom 만 제거) */
+    button, [role="button"], .tab-btn, .op-toggle, .pm-toggle, .se-toggle, .tl-toggle, .hf-toggle,
+    .watch-box, .stock-card, .stock-tile, .af-card, .supply-stock-card, .manju-item, .reason-item,
+    .timeline-card, .kk-card, .hi-stock-card, .mj-screener-card, .cal-cell, .signal-chip,
+    .filter-chip, .sp-pin, .wl-star, .oh-chip, .tl-head, .hf-head { touch-action: manipulation; }
+  </style>
 </head>
 <body>
 <style id="ucxStyle">
@@ -17983,6 +18001,7 @@ function openDetail(title, v1, v2, desc, label1, label2) {
       return Math.floor(m / 60) + '시간 ' + (m % 60) + '분';
     }
 
+    var __radarSig = '';
     function updateSessionRadar() {
       var P = sdKstNow();
       var ex = SESSION_EXCEPTIONS[P.key] || null;
@@ -18020,6 +18039,13 @@ function openDetail(title, v1, v2, desc, label1, label2) {
         statusTxt = '⚪ [장 마감] 오늘 체결 마감 — 야간선물·미 증시 추적';
         countdownTxt = '(내일 장전 프리마켓까지 데이터는 오늘 확정치 기준)';
       }
+
+      var sig = phase + '|' + statusTxt + '|' + countdownTxt + '|' + bg + '|' + bd + '|' + fg;
+      /* [2026-12-02 성능] 값이 그대로면 DOM 을 건드리지 않는다.
+       *  예전에는 1초마다 innerText·배경 그라데이션·box-shadow 를 다시 써서
+       *  화면이 멈춰 있어도 매초 스타일 재계산·페인트가 일어났다(카운트다운은 분 단위라 거의 늘 같은 글자). */
+      if (sig === __radarSig) return;
+      __radarSig = sig;
 
       var elStatus = document.getElementById('sessionStatusTxt');
       var elCount = document.getElementById('sessionCountdownTxt');
@@ -18258,7 +18284,11 @@ function openDetail(title, v1, v2, desc, label1, label2) {
     }
     window.forceLiveRefresh = forceLiveRefresh;
 
-    setInterval(updateSessionRadar, 1000);
+    setInterval(function () {
+      /* 화면이 꺼져 있거나 다른 앱을 보는 동안에는 시계를 돌리지 않는다 */
+      if (document.hidden) return;
+      updateSessionRadar();
+    }, 1000);
     updateSessionRadar();
     startAutoRefresh();
 

@@ -402,6 +402,10 @@
   }
 
   /* ---------------------------------------------------------- 카드 장식 */
+  function setAttrIf(el, name, v) { if (el.getAttribute(name) !== v) el.setAttribute(name, v); }
+  function setTextIf(el, v) { if (el.textContent !== v) el.textContent = v; }
+  function setClassIf(el, v) { if (el.className !== v) el.className = v; }
+
   function ensureTools(card, tab, code) {
     var tools = card.querySelector(':scope > .sp-tools');
     if (!tools) {
@@ -422,12 +426,15 @@
       });
       tools.appendChild(pin);
     }
-    pin.className = 'sp-pin' + (on ? ' on' : '');
-    pin.setAttribute('aria-pressed', on ? 'true' : 'false');
-    pin.textContent = on ? '📌 핀 해제' : '📌 핀 고정';
-    pin.title = on
+    /* [2026-12-02 성능] 같은 값을 다시 쓰지 않는다 — 쓰기 자체가 MutationObserver 를 깨워
+     *  annotate → observer → annotate 자기 증폭 루프를 만들었다(실측 152회/초). */
+    setClassIf(pin, 'sp-pin' + (on ? ' on' : ''));
+    setAttrIf(pin, 'aria-pressed', on ? 'true' : 'false');
+    setTextIf(pin, on ? '📌 핀 해제' : '📌 핀 고정');
+    var pinTitle = on
       ? '📌 고정을 풉니다 — 내일 자동 선정에서 빠지면 이 탭에서 사라집니다'
       : '📌 핀 고정 — 내일 자동 선정이 바뀌어도 이 종목은 이 탭에 계속 남습니다';
+    if (pin.title !== pinTitle) pin.title = pinTitle;
 
     var flag = tools.querySelector('.sp-flag');
     if (on && !flag) {
@@ -440,7 +447,7 @@
     }
     if (on) card.classList.add('sp-pinned'); else card.classList.remove('sp-pinned');
     card.classList.add('sp-card');
-    card.setAttribute('data-sp-code', code);
+    setAttrIf(card, 'data-sp-code', code);
 
     /* 만쥬 카드는 원래 차트가 없다 — 실시간 일봉 미니 차트를 붙인다(동적 /api 가능할 때) */
     if (tab === 'manju' && S.api !== false && !card.querySelector('canvas.sp-mini')
@@ -997,7 +1004,15 @@
     renderExtras(tab, root, cards);
     try { basisBadge(tab); } catch (e) { /* */ }
   }
-  function annotateAll() { TAB_KEYS.forEach(annotate); }
+  function annotateAll() {
+    /* observer 가 우리 자신의 DOM 쓰기에 반응해 다시 annotate 하지 않게 잠깐 잠근다
+     *  (MutationObserver 콜백은 마이크로태스크라 setTimeout 0 으로 풀면 안전하다) */
+    annotating = true;
+    try { TAB_KEYS.forEach(annotate); } finally {
+      setTimeout(function () { annotating = false; }, 0);
+    }
+  }
+  var annotating = false;
 
   /* ---------------------------------------------------------- 부트 */
   function boot() {
@@ -1010,6 +1025,7 @@
 
     var t = null;
     var obs = new MutationObserver(function () {
+      if (annotating) return;
       if (t) clearTimeout(t);
       t = setTimeout(function () { annotateAll(); }, 260);
     });

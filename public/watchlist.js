@@ -492,7 +492,8 @@
     var b = el.querySelector(':scope > .wl-star') || el.querySelector('.wl-star');
     if (!b) return;
     var ico = b.querySelector('.wl-ico');
-    if (ico) ico.textContent = it ? '★' : '☆';
+    /* [2026-12-02 성능] 같은 글자·class 를 다시 쓰면 DOM 변경 → 다른 모듈 재스캔이 이어진다 */
+    if (ico && ico.textContent !== (it ? '★' : '☆')) ico.textContent = it ? '★' : '☆';
     b.classList.toggle('on', !!it);
     b.classList.toggle('has-note', !!(it && (it.buy || it.stop || it.memo)));
     el.classList.toggle('wl-on', !!it);
@@ -507,8 +508,8 @@
         chip.setAttribute('data-wl', '1');
         el.appendChild(chip);
       }
-      chip.textContent = '★ ' + txt;
-      chip.title = txt;
+      if (chip.textContent !== '★ ' + txt) chip.textContent = '★ ' + txt;
+      if (chip.title !== txt) chip.title = txt;
     } else if (chip) {
       chip.remove();
     }
@@ -832,7 +833,17 @@
       for (var i = 0; i < muts.length && !hit; i++) {
         var tgt = muts[i].target;
         if (tgt && tgt.closest && tgt.closest('#wlDrawer, #wlEditor')) continue;
-        if (muts[i].type === 'childList' && muts[i].addedNodes && muts[i].addedNodes.length) hit = true;
+        var added = muts[i].addedNodes || [];
+        for (var k = 0; k < added.length; k++) {
+          var an = added[k];
+          if (an.nodeType !== 1) continue;
+          /* [2026-12-02 성능] 다른 모듈이 붙이는 장식(sp-tools·핀·과열 칩·별)에는 반응하지 않는다.
+           *  종목 카드 자체가 새로 그려질 때만 전체 재스캔한다. */
+          if (an.classList && (an.classList.contains('sp-tools') || an.classList.contains('sp-pin') || an.classList.contains('sp-flag') || an.classList.contains('wl-star') || an.classList.contains('wl-note-chip') || an.classList.contains('oh-chip'))) continue;
+          if (an.getAttribute && an.getAttribute('data-oh-chip')) continue;
+          hit = true;
+          break;
+        }
       }
       if (!hit) return;
       if (t) clearTimeout(t);

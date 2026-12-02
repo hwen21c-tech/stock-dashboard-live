@@ -73,11 +73,34 @@
     }
   }
 
+  /* [2026-12-02 성능] 텍스트 노드마다 closest() 로 조상을 훑던 방식은 카드 수천 개를 다시 그릴 때
+   *  메인 스레드를 수 초씩 잡아먹었다(실측: 유휴 10초 중 closest 1.9초/4배속).
+   *  이제 TreeWalker 필터가 SKIP 태그 서브트리를 통째로 REJECT 하므로 조상 조회가 필요 없다. */
+  var SKIP_SEL = 'script,style,pre,code,textarea,template,noscript,[data-raw-text]';
+  var NF = (typeof NodeFilter !== 'undefined') ? NodeFilter : null;
+  var TXT_FILTER = NF ? {
+    acceptNode: function (n) {
+      if (n.nodeType === 1) {
+        if (SKIP_TAGS[n.tagName]) return NF.FILTER_REJECT;              /* 이 서브트리 전체를 건너뛴다 */
+        if (n.hasAttribute && n.hasAttribute('data-raw-text')) return NF.FILTER_REJECT;
+        return NF.FILTER_SKIP;                                          /* 자식은 계속 본다 */
+      }
+      return NF.FILTER_ACCEPT;
+    }
+  } : null;
+
   function walk(root, budget) {
     if (!root || budget <= 0) return budget;
+    if (root.nodeType === 3) {
+      var pe = root.parentElement;
+      if (!pe || SKIP_TAGS[pe.tagName]) return budget;
+      if (pe.closest && pe.closest(SKIP_SEL)) return budget;   /* 텍스트 노드 1개 검사 = 조상 조회 1회 */
+      fixText(root);
+      return budget - 1;
+    }
     var walker;
     try {
-      walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+      walker = document.createTreeWalker(root, NF ? (NF.SHOW_ELEMENT | NF.SHOW_TEXT) : 5, TXT_FILTER, false);
     } catch (e) {
       return budget;
     }
@@ -85,10 +108,6 @@
     while ((n = walker.nextNode())) {
       budget -= 1;
       if (budget <= 0) break;
-      var p = n.parentElement;
-      if (!p) continue;
-      if (SKIP_TAGS[p.tagName]) continue;
-      if (p.closest && p.closest('script,style,pre,code,textarea,template,noscript,[data-raw-text]')) continue;
       fixText(n);
     }
     return budget;
@@ -101,19 +120,18 @@
     scheduled = false;
     var nodes = pending;
     pending = [];
-    var budget = 3000;
+    var budget = 4000;
     for (var i = 0; i < nodes.length && budget > 0; i += 1) {
       budget = walk(nodes[i], budget);
     }
-    // 넘친 노드는 다음 유휴 시간에 한 번 더(!) — 화면을 멈추지 않기 위해 쪼갠다
-    if (nodes.length && budget <= 0) {
-      pending.push(document.body);
-      schedule();
-    }
+    /* [2026-12-02 성능] 예산이 바닥나면 document.body 전체를 다시 걸어 무한 재순회했다
+     *  (관제탑 DOM 은 텍스트 노드가 4천 개가 넘어 매번 예산을 넘겼다 → 유휴 시간에도 CPU 100%).
+     *  놓친 노드는 다음 실제 렌더(폴링·탭 전환)가 다시 스케줄하므로 재순회를 두지 않는다. */
   }
 
+  var PENDING_MAX = 60;
   function schedule(root) {
-    if (root && root.nodeType === 1) pending.push(root);
+    if (root && root.nodeType === 1 && pending.length < PENDING_MAX) pending.push(root);
     if (scheduled) return;
     scheduled = true;
     if (window.requestIdleCallback) {
@@ -124,7 +142,7 @@
   }
 
   function startSweep() {
-    run('initial-sweep', function () { walk(document.body, 5000); });
+    run('initial-sweep', function () { walk(document.body, 6000); });
     if (!window.MutationObserver) return;
     try {
       var mo = new MutationObserver(function (muts) {
