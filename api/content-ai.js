@@ -4605,6 +4605,8 @@ const NEWS_RSS_Q = {
   travel: '주말 나들이 OR 국내여행 OR 축제 OR 눈꽃 OR 온천 OR 가볼만한곳',
   deals: '특가 OR 할인 OR 숙소 특가 OR 프로모션',
   revu: '체험단 OR 내돈내산 OR 리뷰',
+  /* ⚡ 긴급 이슈 — 고정 키워드 없이 사용자가 넣은 주제만 검색어로 쓴다('' = query 그대로) */
+  issue: '',
 };
 function rssText(v){
   return String(v == null ? '' : v)
@@ -10551,6 +10553,7 @@ async function handleCompanyTask(req, res, body, keyConfigured) {
  * 📊 인포그램 — 장전 A · 점심 B · 장마감 B · 통합마감 C
  *
  *   GET  /api/content-ai?mode=infographic-gen&slot=lunch
+ *   GET  ?mode=infographic-gen&slot=issue&topic=전력망 법안      (⚡ 긴급 이슈 · 자유 주제)
  *   POST { mode:'infographic-gen', slot:'lunch' }   (또는 action:'infographic')
  *
  *   · 자료: 이 앱이 이미 돌리는 자동화(flow_timeline_today · tabs-live · dart-live ·
@@ -10566,6 +10569,7 @@ const INFO_SLOTS = {
   lunch: { type: 'B', label: '점심', kicker: 'LUNCH', title: '점심 — 수급 대결과 주도 테마' },
   close: { type: 'B', label: '장마감', kicker: 'CLOSE', title: '정규장 마감 — 오늘의 결산' },
   after: { type: 'C', label: '통합마감', kicker: 'AFTER', title: '통합 마감 — 3시각 · NXT · 내일' },
+  issue: { type: 'D', label: '이슈 속보', kicker: 'BREAKING', title: '긴급 이슈 브리핑' },
 };
 
 /** '2조796억' · '+9,535억' 같은 표기를 '억' 숫자로 바꾼다(조 단위 누락 방지). */
@@ -10752,6 +10756,11 @@ function infoBuildModel(d) {
   const themes = themesAll.slice(0, 4);
   const rotation = infoRotationModel(themesAll, tabs);
 
+  /* ③-b D형 — 긴급 이슈(자유 주제). 주제가 없으면 관제탑 뉴스에서 영향도가 가장 큰 이슈. */
+  const issue = d.issueCtx
+    ? infoIssueModel({ topic: d.issueCtx.topic, rss: d.issueCtx.rss, themesAll, rawThemes: arr(tabs && tabs.themes, 10), tabs })
+    : null;
+
   /* ④ 3시각 흐름(C형) — 완료된 슬롯에서 처음·중간·마지막 */
   const done = arr(flow && flow.slots, 30).filter((x) => x && x.state === 'done' && s(x.ctx, 120));
   let timeline = [];
@@ -10849,6 +10858,7 @@ function infoBuildModel(d) {
     disclosures,
     breadth,
     dartAsOf: s(dart && dart.generatedAtKst, 20),
+    issue,
     sources,
     errors,
   };
@@ -11130,6 +11140,465 @@ function infoRuleScenarios(model) {
   ];
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+ * ⚡ 인포그램 D형 — 긴급 이슈 / 자유 주제
+ *
+ *   GET  /api/content-ai?mode=infographic-gen&slot=issue&topic=전력망 법안
+ *   POST { mode:'infographic-gen', slot:'issue', topic:'…' }
+ *
+ *   · topic 이 있으면 그 주제 중심(구글뉴스 RSS 로 실제 기사 제목을 먼저 받는다),
+ *     비어 있으면 관제탑 뉴스(tabs-live.news)에서 영향도가 가장 큰 이슈를 자동 선택한다.
+ *   · 숫자·종목명은 관제탑 실측(tabs-live)만 쓴다. 기사에 없는 사실은 만들지 않는다.
+ *   · 관련주는 '후보 풀'을 실측으로 만들고, 그 안에서만 고른다(새 종목 창작 금지).
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+const INFO_ISSUE_IMPACT = { '상': 3, '중': 2, '하': 1, '참고': 0 };
+
+/** null·'' 을 0 으로 만들지 않는 숫자 변환(num 은 null→0 이라 D형에선 쓰지 않는다). */
+function infoNumOr(v, fb) {
+  if (v == null || v === '') return fb;
+  const x = Number(v);
+  return Number.isFinite(x) ? x : fb;
+}
+
+/** 주제 문자열 → 비교 토큰(2자 이상, 최대 6개) */
+function infoIssueTokens(topic) {
+  return String(topic || '')
+    .toLowerCase()
+    .replace(/[^0-9a-z가-힣\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2)
+    .slice(0, 6);
+}
+
+/** RSS 제목 끝에 붙는 ' By The Guru' · ' - 매체' 를 떼고, 시각은 '12/2 01:52' 로 줄인다. */
+function infoIssueTitle(raw) {
+  return s(String(raw || '').replace(/\s+By\s+[A-Za-z0-9_.\- ]{2,30}$/i, '').replace(/\s+-\s+[^-]{2,24}$/, '').trim(), 120);
+}
+function infoIssueTimeLabel(raw) {
+  const t = String(raw || '').trim();
+  const m = t.match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if (m) return Number(m[2]) + '/' + Number(m[3]) + ' ' + m[4] + ':' + m[5];
+  const h = t.match(/^(\d{2}):(\d{2})$/);
+  return h ? t : '';
+}
+
+/** 관제탑 뉴스 + 구글뉴스 RSS → 이슈 후보 목록(제목 중복 제거) */
+function infoIssueNewsRows(tabs, rss) {
+  const rows = [];
+  const push = (o) => {
+    const title = infoIssueTitle(o && o.title);
+    if (!title) return;
+    if (rows.some((x) => x.title === title)) return;
+    rows.push({ ...o, title });
+  };
+  arr(tabs && tabs.news, 30).forEach((x) => {
+    push({
+      title: x && x.title,
+      press: s(x && x.press, 30),
+      time: s(x && x.time, 6),
+      date: s(x && x.date, 12),
+      summary: s(x && x.summary, 400),
+      impact: s(x && x.impactLevel, 6),
+      direction: s(x && x.impactDirection, 8),
+      themes: arr(x && x.matchedThemes, 5).map((t) => s(t, 30)).filter(Boolean),
+      stocks: arr(x && x.beneficiaryStocks, 8)
+        .map((st) => ({
+          name: s(st && st.name, 24),
+          code: s(st && st.code, 12),
+          price: infoNumOr(st && st.live && st.live.price, null),
+          pct: infoNumOr(st && st.live && st.live.changePct, null),
+          valueText: s(st && st.live && st.live.valueText, 20),
+          nxtText: s(st && st.live && st.live.valueNxtText, 16),
+        }))
+        .filter((st) => st.name),
+      url: s(x && x.url, 300),
+      from: '관제탑 뉴스',
+    });
+  });
+  arr(rss, 12).forEach((x) => {
+    push({
+      title: x && x.title,
+      press: s(x && x.media, 26),
+      time: infoIssueTimeLabel(x && x.date),
+      date: '',
+      summary: '',
+      impact: '',
+      direction: '',
+      themes: [],
+      stocks: [],
+      url: s(x && x.link, 300),
+      from: '구글뉴스 RSS',
+    });
+  });
+  return rows;
+}
+
+/** 주제가 있으면 주제에 맞는 기사, 없으면 영향도가 가장 큰 기사를 고른다. */
+function infoIssuePick(rows, topic) {
+  const toks = infoIssueTokens(topic);
+  const ranked = rows.map((x) => {
+    const hay = (x.title + ' ' + x.summary + ' ' + x.themes.join(' ')).toLowerCase();
+    let hit = 0;
+    toks.forEach((t) => { if (hay.indexOf(t) > -1) hit += 1; });
+    let sc = hit * 4 + (INFO_ISSUE_IMPACT[x.impact] || 0);
+    if (x.stocks.length) sc += 1.4;
+    if (x.direction === '호재' || x.direction === '악재') sc += 0.6;
+    return { row: x, hit, sc };
+  }).sort((a, b) => b.sc - a.sc);
+  const best = ranked[0] || null;
+  if (!best) return null;
+  if (toks.length && best.hit === 0) return { row: best.row, matched: false };
+  return { row: best.row, matched: true };
+}
+
+/** 테마 이름을 괄호 없이 비교한다 — '전자결제(전자화폐)' ↔ '전자결제' */
+function infoThemeKey(name) {
+  return String(name || '').replace(/\(.*?\)/g, '').replace(/[\s·/]/g, '').toLowerCase();
+}
+
+/**
+ * 관련주 후보 풀(최대 8) — ① 뉴스가 지목한 종목 ② 기사 관련 테마 구성 종목
+ *  ③ (테마를 못 찾으면) 오늘 대금 상위 테마의 대장주 ④ 그래도 모자라면 검색 상위 대금 종목.
+ *  모든 값은 tabs-live 실측에서만 온다.
+ */
+function infoIssueStocks(focus, themesAll, tabs, max) {
+  const out = [];
+  const seen = {};
+  const add = (o) => {
+    const name = s(o && o.name, 24);
+    if (!name || seen[name]) return;
+    seen[name] = 1;
+    out.push({
+      name,
+      code: s(o && o.code, 12),
+      price: infoNumOr(o && o.price, null),
+      pct: infoNumOr(o && o.pct, null),
+      valueText: s(o && o.valueText, 20),
+      nxtText: s(o && o.nxtText, 16),
+      theme: s(o && o.theme, 24),
+    });
+  };
+  const fromTheme = (t, limit) => arr(t && t.stocks, 6).slice(0, limit).forEach((st) => add({
+    name: st && st.name,
+    code: st && st.code,
+    price: st && st.price,
+    pct: st && (st.changePct != null ? st.changePct : st.pct),
+    valueText: st && (st.valueTotalText || st.valueText),
+    nxtText: st && st.valueNxtText,
+    theme: t && t.name,
+  }));
+
+  arr(focus && focus.stocks, 8).forEach((x) => add({ ...x, theme: (focus.themes || [])[0] || '' }));
+
+  const want = arr(focus && focus.themes, 4).map(infoThemeKey);
+  let hitTheme = 0;
+  (themesAll || []).forEach((t) => {
+    const key = infoThemeKey(t.name);
+    const hit = want.some((w) => w && (key.indexOf(w) > -1 || w.indexOf(key) > -1));
+    if (!hit) return;
+    hitTheme += 1;
+    fromTheme(t, 3);
+  });
+
+  /* 이슈가 테마를 지목하지 않아도, 모델이 '관련 있는 대장주'를 고를 수 있게 오늘 테마 대장주를 폭넓게 담는다. */
+  (themesAll || []).slice(0, 8).forEach((t) => fromTheme(t, 2));
+  if (out.length < 3) {
+    arr(tabs && tabs.searchTop, 30).forEach((x) => {
+      const pct = infoNumOr(x && x.changePct, 0);
+      const eok = Math.round(infoNumOr(x && x.value, 0) / 1e8);
+      if (eok < 300 || Math.abs(pct) < 3) return;
+      add({ name: x && x.name, code: x && x.code, price: null, pct, valueText: eok.toLocaleString('en-US') + '억', theme: '검색 상위' });
+    });
+  }
+  return out.slice(0, max || 16);
+}
+
+/** D형 이슈 블록 — buildModel 에 끼워 넣는다. */
+function infoIssueModel(d) {
+  const topic = s(d && d.topic, 60);
+  const rows = infoIssueNewsRows(d && d.tabs, d && d.rss);
+  const pick = infoIssuePick(rows, topic);
+  const focus = pick ? pick.row : null;
+  const rawThemes = arr(d && d.rawThemes, 10);
+  const stocks = infoIssueStocks(focus, rawThemes, d && d.tabs, 16);
+  const themed = !!(focus && (focus.themes.length || focus.stocks.length));
+  return {
+    topic,
+    auto: !topic,
+    matched: pick ? !!pick.matched : false,
+    themeMode: themed ? 'issue' : 'market',
+    focus: focus
+      ? {
+          title: infoIssueTitle(focus.title),
+          press: s(focus.press, 26),
+          time: s(focus.time, 12),
+          summary: s(focus.summary, 260),
+          impact: s(focus.impact, 4),
+          direction: s(focus.direction, 6),
+          themes: arr(focus.themes, 4).map((t) => s(t, 24)).filter(Boolean),
+          url: s(focus.url, 300),
+          from: s(focus.from, 14),
+        }
+      : null,
+    news: rows.slice(0, 5).map((x) => ({
+      title: s(x.title, 90),
+      press: s(x.press, 24),
+      time: s(x.time, 12),
+      summary: s(x.summary, 160),
+      impact: s(x.impact, 4),
+      themes: arr(x.themes, 3),
+    })),
+    stocks,
+  };
+}
+
+/** 도미노 3단의 '실측 값' 줄 — 숫자는 반드시 실측에서만 만든다. */
+function infoIssueSteps(model, picked) {
+  const is = model.issue || {};
+  const focus = is.focus || null;
+  const idx = model.indices[0] || null;
+  const sup = model.supply || {};
+  const fut = model.futures || null;
+  const pctOf = (v) => {
+    const x = infoNumOr(v, null);
+    return x == null ? '' : (x > 0 ? '+' : '') + x.toFixed(2) + '%';
+  };
+  const s1 = focus
+    ? [focus.impact ? '영향도 ' + focus.impact : '', focus.direction, focus.press, focus.time].filter(Boolean).join(' · ')
+    : (is.topic || '자유 주제');
+  const s2 = [
+    idx ? idx.name + ' ' + pctOf(idx.pct) : '',
+    sup.foreign != null ? '외인 ' + infoEokKo(sup.foreign) : '',
+    fut && fut.pct != null ? '선물 ' + pctOf(fut.pct) : '',
+  ].filter(Boolean).join(' · ');
+  const th = (model.themes || [])[0] || null;
+  const st = (picked && picked[0]) || (is.stocks || [])[0] || null;
+  const s3 = th
+    ? th.name + ' ' + pctOf(th.pct) + ' · 대금 ' + th.valueEok.toLocaleString('en-US') + '억'
+    : (st ? st.name + ' ' + pctOf(st.pct) + (st.valueText ? ' · ' + st.valueText : '') : '');
+  return [s1, s2, s3];
+}
+
+/** 후보 풀 → 그림에 그릴 관련주 행(text.stocks). 값은 풀에서 그대로 복사한다. */
+function infoIssueStockRows(list, pickedNames) {
+  const pool = arr(list, 12);
+  const norm = (v) => String(v || '').replace(/\s/g, '');
+  const order = [];
+  arr(pickedNames, 6).forEach((nm) => {
+    const key = norm(nm);
+    const hit = pool.find((x) => norm(x.name) === key)
+      || pool.find((x) => norm(x.name).indexOf(key) > -1 || key.indexOf(norm(x.name)) > -1);
+    if (hit && order.indexOf(hit) < 0) order.push(hit);
+  });
+  const rows = (order.length ? order : pool).slice(0, 4);
+  return rows.map((x) => ({
+    name: x.name,
+    price: x.price,
+    pct: x.pct,
+    valueText: x.valueText,
+    nxtText: x.nxtText,
+    theme: x.theme,
+    line: '',
+  }));
+}
+
+/** 제미나이가 죽어도 그릴 수 있는 규칙 문구(D형) */
+function infoRuleIssue(model) {
+  const is = model.issue || {};
+  const focus = is.focus || null;
+  const idx = model.indices[0] || null;
+  const sup = model.supply || {};
+  const stocks = infoIssueStockRows(is.stocks, []).map((x) => ({
+    ...x,
+    line: s((x.theme ? x.theme + ' · ' : '') + '대금 ' + (x.valueText || '—') + (x.nxtText ? ' (NXT ' + x.nxtText + ')' : ''), 40),
+  }));
+  const steps = infoIssueSteps(model, stocks);
+  const pctOf = (v) => {
+    const x = infoNumOr(v, null);
+    return x == null ? '' : (x > 0 ? '+' : '') + x.toFixed(2) + '%';
+  };
+  const title = focus ? focus.title : (is.topic ? '「' + is.topic + '」 실시간 정리' : '긴급 이슈 브리핑');
+  const background = focus
+    ? (focus.summary || focus.title)
+    : (is.topic ? '입력한 주제와 직접 맞는 기사를 찾지 못해 시장 실측만 담았습니다.' : '실시간 뉴스를 받지 못해 시장 실측만 담았습니다.');
+  const why = idx
+    ? '같은 시간대 ' + idx.name + '는 ' + (pctOf(idx.pct) || '보합') + (sup.foreign != null ? ', 외국인은 ' + infoEokKo(sup.foreign) + ' 순매수' : '') + '였습니다.'
+    : '지수 실측을 받지 못해 수급 숫자 없이 정리했습니다.';
+  return {
+    bannerTitle: s(title, 60),
+    bannerLine: [
+      focus && focus.impact ? '영향도 ' + focus.impact : '',
+      focus && focus.direction ? focus.direction : '',
+      focus && focus.themes.length ? focus.themes.join(' · ') : '',
+    ].filter(Boolean).join(' · ') || (idx ? idx.name + ' ' + pctOf(idx.pct) + ' · 이슈 관련주 실측' : '실시간 실측으로 정리한 이슈 브리핑'),
+    what: { background, why },
+    domino: [
+      { text: focus ? s(focus.summary || focus.title, 80) : (steps[0] || '사건 미확인') },
+      { text: steps[1] || '지수·수급 실측 없음' },
+      { text: steps[2] || '관련 업종 실측 없음' },
+    ],
+    stocks,
+    strategy: [
+      { side: '보유자', line: '오늘 종가와 시간외 NXT 가격을 함께 보고, 이슈로 급등한 분은 분할로 대응합니다' },
+      { side: '관망·신규', line: '시초 급등 추격보다 거래대금이 유지되는 눌림을 기다립니다' },
+    ],
+    note: [
+      '관련주는 실시간 거래대금·등락률 실측만 담았습니다',
+      '뉴스는 실제 기사 제목·요약만 근거로 씁니다',
+      '숫자는 이 시각 관제탑·KIS 실측 기준입니다',
+    ],
+    source: 'rule',
+  };
+}
+
+/** D형 제미나이 프롬프트 — 사건은 기사에서, 숫자는 실측에서만. */
+function infoIssuePrompt(model) {
+  const is = model.issue || {};
+  const focus = is.focus || null;
+  const facts = {
+    기준시각: model.asOfLabel,
+    사용자주제: is.topic || '(비움 — 실시간 자동 선정)',
+    선택된이슈: focus ? {
+      제목: focus.title,
+      언론사: focus.press,
+      시각: focus.time,
+      요약: focus.summary,
+      영향도: focus.impact,
+      방향: focus.direction,
+      관련테마: focus.themes,
+    } : null,
+    후보뉴스: (is.news || []).slice(0, 5).map((x) => ({ 제목: x.title, 언론사: x.press, 시각: x.time, 요약: x.summary, 영향도: x.impact })),
+    지수: model.indices,
+    시장수급: model.supply,
+    선물: model.futures,
+    주도테마: (model.themes || []).map((t) => ({ 이름: t.name, 등락률: t.pct, 대금억: t.valueEok, 대장: t.leader, 대장등락률: t.leaderPct })),
+    관련주후보: (is.stocks || []).map((x) => ({ 이름: x.name, 테마: x.theme, 현재가: x.price, 등락률: x.pct, 거래대금: x.valueText, NXT: x.nxtText })),
+    상승하락종목수: model.breadth,
+  };
+  return {
+    system:
+      '너는 폭스시그널의 속보 편집자다. 아래 [실측자료] 만 근거로 긴급 이슈 인포그래픽의 짧은 문구를 쓴다.\n' +
+      '규칙:\n' +
+      '1) [실측자료]에 있는 숫자·종목명·기사 내용만 쓴다. 기사에 없는 인물 발언·수치·날짜·원인을 절대 만들지 않는다.\n' +
+      '2) 인과를 단정하지 않는다. "~때문에 올랐다" 대신 "~와 같은 날 움직였다 / ~가 배경으로 보입니다" 로 쓴다.\n' +
+      '3) 매수·매도 권유, 목표가, 수익 보장은 쓰지 않는다. 조건과 기준선만 쓴다.\n' +
+      '4) "만쥬" 라는 단어를 쓰지 않는다. 기준은 "폭스시그널 기준" 으로 쓴다.\n' +
+      '5) 한국어, 짧은 문장. 문장부호는 마침표만. 이모지 금지.\n' +
+      '6) 길이: bannerTitle 26자, bannerLine 80자, whatBackground 110자, whatWhy 90자, domino 각 40자, stocks line 28자, strategy line 44자, note 각 56자.\n' +
+      '7) 등락률은 반드시 % 기호로 쓴다. "퍼센트"·"프로"는 쓰지 않는다.\n' +
+      '8) stocks 의 name 은 [관련주후보] 목록의 이름을 글자 그대로 쓴다. 목록에 없는 종목을 만들지 않는다. 이슈와 직접 연결되는 테마의 종목을 먼저 3~4개 고르고, 연결이 약하면 오늘 등락률·대금이 큰 대장주를 고른다.\n' +
+      '9) domino 의 text 에는 자료의 지수·수급·등락률 숫자를 넣어도 되지만, 자료에 없는 숫자는 넣지 않는다.\n' +
+      '10) domino 1번은 제목을 그대로 옮기지 말고 "무엇이 바뀌었는지"를 한 줄로 쓴다. 예: "인허가 절차 단축으로 전력망 설비 발주 기대".\n' +
+      '11) 관련주후보의 테마가 이슈와 직접 관계없어 보이면, 특징 줄에 테마 이름을 밝혀 오해를 만들지 않는다.',
+    user:
+      '[실측자료]\n' + JSON.stringify(facts) +
+      '\n\n위 자료로 아래 JSON 을 써라.\n' +
+      '· bannerTitle: 이 이슈를 한 줄로 요약한 핵심 사건 제목(숫자 1개까지).\n' +
+      '· bannerLine: 왜 지금 중요한지 1문장.\n' +
+      '· whatBackground: 무슨 일인지 2문장 — 기사 제목·요약 범위 안에서만.\n' +
+      '· whatWhy: 시장이 왜 반응하는지 1~2문장 — 지수·수급·테마 실측을 근거로.\n' +
+      '· domino: 정확히 3개. 1) 사건에서 무엇이 바뀌었나 2) 지수·외인 수급의 실측 변화 3) 수혜 또는 타격 업종.\n' +
+      '· stocks: [관련주후보] 중 3~4개 — 각 종목이 이 이슈와 왜 연결되는지 1줄.\n' +
+      '· strategy: 정확히 2개 — side 는 "보유자" 와 "관망·신규", 각각 지금 할 행동 기준선 1줄.\n' +
+      '· note: 폭스 증시노트 3줄 — 이 이슈에서 확인할 것과 주의할 것.\n',
+    temperature: 0.3,
+    maxTokens: 1400,
+    schema: {
+      type: 'object',
+      properties: {
+        bannerTitle: { type: 'string' },
+        bannerLine: { type: 'string' },
+        whatBackground: { type: 'string' },
+        whatWhy: { type: 'string' },
+        domino: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] } },
+        stocks: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { name: { type: 'string' }, line: { type: 'string' } },
+            required: ['name', 'line'],
+          },
+        },
+        strategy: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { side: { type: 'string' }, line: { type: 'string' } },
+            required: ['side', 'line'],
+          },
+        },
+        note: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['bannerTitle', 'bannerLine', 'whatBackground', 'whatWhy', 'domino', 'stocks', 'strategy', 'note'],
+    },
+  };
+}
+
+/** D형 — 제미나이 문구를 실측 종목·3단 구조에 맞춰 합친다. */
+function infoNormIssue(parsed, model) {
+  const d = parsed && typeof parsed === 'object' ? parsed : {};
+  const base = infoRuleIssue(model);
+  const is = model.issue || {};
+  const clean = (v, m) => infoClean(v, m);
+  const dom = arr(d.domino, 4).map((x) => clean(x && x.text, 90)).filter(Boolean);
+  const picked = arr(d.stocks, 6).map((x) => clean(x && x.name, 24)).filter(Boolean);
+  const lines = {};
+  arr(d.stocks, 6).forEach((x) => {
+    const nm = clean(x && x.name, 24);
+    const line = clean(x && x.line, 70);
+    if (nm) lines[nm.replace(/\s/g, '')] = line;
+  });
+  const stocks = infoIssueStockRows(is.stocks, picked).map((x) => {
+    const key = x.name.replace(/\s/g, '');
+    let line = lines[key] || '';
+    if (!line) {
+      const alt = Object.keys(lines).find((k) => k && (k.indexOf(key) > -1 || key.indexOf(k) > -1));
+      if (alt) line = lines[alt];
+    }
+    if (!line) line = (base.stocks.find((b) => b.name === x.name) || {}).line || '';
+    return { ...x, line };
+  });
+  /* 화면이 허전하지 않게 — 같은 테마 종목으로만 3개까지 채운다. 관계없는 종목으로 수를 맞추지 않는다. */
+  if (stocks.length < 3) {
+    const themes = {};
+    stocks.forEach((x) => { if (x.theme) themes[x.theme] = 1; });
+    base.stocks.forEach((x) => {
+      if (stocks.length >= 3 || !themes[x.theme] || stocks.some((y) => y.name === x.name)) return;
+      stocks.push({ ...x, line: x.line || '대금 ' + (x.valueText || '—') });
+    });
+  }
+  /* 그래도 1개뿐이면 표가 성립하도록 2개까지는 풀에서 채운다(테마 이름은 줄에 밝힌다). */
+  if (stocks.length < 2) {
+    base.stocks.forEach((x) => {
+      if (stocks.length >= 2 || stocks.some((y) => y.name === x.name)) return;
+      stocks.push({ ...x, line: x.line || '대금 ' + (x.valueText || '—') });
+    });
+  }
+  const strat = arr(d.strategy, 3)
+    .map((x) => ({ side: clean(x && x.side, 10), line: clean(x && x.line, 60) }))
+    .filter((x) => x.line);
+  const hold = strat.find((x) => /보유/.test(x.side)) || strat[0] || null;
+  const watch = strat.find((x) => x !== hold) || null;
+  const notes = arr(d.note, 4).map((x) => clean(x, 90)).filter(Boolean).slice(0, 3);
+  return {
+    bannerTitle: clean(d.bannerTitle, 70) || base.bannerTitle,
+    bannerLine: clean(d.bannerLine, 130) || base.bannerLine,
+    what: {
+      background: clean(d.whatBackground, 240) || base.what.background,
+      why: clean(d.whatWhy, 200) || base.what.why,
+    },
+    domino: [0, 1, 2].map((i) => ({ text: dom[i] || base.domino[i].text })),
+    stocks,
+    strategy: [
+      { side: '보유자', line: (hold && hold.line) || base.strategy[0].line },
+      { side: '관망·신규', line: (watch && watch.line) || base.strategy[1].line },
+    ],
+    note: notes.length ? notes : base.note,
+    source: 'gemini',
+  };
+}
+
 /* ------------------------------ 핸들러 ------------------------------ */
 
 async function handleInfographic(req, res, body, keyConfigured) {
@@ -11140,17 +11609,28 @@ async function handleInfographic(req, res, body, keyConfigured) {
     return INFO_SLOTS[raw] ? raw : 'lunch';
   })();
   const slot = INFO_SLOTS[slotKey];
+  const topic = s(body && body.topic, 60);
+  /* ⚡ D형 — 주제가 있으면 구글뉴스 RSS 로 실제 기사 제목을 먼저 받아 근거로 쓴다(캐시 우선, fresh 호출 없음). */
+  const issueRss = slotKey === 'issue' && topic
+    ? fetchNewsRss('issue', topic, 8).catch(() => [])
+    : Promise.resolve([]);
 
-  const [brief, flow, tabs, dart, scorecard] = await Promise.all([
+  const [brief, flow, tabs, dart, scorecard, rssRows] = await Promise.all([
     foxBriefing(base),
     foxJsonSoft(base + '/data/flow_timeline_today.json', 9000, 60000),
     foxJsonSoft(base + '/api/tabs-live', 16000, 60000),
     foxDartJson(base),
     foxScorecard(base),
+    issueRss,
   ]);
 
-  const model = infoBuildModel({ brief, flow, tabs, dart, scorecard });
-  if (!model.themes.length && !model.indices.length) {
+  const model = infoBuildModel({
+    brief, flow, tabs, dart, scorecard,
+    topic,
+    issueCtx: slotKey === 'issue' ? { topic, rss: rssRows } : null,
+  });
+  const issueReady = !!(model.issue && (model.issue.focus || model.issue.stocks.length));
+  if (!model.themes.length && !model.indices.length && !issueReady) {
     return send(res, 200, {
       ok: false,
       mode: 'infographic-gen',
@@ -11160,7 +11640,7 @@ async function handleInfographic(req, res, body, keyConfigured) {
     });
   }
 
-  let text = infoRuleText(model, slotKey);
+  let text = slotKey === 'issue' ? infoRuleIssue(model) : infoRuleText(model, slotKey);
   const notes = [];
   let model_used = PRIMARY_MODEL;
   let audit = null;
@@ -11168,17 +11648,24 @@ async function handleInfographic(req, res, body, keyConfigured) {
 
   if (keyConfigured) {
     try {
-      const out = await generate(infoPrompt(model, slotKey), started + DEADLINE_MS);
+      const isIssue = slotKey === 'issue';
+      const out = await generate(isIssue ? infoIssuePrompt(model) : infoPrompt(model, slotKey), started + DEADLINE_MS);
       const parsed = extractJson(out.text);
       model_used = out.model;
       if (parsed) {
-        text = infoNormText(parsed, model, slotKey);
-        const allText = [text.bannerTitle, text.bannerLine, text.rotationLine]
-          .concat(text.themes.map((t) => t.line))
-          .concat(text.dos, text.donts, text.note)
-          .concat(text.signals.map((x) => x.title + ' ' + x.body))
-          .concat(text.scenarios.map((x) => x.cond + ' ' + x.act))
-          .join(' ');
+        text = isIssue ? infoNormIssue(parsed, model) : infoNormText(parsed, model, slotKey);
+        const allText = isIssue
+          ? [text.bannerTitle, text.bannerLine, text.what.background, text.what.why]
+              .concat(text.domino.map((x) => x.text))
+              .concat(text.stocks.map((x) => x.name + ' ' + x.line))
+              .concat(text.strategy.map((x) => x.line), text.note)
+              .join(' ')
+          : [text.bannerTitle, text.bannerLine, text.rotationLine]
+              .concat(text.themes.map((t) => t.line))
+              .concat(text.dos, text.donts, text.note)
+              .concat(text.signals.map((x) => x.title + ' ' + x.body))
+              .concat(text.scenarios.map((x) => x.cond + ' ' + x.act))
+              .join(' ');
         audit = infoAudit(allText, model);
         if (audit.unsupported.length) notes.push('실측 자료에 없는 수치가 문구에 있습니다: ' + audit.unsupported.join(', ') + ' — 숫자 카드에는 쓰지 않았습니다.');
       } else {
@@ -11197,6 +11684,8 @@ async function handleInfographic(req, res, body, keyConfigured) {
   }
 
   /* A형은 시나리오 3갈래가 비면 실측 지수로 규칙 생성 */
+  /* D형 — 그림에 그릴 도미노 실측 값 줄을 최종 문구 기준으로 확정한다. */
+  if (slotKey === 'issue' && model.issue) model.issue.steps = infoIssueSteps(model, text.stocks);
   if (slot.type === 'A' && !text.scenarios.length) text.scenarios = infoRuleScenarios(model);
   if (slot.type === 'A' && !text.signals.length) text.signals = [];
 
@@ -11217,7 +11706,9 @@ async function handleInfographic(req, res, body, keyConfigured) {
     audit,
     notes,
     geminiError: ge || undefined,
-    how: 'GET ?mode=infographic-gen&slot=pre|lunch|close|after · POST { mode, slot }',
+    topic: model.issue ? model.issue.topic : undefined,
+    issueAuto: model.issue ? !!model.issue.auto : undefined,
+    how: 'GET ?mode=infographic-gen&slot=pre|lunch|close|after|issue&topic=키워드 · POST { mode, slot, topic }',
   });
 }
 
@@ -11239,7 +11730,7 @@ module.exports = async function handler(req, res) {
        GET 은 상태·부서 목록만(글쓰기는 POST). */
     /* 📊 인포그램 — GET ?mode=infographic-gen&slot=pre|lunch|close|after (그림은 브라우저가 그린다) */
     if (u.searchParams.get('mode') === 'infographic-gen' || u.searchParams.get('mode') === 'infographic_gen' || act === 'infographic') {
-      return handleInfographic(req, res, { slot: u.searchParams.get('slot'), action: 'infographic' }, keyConfigured);
+      return handleInfographic(req, res, { slot: u.searchParams.get('slot'), topic: u.searchParams.get('topic'), action: 'infographic' }, keyConfigured);
     }
     if (u.searchParams.get('mode') === 'company-task' || u.searchParams.get('mode') === 'company_task') {
       const gAct = s(u.searchParams.get('action'), 24) || (act === 'office' ? 'office' : 'health');

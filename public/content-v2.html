@@ -4498,6 +4498,11 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
       <button class="infobtn" id="infoBtnLunch" type="button" data-info-slot="lunch"><span class="t">☀️ 점심</span><span class="f">B형 · 테마·수급·머니무브</span></button>
       <button class="infobtn" id="infoBtnClose" type="button" data-info-slot="close"><span class="t">🔔 장마감</span><span class="f">B형 · 결산 + 전환신호</span></button>
       <button class="infobtn" id="infoBtnAfter" type="button" data-info-slot="after"><span class="t">🌙 통합마감</span><span class="f">C형 · 3시각·NXT·내일</span></button>
+      <button class="infobtn issue" id="infoBtnIssue" type="button" data-info-slot="issue"><span class="t">⚡ 이슈 속보</span><span class="f">D형 · 긴급 이슈 · 자유 주제</span></button>
+    </div>
+    <div class="infotopic">
+      <input type="text" id="infoTopic" maxlength="60" autocomplete="off" spellcheck="false" placeholder="이슈 키워드 (예: 젠슨 황 칩 유출, 전력망 법안 — 비우면 지금 가장 큰 이슈 자동 선택)">
+      <span class="tip">⚡ 이슈 속보에 적용</span>
     </div>
     <div class="infostate" id="infoState" role="status" aria-live="polite">버튼을 누르면 지금 실측으로 그림을 그립니다. (처음 한 번은 10~20초 걸립니다)</div>
     <div class="infochips" id="infoChips"></div>
@@ -33201,7 +33206,7 @@ var CSVoice = (function () {
   #panelInfo .infohead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
   #panelInfo .infohead h2{font-size:15px;font-weight:900;letter-spacing:-.03em}
   #panelInfo .infohead .sub{font-size:11.5px;font-weight:700;color:var(--sub)}
-  .infobtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:9px}
+  .infobtns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:9px}
   @media (max-width:620px){ .infobtns{grid-template-columns:repeat(2,minmax(0,1fr))} }
   .infobtn{
     display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;
@@ -33213,6 +33218,15 @@ var CSVoice = (function () {
   .infobtn:hover{border-color:rgba(56,189,248,.45)}
   .infobtn.on{background:linear-gradient(135deg,rgba(120,27,51,.45),rgba(26,84,144,.30));border-color:rgba(201,162,94,.65);color:#fff}
   .infobtn[data-busy="1"]{opacity:.75;pointer-events:none}
+  .infobtn[data-info-slot="issue"]{border-color:rgba(232,67,58,.5);background:linear-gradient(135deg,rgba(232,67,58,.16),rgba(245,166,35,.08))}
+  .infobtn[data-info-slot="issue"] .f{color:#fca5a5}
+  .infobtn[data-info-slot="issue"].on{background:linear-gradient(135deg,rgba(232,67,58,.55),rgba(245,166,35,.3));border-color:#E8433A;color:#fff}
+  .infotopic{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:-1px 0 9px}
+  .infotopic input{flex:1 1 260px;min-width:0;background:#0b1424;border:1px solid rgba(148,163,184,.28);border-radius:10px;padding:9px 11px;font-size:12.6px;color:#e2e8f0;letter-spacing:0;font-family:inherit}
+  .infotopic input:focus{outline:2px solid rgba(245,166,35,.45);outline-offset:1px;border-color:rgba(245,166,35,.55)}
+  .infotopic .tip{font-size:10.5px;font-weight:800;color:#fbbf24;letter-spacing:0;flex:0 0 auto}
+  html[data-theme="light"] .infotopic input{background:#fff;border-color:#e6dcc9;color:#1b2534}
+  html[data-theme="light"] .infobtn[data-info-slot="issue"]{background:#fff;border-color:#f2c9c4}
   html[data-theme="light"] .infobtn{background:#fff;color:#1b2534;border-color:#d9e2ee}
   html[data-theme="light"] .infobtn.on{background:linear-gradient(135deg,#f5e6ea,#e7eef7);border-color:#781b33;color:#4a1220}
   .infostate{font-size:11.5px;font-weight:700;color:var(--sub);margin:2px 0 9px;line-height:1.5;min-height:17px}
@@ -33695,10 +33709,196 @@ var CSVoice = (function () {
     return y + 14 + lines.length * 18 + 26;
   }
 
+  /* ===================== ⚡ D형 — 긴급 이슈(속보 톤) ===================== */
+  var CI = {
+    bg: '#0A101C', panel: '#141E31', ink: '#F4F7FB', sub: '#C2CDDF', mute: '#8A9AB3',
+    line: 'rgba(148,163,184,.26)', red: '#E8433A', orange: '#F5A623', blue: '#5B9BD5', teal: '#3FBFA0'
+  };
+
+  function pctColorD(v) { var x = n(v, 0); return x > 0 ? CI.red : x < 0 ? CI.blue : CI.sub; }
+  /* 번개 모양 — ⚡ 이모지는 캔버스 글꼴에 따라 다른 글자로 깨져서 직접 그린다. */
+  function bolt(g, x, y, h, color) {
+    var w = h * 0.58;
+    g.save(); g.beginPath();
+    g.moveTo(x + w * 0.62, y);
+    g.lineTo(x, y + h * 0.58);
+    g.lineTo(x + w * 0.42, y + h * 0.58);
+    g.lineTo(x + w * 0.2, y + h);
+    g.lineTo(x + w, y + h * 0.42);
+    g.lineTo(x + w * 0.5, y + h * 0.42);
+    g.closePath(); g.fillStyle = color; g.fill(); g.restore();
+  }
+  function fmtPrice(v) {
+    var x = Number(v);
+    if (!isFinite(x) || x <= 0) return '—';
+    return x.toLocaleString('en-US');
+  }
+  function headI(g, y, no, title, right) {
+    badge(g, PAD + 15, y - 6, 30, CI.red, String(no), '#fff', 16);
+    T(g, title, PAD + 42, y + 4, 23, CI.ink, 900, 'left', 620);
+    if (right) T(g, right, W - PAD, y + 2, 13.5, CI.orange, 800, 'right', 300);
+    return y + 34;
+  }
+
+  function drawIssueHeader(g, res) {
+    var d = res.data, is = d.issue || {};
+    var tl = wrapLines(res.text.bannerTitle, 36, 900, BW - 20, 2);
+    var bl = wrapLines(res.text.bannerLine, 18, 650, BW - 20, 2);
+    var h = 128 + tl.length * 46 + 12 + bl.length * 26 + 26;
+    var grad = g.createLinearGradient(0, 0, W, h);
+    grad.addColorStop(0, '#080E18'); grad.addColorStop(0.62, '#14203A'); grad.addColorStop(1, '#22182A');
+    g.fillStyle = grad; g.fillRect(0, 0, W, h);
+    /* 배지 — 번개 + '긴급 이슈 브리핑' (시각은 오른쪽 상단) */
+    var label = '긴급 이슈 브리핑';
+    var lbW = meas(label, 19, 900) + 60;
+    rr(g, PAD, 36, lbW, 40, 20); g.fillStyle = CI.red; g.fill();
+    bolt(g, PAD + 20, 46, 20, '#FFFFFF');
+    T(g, label, PAD + 52, 63, 19, '#fff', 900, 'left');
+    T(g, is.auto ? '실시간 자동 선정' : '주제 지정', PAD + lbW + 14, 63, 14.5, CI.orange, 800, 'left', 220);
+    T(g, d.dateKo || '', W - PAD, 52, 21, '#fff', 900, 'right', 320);
+    T(g, (res.asOf ? res.asOf + ' 기준' : '') + ' · 폭스시그널', W - PAD, 78, 14.5, 'rgba(255,255,255,.7)', 700, 'right', 340);
+    var y = 128;
+    tl.forEach(function (l, i) { T(g, l, PAD, y + i * 46, 36, '#FFFFFF', 900); });
+    y += tl.length * 46 + 4;
+    bl.forEach(function (l, i) { T(g, l, PAD, y + 20 + i * 26, 18, 'rgba(255,255,255,.78)', 650); });
+    /* 하단 악센트(레드 → 오렌지) */
+    g.fillStyle = CI.red; g.fillRect(0, h - 6, Math.round(W * 0.62), 6);
+    g.fillStyle = CI.orange; g.fillRect(Math.round(W * 0.62), h - 6, W - Math.round(W * 0.62), 6);
+    return h + 34;
+  }
+
+  function drawIssueWhat(g, res, y) {
+    var t = res.text, is = res.data.issue || {};
+    var f = is.focus || null;
+    var bg = wrapLines(t.what.background, 18, 650, BW - 44, 4);
+    var why = wrapLines(t.what.why, 18, 650, BW - 44, 3);
+    var h = 20 + (f ? 48 : 0) + 30 + bg.length * 28 + 8 + 30 + why.length * 28 + 20;
+    card(g, PAD, y, BW, h, CI.panel, CI.line);
+    var yy = y + 20;
+    if (f) {
+      T(g, '“' + ell(f.title, 15, 800, BW - 340) + '”', PAD + 22, yy + 18, 15, CI.sub, 800, 'left', BW - 280);
+      T(g, [f.press, f.time].filter(Boolean).join(' · '), W - PAD - 22, yy + 18, 13, CI.mute, 800, 'right', 210);
+      yy += 36;
+      g.fillStyle = CI.line; g.fillRect(PAD + 22, yy, BW - 44, 1);
+      yy += 12;
+    }
+    T(g, '배경', PAD + 22, yy + 20, 14, CI.orange, 900);
+    yy += 30;
+    bg.forEach(function (l, i) { T(g, l, PAD + 22, yy + 16 + i * 28, 18, CI.ink, 650); });
+    yy += bg.length * 28 + 8;
+    T(g, '왜 반응하나', PAD + 22, yy + 20, 14, CI.orange, 900);
+    yy += 30;
+    why.forEach(function (l, i) { T(g, l, PAD + 22, yy + 16 + i * 28, 18, CI.sub, 650); });
+    return y + h + 30;
+  }
+
+  function drawIssueDomino(g, res, y) {
+    var dom = res.text.domino || [];
+    var steps = (res.data.issue && res.data.issue.steps) || [];
+    var labels = ['사건', '지수 · 수급', '수혜 / 타격 업종'];
+    var cols = [CI.red, CI.orange, CI.teal];
+    y = headI(g, y, 2, '3단 도미노 — 사건에서 업종까지', '실측 수치 기반');
+    var gap = 40, cw = (BW - gap * 2) / 3;
+    var texts = [0, 1, 2].map(function (i) { return wrapLines((dom[i] || {}).text || '', 16.5, 650, cw - 36, 6); });
+    var vals = [0, 1, 2].map(function (i) { return wrapLines(steps[i] || '', 13, 800, cw - 36, 2); });
+    var bodyH = 0;
+    for (var i = 0; i < 3; i++) bodyH = Math.max(bodyH, vals[i].length * 19 + 8 + texts[i].length * 25);
+    var h = 62 + bodyH + 22;
+    for (i = 0; i < 3; i++) {
+      var x = PAD + i * (cw + gap);
+      card(g, x, y, cw, h, CI.panel, CI.line);
+      g.fillStyle = cols[i]; g.fillRect(x + 16, y + 14, cw - 32, 4);
+      badge(g, x + 30, y + 44, 26, cols[i], String(i + 1), CI.bg, 14);
+      T(g, labels[i], x + 50, y + 51, 17, CI.ink, 900, 'left', cw - 66);
+      var vy = y + 62;
+      vals[i].forEach(function (l, k) { T(g, l, x + 18, vy + 16 + k * 19, 13, CI.orange, 800, 'left', cw - 36); });
+      var ty = vy + vals[i].length * 19 + 8;
+      texts[i].forEach(function (l, k) { T(g, l, x + 18, ty + 16 + k * 25, 16.5, CI.sub, 650, 'left', cw - 36); });
+      if (i < 2) {
+        var ax = x + cw + gap / 2, my = y + h / 2;
+        g.beginPath();
+        g.moveTo(ax - 7, my - 9); g.lineTo(ax + 8, my); g.lineTo(ax - 7, my + 9);
+        g.closePath(); g.fillStyle = 'rgba(245,166,35,.9)'; g.fill();
+      }
+    }
+    return y + h + 30;
+  }
+
+  function drawIssueStocks(g, res, y) {
+    var rows = (res.text.stocks || []).filter(function (x) { return x && x.name; });
+    if (!rows.length) return y;
+    var market = (res.data.issue && res.data.issue.themeMode === 'market');
+    y = headI(g, y, 3, '실측 관련주 — 지금 숫자', market ? '오늘 테마 대장주 실측' : '현재가 · 등락률 · 거래대금');
+    var cnt = Math.min(4, rows.length);
+    var rowH = 82, h = 44 + cnt * rowH + 10;
+    card(g, PAD, y, BW, h, CI.panel, CI.line);
+    T(g, '종목', PAD + 22, y + 28, 13, CI.mute, 800);
+    T(g, '현재가', PAD + BW - 420, y + 28, 13, CI.mute, 800, 'right');
+    T(g, '등락률', PAD + BW - 250, y + 28, 13, CI.mute, 800, 'right');
+    T(g, '거래대금', PAD + BW - 22, y + 28, 13, CI.mute, 800, 'right');
+    for (var i = 0; i < cnt; i++) {
+      var r = rows[i], ry = y + 44 + i * rowH;
+      if (i) { g.fillStyle = CI.line; g.fillRect(PAD + 22, ry, BW - 44, 1); }
+      T(g, r.name, PAD + 22, ry + 30, 21, CI.ink, 900, 'left', 350);
+      T(g, r.line || '', PAD + 22, ry + 56, 13.5, CI.mute, 650, 'left', 480);
+      T(g, fmtPrice(r.price), PAD + BW - 420, ry + 32, 19, CI.ink, 850, 'right', 170);
+      T(g, pctTxt(r.pct), PAD + BW - 250, ry + 32, 20, pctColorD(r.pct), 900, 'right', 140);
+      T(g, r.valueText || '—', PAD + BW - 22, ry + 28, 17, CI.sub, 800, 'right', 200);
+      if (r.nxtText) T(g, 'NXT ' + r.nxtText, PAD + BW - 22, ry + 51, 12.5, CI.mute, 750, 'right', 200);
+    }
+    return y + h + 30;
+  }
+
+  function drawIssueStrategy(g, res, y) {
+    var st = res.text.strategy || [];
+    y = headI(g, y, 4, '대응 전략 — 보유자 vs 관망·신규', '행동 기준선');
+    var gap = 14, cw = (BW - gap) / 2;
+    var sides = [{ key: '보유자', acc: CI.orange }, { key: '관망·신규', acc: CI.teal }];
+    var cols = sides.map(function (sd, i) { return wrapLines((st[i] && st[i].line) || '', 18, 700, cw - 54, 4); });
+    var h = 62 + cols.reduce(function (a, b) { return Math.max(a, b.length * 28); }, 0) + 26;
+    sides.forEach(function (sd, i) {
+      var x = PAD + i * (cw + gap);
+      card(g, x, y, cw, h, CI.panel, CI.line);
+      rr(g, x + 1, y + 14, 5, h - 28, 3); g.fillStyle = sd.acc; g.fill();
+      T(g, (i ? '◇ ' : '◆ ') + (st[i] && st[i].side ? st[i].side : sd.key), x + 26, y + 36, 20, sd.acc, 900, 'left', cw - 50);
+      cols[i].forEach(function (l, k) { T(g, l, x + 26, y + 70 + k * 28, 18, CI.ink, 650, 'left', cw - 54); });
+    });
+    return y + h + 30;
+  }
+
+  function drawIssueFooter(g, res, y) {
+    var srcs = (res.data.sources || []).map(function (x) { return x.label; }).join(' · ');
+    var lines = wrapLines(srcs, 12, 700, 470, 2);
+    var h = 104;
+    var grad = g.createLinearGradient(0, y, W, y);
+    grad.addColorStop(0, '#0E1524'); grad.addColorStop(1, '#1D2740');
+    rr(g, PAD, y, BW, h, 14); g.fillStyle = grad; g.fill();
+    g.fillStyle = CI.red; g.fillRect(PAD + 18, y + 16, 3, h - 32);
+    if (state.fox && state.fox.complete && state.fox.naturalWidth) {
+      g.save(); g.beginPath(); rr(g, PAD + 30, y + 24, 56, 56, 12); g.clip();
+      g.drawImage(state.fox, PAD + 30, y + 24, 56, 56); g.restore();
+    }
+    T(g, '폭스시그널', PAD + 98, y + 46, 22, '#FFFFFF', 900);
+    T(g, 'FOX SIGNAL · 폭스시그널 기준', PAD + 98, y + 70, 13, CI.orange, 800);
+    T(g, (res.asOf ? res.asOf + ' 기준' : ''), W - PAD - 20, y + 30, 12.5, 'rgba(255,255,255,.62)', 700, 'right', 300);
+    lines.forEach(function (l, i) { T(g, l, W - PAD - 20, y + 52 + i * 16, 11.5, 'rgba(255,255,255,.55)', 650, 'right', 480); });
+    T(g, '숫자는 관제탑·KIS 실측 · 뉴스는 실제 기사 제목 기준 · 투자 판단의 책임은 투자자에게 있습니다', PAD + 30, y + h - 12, 11, 'rgba(255,255,255,.42)', 650, 'left', BW - 60);
+    return y + h + 22;
+  }
+
   /* ------------------------------ 조립 ------------------------------ */
   function drawAll(g, res) {
     SEC = 0;
     var type = res.type || 'B';
+    if (type === 'D') {
+      var yD = drawIssueHeader(g, res);
+      yD = drawIssueWhat(g, res, yD);
+      yD = drawIssueDomino(g, res, yD);
+      yD = drawIssueStocks(g, res, yD);
+      yD = drawIssueStrategy(g, res, yD);
+      yD = drawIssueFooter(g, res, yD);
+      return Math.min(MAXH, Math.ceil(yD));
+    }
     var y = drawHeader(g, res);
     y = drawBanner(g, res, y);
     if (type === 'A') {
@@ -33731,7 +33931,7 @@ var CSVoice = (function () {
     var stage = document.createElement('canvas');
     stage.width = W; stage.height = MAXH;
     var g = stage.getContext('2d');
-    g.fillStyle = C.bg; g.fillRect(0, 0, W, MAXH);
+    g.fillStyle = (res.type === 'D') ? CI.bg : C.bg; g.fillRect(0, 0, W, MAXH);
     var H = drawAll(g, res);
     var out = document.createElement('canvas');
     out.width = Math.round(W * scale);
@@ -33771,6 +33971,12 @@ var CSVoice = (function () {
     if (!box) return;
     var d = res.data, chips = [];
     chips.push('<span class="infochip">' + (res.slotLabel || '') + ' · ' + (res.type || '') + '형</span>');
+    if (res.type === 'D' && d.issue) {
+      chips.push('<span class="infochip">' + (d.issue.auto ? '🤖 이슈 자동 선정' : '✍️ 주제: ' + esc(d.issue.topic || '')) + '</span>');
+      if (d.issue.focus && d.issue.focus.impact) chips.push('<span class="infochip warn">영향도 ' + esc(d.issue.focus.impact) + '</span>');
+      if (d.issue.focus && d.issue.focus.press) chips.push('<span class="infochip">' + esc(d.issue.focus.press) + ' ' + esc(d.issue.focus.time || '') + '</span>');
+      if (d.issue.matched === false) chips.push('<span class="infochip warn">주제 일치 기사 없음 — 실측만</span>');
+    }
     if (d.supply && d.supply.basis) chips.push('<span class="infochip">수급 ' + d.supply.basis + '</span>');
     if (d.themes && d.themes.length) chips.push('<span class="infochip">테마 ' + d.themes.length + '개</span>');
     if (res.audit && res.audit.total) {
@@ -33786,6 +33992,23 @@ var CSVoice = (function () {
   /* ------------------------------ 문구 편집 ------------------------------ */
   function editFields(res) {
     var t = res.text, out = [];
+    if (res.type === 'D') {
+      out.push({ label: '핵심 제목', path: 'bannerTitle', v: t.bannerTitle });
+      out.push({ label: '한 줄 요약', path: 'bannerLine', v: t.bannerLine, area: true });
+      out.push({ label: '무슨 일인가 — 배경', path: 'what.background', v: (t.what || {}).background, area: true });
+      out.push({ label: '무슨 일인가 — 왜 반응하나', path: 'what.why', v: (t.what || {}).why, area: true });
+      (t.domino || []).forEach(function (x, i) {
+        out.push({ label: '도미노 ' + (i + 1) + ' — ' + ['사건', '지수·수급', '수혜·타격 업종'][i], path: 'domino.' + i + '.text', v: x.text, area: true });
+      });
+      (t.stocks || []).forEach(function (x, i) {
+        out.push({ label: '관련주 ' + (i + 1) + ' — ' + x.name + ' 특징', path: 'stocks.' + i + '.line', v: x.line });
+      });
+      (t.strategy || []).forEach(function (x, i) {
+        out.push({ label: '대응 전략 — ' + x.side, path: 'strategy.' + i + '.line', v: x.line, area: true });
+      });
+      (t.note || []).forEach(function (x, i) { out.push({ label: '증시노트 ' + (i + 1), path: 'note.' + i, v: x }); });
+      return out;
+    }
     out.push({ label: '제목', path: 'bannerTitle', v: t.bannerTitle });
     out.push({ label: '요약 문장', path: 'bannerLine', v: t.bannerLine, area: true });
     (t.themes || []).forEach(function (x, i) {
@@ -33865,7 +34088,7 @@ var CSVoice = (function () {
 
   function setBusy(on, slot) {
     state.busy = !!on;
-    ['infoBtnPre', 'infoBtnLunch', 'infoBtnClose', 'infoBtnAfter'].forEach(function (id) {
+    ['infoBtnPre', 'infoBtnLunch', 'infoBtnClose', 'infoBtnAfter', 'infoBtnIssue'].forEach(function (id) {
       var b = $(id);
       if (!b) return;
       b.setAttribute('data-busy', on ? '1' : '0');
@@ -33881,8 +34104,17 @@ var CSVoice = (function () {
     if (state.busy) return;
     state.slot = slot || state.slot;
     setBusy(true, state.slot);
-    setState('① 관제탑 실측(지수·수급·테마·공시) 모으는 중 → ② 제미나이 해석 → ③ 그림 그리는 중…');
-    var url = apiBase() + '?mode=infographic-gen&slot=' + encodeURIComponent(state.slot) + '&_=' + Date.now();
+    var topic = '';
+    if (state.slot === 'issue') {
+      var tpv = $('infoTopic');
+      topic = tpv ? String(tpv.value || '').trim() : '';
+    }
+    setState(state.slot === 'issue'
+      ? '① 실시간 뉴스·관제탑 실측 모으는 중 → ② 제미나이 속보 해석 → ③ 그림 그리는 중…'
+      : '① 관제탑 실측(지수·수급·테마·공시) 모으는 중 → ② 제미나이 해석 → ③ 그림 그리는 중…');
+    var url = apiBase() + '?mode=infographic-gen&slot=' + encodeURIComponent(state.slot)
+      + (state.slot === 'issue' && topic ? '&topic=' + encodeURIComponent(topic) : '')
+      + '&_=' + Date.now();
     var t0 = Date.now();
     fetch(url, { method: 'GET', headers: { Accept: 'application/json' }, cache: 'no-store' })
       .then(function (r) { return r.json(); })
@@ -33948,9 +34180,13 @@ var CSVoice = (function () {
         var p = $('panelInfo'); if (p) p.hidden = false;
       } } catch (e) {}
     });
-    ['pre', 'lunch', 'close', 'after'].forEach(function (k) {
+    ['pre', 'lunch', 'close', 'after', 'issue'].forEach(function (k) {
       var b = document.querySelector('[data-info-slot="' + k + '"]');
       if (b) b.addEventListener('click', function () { run(k); });
+    });
+    var tp = $('infoTopic');
+    if (tp) tp.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); run('issue'); }
     });
     var sv = $('infoSave'); if (sv) sv.addEventListener('click', savePng);
     var rr2 = $('infoRerun'); if (rr2) rr2.addEventListener('click', function () { run(state.slot); });
