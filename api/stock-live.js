@@ -8,6 +8,7 @@
  *  - 소스: 네이버 금융 polling API (지수·국내종목), 네이버 증권 marketIndex (환율), Yahoo Finance (해외선물·유가·SOX)
  *  - 쿼리: ?codes=005930,000660 (선택) / ?fresh=1 (서버 메모리 캐시 무시)
  *  - 캐시: s-maxage=15, stale-while-revalidate=45 (?fresh=1 → 인메모리·CDN 무시)
+ *  - ?mode=futures → 🌙 야간선물(ES=F·NQ=F) 실시간: 5분봉 마지막 봉 종가 + 당일 5분봉 배열(증시노트 '야간선물·미장')
  *  - ?light=1 → 체커용 경량 응답: '시간별 지수 흐름'(buildIndexFlowBundle, 최대 2.4초 대기)을 붙이지 않는다.
  */
 
@@ -418,15 +419,163 @@ async function fetchMacro() {
   return { macro, errors };
 }
 
-async function fetchFutures() {
-  const settled = await Promise.allSettled(FUTURES.map((f) => fetchYahooQuote(f.symbol)));
+/* ------------------- 🌙 야간선물 실시간 + 5분봉 (2026-12-03) -------------------
+ * 신고: 12-02 23:30 '야간선물·미장' 탭의 S&P500(ES=F)·나스닥100(NQ=F)이 당일 아침
+ *       06:49 캡처 값(7,418선)에 머물러 실제 시세(7,396.50)와 달랐다.
+ * 원인: (1) 차트는 정적 JSON 캡처 봉만 그리고, 실시간 API는 머리 숫자에만 쓰였다.
+ *       (2) 실시간 선물 조회가 실패하거나 비면 화면이 '저장값(아침 캡처)'을 그대로
+ *           '실시간' 배지로 보여 줬다.
+ * 해결: 5분봉(interval=5m&range=1d)의 마지막 봉 종가를 현재가로 쓰고, 같은 봉 배열을
+ *       차트에 넘긴다(야후 CME 선물은 약 10분 지연 — 봉 시각 asOfKst 를 화면에 같이 적는다).
+ *       전일 종가는 메타의 previousClose/fulldayChange 로 계산.
+ *       · 30초 메모리 캐시 — 관제탑 15초 폴링이 야후를 반복 호출하지 않으면서 1분 안쪽 신선도를 유지한다.
+ *       · 새 함수 파일 없이 ?mode=futures 내부 라우트로 내려준다(Vercel 12함수 한도).
+ */
+const FUT_DETAIL_TTL_MS = 30000;
+const futDetailCache = new Map();
+const KST_HM_FMT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Seoul',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+function kstHM(ms) {
+  const parts = KST_HM_FMT.formatToParts(new Date(ms));
+  const get = (t) => (parts.find((p) => p.type === t) || {}).value || '00';
+  return `${get('hour')}:${get('minute')}`;
+}
+
+async function fetchYahooFuturesDetail(symbol) {
+  const url =
+    `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}` +
+    '?interval=5m&range=1d';
+  const data = await fetchJson(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' },
+    timeout: 8000,
+  });
+  const result = data && data.chart && data.chart.result && data.chart.result[0];
+  if (!result || !result.meta) throw new Error(`yahoo empty ${symbol}`);
+  const m = result.meta;
+  const q = (result.indicators && result.indicators.quote && result.indicators.quote[0]) || {};
+  const ts = result.timestamp || [];
+  const closes = q.close || [];
+  const bars = [];
+  for (let i = 0; i < ts.length; i++) {
+    const v = closes[i];
+    if (typeof v !== 'number' || !isFinite(v)) continue;
+    bars.push({ t: kstHM(ts[i] * 1000), ts: ts[i] * 1000, v: Number(v.toFixed(2)) });
+  }
+  const last = bars.length ? bars[bars.length - 1] : null;
+  const price =
+    last !== null
+      ? last.v
+      : typeof m.regularMarketPrice === 'number'
+        ? Number(m.regularMarketPrice.toFixed(2))
+        : null;
+  if (price === null) throw new Error(`yahoo no price ${symbol}`);
+  let change = typeof m.fulldayChange === 'number' ? m.fulldayChange : null;
+  let prevClose =
+    typeof m.previousClose === 'number'
+      ? m.previousClose
+      : typeof m.chartPreviousClose === 'number'
+        ? m.chartPreviousClose
+        : null;
+  if (change === null && prevClose !== null) change = price - prevClose;
+  if (prevClose === null && change !== null) prevClose = price - change;
+  const changePct =
+    change !== null && prevClose
+      ? Number(((change / prevClose) * 100).toFixed(2))
+      : typeof m.fulldayChangePercent === 'number'
+        ? m.fulldayChangePercent
+        : null;
+  const regular = m.currentTradingPeriod && m.currentTradingPeriod.regular;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const sessionOpen =
+    regular && Number.isFinite(regular.start) && Number.isFinite(regular.end)
+      ? nowSec >= regular.start && nowSec < regular.end
+      : null;
+  const asOfMs =
+    last && last.ts ? last.ts : m.regularMarketTime ? m.regularMarketTime * 1000 : null;
+  return {
+    symbol: m.symbol || symbol,
+    price: Number(price.toFixed(2)),
+    change: change === null ? null : Number(change.toFixed(2)),
+    changePct,
+    previousClose: prevClose === null ? null : Number(prevClose.toFixed(2)),
+    dayHigh:
+      typeof m.regularMarketDayHigh === 'number' ? Number(m.regularMarketDayHigh.toFixed(2)) : null,
+    dayLow:
+      typeof m.regularMarketDayLow === 'number' ? Number(m.regularMarketDayLow.toFixed(2)) : null,
+    currency: m.currency || null,
+    sessionOpen,
+    asOf: asOfMs ? new Date(asOfMs).toISOString() : null,
+    asOfKst: asOfMs ? kstLabel(asOfMs) : null,
+    interval: '5m',
+    barCount: bars.length,
+    bars,
+    source: 'yahoo-5m',
+  };
+}
+
+async function loadFuturesDetail(def, fresh) {
+  const key = `fut:${def.symbol}`;
+  const hit = futDetailCache.get(key);
+  if (!fresh && hit && Date.now() - hit.at < FUT_DETAIL_TTL_MS) return hit.value;
+  const value = await fetchYahooFuturesDetail(def.symbol);
+  value.name = def.name;
+  futDetailCache.set(key, { at: Date.now(), value });
+  return value;
+}
+
+async function fetchFutures(fresh) {
+  const settled = await Promise.allSettled(FUTURES.map((f) => loadFuturesDetail(f, fresh)));
   const out = [];
   const errors = [];
   settled.forEach((s, i) => {
-    if (s.status === 'fulfilled') out.push({ name: FUTURES[i].name, ...s.value });
-    else errors.push(`${FUTURES[i].symbol}: ${s.reason && s.reason.message}`);
+    if (s.status === 'fulfilled') {
+      /* 기본 응답에는 5분봉 배열을 싣지 않는다(차트는 ?mode=futures 로만). */
+      const { bars, ...quote } = s.value;
+      out.push({ ...quote, barCount: (bars || []).length });
+    } else errors.push(`${FUTURES[i].symbol}: ${s.reason && s.reason.message}`);
   });
   return { futures: out, errors };
+}
+
+/**
+ * ?mode=futures — 🌙 야간선물·미장 탭 전용: ES=F·NQ=F 실시간 현재가 + 당일 5분봉.
+ *  · 폭스 증시노트가 탭을 열 때·60초 갱신 때 부른다(새 함수 파일 없이 내부 라우트).
+ *  · CDN 15초 + 서버 30초 캐시 → 화면은 1분 안쪽 값, 야후 호출은 분당 1회 수준.
+ *  · 응답 캐시는 sendJson 의 장마감 자동 연장(stretchCacheControl)을 쓰지 않고 직접 내린다 —
+ *    그 연장은 한국 정규장 밖에서 s-maxage 를 90초로 늘려, 하필 '한국 밤'인 미국 선물 세션 값을 늦춘다.
+ */
+async function handleFuturesLive(res, fresh) {
+  const started = Date.now();
+  const settled = await Promise.allSettled(FUTURES.map((f) => loadFuturesDetail(f, fresh)));
+  const futures = [];
+  const errors = [];
+  settled.forEach((s, i) => {
+    if (s.status === 'fulfilled') futures.push(s.value);
+    else errors.push(`${FUTURES[i].symbol}: ${s.reason && s.reason.message}`);
+  });
+  const body = {
+    ok: futures.length > 0,
+    mode: 'futures',
+    generatedAtKst: kstLabel(new Date()),
+    elapsedMs: Date.now() - started,
+    source: 'yahoo 5m',
+    futures,
+    errors,
+  };
+  if (!futures.length) return sendJson(res, 200, body, 'no-store');
+  const policy = 'public, s-maxage=15, stale-while-revalidate=30';
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', policy);
+  res.setHeader('CDN-Cache-Control', policy);
+  res.setHeader('Vercel-CDN-Cache-Control', policy);
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  return res.end(JSON.stringify(body));
 }
 
 /* --------------------- 공식 시장경보 (관리·거래정지·경보) --------------------- */
@@ -3572,6 +3721,9 @@ module.exports = async function handler(req, res) {
   // ?mode=hourly_pulse — 🕐 1시간 간격 시장 한줄 요약만(경량). 체커·증시노트·관제탑 60초 폴링용
   if (q.mode === 'hourly_pulse') return handleHourlyPulse(res, req);
 
+  // ?mode=futures — 🌙 야간선물(ES=F·NQ=F) 실시간 현재가 + 당일 5분봉 (증시노트 '야간선물·미장')
+  if (q.mode === 'futures') return handleFuturesLive(res, fresh);
+
   // ?mode=overheat&codes=126340,271160 — 🔥 단기과열 (종가베팅과 같은 함수·같은 기준)
   if (q.mode === 'overheat') return handleOverheat(res, q);
 
@@ -3630,6 +3782,7 @@ module.exports = async function handler(req, res) {
     indices: fetchIndices(),
     stocks: fetchStocks(codes),
     fxNaver: fetchFxFromNaver(),
+    /* 관제탑 기본 응답은 45초 캐시를 그대로 쓴다(야후 반복 호출 방지) — ?fresh=1 은 본문 캐시만 건너뛴다. */
     futures: fetchFutures(),
     macro: fetchMacro(),
   };
