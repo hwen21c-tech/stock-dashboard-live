@@ -1121,7 +1121,7 @@ function startApp(){
  setInterval(()=>{if(document.visibilityState==='visible')pullIfNewer()},90000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pullIfNewer()});
 }
-try{var gk=$('gkeep');if(gk)gk.checked=localStorage.getItem('wd3.pin.keep')!=='0'}catch(e){}
+try{(function(){var g0=$('gkeep');if(g0)g0.checked=localStorage.getItem('wd3.pin.keep')!=='0'})()}catch(e){}
 try{if(pinSaved()){document.body.classList.remove('locked');startApp()}}catch(e){}
 })();
 </script>
