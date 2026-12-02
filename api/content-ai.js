@@ -18,6 +18,7 @@
  *    결과에 [확인 필요] 자리와 함께 warnings 로 남긴다.
  */
 
+const SHOP = require('../lib/shop-search');   /* 🛍️🖼️ 에누리 실상품 · 알라딘 표지 실측 검색(2026-12-03) */
 const API_ROOT = 'https://generativelanguage.googleapis.com/v1beta/models/';
 const PRIMARY_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 // 429/타임아웃/오류 시 자동 폴백 — 1순위 lite-latest(3초대 응답) → 3 Flash(더 좋은 문장)
@@ -2833,6 +2834,15 @@ const BLOG_STRUCTURE_MAP = {
     '독자가 실제로 검색할 질문 4~5개를 소제목으로 세우고, 각 질문에 짧은 답 → 근거 → 예외 순서로 답한다.',
   '실패→해결 반전형':
     '흔한 실수·실패 장면 → 왜 그렇게 되는지 원인 → 반전(해결) → 재발 방지 3가지 순서로 전개한다.',
+  /* 📰 생활정보 세부 성격(2026-12-03) — 화면의 4개 칩과 같은 이름 */
+  '지원금·혜택 조건표형':
+    '대상·기간·금액·신청 방법을 표 한 개로 먼저 보여 주고 → 내 경우(소득·가구·나이)에 대입 → 지금 할 일 → 조건에서 빠지는 예외 순서로 전개한다. 금액·날짜는 확인된 것만 쓰고 모르면 [확인 필요]로 둔다.',
+  '일정·행사 캘린더형':
+    '오늘 기준 남은 일정을 날짜순으로 세우고, 일정마다 장소·요금·예약 여부·주차를 붙인다. 이미 끝난 일정은 지났다고 밝히고, 다음에 올 일정으로 넘어간다.',
+  '육아·살림 스펙비교형':
+    '같은 기준(가격·용량·소모품비·세척 난이도·소음·무게)을 먼저 정하고 → 후보를 같은 기준으로 표에 나란히 → 우리 집 조건이면 무엇인지로 닫는다. 스펙은 확인된 값만 쓴다.',
+  '생활 꿀팁 3단계형':
+    '준비물(집에 있는 것 우선) → 1·2·3단계 → 자주 하는 실수 → 하기 전/후 비교 순서. 효과·소요 시간은 확인된 범위에서만 말한다.',
   /* ☕ 일상·에세이 기본 구조(2026-11-30) — 화면(#lifeStruct 6종)과 서버가 같은 값을 갖는다 */
   '톡·대화체형':
     '누군가에게 말을 거는 짧은 대화로 연다("이거 알아?", "잠깐만, 이거 먼저 봐"). 2~3마디 안에 본론으로 들어가고, 문단마다 말 거는 호흡을 유지한다. 표·주식 꼬리말은 쓰지 않는다.',
@@ -2886,13 +2896,37 @@ const LIFE_CATS = {
     structure:
       '장단점 표(같은 기준으로 나란히) → 실사용 팁 3개 → 이건 사지 마세요(비추천 대상)',
   },
-  travel: {
-    label: '폭스 여행·라이프',
+  /* 📰 폭스 생활정보(2026-12-03 — 기존 「여행·라이프」를 전면 개편).
+     · 지원금·혜택 / 계절 축제·행사 / 세금·검진 일정 / 육아·살림 비교를 한 카테고리로 받는다.
+     · subtypes(세부 성격)는 화면의 4개 칩과 같은 순서·같은 뼈대다 — 글 구조 선택과 프롬프트가 같이 쓴다. */
+  life: {
+    label: '폭스 생활정보',
     search:
-      '오늘 기준 11월 말~12월에 실제로 가볼 만한 국내 여행·나들이 — 축제·전시·눈꽃·온천·실내 키즈 명소 중 운영 기간·요금·예약 정보가 확인되는 것',
-    tone: '동행자(아이·부모) 눈높이의 친근한 구어체. 현장에서 겪을 일을 먼저 짚는다.',
+      '한국 시간 오늘 기준으로 생활에 바로 쓰이는 정보 — ① 정부·지자체 지원금과 신청 기간 ② 계절 축제·행사·전시(운영 기간·요금 확인되는 것) ③ 연말정산·건강검진·재산세처럼 마감이 있는 세금·검진 일정 ④ 육아·살림(이유식·기저귀·생활가전·청소·장보기) 비교 — 최근 1~2주 안에 공지·보도로 확인되는 것만',
+    tone: '조건과 마감일을 먼저 말하는 담백한 정보체. ~입니다체로 쓰고, 확인되지 않은 금액·날짜는 쓰지 않는다.',
     structure:
-      '준비물 체크 → 시간대별 동선 → 주차·입장료·예약 팁 → 비·한파일 때 대안',
+      '한 줄 결론 → 조건표(대상·기간·금액·방법) → 내 경우엔 이렇게 → 지금 할 일 3가지 → 놓치기 쉬운 예외',
+    subtypes: [
+      { key: 'grant', label: '지원금·혜택형', struct: '지원금·혜택 조건표형',
+        hint: '대상·소득·재산 기준, 신청 기간, 금액, 신청처(온라인·주민센터)를 표 한 개로 먼저 보여 주고, 조건에서 빠지는 경우를 바로 아래에 적는다' },
+      { key: 'calendar', label: '일정·행사형', struct: '일정·행사 캘린더형',
+        hint: '날짜·기간을 시간순으로 세우고, 장소·요금·예약 필요 여부·주차를 항목마다 붙인다. 마감이 지난 일정은 지났다고 밝힌다' },
+      { key: 'compare', label: '육아·살림 비교형', struct: '육아·살림 스펙비교형',
+        hint: '같은 기준(가격·용량·소모품비·세척 난이도·소음)으로 후보를 나란히 놓고, 우리 집 조건이면 무엇이 맞는지로 닫는다' },
+      { key: 'tip', label: '생활 꿀팁형', struct: '생활 꿀팁 3단계형',
+        hint: '바로 따라할 3단계 + 준비물(집에 있는 것 우선) + 자주 하는 실수. 효과·소요 시간은 확인된 범위에서만 쓴다' },
+    ],
+  },
+  /* 🛍️ 쇼핑 커넥트(2026-12-03) — 실측 상품 카드(에누리)로 쓰는 비교 큐레이션 글.
+     · 사용자가 "안 써본 제품을 써본 척하지 않는다"고 못 박았다 → 내돈내산 후기 톤 금지. */
+  shopping: {
+    label: '폭스 쇼핑 커넥트',
+    search:
+      '오늘 기준 실제 판매 중인 생활·육아·주방·계절 가전 상품 — 상품명·가격·판매처가 확인되는 것만(에누리 가격비교 실측)',
+    tone: '객관적 스펙·가격 비교 큐레이션 톤. ~입니다체로 담백하게 쓰고, 써보지 않은 제품을 써본 것처럼 쓰지 않는다.',
+    structure:
+      '고민 상황 → 고르기 전 체크포인트 → 상품별 스펙·가격 비교표 → 상황별 추천 → 구매 전 확인(배송·반품·인증)',
+    honest: true,
   },
   /* ☕ 일상·에세이 — 정보 전달이 아니라 1인칭 공감 글. 표·주식 꼬리말·도구 홍보를 쓰지 않는다. */
   daily: {
@@ -2904,14 +2938,16 @@ const LIFE_CATS = {
       '공감 도입 → 그날의 장면 풀기 → 마음 한 켠 → 가벼운 여운 → 이웃에게 묻는 질문',
   },
 };
-function lifeCat(key){ return LIFE_CATS[s(key, 12)] || null; }
+/* 🔁 옛 저장값 호환 — 「여행·라이프」 시절 카테고리 키(travel)는 생활정보로 읽는다. */
+const LIFE_CAT_ALIAS = { travel: 'life', lifeinfo: 'life', shop: 'shopping', shopconnect: 'shopping' };
+function lifeCat(key){ const k = s(key, 16); return LIFE_CATS[k] || LIFE_CATS[LIFE_CAT_ALIAS[k]] || null; }
 /* 🚦 이 글은 '생활·수익' 글인가 — true 면 주식 시황 전용 꼬리말·프롬프트를 절대 붙이지 않고,
    분량도 생활 글 기준(2,400~3,200자·소제목 6개 이상)을 쓴다(2026-11-29).
    · category(위 6개 전용 카테고리)를 고르면 그 카테고리 문체·구성이 붙는다.
    · 카테고리·페르소나 OS 나 아래 '블로그 양식·테마'처럼 theme 만 고른 경우에도 주식 시장(theme=stock)이
      아니면 같은 생활 글 기준을 쓴다 — 같은 테마를 골랐는데 글자수가 900자/2,400자로 갈리면 안 된다. */
 const LIFE_THEMES = { selfhelp: 1, economy: 1, novel: 1, living: 1, cooking: 1, parenting: 1, travel: 1, hottem: 1,
-  econ: 1, revu: 1, daily: 1 };   /* 2026-12-02 — 경제·재테크 / 리뷰 / 일상·에세이 전용 테마 */
+  econ: 1, revu: 1, daily: 1, life: 1, shopping: 1 };   /* 2026-12-02 경제·재테크/리뷰/일상 · 2026-12-03 생활정보/쇼핑 */
 function isLifePost(b){
   if (lifeCat(b && b.category)) return true;
   const act = s(b && b.action, 20);
@@ -3094,7 +3130,26 @@ function catBlock(b){
     '- 주식 시황 용어(시초가·갭상승·갭하락·종가베팅·수급·거래대금·코스피·주도주·매수 타점)를 쓰지 않는다. 이 글은 주식 글이 아니다.',
     '- 글 끝에 주식용 꼬리말(「내일 09:00 시초가 대응」·「오늘 바로 써볼 무료 도구」·1초 체커·특가 레이더·유튜브 @폭스시그널 박스)을 절대 붙이지 않는다. 그 블록은 시스템이 주식 글에만 따로 붙인다.',
     '- [참고 자료]가 이 카테고리와 다른 분야(예: 도서 글에 증시 시황, 여행 글에 종목 수급)면 그 자료를 인용하지 않는다. 그럴 땐 주제와 이 카테고리 구성만으로 쓰고, 자료 속 수치·종목·지수를 옮겨 오지 않는다.',
-  ].join('\n');
+    /* 📰 생활정보 세부 성격 — 화면의 4개 칩(#lifeSub)이 blogStructure 로 넘긴다. */
+    (function(){
+      const st = s(b && b.blogStructure, 40);
+      const sub = (c.subtypes || []).filter((x) => x.struct === st || x.label === st)[0];
+      if (!sub) return '';
+      return '\n[생활정보 세부 성격 — 「' + sub.label + '」 · 뼈대 「' + sub.struct + '」]\n- 뼈대: ' + sub.hint + '\n'
+        + '- 이 성격에 맞는 표·일정·체크 항목을 최소 1개 넣는다. 다른 성격(예: 꿀팁형 글에 지원금 조건표)을 섞지 않는다.\n'
+        + '- 제목·도입에 마감일이나 대상 조건을 한 번은 드러낸다(독자가 "내 얘기인지" 3초 안에 판단하게).';
+    })(),
+    /* 🛍️ 쇼핑 커넥트 — 실측 상품 비교 글의 신뢰 원칙 (사용자 확정: 안 써본 제품을 써본 척하지 않는다) */
+    c.honest
+      ? '\n[🛍️ 쇼핑 커넥트 — 신뢰 원칙. 하나라도 어기면 실패다]\n'
+        + '- 너는 이 제품들을 사서 써 본 사람이 아니다. "써봤더니"·"내돈내산"·"한 달 써보니"·"직접 써보니" 같은 1인칭 사용 후기를 절대 쓰지 않는다.\n'
+        + '- 대신 [참고 자료]의 실측값(상품명·가격·판매처·스펙)만 근거로 객관 비교를 쓴다. 자료에 없는 스펙·가격·인증·수치를 만들지 않는다.\n'
+        + '- 구매자 의견은 "리뷰에서 자주 보이는 의견"으로만 쓰고, 어디까지가 판매처·리뷰 요약인지 문장 안에서 밝힌다.\n'
+        + '- 이 글이 광고·제휴를 포함할 수 있다는 사실을 도입 또는 마무리에 한 줄로 밝힌다(과장 없이).\n'
+        + '- 가격은 확인 시점(자료의 측정·수집 시각)을 붙이고, 옵션·배송비·쿠폰에 따라 달라질 수 있음을 적는다.\n'
+        + '- "무조건 추천"·"역대급"·"인생템" 같은 과장 표현 금지. 비추천 대상(이런 사람에게는 맞지 않음)을 반드시 한 곳 넣는다.'
+      : '',
+  ].filter(Boolean).join('\n');
 }
 
 /* ☕ 폭스 일상·에세이 — 원클릭 일상글. 정보글 규칙(표·수치·깊이 3종)을 쓰지 않는다. */
@@ -3310,6 +3365,8 @@ ${rule5}
 6) 분량 ${lenRule}. ${life ? ('2,000자 미만이면 실패다 — 소제목마다 문단을 하나씩 더 써서 채운다. 숫자·조건·행동이 없는 문장으로 분량을 늘리지 말고, ' + (proseStyle ? '실제 사례·장면·조건으로 늘린다.' : '실제 사례·표·체크 항목으로 늘린다.')) : '이 길이를 넘기면 출력이 잘려 실패한다 — 짧고 밀도 있게.'}
 7) 확인 못 한 값은 "[확인 필요]"로 남긴다. (지어내면 안 된다)
 8) 제목 3종은 각각 32자 이내 — 네이버 모바일 검색 결과에서 잘리지 않게. 반드시 서로 다른 각도로 쓴다.
+   - 제목 맨 앞에 🦊 이모지를 붙이지 않는다(브랜드 이모지는 본문·썸네일에서만 쓴다). 정보 글은 「[폭스기자] 」로 시작해도 되고, 없이 깔끔하게 써도 된다 — 셋 중 하나만 고른다.
+   - 「[폭스기자]」를 쓸 때도 32자 제한에는 이 말머리를 포함해 센다.
    - 호기심형: 궁금증을 남기는 질문·반전 (예: "왜 이 시간엔 아무도 안 알려줄까")
    - SEO형: 네이버에서 실제로 검색할 명사구를 앞쪽에 둔다 (예: "연말정산 환급금, 12월에 해야 바뀐다")
    - 친근형: 옆사람에게 말 걸 듯한 일상 말투 (예: "이번 주말, 이거 하나만 챙겨보자")
@@ -4477,6 +4534,8 @@ const BLOG_SEARCH_Q = {
   daily: '일상 에세이 주말 일상',
   book: '신간 책 추천 서평',
   travel: '주말 나들잇감 국내여행 아이와',
+  life: '정부 지원금 신청 기간 생활정보 연말정산 건강검진 일정',
+  shopping: '생활용품 가격 비교 추천 육아용품',
   deals: '특가 할인 숙소 가전',
   revu: '내돈내산 후기 리뷰',
 };
@@ -4603,6 +4662,10 @@ const NEWS_RSS_Q = {
   daily: '',
   book: '신간 OR 베스트셀러 OR 책 추천 OR 서점',
   travel: '주말 나들이 OR 국내여행 OR 축제 OR 눈꽃 OR 온천 OR 가볼만한곳',
+  /* 📰 생활정보 — 지원금·일정·축제·검진·살림 (2026-12-03) */
+  life: '지원금 OR 신청기간 OR 정부지원 OR 축제 OR 행사일정 OR 연말정산 OR 건강검진',
+  /* 🛍️ 쇼핑 커넥트 — 상품 가격·할인·리뷰 */
+  shopping: '가격비교 OR 할인 OR 신제품 OR 리뷰',
   deals: '특가 OR 할인 OR 숙소 특가 OR 프로모션',
   revu: '체험단 OR 내돈내산 OR 리뷰',
   /* ⚡ 긴급 이슈 — 고정 키워드 없이 사용자가 넣은 주제만 검색어로 쓴다('' = query 그대로) */
@@ -4958,6 +5021,171 @@ async function handleDaily3Tones(res, body, keyConfigured) {
   });
 }
 
+/* ------------------------------------------------------------------ 🛍️ 쇼핑 커넥트 실측 검색 */
+
+/* 인기 쇼핑 카테고리 — 누르면 그 키워드로 실제 검색한다(값은 검색어일 뿐, 결과는 실측). */
+const SHOP_POPULAR = [
+  { key: 'baby-toothpaste', label: '아기 치약', q: '아기 치약' },
+  { key: 'banchan', label: '반찬 배달', q: '반찬 배달' },
+  { key: 'baby-wash', label: '아기 바디워시', q: '아기 바디워시' },
+  { key: 'humidifier', label: '가습기', q: '가습기' },
+  { key: 'winter-blanket', label: '겨울 이불', q: '겨울 이불' },
+  { key: 'airfryer', label: '에어프라이어', q: '에어프라이어' },
+  { key: 'vacuum', label: '무선청소기', q: '무선청소기' },
+  { key: 'lunchbox', label: '초등 도시락통', q: '초등 도시락통' },
+];
+
+/**
+ * POST { action:'shopping-search', q?, limit? } → 실제 판매 중인 상품 4~6개.
+ *  · 에누리 가격비교 실측(상품명·최저가·판매처·공식 썸네일·상품 링크). 가짜 상품·가격 0건.
+ *  · Gemini 키와 무관하게 동작한다(키 없어도 200).
+ */
+async function handleShoppingSearch(res, body){
+  const q = s(body && (body.q || body.query || body.keyword), 60).replace(/\s+/g, ' ').trim();
+  if (!q) {
+    return send(res, 400, {
+      ok: false, action: 'shopping-search', reason: 'missing_query',
+      message: '찾을 상품을 넣어 주세요(예: 아기 치약, 반찬 배달, 가습기).',
+      popular: SHOP_POPULAR,
+    });
+  }
+  const limit = Math.min(6, Math.max(4, Math.trunc(num(body && body.limit, 6))));
+  const started = Date.now();
+  let out;
+  try {
+    out = await SHOP.searchEnuri(q, limit, true);
+  } catch (e) {
+    out = { ok: false, reason: 'internal_error', items: [], source: 'enuri', message: '상품을 찾지 못했습니다: ' + String((e && e.message) || e).slice(0, 120) };
+  }
+  const items = (out.items || []).slice(0, limit).map((x) => ({
+    name: x.name,
+    price: x.price,
+    priceText: x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '',
+    listPrice: x.listPrice || null,
+    seller: x.seller || '',
+    delivery: x.delivery || '',
+    image: x.image || '',
+    url: x.url || '',
+    buyUrl: x.buyUrl || '',
+    mallCount: x.mallCount || 0,
+    rating: x.rating == null ? null : x.rating,
+    reviewCount: x.reviewCount == null ? null : x.reviewCount,
+    priceVerified: !!x.priceVerified,
+  }));
+  return send(res, 200, {
+    ok: !!out.ok && items.length > 0,
+    action: 'shopping-search',
+    q,
+    items,
+    count: items.length,
+    total: out.total || 0,
+    source: out.source || 'enuri',
+    sourceName: out.sourceName || '에누리 가격비교',
+    popular: SHOP_POPULAR,
+    message: items.length ? '' : (out.message || '실제 판매 중인 상품을 찾지 못했습니다. 상품명을 조금 바꿔 보세요.'),
+    note: '가격·판매처·이미지는 에누리 가격비교 실측값입니다. 옵션·배송비·쿠폰에 따라 결제 총액이 달라질 수 있습니다.',
+    fetchedAt: new Date().toISOString(),
+    elapsedMs: Date.now() - started,
+  });
+}
+
+/**
+ * POST { action:'image-search', kind:'book'|'product', q, limit? }
+ *  → 도서 표지(알라딘 실측, 실패 시 Open Library) 또는 상품 공식 썸네일(에누리 실측).
+ *  · 이미지 저장은 기존 다운로드 프록시(GET ?action=photo-dl&u=…)를 쓴다 — 키 불필요.
+ */
+async function handleImageSearch(res, body){
+  const kind = s(body && body.kind, 12) === 'product' ? 'product' : 'book';
+  const q = s(body && (body.q || body.query || body.keyword), 60).replace(/\s+/g, ' ').trim();
+  if (!q) {
+    return send(res, 400, {
+      ok: false, action: 'image-search', kind, reason: 'missing_query',
+      message: kind === 'book' ? '찾을 책 제목(또는 저자+제목)을 넣어 주세요.' : '찾을 상품명을 넣어 주세요.',
+    });
+  }
+  const limit = Math.min(12, Math.max(4, Math.trunc(num(body && body.limit, kind === 'book' ? 8 : 6))));
+  const started = Date.now();
+  const notes = [];
+  if (kind === 'product') {
+    const out = await handleShoppingSearchItems(q, limit).catch((e) => ({ ok: false, items: [], message: String((e && e.message) || e) }));
+    return send(res, 200, {
+      ok: !!(out.items || []).length,
+      action: 'image-search',
+      kind,
+      q,
+      source: 'enuri',
+      sourceName: '에누리 가격비교',
+      items: (out.items || []).map((x) => ({
+        title: x.name, meta: [x.priceText, x.seller].filter(Boolean).join(' · '),
+        image: x.image, imageBig: x.image, page: x.url, price: x.price, seller: x.seller,
+      })),
+      message: (out.items || []).length ? '' : (out.message || '상품 이미지를 찾지 못했습니다.'),
+      note: '상품 이미지는 판매처가 제공한 썸네일입니다. 저장해 블로그에 쓰면 출처(판매처)를 밝혀 주세요.',
+      elapsedMs: Date.now() - started,
+    });
+  }
+  let books = [];
+  let source = '';
+  try {
+    books = await SHOP.searchAladin(q, limit);
+    if (books.length) source = 'aladin';
+  } catch (e) {
+    notes.push('알라딘 검색 실패(' + String((e && e.message) || e).slice(0, 60) + ')');
+  }
+  if (!books.length) {
+    try {
+      books = await SHOP.searchOpenLibrary(q, limit);
+      if (books.length) source = 'openlibrary';
+    } catch (e2) {
+      notes.push('Open Library 검색 실패(' + String((e2 && e2.message) || e2).slice(0, 60) + ')');
+    }
+  }
+  const items = books.slice(0, limit).map((b) => {
+    const img = String(b.image || '');
+    const big = img.replace(/\/cover(150|200)\//, '/cover500/');
+    return {
+      title: b.title,
+      meta: [b.authors, b.publisher, b.published, b.price ? Number(b.price).toLocaleString('ko-KR') + '원' : ''].filter(Boolean).join(' · '),
+      image: img,
+      imageBig: big || img,
+      page: b.page || '',
+      source: b.source || '',
+    };
+  });
+  return send(res, 200, {
+    ok: items.length > 0,
+    action: 'image-search',
+    kind,
+    q,
+    source,
+    sourceName: source === 'aladin' ? '알라딘' : source === 'openlibrary' ? 'Open Library' : '',
+    items,
+    message: items.length ? '' : '표지가 있는 책을 찾지 못했습니다. 제목을 조금 바꾸거나 저자를 함께 넣어 보세요.',
+    note: source === 'openlibrary'
+      ? '알라딘에서 찾지 못해 해외 도서 DB(Open Library) 표지로 대신했습니다.'
+      : '표지는 알라딘 상품 페이지의 실제 표지 이미지입니다. 저장해 쓰면 서지 정보(제목·저자·출판사)를 함께 적어 주세요.',
+    notes,
+    elapsedMs: Date.now() - started,
+  });
+}
+
+/** 쇼핑 검색 결과만 뽑는 내부 함수(이미지 검색이 재사용). */
+async function handleShoppingSearchItems(q, limit){
+  const out = await SHOP.searchEnuri(q, Math.min(6, Math.max(4, limit || 6)), true);
+  return {
+    ok: !!out.ok,
+    items: (out.items || []).map((x) => ({
+      name: x.name,
+      price: x.price,
+      priceText: x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '',
+      seller: x.seller || '',
+      image: x.image || '',
+      url: x.url || '',
+    })),
+    message: out.message || '',
+  };
+}
+
 /**
  * POST { action: 'topic_search', category: 'econ'|'book'|'deals'|'revu'|'travel'|'daily', query? }
  *  → 오늘 날짜 기준 후보 4~5개. Google News KR RSS 로 실제 기사를 먼저 받아 근거로 넣고(source:'google_news_rss'),
@@ -4972,7 +5200,7 @@ async function handleTopicSearch(res, body, keyConfigured){
       ok: false,
       action: 'topic_search',
       reason: 'bad_category',
-      message: 'category 는 econ / book / deals / revu / travel 중 하나여야 합니다.',
+      message: 'category 는 econ / book / deals / revu / life / shopping 중 하나여야 합니다.',
     });
   }
   if (!keyConfigured) return send(res, 503, noKeyBody());
@@ -5154,9 +5382,19 @@ async function handleTopicSearch(res, body, keyConfigured){
 
 /* ---------------------------------------------------------------- 결과 정규화 */
 
+/* 🦊 제목 맨 앞 이모지 제거 — 사용자가 제목은 `[폭스기자]` 말머리 또는 깔끔한 제목으로 확정했다(2026-12-03).
+   모델이 습관적으로 붙이는 🦊·🦊️·✨·🔥 등 장식 이모지를 앞에서만 걷어낸다(본문은 건드리지 않는다). */
+function cleanTitleEmoji(raw){
+  let t = String(raw == null ? '' : raw).trim();
+  t = t.replace(/^(?:[🦊🦊️✨🔥📌💰🛍️📰✅👉]\s*)+/u, '').trim();
+  t = t.replace(/^[\-–—:·]\s*/, '').trim();
+  return t;
+}
+
 function normBlog(data, banPhrases) {
   const titles = arr(data.titles, 3)
     .map((t) => (typeof t === 'string' ? { type: '제목', text: t } : { type: s(t && t.type, 20) || '제목', text: s(t && t.text, 80) }))
+    .map((t) => ({ ...t, text: cleanTitleEmoji(t.text) }))
     .filter((t) => t.text);
   const gaps = arr(data.gaps, 3).map((g) => (typeof g === 'string' ? g : JSON.stringify(g))).map((g) => s(g, 300)).filter(Boolean);
   const seoKeywords = arr(data.seoKeywords, 8).map((k) => s(k, 40).replace(/^#/, '').trim()).filter(Boolean);
@@ -12487,6 +12725,13 @@ module.exports = async function handler(req, res) {
     }
     // 📸 사진 검색 — 블로그 생성과 별개로 GET 으로 쓴다(키 없이도 Wikimedia Commons 로 동작).
     if (act === 'photos') return handlePhotos(res, u);
+    /* 🛍️ 쇼핑·🖼️ 이미지 검색 GET 별칭 — /api/content-ai?action=shopping-search&q=… */
+    if (act === 'shopping-search' || act === 'shopping_search') {
+      return handleShoppingSearch(res, { q: u.searchParams.get('q') || '', limit: u.searchParams.get('limit') || '' });
+    }
+    if (act === 'image-search' || act === 'image_search') {
+      return handleImageSearch(res, { kind: u.searchParams.get('kind') || 'book', q: u.searchParams.get('q') || '', limit: u.searchParams.get('limit') || '' });
+    }
     if (act === 'photo-dl') return handlePhotoDownload(res, u);
     if (act === 'fetch_official_photos' || act === 'official_photos') return handleOfficialPhotos(res, u);
     // 원클릭 다운로드 프록시 별칭: /api/content-ai?img_proxy=<이미지주소>
@@ -12650,6 +12895,13 @@ module.exports = async function handler(req, res) {
   if (action === 'aura_compose') return handleAuraCompose(res, body, keyConfigured);
   // 🔍 생활·수익 5개 카테고리 — 오늘의 추천 후보(Google Search 그라운딩, 실패는 정직하게 알림)
   // 📄 원문 딥 리서치 — 후보 카드의 글 주소를 서버가 읽어 실제 본문을 참고 자료로 넘긴다
+  /* 🛍️ 쇼핑 커넥트 실측 검색 · 🖼️ 도서 표지/상품 썸네일 검색 — Gemini 키와 무관(Gemini 0회)이라 키 검사보다 먼저 */
+  if (action === 'shopping-search' || action === 'shopping_search' || reqMode === 'shopping-search' || reqMode === 'shopping_search') {
+    return handleShoppingSearch(res, body);
+  }
+  if (action === 'image-search' || action === 'image_search' || action === 'book-cover' || reqMode === 'image-search' || reqMode === 'image_search') {
+    return handleImageSearch(res, body);
+  }
   if (action === 'daily_facts') return handleDailyFacts(res, body);
   if (action === 'deep_fetch') return handleDeepFetch(res, body);
   if (action === 'topic_search') return handleTopicSearch(res, body, keyConfigured);

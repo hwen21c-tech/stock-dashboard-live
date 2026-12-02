@@ -2621,6 +2621,68 @@ html[data-theme="light"] .lc5search input{background:#fff;color:#0f172a}
 .lc5card .m span.guess{background:rgba(245,158,11,.16);color:#fbbf24}
 html[data-theme="light"] .lc5card{background:#fff}
 html[data-theme="light"] .lc5card .t{color:#0f172a}
+/* ===== 🛍️ 쇼핑 커넥트 · 🖼️ 이미지 찾기 · 📰 생활정보 세부 성격 (2026-12-03) ===== */
+.lc5sub,.lc5fox{margin:8px 0 0;padding:8px 9px;border:1px dashed rgba(56,189,248,.34);border-radius:12px;background:rgba(15,23,42,.34)}
+.lc5sublbl{display:block;font-size:10px;font-weight:900;color:var(--sub);margin-bottom:6px;line-height:1.45;word-break:keep-all}
+.lc5subchips{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.lc5subchip{display:flex;flex-direction:column;gap:1px;text-align:left;border:1px solid var(--line);border-radius:10px;background:rgba(148,163,184,.10);color:var(--tx);padding:6px 8px;cursor:pointer;font-family:inherit}
+.lc5subchip b{font-size:10.5px;font-weight:900;letter-spacing:-.2px}
+.lc5subchip span{font-size:9px;font-weight:700;color:var(--faint);line-height:1.35;word-break:keep-all}
+.lc5subchip.on{border-color:#38bdf8;background:linear-gradient(135deg,rgba(56,189,248,.26),rgba(168,85,247,.20))}
+.lc5foxrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lc5foxcell{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0b1220}
+.lc5foxcell img{display:block;width:100%;aspect-ratio:740/486;object-fit:cover}
+.lc5foxcell .fxacts{display:flex;gap:3px;padding:4px;flex-wrap:wrap}
+.lc5foxcell .fxacts a,.lc5foxcell .fxacts button{flex:1 1 auto;font-size:8.5px;font-weight:900;text-align:center;padding:3px 4px;border-radius:7px;border:1px solid var(--line);background:rgba(148,163,184,.12);color:var(--tx);text-decoration:none;cursor:pointer;font-family:inherit}
+.shopconn,.imgfind{margin-top:10px;border:1px solid rgba(168,85,247,.30);border-radius:16px;padding:10px;background:linear-gradient(160deg,rgba(168,85,247,.12),rgba(56,189,248,.06))}
+.shopconn.focus{border-color:#38bdf8;box-shadow:0 0 0 1px rgba(56,189,248,.35) inset}
+.shophead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+.shophead b{font-size:12px;font-weight:900;letter-spacing:-.2px}
+.shopnow{margin-left:auto;font-size:9.5px;font-weight:800;color:var(--sub);word-break:keep-all}
+.shoppop{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px}
+.shoppopchip{font-size:9.5px;font-weight:900;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(148,163,184,.12);color:var(--tx);cursor:pointer;font-family:inherit}
+.shoppopchip:hover{border-color:#38bdf8}
+.shopsearch{display:flex;gap:5px;flex-wrap:wrap}
+.shopsearch input{flex:1 1 150px;min-width:0;font-size:11px;padding:8px 9px;border-radius:10px;border:1px solid var(--line);background:rgba(2,6,23,.55);color:var(--tx);font-family:inherit}
+.shopsearch .btn{flex:0 0 auto;font-size:11px;font-weight:900;padding:8px 10px}
+.shopstate{margin-top:6px;font-size:10px;font-weight:700;color:var(--sub);line-height:1.5;word-break:keep-all}
+.shopstate.ok{color:#86efac}
+.shopstate.bad{color:#fca5a5}
+.shopnote{font-size:9.5px;font-weight:800;color:var(--faint);margin:6px 0 4px;line-height:1.45}
+.shoplist{margin-top:4px;display:flex;flex-direction:column;gap:6px}
+.shopcard{display:flex;gap:8px;align-items:stretch;text-align:left;border:1px solid var(--line);border-radius:12px;padding:7px;background:rgba(2,6,23,.35);cursor:pointer}
+.shopcard:hover{border-color:#38bdf8}
+.shopcard.on{border-color:#34d399;background:rgba(16,185,129,.12)}
+.shopcard .shopimg{position:relative;flex:0 0 74px;width:74px;height:74px;border-radius:9px;overflow:hidden;background:#0b1220}
+.shopcard .shopimg img{width:100%;height:100%;object-fit:cover}
+.shopcard .shopmark{position:absolute;right:2px;top:2px;background:#34d399;color:#052e1b;font-size:10px;font-weight:900;border-radius:999px;padding:1px 5px}
+.shopcard .shopbody{flex:1 1 auto;min-width:0}
+.shopcard .shopt{font-size:11px;font-weight:900;line-height:1.35;color:var(--tx);word-break:keep-all;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.shopcard .shopm{font-size:9.5px;font-weight:800;color:var(--sub);margin-top:3px;line-height:1.4;word-break:keep-all}
+.shopcard .shopacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.shopcard .shopacts a{font-size:9px;font-weight:900;color:#93c5fd;text-decoration:none}
+.shopfoot{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.shopfoot .btn{font-size:11px;font-weight:900;padding:8px 10px}
+.shopfoot .hint{font-size:9.5px;font-weight:800;margin:0}
+.imgtabs{display:flex;gap:5px;margin-bottom:7px}
+.imgtab{font-size:10.5px;font-weight:900;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(148,163,184,.12);color:var(--tx);cursor:pointer;font-family:inherit}
+.imgtab.on{border-color:#38bdf8;background:linear-gradient(135deg,rgba(56,189,248,.28),rgba(168,85,247,.20))}
+.imggrid{margin-top:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.imgcell{border:1px solid var(--line);border-radius:11px;padding:5px;background:rgba(2,6,23,.35);display:flex;flex-direction:column;gap:3px}
+.imgcell .imgbox{width:100%;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#0b1220;display:flex;align-items:center;justify-content:center}
+.imgcell .imgbox img{width:100%;height:100%;object-fit:contain}
+.imgcell .imgt2{font-size:9.5px;font-weight:900;line-height:1.3;color:var(--tx);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
+.imgcell .imgm{font-size:8.5px;font-weight:700;color:var(--faint);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
+.imgcell .imgb{display:flex;gap:3px;flex-wrap:wrap;margin-top:auto}
+.imgcell .imgb a,.imgcell .imgb button{flex:1 1 auto;font-size:8.5px;font-weight:900;text-align:center;padding:3px 3px;border-radius:7px;border:1px solid var(--line);background:rgba(148,163,184,.12);color:var(--tx);text-decoration:none;cursor:pointer;font-family:inherit}
+.dim{color:var(--faint)}
+html[data-theme="light"] .lc5sub,html[data-theme="light"] .lc5fox{background:#f8fafc}
+html[data-theme="light"] .lc5subchip,html[data-theme="light"] .shoppopchip,html[data-theme="light"] .imgtab{background:#fff;color:#0f172a}
+html[data-theme="light"] .shopconn,html[data-theme="light"] .imgfind{background:linear-gradient(160deg,#f5f3ff,#eff6ff)}
+html[data-theme="light"] .shopcard,html[data-theme="light"] .imgcell{background:#fff}
+html[data-theme="light"] .shopsearch input{background:#fff;color:#0f172a}
+@media (max-width:430px){.imggrid{grid-template-columns:repeat(2,1fr)}.lc5foxrow{grid-template-columns:repeat(3,1fr)}}
+
 /* 🦊 여우 스티커 미리보기 + 저장 */
 .foxstrip{margin:8px 0 4px;border:1px solid rgba(249,115,22,.30);border-radius:12px;padding:8px;
   background:rgba(249,115,22,.07)}
@@ -3042,7 +3104,49 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
     </div>
     <div class="lc5state" id="lc5State">카테고리를 고르면 오늘 기준 후보 4~5개를 찾아 드립니다 — 카드를 누르면 주제·참고 자료가 채워집니다.</div>
     <div class="lc5list" id="lc5List" hidden></div>
+    <!-- 📰 생활정보 세부 성격 · 🦊 카테고리 폭스 대표 이미지 (2026-12-03) -->
+    <div class="lc5sub" id="lc5Sub" hidden>
+      <span class="lc5sublbl">📰 생활정보 세부 성격 — 고르면 [글 구조]가 함께 바뀝니다</span>
+      <div class="lc5subchips" id="lc5SubChips" role="group" aria-label="생활정보 세부 성격 4종"></div>
+    </div>
+    <div class="lc5fox" id="lc5FoxPick" hidden>
+      <span class="lc5sublbl">🦊 이 카테고리에 맞는 폭스 대표 이미지 (740×486 · 저장/주소 복사)</span>
+      <div class="lc5foxrow" id="lc5FoxRow"></div>
+    </div>
   </div>
+  <!-- ===== 🛍️ 쇼핑 커넥트 — 실측 상품 카드로 쓰는 비교 글 (2026-12-03) ===== -->
+  <div class="shopconn" id="shopConn">
+    <div class="shophead"><b>🛍️ 쇼핑 커넥트</b><span class="shopnow" id="shopNow">실제 판매 상품 4~6개를 골라 비교 글을 씁니다</span></div>
+    <div class="shoppop" id="shopPopular" role="group" aria-label="인기 쇼핑 카테고리"></div>
+    <div class="shopsearch">
+      <input type="text" id="shopQ" maxlength="40" placeholder="예) 아기 치약, 반찬 배달, 아기 바디워시, 가습기" aria-label="쇼핑 상품 검색어">
+      <button class="btn primary" id="shopGo" type="button">🛍️ 인기 상품 찾기</button>
+    </div>
+    <div class="shopstate" id="shopState">에누리 가격비교 실측에서 실제 판매 중인 상품을 가져옵니다 — 가짜 상품·가격은 만들지 않습니다.</div>
+    <div class="shoplist" id="shopList" hidden></div>
+    <div class="shopfoot" id="shopFoot" hidden>
+      <button class="btn primary" id="shopDraft" type="button" disabled>🤖 고른 상품으로 원고 쓰기</button>
+      <button class="btn" id="shopClear" type="button">선택 해제</button>
+      <span class="hint" id="shopPicked">0개 선택</span>
+    </div>
+    <p class="hint" style="margin:6px 0 0">원고는 <b>내돈내산 후기가 아니라</b> 스펙·가격·구매자 리뷰 요약 비교로 씁니다 — 안 써본 제품을 써본 척하지 않습니다.</p>
+  </div>
+
+  <!-- ===== 🖼️ 도서 표지 · 상품 공식 이미지 찾기 (2026-12-03) ===== -->
+  <div class="imgfind" id="imgFind">
+    <div class="shophead"><b>🖼️ 도서 표지 · 상품 공식 이미지 찾기</b><span class="shopnow" id="imgFindNow">찾아서 저장하거나 주소를 복사합니다</span></div>
+    <div class="imgtabs" role="group" aria-label="이미지 종류">
+      <button class="imgtab on" type="button" data-imgkind="book" aria-pressed="true">📚 도서 표지</button>
+      <button class="imgtab" type="button" data-imgkind="product" aria-pressed="false">🛍️ 상품 썸네일</button>
+    </div>
+    <div class="shopsearch">
+      <input type="text" id="imgQ" maxlength="40" placeholder="예) 미움받을 용기, 연말정산" aria-label="이미지 검색어">
+      <button class="btn primary" id="imgGo" type="button">🖼️ 이미지 찾기</button>
+    </div>
+    <div class="shopstate" id="imgState">책 제목을 넣으면 알라딘의 실제 표지를 찾습니다(실패 시 Open Library).</div>
+    <div class="imggrid" id="imgList" hidden></div>
+  </div>
+
 
   <!-- ===== ⚙ 고급 설정 — 카테고리·페르소나 · 세부 테마 · 톤/구조 (2026-11-30 한 겹 접힘) ===== -->
   <details class="advset" id="advSet">
@@ -3092,6 +3196,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
             <option value="감성 스토리텔링 톤">감성 스토리텔링 톤</option>
             <option value="직설적 비교 분석 톤">직설적 비교 분석 톤</option>
             <option value="깔끔한 정보 요약형">깔끔한 정보 요약형</option>
+            <option value="객관 스펙·가격 비교 큐레이션 톤">객관 스펙·가격 비교 큐레이션 톤 (쇼핑 커넥트)</option>
           </select>
         </div>
         <div class="field">
@@ -3103,6 +3208,12 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
             <option value="Q&amp;A해결형">④ Q&amp;A 해결형 — 롱테일 검색</option>
             <option value="실패→해결 반전형">⑤ 실패→해결 반전형 — 시행착오 예방</option>
             <option value="톡·대화체형">⑥ 톡·대화체형 — 말 거는 대화로 시작(☕ 일상 기본)</option>
+            <optgroup label="📰 생활정보 세부 성격 (카테고리 · 폭스 생활정보)">
+              <option value="지원금·혜택 조건표형">지원금·혜택형 — 조건표 · 내 경우</option>
+              <option value="일정·행사 캘린더형">일정·행사형 — 날짜순 · 장소·요금</option>
+              <option value="육아·살림 스펙비교형">육아·살림 비교형 — 같은 기준 스펙표</option>
+              <option value="생활 꿀팁 3단계형">생활 꿀팁형 — 준비물 · 1·2·3단계</option>
+            </optgroup>
           </select>
           <label class="aftoggle" for="lifeStructRand" style="margin-top:7px"><input type="checkbox" id="lifeStructRand" checked> 자동 랜덤 로테이션</label>
           <div class="rnote" id="lifeStructNow">이번 글 구조: —</div>
@@ -8178,6 +8289,9 @@ var CSVoice = (function () {
     { id:'living', emoji:'🏠', name:'생활지혜', tone:'친근한 살림형',
       sections:['한 줄 결론 (뭐가 얼마나 편해졌나)','준비물 (집에 있는 것 우선)','순서대로 따라하기 1·2·3','자주 하는 실수와 주의','적용 전 / 후 비교'],
       highlight:'효과·소요 시간은 내가 실제로 해본 것만. 없는 제품·수치는 쓰지 않기.' },
+    { id:'life', emoji:'📰', name:'생활·정보', tone:'정보 전달 전문가 톤',
+      sections:['한 줄 결론 (무엇이 언제까지, 누구에게)','조건·일정 표 (대상·기간·금액·장소)','내 경우엔 이렇게','지금 할 일 3가지','놓치기 쉬운 예외·주의'],
+      highlight:'금액·날짜·장소는 확인된 값만. 신청·예약 마감은 기준일과 함께. 확인 안 된 수치는 [확인 필요]로 남기기.' },
     { id:'revu', emoji:'🎁', name:'리뷰', tone:'솔직한 후기형',
       sections:['한 줄 결론 (얼마나 써 보고, 살 만한가)','왜 샀나 · 어디서 얼마에 샀나','장점 항목별 (3~5개)','아쉬운 점 (실제로 겪은 것)','이런 사람에게 / 이런 사람에겐 아쉬움'],
       highlight:'내가 실제로 써 본 것만 1인칭으로. 협찬·체험단이면 첫머리에 밝히기. 가격·스펙은 확인한 시점과 함께.' },
@@ -11535,6 +11649,17 @@ var CSVoice = (function () {
         title:'온라인 제품 구매는 ‘알리’와 ‘테무’를 알기 전과 후로 나뉠 듯!', who:'수미숨',
         why:'쿠팡에 담아 둔 제품과 <b>직구 같은 제품의 가격 차이</b>를 화면으로 대조해 “몇 배 차이”가 바로 보이는 구성' }
     ]},
+    life: { emoji:'📰', name:'생활정보', items:[
+      { url:'https://blog.naver.com/ddo_vly/224494347362',
+        title:'겨울 가습기 고르는 법 — 가열식·자연기화식·초음파·복합식 방식별 추천 4가지', who:'또블리',
+        why:'방식 차이를 먼저 정리하고 <b>조건별 추천</b>으로 닫아, 무엇을 살지보다 <b>왜 그 방식인지</b>가 남는 구성' },
+      { url:'https://blog.naver.com/fashiongreen/224501786065',
+        title:'기초생활수급자 아니어도 난방비 15만원 받는 방법 — 2026 긴급복지', who:'경제그린',
+        why:'대상·금액·신청 방법을 <b>조건표처럼</b> 먼저 보여 주고 “나는 해당되는가”를 바로 판단하게 하는 지원금형' },
+      { url:'https://blog.naver.com/coolstoly007/224484761937',
+        title:'알아두면 평생 써먹는 살림 고수의 청소·정리 비법', who:'도치맘의 똑똑한 일상',
+        why:'도구 하나로 끝내는 방법을 <b>단계로 끊어</b> 바로 따라하게 만드는 꿀팁형' }
+    ]},
     econ: { emoji:'💰', name:'경제·재테크', items:[
       { url:'https://m.blog.naver.com/joinjaang/223772410131',
         title:'연말정산 환급금 지급일·조회 방법 정리', who:'하우스마켓',
@@ -11569,7 +11694,7 @@ var CSVoice = (function () {
         why:'<b>아이와 보낸 오후를 시간 순서로 풀면서 주차·요금 같은 실제 정보를 괄호로 섞는</b> 생활 일기' }
     ]}
   };
-  var REF_ORDER = ['travel','selfhelp','economy','econ','novel','stock','living','revu','daily','cooking','parenting','hottem'];
+  var REF_ORDER = ['travel','selfhelp','economy','econ','life','novel','stock','living','revu','daily','cooking','parenting','hottem'];
   function refCount(){
     return REF_ORDER.reduce(function(a, k){ return a + ((REF[k] && REF[k].items) || []).length; }, 0);
   }
@@ -11853,6 +11978,36 @@ var CSVoice = (function () {
         symbols:['> 한 줄 요약(몇 배 차이)', '| 품목 | 국내가 | 직구가 | 차이 | 표', '📌 내 기준 3줄', '🙌 그래서 이렇게 삽니다'],
         voice:'"~인 셈", "~보다 쌌어요" 담백한 체험담. 감탄은 글당 두 번까지.',
         rules:['표시가와 실제 결제 총액이 다를 수 있음을 밝힌다', '인증·안전 문제가 있는 품목은 직구 추천에서 뺀다', '안 사본 제품을 써본 것처럼 쓰지 않는다']
+      }
+    },
+    /* 📰 생활정보 — 1·2·3번 프리셋 (2026-12-03, 카드 3의 실제 공개 글에서 구성 DNA만) */
+    life: {
+      1: {
+        id:'life', name:'또블리', label:'1번 또블리 스타일',
+        who:'후보를 같은 기준으로 나란히 놓고 체크리스트로 걸러 조건별 추천으로 닫는 스펙 비교 큐레이션형',
+        structure:['한 줄 결론 — 누구에게 맞는 선택인지','고르기 전 체크리스트 5개(항목마다 한 줄 이유)','후보 3~5개 스펙·가격 비교표(같은 기준)','상황별 추천 — 이 조건이면 이걸','가격·조건 확인 시점과 주의'],
+        rhythm:'짧은 문단 2~3문장. 표 앞에서 결론을 한 줄 먼저 말하고, 표 뒤에 해석 2문장을 붙인다.',
+        symbols:['> 한 줄 결론 인용구', '✔ 체크리스트 5개', '| 항목 | A | B | C | 표', '📌 이 조건이면 이걸'],
+        voice:'\"~입니다\", \"~가 유리합니다\" 담백한 안내체. 취향과 조건을 나눠 말한다.',
+        rules:['가격·스펙은 확인 시점을 붙인다', '안 써본 제품을 1인칭 사용 후기로 쓰지 않는다', '확인되지 않은 수치·인증을 만들지 않는다']
+      },
+      2: {
+        id:'life2', name:'경제그린', label:'2번 경제그린 스타일',
+        who:'대상·기간·금액·방법을 조건표로 먼저 주고 내 경우에 대입해 지금 할 일로 닫는 지원금·일정형',
+        structure:['한 줄 결론 — 무엇이 언제까지인지','조건표(대상 | 기간 | 금액 | 방법)','내 경우엔 — 조건 대입한 한 문단','지금 할 일 1·2·3','놓치기 쉬운 예외와 문의처'],
+        rhythm:'표 → 해석 2문장 → 불릿. 날짜는 연·월·일까지, 금액은 단위와 함께 쓴다.',
+        symbols:['> 한 줄 결론', '| 대상 | 기간 | 금액 | 방법 | 표', '✅ 해당 / ❌ 제외', '📅 마감일 강조'],
+        voice:'\"~하시면 됩니다\" 안내체. 조건을 단정하지 않고 “이 조건이면”으로 쓴다.',
+        rules:['마감이 지난 일정은 지났다고 밝힌다', '확인 못 한 금액·날짜는 [확인 필요]로 둔다', '작년 제도와 올해 제도를 섞지 않는다']
+      },
+      3: {
+        id:'life3', name:'도치맘', label:'3번 도치맘 스타일',
+        who:'준비물 → 1·2·3단계 → 자주 하는 실수로 이어지는 실용 꿀팁 3단계형',
+        structure:['한 줄 결론 — 무엇이 얼마나 편해지나','준비물(집에 있는 것 우선)','1·2·3단계 — 한 단계에 한 동작','자주 하는 실수와 주의','하기 전 / 하고 난 뒤 비교'],
+        rhythm:'한 단계는 두 문장 이내. 단계마다 “왜 이렇게 하는지” 한 줄을 붙인다.',
+        symbols:['> 결론 한 줄', '1️⃣ 2️⃣ 3️⃣ 단계', '📌 준비물', '✔ 전 / ✔ 후'],
+        voice:'\"~하면 돼요\", \"저는 이렇게 해요\" 말하듯 한 호흡. 과장 없이.',
+        rules:['효과·소요 시간은 확인된 범위에서만 쓴다', '없는 제품명·가격을 만들지 않는다', '안전 주의(재질·화상·어린이)를 빼지 않는다']
       }
     },
     /* 💰 경제·재테크 — 도서 서평(economy)과 분리한 기사·이슈용 양식 (2026-12-02)
@@ -15062,6 +15217,7 @@ var CSVoice = (function () {
     selfhelp:  { icon: '📘', name: '도서 · 자기계발',         brand: '📘 도서' },
     economy:   { icon: '💹', name: '도서 · 경제',             brand: '💹 경제' },
     econ:      { icon: '💰', name: '경제·재테크',              brand: '💰 경제·재테크' },
+    life:      { icon: '📰', name: '생활정보',                 brand: '📰 폭스 생활정보' },
     revu:      { icon: '🎁', name: '리뷰',                     brand: '🎁 리뷰' },
     daily:     { icon: '☕', name: '일상·에세이',              brand: '☕ 일상·에세이' },
     novel:     { icon: '📖', name: '도서 · 소설',             brand: '🌙 다크 시네마' },
@@ -15140,6 +15296,8 @@ var CSVoice = (function () {
     selfhelp:'selfhelp', '도서자기계발':'selfhelp', '자기계발':'selfhelp', '책':'selfhelp', '독서':'selfhelp',
     economy:'economy', '도서경제':'economy',
     econ:'econ', '경제재테크':'econ', '경제':'econ', '재테크':'econ',
+    life:'life', '생활정보':'life', '폭스생활정보':'life', '여행라이프':'life',
+    shopping:'life', '쇼핑':'life', '쇼핑커넥트':'life', '쇼핑연결':'life',
     revu:'revu', '리뷰':'revu', '내돈내산':'revu', '체험단':'revu',
     daily:'daily', '일상에세이':'daily', '일상':'daily', '에세이':'daily', '일기':'daily',
     novel:'novel', '도서소설':'novel', '소설':'novel', '영화':'novel', '다크시네마':'novel', 'dark':'novel',
@@ -15421,6 +15579,7 @@ var CSVoice = (function () {
     }
     if (theme === 'hottem') return '지금 테마 <b>🏷️ SNS 핫템 가격비교</b> · <b>🐶 시바딜</b> 실측 핫템(국내 최저가 vs 직구)으로 주제·참고 자료·비교 양식을 채웁니다. 누를 때마다 다음 상품으로 바뀝니다.';
     if (theme === 'travel') return '지금 테마 <b>✈️ 여행(특가)</b> · <b>🐧 펭귄특가</b> 실측 30%↑ 특가로 주제·할인율/가격/조건·실가격 비교 양식을 채웁니다.';
+    if (theme === 'life') return '지금 테마 <b>📰 생활정보</b> · 지원금·일정·살림 비교 중 고른 세부 성격(지원금·혜택 / 일정·행사 / 육아·살림 / 꿀팁)의 뼈대로 주제·참고 자료·양식을 세팅합니다.';
     var n = pickOf(theme), st = styleOf(theme, n);
     return '지금 테마 <b>' + m.icon + ' ' + esc(m.name) + '</b> · ' + (st ? esc((n === 4 ? '4번 내 양식' : n + '번 ' + (st.name || ''))) : '기본 양식') +
       '의 구조·호흡·기호·도입 훅·사진 자리를 <b>[📋 이 테마 참고 틀]</b>에 올리고 <b>[🤖 AI 본문 생성]</b> 자리로 이동합니다.';
@@ -15431,7 +15590,7 @@ var CSVoice = (function () {
     var h = '';
     REF_ORDER.forEach(function (k) {
       var t = REF[k] || {};
-      var short = { travel: '여행', selfhelp: '자기계발', economy: '경제 책', econ: '경제·재테크', novel: '소설', stock: '주식', living: '생활', revu: '리뷰', daily: '일상', cooking: '요리', parenting: '육아', hottem: 'SNS핫템' }[k] || t.name || k;
+      var short = { travel: '여행', selfhelp: '자기계발', economy: '경제 책', econ: '경제·재테크', life: '생활정보', novel: '소설', stock: '주식', living: '생활', revu: '리뷰', daily: '일상', cooking: '요리', parenting: '육아', hottem: 'SNS핫템' }[k] || t.name || k;
       h += '<button type="button" class="bat" data-bat="' + k + '" aria-pressed="false">' + esc(t.emoji || '📝') + ' ' + esc(short) + '</button>';
     });
     host.innerHTML = h;
@@ -16262,7 +16421,7 @@ var CSVoice = (function () {
        · deals/revu = data/*.json 실측을 먼저 읽고, 검색어가 있으면 API를 더한다.
        ================================================================== */
     var LC5_ORIGIN = 'https://stock-dashboard-live-bice.vercel.app';
-    var LC5_THEME_NAME = { economy:'경제 책', selfhelp:'자기계발', hottem:'SNS 핫템 가격비교', living:'생활지혜', travel:'여행(특가)', daily:'일상·에세이', econ:'경제·재테크', revu:'리뷰' };
+    var LC5_THEME_NAME = { economy:'경제 책', selfhelp:'자기계발', hottem:'SNS 핫템 가격비교', living:'생활지혜', travel:'여행(특가)', daily:'일상·에세이', econ:'경제·재테크', revu:'리뷰', life:'생활정보', shopping:'쇼핑 커넥트' };
     var LC5_DEF = {
       econ: { label:'경제·재테크', emoji:'💰', theme:'econ', tone:'정보 전달 전문가 톤', struct:'비교분석형',
         ph:'예) 연말정산 환급금, 12월에 확인할 것',
@@ -16280,17 +16439,23 @@ var CSVoice = (function () {
         ph:'예) 체험단으로 받은 텀블러 2주 써보니',
         btn:'🔍 오늘의 리뷰 후보 찾기',
         q:['체험단 후기 쓸 때 꼭 넣는 항목','주방 살림템 3주 실사용','아이 간식 내돈내산','가전 3주 써본 장단점'] },
-      travel: { label:'여행·라이프', emoji:'✈️', theme:'travel', tone:'친근한 육아/생활 구어체', struct:'체크리스트형',
-        ph:'예) 12월 아이와 당일치기 눈꽃 나들이',
-        btn:'🔍 오늘의 여행·라이프 후보 찾기',
-        q:['12월 아이와 눈꽃 나들이','실내 키즈 명소 3곳','온천 가족 여행 준비물','주차·입장료까지 정리'] },
+      /* 📰 폭스 생활정보 (2026-12-03 — 「여행·라이프」를 전면 개편) */
+      life: { label:'폭스 생활정보', emoji:'📰', theme:'life', tone:'정보 전달 전문가 톤', struct:'지원금·혜택 조건표형',
+        ph:'예) 12월에 신청할 정부 지원금 3가지',
+        btn:'🔍 오늘의 생활정보 후보 찾기',
+        q:['12월에 신청할 정부 지원금','연말정산·건강검진 일정','이번 주말 전국 축제·행사','아기 이유식·기저귀 비교'] },
+      /* 🛍️ 쇼핑 커넥트 — 칩 줄에는 넣지 않고 전용 영역(shopConn)에서 고른다. 양식은 생활정보(life)를 그대로 쓴다. */
+      shopping: { label:'쇼핑 커넥트', emoji:'🛍️', theme:'life', tone:'객관 스펙·가격 비교 큐레이션 톤', struct:'고민 상황 → 체크포인트 → 스펙·가격 비교 → 상황별 추천',
+        ph:'예) 아기 치약 6종 실제 판매가 비교',
+        btn:'🛍️ 인기 상품 찾기',
+        q:['아기 치약 비교','반찬 배달 가격','아기 바디워시','가습기 추천'] },
       /* ☕ 원클릭 일상글 — 한 줄 메모만 적으면 오늘 실제 소식으로 사실을 맞춰 따뜻한 1인칭 에세이를 쓴다 */
       daily: { label:'일상·에세이', emoji:'☕', theme:'daily', tone:'감성 스토리텔링 톤', struct:'톡·대화체형',
         ph:'예) 어제 대한민국 축구경기 져서 아쉬움',
         btn:'☕ 오늘의 일상 후보 찾기', newsBtn:'☕ 오늘의 일상 후보',
         q:['어제 대한민국 축구경기 져서 아쉬움','오늘 아이들과 동탄 호수공원 산책','비 오는 일요일 오후에','퇴근길에 본 노을'] }
     };
-    var LC5_ORDER = ['econ','book','deals','revu','travel','daily'];
+    var LC5_ORDER = ['econ','book','deals','revu','life','daily'];
     var LC5_FOX = {
       hello:{ file:'official_1.png', label:'안녕!' },
       best:{ file:'official_2.png', label:'최고👍' },
@@ -16311,6 +16476,8 @@ var CSVoice = (function () {
     };
     var KEY_LC5 = 'content_lc5_active_v1';
     var LC5 = { key: lsGet(KEY_LC5, ''), items: [], at: 0, busy: false, src: '' };
+    /* 🔁 옛 카테고리 키(travel = 여행·라이프)는 생활정보로 옮긴다(2026-12-03) */
+    if (LC5.key === 'travel') { LC5.key = 'life'; lsSet2(KEY_LC5, 'life'); }
 
     function lc5Def(k){ return LC5_DEF[k] || null; }
     function lc5Base(){ try { return (window.CSAI && typeof window.CSAI.run === 'function') ? LC5_ORIGIN : ''; } catch(e){ return ''; } }
@@ -16364,6 +16531,8 @@ var CSVoice = (function () {
     function lc5Sync(soft){
       var d = lc5Def(LC5.key);
       var sb = q('#lc5SearchBtn'), qi = q('#lc5Q'), tp = q('#topic'), tq = q('#topicQuick'), nx = q('#lc5Now');
+      /* 🔔 카테고리 변경 알림 — 생활정보 세부 성격·폭스 이미지·쇼핑 영역이 이 이벤트를 듣는다(2026-12-03) */
+      try { window.dispatchEvent(new CustomEvent('lc5:change', { detail: { key: LC5.key, def: d || null } })); } catch (eEv) {}
       if (!d){
         if (nx) nx.textContent = '아직 안 고름';
         return;
@@ -16373,7 +16542,7 @@ var CSVoice = (function () {
       if (tp) tp.placeholder = d.ph;
       if (tq) tq.innerHTML = d.q.map(function(x){ return '<button class="qchip" type="button" data-topic="' + esc(x) + '">' + esc(x) + '</button>'; }).join('');
       var tn5 = LC5_THEME_NAME[d.theme] || d.theme;
-      if (nx) nx.textContent = d.emoji + ' ' + d.label + (tn5 && tn5 !== d.label ? ' · ' + tn5 : '');
+      if (nx) nx.textContent = d.emoji + ' ' + d.label + (tn5 && tn5 !== d.label && d.label.indexOf(tn5) < 0 ? ' · ' + tn5 : '');
       /* 블로그 양식·테마 칩 + 양식(스타일)까지 실제로 그 테마로 옮긴다 — 카테고리가 있으면 soft 여도 옮긴다 */
       lc5ApplyTheme(d.theme);
       var tone = q('#lifeTone'), st = q('#lifeStruct'), rnd = q('#lifeStructRand'), now = q('#lifeStructNow');
@@ -16936,6 +17105,8 @@ var CSVoice = (function () {
 
     window.CS2_LC5 = {
       current: function(){ return LC5.key; },
+      /* 특정 카테고리로 확정(쇼핑 커넥트 영역이 호출) — 이미 그 카테고리면 아무 것도 하지 않는다 */
+      set: function(k){ try { if (k && lc5Def(k) && LC5.key !== k){ lc5Pick(k); return true; } return LC5.key === k; } catch(eSet){ return false; } },
       def: function(){ return lc5Def(LC5.key); },
       pick: lc5Pick,
       deselect: function(quiet){ return lc5Desel(quiet !== false); },
@@ -34368,6 +34539,353 @@ var CSVoice = (function () {
   window.INFOGRAM = { init: init, run: run, save: savePng, rerender: rerender, state: state };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+})();
+</script>
+<script>
+/* 🛍️ 쇼핑 커넥트 · 🖼️ 도서 표지/상품 이미지 · 📰 생활정보 세부 성격 (2026-12-03) */
+(function () {
+  'use strict';
+  var ORIGIN = 'https://stock-dashboard-live-bice.vercel.app';
+  var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  function $(sel) { try { return document.querySelector(sel); } catch (e) { return null; } }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
+  function toast(msg) { try { if (window.csToast) window.csToast(msg); } catch (e) {} }
+  function apiBase() {
+    try { if (window.CSAI && typeof window.CSAI.run === 'function') return ORIGIN; } catch (e) {}
+    return '';
+  }
+  function apiPost(body, ms) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, ms || 45000);
+    return fetch(apiBase() + '/api/content-ai', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body), signal: ctrl.signal, cache: 'no-store'
+    }).then(function (r) {
+      clearTimeout(timer);
+      return r.text().then(function (t) {
+        var j = null;
+        try { j = JSON.parse(t); } catch (e) {}
+        if (!j) throw new Error('서버 응답을 읽지 못했습니다(HTTP ' + r.status + ')');
+        return j;
+      });
+    }, function (e) {
+      clearTimeout(timer);
+      throw new Error((e && e.name === 'AbortError') ? '시간이 초과됐습니다 — 다시 시도해 주세요.' : String((e && e.message) || e));
+    });
+  }
+  function dlUrl(u, name) {
+    return apiBase() + '/api/content-ai?action=photo-dl&u=' + encodeURIComponent(u) + (name ? '&name=' + encodeURIComponent(name) : '');
+  }
+  function copy(t, msg) {
+    var done = function (ok) { toast(ok ? (msg || '복사했습니다.') : '복사하지 못했습니다 — 길게 눌러 직접 복사해 주세요.'); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(String(t || '')).then(function () { done(true); }, function () { done(false); });
+        return;
+      }
+    } catch (e) {}
+    done(false);
+  }
+  function stamp() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  /* ───────────── 📰 생활정보 세부 성격 ───────────── */
+  var SUBS = [
+    { key: 'grant', label: '지원금·혜택형', struct: '지원금·혜택 조건표형', hint: '대상·기간·금액·신청처를 조건표로' },
+    { key: 'calendar', label: '일정·행사형', struct: '일정·행사 캘린더형', hint: '날짜·장소·요금을 시간순으로' },
+    { key: 'compare', label: '육아·살림 비교형', struct: '육아·살림 스펙비교형', hint: '같은 기준으로 후보를 나란히' },
+    { key: 'tip', label: '생활 꿀팁형', struct: '생활 꿀팁 3단계형', hint: '준비물 → 1·2·3단계 → 주의' }
+  ];
+  var SUB_KEY = 'cs2_lifeinfo_sub_v1';
+  function subGet() { try { return localStorage.getItem(SUB_KEY) || 'grant'; } catch (e) { return 'grant'; } }
+  function subDef(k) { var f = SUBS.filter(function (x) { return x.key === k; })[0]; return f || SUBS[0]; }
+  function subRender() {
+    var host = $('#lc5SubChips');
+    if (!host) return;
+    var cur = subGet();
+    host.innerHTML = SUBS.map(function (x) {
+      return '<button type="button" class="lc5subchip' + (x.key === cur ? ' on' : '') + '" data-lc5sub="' + x.key + '" aria-pressed="' + (x.key === cur ? 'true' : 'false') + '" title="' + esc(x.hint) + '">' +
+        '<b>' + esc(x.label) + '</b><span>' + esc(x.hint) + '</span></button>';
+    }).join('');
+  }
+  function subApply(k, quiet) {
+    var d = subDef(k);
+    try { localStorage.setItem(SUB_KEY, d.key); } catch (e) {}
+    var st = document.getElementById('lifeStruct');
+    if (st) {
+      var has = false;
+      for (var i = 0; i < st.options.length; i++) { if (st.options[i].value === d.struct) { has = true; break; } }
+      if (has) st.value = d.struct;
+    }
+    var rd = document.getElementById('lifeStructRand');
+    if (rd) rd.checked = false;
+    var now = document.getElementById('lifeStructNow');
+    if (now) now.innerHTML = '이번 글 구조: <b>' + esc(d.struct) + '</b> (생활정보 · ' + esc(d.label) + ')';
+    subRender();
+    if (!quiet) toast('📰 생활정보 · ' + d.label + ' — 글 구조를 「' + d.struct + '」로 맞췄습니다.');
+  }
+
+  /* ───────────── 🦊 카테고리별 폭스 대표 이미지(740×486) ───────────── */
+  var FOX_BY = {
+    life: ['family_1.jpg', 'official_1.jpg', 'season_1.jpg'],
+    shopping: ['shop_1.jpg', 'shop_2.jpg', 'official_2.jpg'],
+    econ: ['official_2.jpg', 'stock_chart.jpg', 'season_2.jpg'],
+    book: ['official_1.jpg', 'it_1.jpg', 'season_1.jpg'],
+    deals: ['shop_1.jpg', 'travel_1.jpg', 'family_2.jpg'],
+    revu: ['shop_2.jpg', 'cook_ok.jpg', 'family_1.jpg'],
+    daily: ['season_1.jpg', 'family_2.jpg', 'cook_start.jpg']
+  };
+  function foxUrl(file) { try { return new URL('assets/fox/' + file, location.href).href; } catch (e) { return 'assets/fox/' + file; } }
+  function foxRender(key) {
+    var box = $('#lc5FoxPick'), row = $('#lc5FoxRow');
+    if (!box || !row) return;
+    var list = FOX_BY[key] || [];
+    if (!list.length) { box.hidden = true; row.innerHTML = ''; return; }
+    box.hidden = false;
+    row.innerHTML = list.map(function (f) {
+      var u = foxUrl(f);
+      return '<div class="lc5foxcell"><img src="' + esc(u) + '" alt="폭스 대표 이미지" loading="lazy">' +
+        '<div class="fxacts"><a href="' + esc(u) + '" download="fox_' + esc(f) + '">⬇ 저장</a>' +
+        '<button type="button" data-foxcopy="' + esc(f) + '">🔗 URL</button></div></div>';
+    }).join('');
+  }
+
+  /* ───────────── 🛍️ 쇼핑 커넥트 ───────────── */
+  var SHOP = { q: '', items: [], picked: {}, busy: false };
+  var POPULAR = [
+    { label: '아기 치약', q: '아기 치약' }, { label: '반찬 배달', q: '반찬 배달' },
+    { label: '아기 바디워시', q: '아기 바디워시' }, { label: '가습기', q: '가습기' },
+    { label: '겨울 이불', q: '겨울 이불' }, { label: '에어프라이어', q: '에어프라이어' },
+    { label: '무선청소기', q: '무선청소기' }, { label: '초등 도시락통', q: '초등 도시락통' }
+  ];
+  function shopState(html, kind) {
+    var el = $('#shopState'); if (!el) return;
+    el.className = 'shopstate' + (kind ? ' ' + kind : '');
+    el.innerHTML = html;
+  }
+  function shopPopularRender() {
+    var host = $('#shopPopular'); if (!host) return;
+    host.innerHTML = POPULAR.map(function (x) {
+      return '<button type="button" class="shoppopchip" data-popq="' + esc(x.q) + '">' + esc(x.label) + '</button>';
+    }).join('');
+  }
+  function shopCount() {
+    var n = Object.keys(SHOP.picked).filter(function (k) { return SHOP.picked[k]; }).length;
+    var el = $('#shopPicked'); if (el) el.textContent = n + '개 선택';
+    var btn = $('#shopDraft');
+    if (btn) { btn.disabled = n === 0; btn.textContent = n ? '✍️ 고른 상품 ' + n + '개로 원고 쓰기' : '🤖 고른 상품으로 원고 쓰기'; }
+    var foot = $('#shopFoot'); if (foot) foot.hidden = SHOP.items.length === 0;
+    return n;
+  }
+  function shopRender() {
+    var list = $('#shopList'); if (!list) return;
+    if (!SHOP.items.length) { list.hidden = true; list.innerHTML = ''; shopCount(); return; }
+    list.hidden = false;
+    list.innerHTML = '<div class="shopnote">' + esc(SHOP.q) + ' · ' + SHOP.items.length + '개 · 에누리 실측 — 카드를 누르면 선택/해제됩니다. 2~6개를 고르세요.</div>' +
+      SHOP.items.map(function (x, i) {
+        var on = !!SHOP.picked[i];
+        return '<div class="shopcard' + (on ? ' on' : '') + '" role="button" tabindex="0" data-shoppick="' + i + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          '<div class="shopimg">' + (x.image ? '<img src="' + esc(x.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') + (on ? '<span class="shopmark">✓</span>' : '') + '</div>' +
+          '<div class="shopbody"><div class="shopt">' + esc(x.name) + '</div>' +
+          '<div class="shopm">' + [esc(x.priceText), esc(x.seller), (x.rating ? '⭐' + esc(x.rating) + (x.reviewCount ? '(' + esc(x.reviewCount) + ')' : '') : ''), esc(x.delivery || '')].filter(Boolean).join(' · ') + '</div>' +
+          '<div class="shopacts">' +
+          (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">🔗 상품 페이지</a>' : '') +
+          (x.image ? '<a href="' + esc(dlUrl(x.image, 'product_' + (i + 1) + '.jpg')) + '">⬇ 이미지</a>' : '') +
+          '</div></div></div>';
+      }).join('');
+    shopCount();
+  }
+  function shopSearch(qv) {
+    if (SHOP.busy) return;
+    var q = String(qv == null ? (($('#shopQ') || {}).value || '') : qv).trim();
+    if (!q) { toast('찾을 상품을 넣어 주세요(예: 아기 치약).'); var i0 = $('#shopQ'); if (i0) i0.focus(); return; }
+    SHOP.busy = true; SHOP.q = q;
+    var btn = $('#shopGo'); if (btn) { btn.disabled = true; btn.textContent = '⏳ 찾는 중…'; }
+    shopState('⏳ 에누리 가격비교에서 「' + esc(q) + '」 실제 판매 상품을 읽는 중…');
+    apiPost({ action: 'shopping-search', q: q, limit: 6 }, 50000).then(function (j) {
+      SHOP.items = (j && j.items) || [];
+      SHOP.picked = {};
+      if (SHOP.items.length) {
+        shopState('✅ <b>' + esc(q) + '</b> — 실제 판매 중인 상품 <b>' + SHOP.items.length + '</b>개 (에누리 실측)' +
+          (j.note ? '<br><span class="dim">' + esc(j.note) + '</span>' : ''), 'ok');
+      } else {
+        shopState('⚠️ ' + esc((j && j.message) || '상품을 찾지 못했습니다.'), 'bad');
+      }
+      shopRender();
+    }).catch(function (e) {
+      shopState('⚠️ ' + esc(String((e && e.message) || e)), 'bad');
+    }).then(function () {
+      SHOP.busy = false;
+      if (btn) { btn.disabled = false; btn.textContent = '🛍️ 인기 상품 찾기'; }
+    });
+  }
+  function shopDraft() {
+    var idx = Object.keys(SHOP.picked).filter(function (k) { return SHOP.picked[k]; })
+      .map(Number).sort(function (a, b) { return a - b; });
+    if (!idx.length) { toast('먼저 상품을 골라 주세요.'); return; }
+    var L = [];
+    L.push('[🛍️ 쇼핑 커넥트 — 에누리 실측 상품 · ' + stamp() + ']');
+    L.push('검색어: ' + SHOP.q + ' · 선택 ' + idx.length + '개');
+    idx.forEach(function (i, n) {
+      var x = SHOP.items[i];
+      if (!x) return;
+      L.push((n + 1) + ') ' + x.name + ' — ' + (x.priceText || '가격 미표기') + ' · 판매처 ' + (x.seller || '미표기') +
+        (x.delivery ? ' · ' + x.delivery : '') +
+        (x.rating ? ' · 평점 ' + x.rating + (x.reviewCount ? '(' + x.reviewCount + ')' : '') : ''));
+      if (x.url) L.push('   상품 페이지: ' + x.url);
+    });
+    L.push('※ 가격·판매처·평점은 에누리 가격비교 실측값입니다. 옵션·배송비·쿠폰에 따라 결제 총액이 달라집니다.');
+    L.push('※ 이 상품들은 내가 사서 써 본 것이 아니다 — 1인칭 사용 후기(내돈내산·써봤더니) 금지. 스펙·가격·구매자 리뷰 요약만 쓴다.');
+    var src = document.getElementById('srcMaterial');
+    if (src) { src.value = L.join('\n'); try { src.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} }
+    var tp = document.getElementById('topic');
+    var topic = SHOP.q + ' 고르는 기준 — 실제 판매가 ' + idx.length + '종 비교';
+    if (tp) { tp.value = topic.slice(0, 80); try { tp.dispatchEvent(new Event('input', { bubbles: true })); } catch (e2) {} }
+    try { if (window.CS2_LC5 && window.CS2_LC5.set) window.CS2_LC5.set('shopping'); } catch (e3) {}
+    shopState('✅ 고른 상품 ' + idx.length + '개를 [참고 자료]에 넣고 카테고리를 <b>🛍️ 쇼핑 커넥트</b>로 바꿨습니다 — 원고를 씁니다.', 'ok');
+    var g = document.getElementById('stepGenBtn');
+    if (g) {
+      try { g.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e4) {}
+      setTimeout(function () { try { g.click(); } catch (e5) {} }, 500);
+    }
+  }
+
+  /* ───────────── 🖼️ 도서 표지 · 상품 공식 이미지 ───────────── */
+  var IMG = { kind: 'book', items: [], busy: false };
+  function imgState(html, kind) {
+    var el = $('#imgState'); if (!el) return;
+    el.className = 'shopstate' + (kind ? ' ' + kind : '');
+    el.innerHTML = html;
+  }
+  function imgRender() {
+    var grid = $('#imgList'); if (!grid) return;
+    if (!IMG.items.length) { grid.hidden = true; grid.innerHTML = ''; return; }
+    grid.hidden = false;
+    grid.innerHTML = IMG.items.map(function (x, i) {
+      var big = x.imageBig || x.image;
+      return '<div class="imgcell"><div class="imgbox"><img src="' + esc(big) + '" alt="' + esc(x.title) + '" loading="lazy" referrerpolicy="no-referrer" data-imgsmall="' + esc(x.image || '') + '" onerror="if(this.dataset.imgsmall&&this.src!==this.dataset.imgsmall){this.src=this.dataset.imgsmall;}"></div>' +
+        '<div class="imgt2">' + esc(x.title) + '</div><div class="imgm">' + esc(x.meta || '') + '</div>' +
+        '<div class="imgb"><a href="' + esc(dlUrl(big, (IMG.kind === 'book' ? 'cover_' : 'product_') + (i + 1) + '.jpg')) + '">⬇ 저장</a>' +
+        '<button type="button" data-imgcopy="' + i + '">🔗 URL 복사</button>' +
+        (x.page ? '<a href="' + esc(x.page) + '" target="_blank" rel="noopener noreferrer">↗ 원본</a>' : '') +
+        '</div></div>';
+    }).join('');
+  }
+  function imgSearch() {
+    if (IMG.busy) return;
+    var qv = String((($('#imgQ') || {}).value || '')).trim();
+    if (!qv) { toast(IMG.kind === 'book' ? '책 제목을 넣어 주세요.' : '상품명을 넣어 주세요.'); var i0 = $('#imgQ'); if (i0) i0.focus(); return; }
+    IMG.busy = true;
+    var btn = $('#imgGo'); if (btn) { btn.disabled = true; btn.textContent = '⏳ 찾는 중…'; }
+    imgState('⏳ ' + (IMG.kind === 'book' ? '알라딘에서' : '에누리에서') + ' 「' + esc(qv) + '」 이미지를 찾는 중…');
+    apiPost({ action: 'image-search', kind: IMG.kind, q: qv, limit: IMG.kind === 'book' ? 8 : 6 }, 50000).then(function (j) {
+      IMG.items = (j && j.items) || [];
+      if (IMG.items.length) {
+        imgState('✅ <b>' + esc(qv) + '</b> — ' + esc((j && j.sourceName) || '') + ' 이미지 <b>' + IMG.items.length + '</b>장' +
+          (j.note ? '<br><span class="dim">' + esc(j.note) + '</span>' : ''), 'ok');
+      } else {
+        imgState('⚠️ ' + esc((j && j.message) || '이미지를 찾지 못했습니다.'), 'bad');
+      }
+      imgRender();
+    }).catch(function (e) {
+      imgState('⚠️ ' + esc(String((e && e.message) || e)), 'bad');
+    }).then(function () {
+      IMG.busy = false;
+      if (btn) { btn.disabled = false; btn.textContent = '🖼️ 이미지 찾기'; }
+    });
+  }
+
+  /* ───────────── 배선 ───────────── */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var sub = t.closest('[data-lc5sub]');
+    if (sub) { ev.preventDefault(); subApply(sub.getAttribute('data-lc5sub')); return; }
+    var fc = t.closest('[data-foxcopy]');
+    if (fc) { ev.preventDefault(); copy(foxUrl(fc.getAttribute('data-foxcopy')), '폭스 이미지 주소를 복사했습니다.'); return; }
+    var pop = t.closest('[data-popq]');
+    if (pop) {
+      ev.preventDefault();
+      var pv = pop.getAttribute('data-popq');
+      var qi = $('#shopQ'); if (qi) qi.value = pv;
+      shopSearch(pv);
+      return;
+    }
+    if (t.closest('#shopGo')) { ev.preventDefault(); shopSearch(); return; }
+    if (t.closest('#shopDraft')) { ev.preventDefault(); shopDraft(); return; }
+    if (t.closest('#shopClear')) {
+      ev.preventDefault();
+      SHOP.picked = {}; shopRender();
+      shopState('선택을 해제했습니다 — 카드를 눌러 다시 고르세요.');
+      return;
+    }
+    var card = t.closest('[data-shoppick]');
+    if (card) {
+      if (t.closest('a')) return;   /* 카드 안 링크(상품 페이지·이미지 저장)는 선택 토글이 아니다 */
+      ev.preventDefault();
+      var k = card.getAttribute('data-shoppick');
+      SHOP.picked[k] = !SHOP.picked[k];
+      shopRender();
+      return;
+    }
+    var tab = t.closest('[data-imgkind]');
+    if (tab) {
+      ev.preventDefault();
+      IMG.kind = tab.getAttribute('data-imgkind') === 'product' ? 'product' : 'book';
+      IMG.items = []; imgRender();
+      Array.prototype.forEach.call(document.querySelectorAll('.imgtab'), function (b) {
+        var on = b.getAttribute('data-imgkind') === IMG.kind;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      var qi2 = $('#imgQ');
+      if (qi2) qi2.placeholder = IMG.kind === 'book' ? '예) 미움받을 용기, 연말정산' : '예) 아기 치약, 가습기';
+      imgState(IMG.kind === 'book'
+        ? '책 제목을 넣으면 알라딘의 실제 표지를 찾습니다(실패 시 Open Library).'
+        : '상품명을 넣으면 판매처 썸네일을 찾습니다(에누리 실측).');
+      return;
+    }
+    if (t.closest('#imgGo')) { ev.preventDefault(); imgSearch(); return; }
+    var cp = t.closest('[data-imgcopy]');
+    if (cp) {
+      ev.preventDefault();
+      var it = IMG.items[Number(cp.getAttribute('data-imgcopy')) || 0];
+      if (it) copy(it.imageBig || it.image, '이미지 주소를 복사했습니다 — 붙여넣으면 블로그에 그대로 들어갑니다.');
+      return;
+    }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    var t = ev.target;
+    if (!t || !t.id) return;
+    if (t.id === 'shopQ') { ev.preventDefault(); shopSearch(); }
+    else if (t.id === 'imgQ') { ev.preventDefault(); imgSearch(); }
+  });
+
+  /* 카테고리 변경 → 세부 성격·폭스 이미지·쇼핑 영역 맞춤 */
+  function onCat(key) {
+    var subBox = $('#lc5Sub'), shopBox = $('#shopConn');
+    if (subBox) subBox.hidden = (key !== 'life');
+    if (key === 'life') { subRender(); subApply(subGet(), true); }
+    foxRender(key);
+    if (shopBox) shopBox.classList.toggle('focus', key === 'shopping');
+  }
+  function boot() {
+    shopPopularRender();
+    shopCount();
+    subRender();
+    try { if (window.CS2_LC5 && window.CS2_LC5.current) onCat(window.CS2_LC5.current()); } catch (e) {}
+    window.addEventListener('lc5:change', function (ev) {
+      var k = (ev && ev.detail && ev.detail.key) || '';
+      onCat(k);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  window.CS2_SHOP = { search: shopSearch, draft: shopDraft, img: imgSearch };
 })();
 </script>
 </body>
