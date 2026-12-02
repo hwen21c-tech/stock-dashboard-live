@@ -3134,7 +3134,9 @@ function pickOpeningHint(todayIso, opening, lastThemes) {
     if (theme || l0) {
       return {
         theme,
-        themePct: p0 && Number.isFinite(p0.chg) ? p0.chg : null,
+        /* themePct 는 '테마 이름이 있을 때만' — 이름이 없는데 picks[0].chg 를 테마 등락률로 쓰면
+         * 대장(leader) 이름에 다른 종목의 등락률이 붙는다(2026-12-02 09:06 실측). */
+        themePct: theme && p0 && Number.isFinite(p0.chg) ? p0.chg : null,
         leader: l0 && l0.name ? l0.name : null,
         leaderPct: l0 && Number.isFinite(l0.chg) ? l0.chg : null,
         date: op.leaderFor || op.forDate || null,
