@@ -2158,8 +2158,8 @@
   {
    "t": "16:00",
    "tag": "",
-   "state": "wait",
-   "waitLabel": "브리핑 대기"
+   "state": "miss",
+   "waitLabel": "미집계 — 그 시각 자동동기화 누락(추측값 없음)"
   }
  ],
  "index_hourly_flow": {

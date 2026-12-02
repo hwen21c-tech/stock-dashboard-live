@@ -3,15 +3,15 @@
  "source": "스탁이지(stockeasy.intellio.kr) 테마보드 실시간 미리보기 · 익명 공개 응답",
  "sourceApi": "https://stockeasy.intellio.kr/stockdata/api/v1/market-board/landing-data",
  "via": "landing-data",
- "fetchedAt": "2026-12-02 15:17:13",
- "updatedAt": "2026-12-02T15:16:53.281511+09:00",
+ "fetchedAt": "2026-12-02 16:45:27",
+ "updatedAt": "2026-12-02T16:45:07.358803+09:00",
  "updatedAgeMin": 0.3,
  "stale": false,
  "themeCount": 6,
  "codes": [
-  "294630",
   "006340",
   "042370",
+  "294630",
   "250060",
   "002240",
   "017510",
@@ -26,24 +26,24 @@
    "avgRS": 88,
    "stocks": [
     {
-     "code": "294630",
-     "name": "서남",
-     "chg": 29.2,
-     "value_eok": 55.33,
-     "verified": true
-    },
-    {
      "code": "006340",
      "name": "대원전선",
-     "chg": 28.2,
-     "value_eok": 2918.59,
+     "chg": 29.9,
+     "value_eok": 2983.8,
      "verified": true
     },
     {
      "code": "042370",
      "name": "비츠로테크",
-     "chg": 24.4,
-     "value_eok": 717.06,
+     "chg": 26.3,
+     "value_eok": 731.94,
+     "verified": true
+    },
+    {
+     "code": "294630",
+     "name": "서남",
+     "chg": 24.9,
+     "value_eok": 56.35,
      "verified": true
     }
    ]
@@ -57,21 +57,21 @@
      "code": "250060",
      "name": "모비스",
      "chg": 29.9,
-     "value_eok": 74.96,
-     "verified": true
-    },
-    {
-     "code": "294630",
-     "name": "서남",
-     "chg": 29.2,
-     "value_eok": 55.33,
+     "value_eok": 75.16,
      "verified": true
     },
     {
      "code": "042370",
      "name": "비츠로테크",
-     "chg": 24.4,
-     "value_eok": 717.06,
+     "chg": 26.3,
+     "value_eok": 731.94,
+     "verified": true
+    },
+    {
+     "code": "294630",
+     "name": "서남",
+     "chg": 24.9,
+     "value_eok": 56.35,
      "verified": true
     }
    ]
@@ -85,21 +85,21 @@
      "code": "250060",
      "name": "모비스",
      "chg": 29.9,
-     "value_eok": 74.96,
+     "value_eok": 75.16,
      "verified": true
     },
     {
      "code": "042370",
      "name": "비츠로테크",
-     "chg": 24.4,
-     "value_eok": 717.06,
+     "chg": 26.3,
+     "value_eok": 731.94,
      "verified": true
     },
     {
      "code": "002240",
      "name": "고려제강",
-     "chg": 16.6,
-     "value_eok": 318.49,
+     "chg": 16.1,
+     "value_eok": 327.07,
      "verified": true
     }
    ]
@@ -112,21 +112,21 @@
     {
      "code": "006340",
      "name": "대원전선",
-     "chg": 28.2,
-     "value_eok": 2918.59,
+     "chg": 29.9,
+     "value_eok": 2983.8,
      "verified": true
     },
     {
      "code": "042370",
      "name": "비츠로테크",
-     "chg": 24.4,
-     "value_eok": 717.06
+     "chg": 26.3,
+     "value_eok": 731.94
     },
     {
      "code": "017510",
      "name": "세명전기",
-     "chg": 13.7,
-     "value_eok": 298.08
+     "chg": 14.0,
+     "value_eok": 301.2
     }
    ]
   },
@@ -136,22 +136,22 @@
    "avgRS": 56,
    "stocks": [
     {
-     "code": "294630",
-     "name": "서남",
-     "chg": 29.2,
-     "value_eok": 55.33
-    },
-    {
      "code": "042370",
      "name": "비츠로테크",
-     "chg": 24.4,
-     "value_eok": 717.06
+     "chg": 26.3,
+     "value_eok": 731.94
+    },
+    {
+     "code": "294630",
+     "name": "서남",
+     "chg": 24.9,
+     "value_eok": 56.35
     },
     {
      "code": "488900",
      "name": "비츠로넥스텍",
-     "chg": 12.8,
-     "value_eok": 189.73
+     "chg": 14.6,
+     "value_eok": 193.3
     }
    ]
   },
@@ -163,20 +163,20 @@
     {
      "code": "006340",
      "name": "대원전선",
-     "chg": 28.2,
-     "value_eok": 2918.59
+     "chg": 29.9,
+     "value_eok": 2983.8
     },
     {
      "code": "006260",
      "name": "LS",
-     "chg": 11.6,
-     "value_eok": 936.64
+     "chg": 12.4,
+     "value_eok": 946.29
     },
     {
      "code": "010120",
      "name": "LS ELECTRIC",
-     "chg": 7.1,
-     "value_eok": 2986.93
+     "chg": 7.4,
+     "value_eok": 3016.76
     }
    ]
   }

@@ -1,26 +1,26 @@
 {
  "schema": "fox-stock-snapshot/v1",
- "updatedAt": "2026-12-02T12:26:31+09:00",
+ "updatedAt": "2026-12-02T16:26:17+09:00",
  "basis": "네이버 일봉 마지막 거래일 종가(장 마감 후 스냅샷) · 실시간은 /api/stock-live",
  "tradeDate": "2026-12-02",
  "indices": [
   {
    "key": "KOSPI",
    "name": "코스피",
-   "price": 5332.28,
+   "price": 5348.86,
    "open": 5383.17,
    "high": 5461.1,
    "low": 5307.91,
-   "changePct": 0.9
+   "changePct": 1.22
   },
   {
    "key": "KOSDAQ",
    "name": "코스닥",
-   "price": 734.54,
+   "price": 732.2,
    "open": 740.56,
    "high": 749.84,
-   "low": 730.76,
-   "changePct": 0.39
+   "low": 729.75,
+   "changePct": 0.07
   }
  ],
  "stocks": [
@@ -30,32 +30,21 @@
    "tradeDate": "2026-12-02",
    "open": 128600.0,
    "high": 136600.0,
-   "low": 123300.0,
-   "close": 125100.0,
-   "changePct": 1.38,
+   "low": 121700.0,
+   "close": 123700.0,
+   "changePct": 0.24,
    "valueEok": 2726.0
   },
   {
-   "code": "126340",
-   "name": "비나텍",
+   "code": "356680",
+   "name": "엑스게이트",
    "tradeDate": "2026-12-02",
-   "open": 128600.0,
-   "high": 136600.0,
-   "low": 123300.0,
-   "close": 125100.0,
-   "changePct": 1.38,
-   "valueEok": 661.0
-  },
-  {
-   "code": "399720",
-   "name": "가온칩스",
-   "tradeDate": "2026-12-02",
-   "open": 39800.0,
-   "high": 40050.0,
-   "low": 36950.0,
-   "close": 37350.0,
-   "changePct": 7.33,
-   "valueEok": 418.0
+   "open": 20000.0,
+   "high": 20500.0,
+   "low": 19260.0,
+   "close": 19840.0,
+   "changePct": 0.97,
+   "valueEok": 2721.0
   }
  ]
 }
