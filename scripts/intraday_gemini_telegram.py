@@ -6261,6 +6261,9 @@ def market_guard(facts, force=False, mode="intraday", slot=None):
     biz = (facts.get("flows") or {}).get("basis_date")
     today = now.strftime("%Y%m%d")
     ms = facts.get("market_status")
+    if mode == PREOPEN_MODE and str(ms or "").upper() == "CLOSE":
+        # 정상 거래일 08:50 은 PREOPEN 이다. CLOSE 면 휴장일이거나 예약이 장 마감 뒤로 밀린 것이다.
+        return True, f"휴장·장외 추정(장전인데 시장 상태 {ms})"
     if biz and biz != today and ms == "CLOSE":
         return True, f"휴장 추정(수급 기준일 {biz})"
     if mode in AFTER_MODES or mode == "close":
