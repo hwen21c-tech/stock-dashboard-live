@@ -1621,6 +1621,8 @@ function nxtTilesToThemes(tiles) {
       name: t.name,
       rank: i + 1,
       avgPct: typeof t.top5Avg === 'number' ? t.top5Avg : null,
+      /* changePct — 다른 화면·도구가 테마 등락률을 단일 필드로 읽어도 되도록 같은 값을 병기한다 */
+      changePct: typeof t.top5Avg === 'number' ? t.top5Avg : null,
       avgPctCalc: typeof t.top5Avg === 'number' ? t.top5Avg : null,
       top5Avg: typeof t.top5Avg === 'number' ? t.top5Avg : null,
       top4Avg: typeof t.top4Avg === 'number' ? t.top4Avg : null,
