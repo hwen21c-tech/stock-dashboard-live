@@ -14832,10 +14832,10 @@ var CSVoice = (function () {
     var urls = [FEED_PATH, V2.ORIGIN + '/data/content_auto_latest.json'];
     /* 강제 새로고침(force)일 때는 캐시 버스터를 붙인다 — GitHub Pages(max-age=600)·Vercel 엣지 캐시·브라우저 캐시를
        모두 비껴가고 항상 최신 JSON을 받아온다. (?cb=타임스탬프 · 이미 쿼리가 있으면 &로 붙인다) */
-    if (force){
-      var cb = 'cb=' + Date.now();
-      urls = urls.map(function (u) { return u + (u.indexOf('?') < 0 ? '?' : '&') + cb; });
-    }
+    /* 🚫 캐시 — force 여부와 무관하게 항상 버스터를 붙인다(옛 슬롯이 남는 문제, 2026-12-03).
+       fetchJsonT 가 cache:'no-store' 를 이미 보내므로 브라우저·CDN 양쪽을 비껴간다. */
+    var cb = 'cb=' + Date.now();
+    urls = urls.map(function (u) { return u + (u.indexOf('?') < 0 ? '?' : '&') + cb; });
     function one(i){
       return fetchJsonT(urls[i], 9000).then(function (j) {
         if (!j || typeof j !== 'object') throw new Error('빈 초안');
@@ -24720,9 +24720,32 @@ var CSVoice = (function () {
   }
   /* ③ 0~1.0초 오늘 날짜 스탬프 — 쿵 찍혔다가 자연스럽게 사라진다 */
   var FX_SLOT_SHORT = { '1': '장전', '2': '점심', '3': '마감', '4': '애프터', '5': '속보' };
+  /* 📅 배지 날짜는 '지금'이 아니라 불러온 슬롯의 날짜다(2026-12-03).
+     · 순서: spec.sig.date(피클 초안의 슬롯 날짜) → spec.slotDate → 인포그래픽 모델 date → 없으면 날짜를 찍지 않는다.
+     · 예전엔 new Date() 라서 어제(12/02) 애프터 대본이 오늘(12/03) 배지로 나왔다. */
+  function fxSlotDate() {
+    try {
+      var sp = S.spec || {};
+      var cand = (sp.sig && sp.sig.date) || sp.slotDate || (S.model && S.model.date) || '';
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(cand));
+      if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    } catch (e) {}
+    return null;
+  }
+  function fxSlotShortName() {
+    try {
+      var sl = String(((S.spec && S.spec.sig && S.spec.sig.slot) || ''));
+      var map = { pre: '장전', lunch: '점심', noon: '점심', close: '마감', after: '애프터',
+        weekend: '주말', dict: '사전', review: '오답노트', urgent: '속보' };
+      if (map[sl]) return map[sl];
+    } catch (e) {}
+    return FX_SLOT_SHORT[formulaKey('fox')] || '시황';
+  }
   function fxStampLabel() {
-    var d = new Date();
-    return '🦊 ' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + (FX_SLOT_SHORT[formulaKey('fox')] || '시황');
+    var d = fxSlotDate();
+    var slot = fxSlotShortName();
+    if (!d) return '🦊 ' + slot;                  /* 날짜를 모르면 오늘을 찍지 않는다 */
+    return '🦊 ' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + slot;
   }
   function drawDateStamp(ctx, t) {
     if (!(t <= 1.0)) return;
@@ -24921,8 +24944,8 @@ var CSVoice = (function () {
     try { ctx.letterSpacing = on ? '-1.5px' : '0px'; } catch (e) {}
   }
   function fxDateLabel() {
-    var d = new Date();
-    return pad(d.getMonth() + 1) + '/' + pad(d.getDate());
+    var d = fxSlotDate();
+    return d ? (pad(d.getMonth() + 1) + '/' + pad(d.getDate())) : '';   /* 모르면 빈 값 — 오늘 날짜를 지어내지 않는다 */
   }
   function fxHero(idx, n) { return idx === 0 || idx === n - 1 || n <= 2; }
 
@@ -26059,7 +26082,8 @@ var CSVoice = (function () {
     rec(SAFE.x, y + h / 2 - 7, 14, 14, 'fx-brand-dot');
     var f = '900 30px ' + FF;
     var bw0 = txLine(ctx, '폭스시그널', SAFE.x + 26, y + h / 2 + 1, f, '#FFFFFF', 'left', 'fx-brand-text');
-    var dlab = fxDateLabel() + ' ' + (FX_SLOT_SHORT[formulaKey('fox')] || '시황');
+    var dl0 = fxDateLabel();
+    var dlab = (dl0 ? dl0 + ' ' : '') + fxSlotShortName();
     var dfont = '800 21px ' + FF;
     txLine(ctx, dlab, SAFE.x + 26 + bw0 + 16, y + h / 2 + 1, dfont, 'rgba(226,232,240,.66)', 'left', 'fx-date');
     /* 우 — 진행 분수 · 시간대 배지(오렌지) · 위험 게이지 */
@@ -26380,7 +26404,7 @@ var CSVoice = (function () {
   }
   function imSummary(ctx, ic, x, y, w, h) {
     var inner = imCard(ctx, x, y, w, h, ic.title || '오늘의 한 장', ic.note || '');
-    var rows = (ic.rows || []).slice(0, 4);
+    var rows = imListOf(ic.rows).slice(0, 4).map(function (r) { return imObjOf(r, 'k'); });
     if (!rows.length) return false;
     var footH = ic.foot ? 48 : 0, gap = 12, n = rows.length, lines = Math.ceil(n / 2);
     var tw = Math.round((inner.w - gap) / 2);
@@ -26403,7 +26427,7 @@ var CSVoice = (function () {
   }
   function imSupply(ctx, ic, x, y, w, h) {
     var inner = imCard(ctx, x, y, w, h, ic.title || '수급 대결 — 외인·기관 vs 개인', ic.note || '');
-    var tug = ic.tug || {}, rows = (ic.rows || []).slice(0, 3);
+    var tug = imObjOf(ic.tug || {}, 'buyLabel'), rows = imListOf(ic.rows).slice(0, 3).map(function (r) { return imObjOf(r, 'who'); });
     var footH = ic.foot ? 50 : 0;
     txLine(ctx, '사는 쪽 ' + (tug.buyLabel || ''), inner.x, inner.y + 10, '900 19px ' + FF, IM.up, 'left', 'im-tug-bl');
     txLine(ctx, '파는 쪽 ' + (tug.sellLabel || ''), inner.x + inner.w, inner.y + 10, '900 19px ' + FF, IM.down, 'right', 'im-tug-sl');
@@ -26430,9 +26454,38 @@ var CSVoice = (function () {
     imFoot(ctx, inner, ic.foot);
     return true;
   }
+  /* 🛡️ 인포그래픽 모델 타입 방어(2026-12-03) — 문자열/객체 혼용·항목 누락에도 카드가 백지가 되지 않게 */
+  function imListOf(v) {
+    if (Array.isArray(v)) return v;
+    if (v == null || v === '') return [];
+    return [v];
+  }
+  function imObjOf(v, key) {
+    if (v && typeof v === 'object') return v;
+    var o = {};
+    o[key || 'title'] = String(v == null ? '' : v);
+    return o;
+  }
+  function imLineText(v) {
+    if (v && typeof v === 'object') return String(v.text || v.label || v.name || v.cond || v.title || '');
+    return String(v == null ? '' : v);
+  }
+  /* 그리다 실패해도 컷 자리를 비우지 않는다 — 최소 카드(제목·안내·꼬리말)로 대체 */
+  function imErrorCard(ctx, ic, x, y, w, h, err) {
+    try {
+      var inner = imCard(ctx, x, y, w, h, String((ic && ic.title) || '이 컷 그림을 그리지 못했습니다'), String((ic && ic.note) || ''));
+      var t = '모델 데이터 형식이 달라 그림 일부를 줄였습니다 — 대본 숫자는 그대로입니다';
+      var f = fitText(ctx, t, { w: inner.w, h: 44, base: 20, min: 12, weight: 800, lh: 1.24 });
+      for (var k = 0; k < f.lines.length && k < 2; k++) {
+        txLine(ctx, f.lines[k], inner.x, inner.y + 34 + k * f.lineH, f.font, IM.sub, 'left', 'im-err-t');
+      }
+      if (ic && ic.foot) imFoot(ctx, inner, String(ic.foot));
+    } catch (e2) {}
+    return false;
+  }
   function imThemes(ctx, ic, x, y, w, h) {
     var inner = imCard(ctx, x, y, w, h, ic.title || '오늘 돈이 몰린 주도 테마 Top 4', ic.note || '');
-    var list = (ic.themes || []).slice(0, 4);
+    var list = imListOf(ic.themes).slice(0, 4).map(function (t) { return imObjOf(t, 'name'); });
     if (!list.length) return false;
     var footH = ic.foot ? 44 : 0, rowH = (inner.h - footH) / list.length;
     var maxE = 1, pal = ['#F97316', '#EA580C', '#FB923C', '#FDBA74'];
@@ -26458,16 +26511,24 @@ var CSVoice = (function () {
   }
   function imGroupCol(ctx, list, x, y, w, h, head, upSide) {
     var col = upSide ? IM.up : IM.down;
-    panel(ctx, x, y, w, h, 16, upSide ? '#FFF1F2' : '#EFF6FF', upSide ? '#FECDD3' : '#BFDBFE', 1.5, 'im-rg-col');
+    panel(ctx, x, y, w, h, 16, upSide ? '#FFF1F2' : '#E6F0FF', upSide ? '#FECDD3' : '#BFDBFE', 1.5, 'im-rg-col');
     txLine(ctx, head, x + 16, y + 26, '900 19px ' + FF, col, 'left', 'im-rg-head');
+    /* 🛡️ 모델이 흔들려도 카드가 통째로 사라지지 않게(2026-12-03):
+       · out/in 이 배열이 아니면 빈 배열 · 항목이 문자열이면 group 으로 감싼다
+       · g.stocks 가 문자열("기술 -0.89% · SOX -2.59%")로 와도 .map 으로 터지지 않는다 */
+    if (!Array.isArray(list)) list = (list == null || list === '') ? [] : [list];
+    list = list.map(function (g) { return (g && typeof g === 'object') ? g : { group: String(g == null ? '' : g) }; });
     var n = Math.max(1, list.length), rowH = (h - 46) / n;
     list.forEach(function (g, i) {
       var ry = y + 42 + i * rowH, ch = rowH - 8;
       panel(ctx, x + 10, ry, w - 20, ch, 12, '#FFFFFF', IM.edge, 1, 'im-rg-card');
       var pw = imPct(g.pct);
-      txLine(ctx, g.tag || '', x + 22, ry + 24, '900 20px ' + FF, IM.ink, 'left', 'im-rg-tag');
+      var titleTxt = g.tag || g.group || '';
+      txLine(ctx, titleTxt, x + 22, ry + 24, '900 20px ' + FF, IM.ink, 'left', 'im-rg-tag');
       if (pw) txLine(ctx, pw, x + w - 22, ry + 24, '900 19px ' + FF, imCol(g.pct), 'right', 'im-rg-pct');
-      var st = (g.stocks || []).map(function (s) { return s.name + ' ' + imPct(s.pct); }).join(' · ');
+      var st = Array.isArray(g.stocks)
+        ? g.stocks.map(function (s) { return (s && typeof s === 'object') ? (s.name + ' ' + imPct(s.pct)) : String(s == null ? '' : s); }).join(' · ')
+        : String(g.stocks == null ? '' : g.stocks);
       var sy1 = ry + Math.round(ch * .52), sy2 = ry + Math.round(ch * .76);
       var sf = fitText(ctx, st, { w: w - 44, h: 26, base: 16, min: 11, weight: 800, lh: 1.1 });
       txLine(ctx, sf.lines[0] || '', x + 22, sy1, sf.font, IM.sub, 'left', 'im-rg-stk');
@@ -26480,21 +26541,24 @@ var CSVoice = (function () {
   function imRotation(ctx, ic, x, y, w, h) {
     panel(ctx, x, y, w, h, 22, IM.card, IM.edge, 2, 'im-rot-card');
     panel(ctx, x + 18, y + 18, w - 36, 54, 14, '#0F172A', null, 0, 'im-rot-banner');
-    var bf = fitText(ctx, ic.summary || '', { w: w - 66, h: 32, base: 21, min: 13, weight: 900, lh: 1.1 });
+    /* 배너 문구 — summary 가 없으면 foot · title 순서로 폴백(빈 검정 바 방지, 2026-12-03) */
+    var bannerTxt = ic.summary || ic.foot || ic.title || '';
+    var bf = fitText(ctx, bannerTxt, { w: w - 66, h: 32, base: 21, min: 13, weight: 900, lh: 1.1 });
     txLine(ctx, bf.lines[0] || '', x + 34, y + 45, bf.font, '#FFFFFF', 'left', 'im-rot-banner-t');
     var colW = Math.round((w - 36 - 16) / 2), top = y + 86, colH = h - 104;
     /* 11/25 — 상단 제목·배너 화살표(빠짐 → 유입)와 같은 방향으로 통일:
        왼쪽 = 빠지는 쪽(약세) · 오른쪽 = 받는 쪽(강세) */
     imGroupCol(ctx, ic.out || [], x + 18, top, colW, colH, '빠지는 쪽 (약세)', false);
-    imGroupCol(ctx, ic['in'] || [], x + 18 + colW + 16, top, colW, colH, '받는 쪽 (강세)', true);
+    imGroupCol(ctx, ic['in'] || ic.into || [], x + 18 + colW + 16, top, colW, colH, '받는 쪽 (강세)', true);
     return true;
   }
   function imList(ctx, items, x, y, w, h, head, bg, edge, col) {
     panel(ctx, x, y, w, h, 16, bg, edge, 1.5, 'im-list-col');
     txLine(ctx, head, x + 16, y + 26, '900 20px ' + FF, col, 'left', 'im-list-head');
+    items = imListOf(items);
     var n = Math.max(1, Math.min(4, items.length)), rowH = (h - 44) / n;
     for (var i = 0; i < n; i++) {
-      var t = String(items[i] || '').replace(/<[^>]+>/g, '');
+      var t = imLineText(items[i]).replace(/<[^>]+>/g, '');
       var f = fitText(ctx, t, { w: w - 34, h: rowH - 12, base: Math.min(21, Math.round(rowH * 0.26)), min: 12, weight: 700, lh: 1.24 });
       var y0 = y + 44 + i * rowH + (rowH - f.height) / 2;
       for (var k = 0; k < f.lines.length; k++) {
@@ -26507,15 +26571,15 @@ var CSVoice = (function () {
     txLine(ctx, ic.title || '지금 이 시간의 행동 원칙', x + 22, y + 34, '900 23px ' + FF, IM.ink, 'left', 'im-act-title');
     if (ic.note) txLine(ctx, ic.note, x + w - 22, y + 34, '800 17px ' + FF, IM.sub, 'right', 'im-act-note');
     var top = y + 58, colW = Math.round((w - 44 - 14) / 2), colH = h - 74;
-    imList(ctx, ic.dont || [], x + 22, top, colW, colH, '✕ 하지 말 것', '#FEF2F2', '#FECDD3', IM.red);
-    imList(ctx, ic.do || [], x + 22 + colW + 14, top, colW, colH, '✓ 할 것', '#ECFDF5', '#A7F3D0', IM.green);
+    imList(ctx, imListOf(ic.dont).map(imLineText), x + 22, top, colW, colH, '✕ 하지 말 것', '#FEF2F2', '#FECDD3', IM.red);
+    imList(ctx, imListOf(ic.do).map(imLineText), x + 22 + colW + 14, top, colW, colH, '✓ 할 것', '#ECFDF5', '#A7F3D0', IM.green);
     return true;
   }
   function imSignals(ctx, ic, x, y, w, h) {
     panel(ctx, x, y, w, h, 22, IM.card, IM.edge, 2, 'im-sig-card');
     txLine(ctx, ic.title || '전환 신호 ①·②', x + 22, y + 34, '900 23px ' + FF, IM.ink, 'left', 'im-sig-title');
     if (ic.note) txLine(ctx, ic.note, x + w - 22, y + 34, '800 17px ' + FF, IM.sub, 'right', 'im-sig-note');
-    var list = (ic.signals || []).slice(0, 2), top = y + 58, noteH = ic.foot ? 66 : 0;
+    var list = imListOf(ic.signals).slice(0, 2).map(function (s) { return imObjOf(s, 'label'); }), top = y + 58, noteH = ic.foot ? 66 : 0;
     var rowH = (h - 58 - noteH - 12 * (Math.max(1, list.length) - 1)) / Math.max(1, list.length);
     list.forEach(function (s, i) {
       var ry = top + i * (rowH + 12);
@@ -26538,12 +26602,12 @@ var CSVoice = (function () {
   function imConclusion(ctx, ic, x, y, w, h) {
     panel(ctx, x, y, w, h, 22, IM.card, IM.edge, 2, 'im-con-card');
     txLine(ctx, ic.title || '오늘의 결론', x + 22, y + 34, '900 23px ' + FF, IM.ink, 'left', 'im-con-title');
-    var lines = (ic.lines || []).slice(0, 4), footH = ic.foot ? 72 : 0;
+    var lines = imListOf(ic.lines).slice(0, 4), footH = ic.foot ? 72 : 0;
     var rowH = Math.min(132, (h - 74 - footH) / Math.max(1, lines.length));
     lines.forEach(function (t, i) {
       var ry = y + 62 + i * rowH;
       panel(ctx, x + 22, ry + 10, 10, 10, 5, IM.orange, null, 0, 'im-con-dot');
-      var f = fitText(ctx, String(t).replace(/<[^>]+>/g, ''), { w: w - 70, h: rowH - 14, base: 22, min: 13, weight: 800, lh: 1.26 });
+      var f = fitText(ctx, imLineText(t).replace(/<[^>]+>/g, ''), { w: w - 70, h: rowH - 14, base: 22, min: 13, weight: 800, lh: 1.26 });
       for (var k = 0; k < f.lines.length; k++) {
         txLine(ctx, f.lines[k], x + 46, ry + 16 + k * f.lineH + f.lineH / 2, f.font, IM.ink, 'left', 'im-con-t');
       }
@@ -26558,15 +26622,20 @@ var CSVoice = (function () {
   }
   function drawInfoCut(ctx, ic, x, y, w, h) {
     if (!ic || h < 260 || w < 320) return false;
-    var r = ic.role;
-    if (r === 'summary') return imSummary(ctx, ic, x, y, w, h);
-    if (r === 'supply') return imSupply(ctx, ic, x, y, w, h);
-    if (r === 'themes') return imThemes(ctx, ic, x, y, w, h);
-    if (r === 'rotation') return imRotation(ctx, ic, x, y, w, h);
-    if (r === 'action') return imAction(ctx, ic, x, y, w, h);
-    if (r === 'signals') return imSignals(ctx, ic, x, y, w, h);
-    if (r === 'conclusion') return imConclusion(ctx, ic, x, y, w, h);
-    return false;
+    /* 🛡️ 모델이 흔들려도 이 컷만 대체 카드로 그리고 나머지 프레임(자막·푸터)은 계속 그린다(2026-12-03) */
+    try {
+      var r = ic.role;
+      if (r === 'summary') return imSummary(ctx, ic, x, y, w, h);
+      if (r === 'supply') return imSupply(ctx, ic, x, y, w, h);
+      if (r === 'themes') return imThemes(ctx, ic, x, y, w, h);
+      if (r === 'rotation') return imRotation(ctx, ic, x, y, w, h);
+      if (r === 'action') return imAction(ctx, ic, x, y, w, h);
+      if (r === 'signals') return imSignals(ctx, ic, x, y, w, h);
+      if (r === 'conclusion') return imConclusion(ctx, ic, x, y, w, h);
+      return false;
+    } catch (e) {
+      return imErrorCard(ctx, ic, x, y, w, h, e);
+    }
   }
 
   function drawFoxVisual(ctx, spec, cut, idx, pose, hero) {
@@ -26577,7 +26646,9 @@ var CSVoice = (function () {
     /* 📊 인포그래픽 모델이 있으면 자막 추측 없이 그 역할의 그래프를 그대로 그린다 */
     var ick = imCut(idx);
     if (ick) {
-      if (!drawInfoCut(ctx, ick, g.x, g.y, vw, g.h)) drawListCard(ctx, cut, g.x, g.y, vw, g.h, FX_LIST_PAL);
+      var okIm = false;
+      try { okIm = drawInfoCut(ctx, ick, g.x, g.y, vw, g.h); } catch (eIm) { okIm = false; }
+      if (!okIm) { try { drawListCard(ctx, cut, g.x, g.y, vw, g.h, FX_LIST_PAL); } catch (eLc) {} }
       if (hero) drawFox(ctx, pose, SAFE.r - 340, g.y + Math.round((g.h - 340) / 2), 340);
       return;
     }
@@ -31173,8 +31244,9 @@ var CSVoice = (function () {
   }
   function sigDateLabel(spec){
     var st = (spec && spec.sig) || null;
-    var iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((st && st.date) || ''));
-    var d = iso ? new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])) : new Date();
+    /* 📅 불러온 슬롯의 날짜만 쓴다 — 없으면 오늘 날짜를 찍지 않는다(2026-12-03) */
+    var iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((st && st.date) || (spec && spec.slotDate) || (S.model && S.model.date) || ''));
+    var d = iso ? new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])) : null;
     var days = ['일', '월', '화', '수', '목', '금', '토'];
     var slot = (st && SIG_SLOT_WORD[String(st.slot || '')]) || '';
     if (!slot) {
@@ -31182,6 +31254,7 @@ var CSVoice = (function () {
       var m = /(장전|점심|정규\s*마감|마감|애프터장|애프터|야간|주말|30초\s*사전|주간\s*오답노트|긴급|사전|오답노트)/.exec(t);
       slot = m ? m[1].replace(/\s+/g, '') : '시황';
     }
+    if (!d) return slot + ' · 기준일 미상';
     return (d.getMonth() + 1) + '.' + d.getDate() + ' (' + days[d.getDay()] + ') · ' + slot;
   }
   /* 🏷️ 공식 배지 — 피클 초안·붙여넣은 대본의 임시 라벨('붙여넣은 대본') 대신 그 시간대 공식 배지를 쓴다 */

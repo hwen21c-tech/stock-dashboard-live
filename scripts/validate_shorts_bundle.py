@@ -22,6 +22,8 @@
       (action → dont·do / signals → signals / conclusion → lines / themes → themes 또는 rows /
        rotation → out·in). rows 만 있는 컷은 4·5·6번이 빈 박스로 나온 11/30 사고의 원인이다.
   (h) 나레이션에 성우가 오독하는 겹받침 단어(`얇은` → `야른`) 금지 — 쉬운 말(`적은`·`낮은`)로 교체
+  (i) role 별 데이터 구조 — rotation.out/in 배열·항목(tag|group + stocks 문자열/객체배열),
+      themes·action(dont·do)·signals 배열이 비면 FAIL (타입 어긋남으로 카드가 백지가 되던 사고 차단)
 
 사용법:
   # 1) content_auto_latest.json 의 슬롯 한 곳
@@ -223,6 +225,68 @@ def role_field_issues(cut: dict, n: int) -> list[str]:
     return []
 
 
+
+def _has_text(v) -> bool:
+    return bool(str(v or "").strip())
+
+
+def _stocks_ok(v) -> bool:
+    """stocks 는 '문자열' 또는 '객체/문자열 배열' 둘 다 허용한다(스튜디오는 둘 다 그린다)."""
+    if isinstance(v, str):
+        return bool(v.strip())
+    if isinstance(v, (list, tuple)):
+        if not v:
+            return False
+        for x in v:
+            if isinstance(x, str):
+                if not x.strip():
+                    return False
+            elif not isinstance(x, dict):
+                return False
+        return True
+    return False
+
+
+def role_shape_issues(cut: dict, n: int) -> list[str]:
+    """role 별 '데이터 구조' 검사 (2026-12-03) — 타입이 어긋나면 스튜디오 렌더러가 .map 에서 멈춘다.
+    실제 사고: 오늘 pre 2번 컷 rotation.out[0].stocks 가 문자열("기술 -0.89% · SOX -2.59%")인데
+    (g.stocks || []).map(...) 을 호출해 TypeError → 왼쪽 카드·오른쪽 컬럼이 통째로 백지.
+    """
+    role = str((cut or {}).get("role") or "")
+    out: list[str] = []
+    if role == "rotation":
+        for side, ko in (("out", "빠지는 쪽"), ("in", "받는 쪽")):
+            arr = (cut or {}).get(side)
+            if not isinstance(arr, list) or not arr:
+                out.append(f"{n}번 컷(rotation) {side}({ko}) 는 1개 이상의 배열이어야 합니다 — "
+                           f"지금 {type(arr).__name__} 입니다(2열 카드가 빈 채로 나옵니다).")
+                continue
+            for k, it in enumerate(arr, 1):
+                if not isinstance(it, dict):
+                    out.append(f"{n}번 컷(rotation) {side}[{k}] 는 객체여야 합니다(태그·종목 문자열만 넣지 마세요).")
+                    continue
+                if not (_has_text(it.get("tag")) or _has_text(it.get("group"))):
+                    out.append(f"{n}번 컷(rotation) {side}[{k}] 에 tag 또는 group 이 없습니다 — 카드 제목 줄이 빕니다.")
+                if not _stocks_ok(it.get("stocks")):
+                    out.append(f"{n}번 컷(rotation) {side}[{k}] 의 stocks 가 비었거나 형식이 틀렸습니다 — "
+                               f"비어 있지 않은 문자열 또는 객체 배열이어야 합니다.")
+    elif role == "themes":
+        th = (cut or {}).get("themes")
+        if not isinstance(th, list) or not th:
+            if _blank((cut or {}).get("rows")):
+                out.append(f"{n}번 컷(themes) themes 가 비었고 rows 도 없습니다 — 테마 카드가 빈 채로 나옵니다.")
+    elif role == "action":
+        for k, ko in (("dont", "하지 말 것"), ("do", "할 것")):
+            v = (cut or {}).get(k)
+            if not isinstance(v, list) or not v:
+                out.append(f"{n}번 컷(action) {k}({ko}) 는 1개 이상의 배열이어야 합니다 — 지금 {type(v).__name__}.")
+    elif role == "signals":
+        v = (cut or {}).get("signals")
+        if not isinstance(v, list) or not v:
+            out.append(f"{n}번 컷(signals) signals 는 1개 이상의 배열이어야 합니다 — 지금 {type(v).__name__}.")
+    return out
+
+
 def rotation_title_reversed(title: str) -> bool:
     t = str(title or "")
     i_in, i_out = t.find("받는 쪽"), t.find("빠지는 쪽")
@@ -297,6 +361,11 @@ def validate(title: str, slot: str, script_text: str, model: dict | None) -> Res
     # (g) role 별 필수 필드 — rows 만 채운 모델은 스튜디오에서 빈 카드가 된다
     for i, c in enumerate(mc):
         for e in role_field_issues(c or {}, i + 1):
+            r.fail(e)
+
+    # (i) role 별 데이터 구조 — 타입이 어긋나면 렌더러가 .map 에서 멈춰 카드가 통째로 백지가 된다(2026-12-03)
+    for i, c in enumerate(mc):
+        for e in role_shape_issues(c or {}, i + 1):
             r.fail(e)
 
     # rotation 이 있으면 모델 순서와 대본 컷 제목도 같은 방향인지 (대본 머리줄 힌트)
