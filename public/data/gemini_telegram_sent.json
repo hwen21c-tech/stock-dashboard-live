@@ -38,6 +38,34 @@
       "score": 4
      }
     ]
+   },
+   "19:30": {
+    "mode": "after3",
+    "at": "19:33",
+    "measured": "19:31",
+    "message_id": 98,
+    "generator": "gemini",
+    "chars": 1891,
+    "candidates": [
+     {
+      "code": "439090",
+      "name": "마녀공장",
+      "am_pct": 10.24,
+      "am_price": 19380.0,
+      "am_value_eok": 493.93,
+      "total_value_eok": 884.74,
+      "score": 4
+     },
+     {
+      "code": "086450",
+      "name": "동국제약",
+      "am_pct": 5.23,
+      "am_price": 27150.0,
+      "am_value_eok": 117.77,
+      "total_value_eok": 317.42,
+      "score": 4
+     }
+    ]
    }
   }
  }
