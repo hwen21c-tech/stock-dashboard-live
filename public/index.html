@@ -7958,9 +7958,10 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
     var body = a >= 1000 ? Math.round(a).toLocaleString('ko-KR') : (Math.round(a * 10) / 10).toLocaleString('ko-KR');
     return (v > 0 ? '+' : v < 0 ? '-' : '') + body + '억';
   }
-  function contracts(v) {
+  /* 선물 투자자별 순매수 — 네이버 FUT trend 값은 금액(억원)이다(계약 수 아님, 2026-12-02 확정) */
+  function futEok(v) {
     if (typeof v !== 'number' || !isFinite(v)) return '--';
-    return (v > 0 ? '+' : v < 0 ? '-' : '') + Math.abs(Math.round(v)).toLocaleString('ko-KR') + '계약';
+    return (v > 0 ? '+' : v < 0 ? '-' : '') + Math.abs(Math.round(v)).toLocaleString('ko-KR') + '억';
   }
 
   /* 그 시각(또는 그 이전 마지막) 실측 타임라인 슬롯의 1위 테마 */
@@ -7999,7 +8000,7 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
       else sup = '외인·기관 중립';
     } else if (F !== null) sup = '외인 ' + (F > 0 ? '매수' : F < 0 ? '매도' : '중립');
     else if (O !== null) sup = '기관 ' + (O > 0 ? '매수' : O < 0 ? '매도' : '중립');
-    if (FF !== null) sup += ' · 선물 ' + (FF > 0 ? '+' : FF < 0 ? '-' : '') + Math.abs(Math.round(FF)).toLocaleString('ko-KR') + '계약';
+    if (FF !== null) sup += ' · 선물 ' + (FF > 0 ? '+' : FF < 0 ? '-' : '') + Math.abs(Math.round(FF)).toLocaleString('ko-KR') + '억';
 
     var th = '';
     if (theme && theme.name) {
@@ -8049,9 +8050,9 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
           '코스닥 기관 ' + eok(kq.organ) + ' · 외인 ' + eok(kq.foreign),
           '코스피 투자자별 매매동향(' + basis + at + '): 외국인 ' + eok(ks.foreign) + ' · 기관 ' + eok(ks.organ) + '. 값은 네이버 투자자별 누적 실측입니다.', 'inst_kospi');
       } else if (key === 'frg_fut') {
-        window.openSupplyChart('외인 선물 누적 수급 추이', '외인 선물 ' + contracts(ft.foreign) + ' · ' + basis,
-          '기관 ' + contracts(ft.organ),
-          '코스피200 선물 투자자별(' + basis + at + '): 외국인 ' + contracts(ft.foreign) + ' · 기관 ' + contracts(ft.organ) + '. 한투 KIS 가집계 실측입니다.', 'frg_fut');
+        window.openSupplyChart('외인 선물 누적 수급 추이', '외인 선물 ' + futEok(ft.foreign) + ' · ' + basis,
+          '기관 ' + futEok(ft.organ),
+          '코스피200 선물 투자자별(' + basis + at + '): 외국인 ' + futEok(ft.foreign) + ' · 기관 ' + futEok(ft.organ) + '. 네이버 투자자별 누적 실측(금액·억원)입니다.', 'frg_fut');
       } else {
         window.openSupplyChart('코스피 외국인 누적 수급 흐름', '코스피 외인 ' + eok(ks.foreign) + ' · ' + basis,
           '기관 ' + eok(ks.organ),
@@ -8091,10 +8092,10 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
     var body = Math.round(a).toLocaleString('ko-KR') + '억';   /* 🧭 시간별 수급 이동과 같은 억 단위 표기 */
     return (x > 0 ? '+' : x < 0 ? '-' : '') + body;
   }
-  function contractSigned(v) {
+  function futEokSigned(v) {
     var x = num(v);
     if (x === null) return '--';
-    return (x > 0 ? '+' : x < 0 ? '-' : '') + Math.abs(Math.round(x)).toLocaleString('ko-KR') + '계약';
+    return (x > 0 ? '+' : x < 0 ? '-' : '') + Math.abs(Math.round(x)).toLocaleString('ko-KR') + '억';
   }
 
   /* ── 직전 완료 슬롯 대비 증감(Δ) — 괄호 표시 · 플러스 빨강 / 마이너스 파랑 (2026-11-30 사용자 지시) ──
@@ -8108,7 +8109,7 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
     return null;
   }
   function dSign(v) { return v > 0 ? '+' : v < 0 ? '-' : ''; }
-  /* kind: 'pct'(등락률 %p) · 'eok'(억/조) · 'fut'(계약) */
+  /* kind: 'pct'(등락률 %p) · 'eok'(억/조) · 'fut'(선물 수급·억원) */
   function hfDelta(cur, prev, kind) {
     var c = num(cur), p = num(prev);
     if (c === null || p === null) return '';
@@ -8118,7 +8119,7 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
       txt = dSign(d) + Math.abs(d).toFixed(2) + '%';
     } else if (kind === 'fut') {
       d = Math.round(d);
-      txt = dSign(d) + Math.abs(d).toLocaleString('ko-KR') + '계약';
+      txt = dSign(d) + Math.abs(d).toLocaleString('ko-KR') + '억';
     } else {
       d = Math.round(d);
       txt = dSign(d) + (Math.abs(d) >= 10000
@@ -8183,7 +8184,7 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
           hfDelta(qo, pSp.qo, 'eok') + '</span></span>';
       }
       if (sp.futures !== null) {
-        lines += '<span class="hfc-line fut"><span class="nv">선물 <b class="' + cls(sp.futures) + '">' + contractSigned(sp.futures) + '</b>' +
+        lines += '<span class="hfc-line fut"><span class="nv">선물 <b class="' + cls(sp.futures) + '">' + futEokSigned(sp.futures) + '</b>' +
           hfDelta(sp.futures, pSp.futures, 'fut') + '</span></span>';
       }
       h += lines || '<span class="hfc-line mut">수급 미집계</span>';
@@ -8255,7 +8256,7 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
     box.innerHTML = '<span class="hf-nowcap">지금 수급' + (sp.at ? ' ' + esc(sp.at) : '') + '</span>' +
       nowChip('외인·코스피', 'foreign_kospi', ks.foreign, '코스닥 ' + eokSigned(kq.foreign), eokSigned) +
       nowChip('기관·코스피', 'inst_kospi', ks.organ, '코스닥 ' + eokSigned(kq.organ), eokSigned) +
-      nowChip('외인 선물', 'frg_fut', ft.foreign, '기관 ' + contractSigned(ft.organ), contractSigned);
+      nowChip('외인 선물', 'frg_fut', ft.foreign, '기관 ' + futEokSigned(ft.organ), futEokSigned);
     /* onclick 속성을 만들지 않는다(자동동기화 onclick 문법 게이트) — 렌더 뒤에 직접 건다 */
     var chips = box.querySelectorAll('.hf-nowchip[data-hfkey]');
     for (var i = 0; i < chips.length; i += 1) {
@@ -24034,7 +24035,7 @@ window.BijoongTab = {
   function tlDeltaEm(d, kind){
     var x=tlNum(d); if(x===null) return '';
     var v=Math.round(x), sign=v>0?'+':(v<0?'-':''), a=Math.abs(v), txt;
-    if(kind==='fut') txt=sign+a.toLocaleString('ko-KR')+'계약';
+    if(kind==='fut') txt=sign+a.toLocaleString('ko-KR')+'억';
     else if(a>=10000) txt=sign+(a/10000).toFixed(2)+'조';
     else txt=sign+a.toLocaleString('ko-KR')+'억';
     return '<em class="dl '+(v>0?'dup':(v<0?'ddn':'dfl'))+'">('+txt+')</em>';
@@ -24074,7 +24075,7 @@ window.BijoongTab = {
         '</span>';
     }
     if(hasF){
-      out+='<span class="tl-flow fut"><span class="nv">선물 <b class="'+tlCls(f.foreign)+'">'+tlSigned(f.foreign,'계약')+'</b>'+
+      out+='<span class="tl-flow fut"><span class="nv">선물 <b class="'+tlCls(f.foreign)+'">'+tlSigned(f.foreign,'억')+'</b>'+
         tlDelta(f.foreign, pf.foreign, 'fut')+'</span></span>';
     }
     if(sup.at){
@@ -24107,7 +24108,7 @@ window.BijoongTab = {
   }
 
   /* 접힌 헤더 1줄 요약 — 가장 최근 완료(done) 슬롯의 실측값만 쓴다(추측·전일 값 없음)
-     예) 13:00 · 엑스게이트 +22.67% · 외인 +1.26조 · 기관 -4,061억 · 선물 -1,277계약 · 양자암호/양자컴퓨팅 */
+     예) 13:00 · 엑스게이트 +22.67% · 외인 +1.26조 · 기관 -4,061억 · 선물 -1,277억 · 양자암호/양자컴퓨팅 */
   function tlSummaryHtml(s){
     if(!s) return '';
     var sup=s.supply||{}, k=sup.kospi||{}, f=sup.fut||{};
@@ -24115,7 +24116,7 @@ window.BijoongTab = {
     if(s.leadName) bits.push(esc(s.leadName)+(s.leadChg?(' '+esc(s.leadChg)):''));
     if(tlNum(k.foreign)!==null) bits.push('외인 '+tlEok(k.foreign));
     if(tlNum(k.organ)!==null) bits.push('기관 '+tlEok(k.organ));
-    if(tlNum(f.foreign)!==null) bits.push('선물 '+tlSigned(f.foreign,'계약'));
+    if(tlNum(f.foreign)!==null) bits.push('선물 '+tlSigned(f.foreign,'억'));
     var th=(s.themes||[]).filter(function(x){ return x && x.name; })[0];
     if(th) bits.push(esc(tlName(th.name,16)));
     var at=(s.measured && s.measured!==s.t) ? (' <span class="mut">('+esc(s.measured)+' 실측)</span>') : '';
@@ -24251,10 +24252,10 @@ window.BijoongTab = {
     if(hasF){
       html+='<div style="font-size:10.5px; color:#cbd5e1; margin-top:3px; line-height:1.7;">'+
         '<b style="color:#fde68a;">코스피200 선물</b> '+
-        '외국인 <b class="'+tlCls(f.foreign)+'">'+tlSigned(f.foreign,'계약')+'</b>'+
+        '외국인 <b class="'+tlCls(f.foreign)+'">'+tlSigned(f.foreign,'억')+'</b>'+
         tlDeltaEm((d.fut||{}).foreign, 'fut')+
-        (tlNum(f.organ)!==null?(' · 기관 <b class="'+tlCls(f.organ)+'">'+tlSigned(f.organ,'계약')+'</b>'):'')+
-        (tlNum(f.personal)!==null?(' · 개인 <b class="'+tlCls(f.personal)+'">'+tlSigned(f.personal,'계약')+'</b>'):'')+
+        (tlNum(f.organ)!==null?(' · 기관 <b class="'+tlCls(f.organ)+'">'+tlSigned(f.organ,'억')+'</b>'):'')+
+        (tlNum(f.personal)!==null?(' · 개인 <b class="'+tlCls(f.personal)+'">'+tlSigned(f.personal,'억')+'</b>'):'')+
         '</div>';
     }
     html+=note+'</div>';
@@ -25272,7 +25273,7 @@ window.BijoongTab = {
     else { label = '현물 중립 · 선물 ' + (futDir > 0 ? '매수 우위(관망)' : '매도 우위(관망)'); color = futDir > 0 ? '#fbbf24' : '#7dd3fc'; }
     var parts = [];
     parts.push('현물 ' + (sf === null ? '—' : (sf >= 0 ? '+' : '') + eok(sf)) + (spotDir === 0 ? '(임계 ±1,000억 이내)' : '(임계 ±1,000억 초과)'));
-    parts.push('선물 ' + (ff === null ? '—' : (ff >= 0 ? '+' : '') + ff.toLocaleString('en-US') + '계약') + (futDir === 0 ? '(임계 ±1,500계약 이내)' : '(임계 ±1,500계약 초과)'));
+    parts.push('선물 ' + (ff === null ? '—' : (ff >= 0 ? '+' : '') + ff.toLocaleString('en-US') + '억') + (futDir === 0 ? '(임계 ±1,500억 이내)' : '(임계 ±1,500억 초과)'));
     return { label: label, color: color, detail: parts.join(' · ') };
   }
 
@@ -25439,7 +25440,7 @@ window.BijoongTab = {
         ' · 코스닥 ' + fmt(s.q, 2) + ' ' + fmtPct(s.qp) +
         (num(s.f) ? ' · 외인 현물 ' + (s.f >= 0 ? '+' : '') + eok(s.f) : '') +
         (num(s.o) ? ' / 기관 ' + (s.o >= 0 ? '+' : '') + eok(s.o) : '') +
-        (num(s.ff) ? ' · 외인 선물 ' + (s.ff >= 0 ? '+' : '') + s.ff.toLocaleString('en-US') + '계약' : '') +
+        (num(s.ff) ? ' · 외인 선물 ' + (s.ff >= 0 ? '+' : '') + s.ff.toLocaleString('en-US') + '억' : '') +
         (s.n ? ' · ' + s.n : '');
       html.push('<span class="idx-flow-chip" title="' + tip + '">' +
         '<span style="color:#94a3b8;">' + s.t + '</span> ' +
@@ -25474,7 +25475,7 @@ window.BijoongTab = {
       var sup = [];
       if (num(s.f)) sup.push('외인 현물 <b style="color:' + col(s.f) + ';">' + (s.f >= 0 ? '+' : '') + eok(s.f) + '</b>');
       if (num(s.o)) sup.push('기관 <b style="color:' + col(s.o) + ';">' + (s.o >= 0 ? '+' : '') + eok(s.o) + '</b>');
-      if (num(s.ff)) sup.push('외인 선물 <b style="color:' + col(s.ff) + ';">' + (s.ff >= 0 ? '+' : '') + s.ff.toLocaleString('en-US') + '계약</b>');
+      if (num(s.ff)) sup.push('외인 선물 <b style="color:' + col(s.ff) + ';">' + (s.ff >= 0 ? '+' : '') + s.ff.toLocaleString('en-US') + '억</b>');
       if (!sup.length) sup.push('<span style="color:#64748b;">수급 미집계' + (s.n ? ' (' + s.n + ')' : '') + '</span>');
       h.push('<div class="idxf-item">' +
         '<div  class="idxf-line">' +

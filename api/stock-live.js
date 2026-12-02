@@ -2845,7 +2845,7 @@ function seriesAfter(series, minute) {
   return null;
 }
 
-/** 네이버 증권 투자자별 누적 수급(외인·기관·개인) — 억원 / 선물은 계약 */
+/** 네이버 증권 투자자별 누적 수급(외인·기관·개인) — 현물 억원 / 선물도 금액(억원) */
 async function fetchIndexTrend(market) {
   const d = await fetchJson('https://m.stock.naver.com/api/index/' + market + '/trend', {
     headers: NAVER_HEADERS,
@@ -2986,7 +2986,7 @@ function hourlyComment(t, kp, qp, f, o, ff, theme) {
     else sup = '외인·기관 중립';
   } else if (F !== null) sup = `외인 ${F > 0 ? '매수' : F < 0 ? '매도' : '중립'}`;
   else if (O !== null) sup = `기관 ${O > 0 ? '매수' : O < 0 ? '매도' : '중립'}`;
-  if (FF !== null) sup += ` · 선물 ${FF > 0 ? '+' : FF < 0 ? '-' : ''}${Math.abs(Math.round(FF)).toLocaleString('en-US')}계약`;
+  if (FF !== null) sup += ` · 선물 ${FF > 0 ? '+' : FF < 0 ? '-' : ''}${Math.abs(Math.round(FF)).toLocaleString('en-US')}억`;
 
   let th = '';
   if (theme && theme.name) {
@@ -3255,7 +3255,7 @@ async function buildIndexFlowBundle(req, indices) {
       basis: stale
         ? `직전 거래일(${mdLabel(bizIso)}) 확정 수급 — 오늘 장 개시 전`
         : (p.minutes < 15 * 60 + 30
-            ? '장중 잠정(네이버 투자자별 누적 · 현물 억원 · 선물 계약)'
+            ? '장중 잠정(네이버 투자자별 누적 · 현물·선물 억원)'
             : '15:30 정규장 마감 기준(잠정)'),
       kospi: { foreign: tK ? tK.foreign : null, organ: tK ? tK.organ : null },
       kosdaq: { foreign: tQ ? tQ.foreign : null, organ: tQ ? tQ.organ : null },

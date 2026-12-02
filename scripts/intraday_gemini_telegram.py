@@ -62,7 +62,7 @@
   · https://m.stock.naver.com/api/index/{KOSPI,KOSDAQ}/integration
       전일 종가 · 상승/하락 종목수 · 프로그램 매매
   · https://m.stock.naver.com/api/index/{KOSPI,KOSDAQ,FUT}/trend
-      외국인·기관·개인 순매수(현물 억원 / 선물 계약)
+      외국인·기관·개인 순매수(현물 억원 / 선물도 금액 억원)
   · https://m.stock.naver.com/api/stocks/theme?page=1&pageSize=100
       업종(테마) 등락률 전수 → 받는 쪽 / 빠지는 쪽
   · https://m.stock.naver.com/api/stocks/theme/{no}
@@ -717,8 +717,10 @@ def attach_news_to_themes(themes, news):
 
 
 def flow_verdict(fl):
-    """외인 현·선물 판정 — 사용자가 정한 임계치(현물 ±1,000억 · 선물 ±1,500계약).
+    """외인 현·선물 판정 — 사용자가 정한 임계치(현물 ±1,000억 · 선물 ±1,500).
 
+    ※ 네이버 FUT 투자자별 값은 계약 수가 아니라 금액(억원)이다(2026-12-02 확정).
+      따라서 이 1,500 은 '억원 값'에 그대로 걸리는 기준이다(사용자가 정한 숫자는 바꾸지 않았다).
     현물이 0(집계 전)이거나 한쪽이 없으면 판정하지 않는다 — 0을 '순매수'로 읽지 않는다.
     """
     spot = fl.get("spot_foreign_total")
@@ -732,7 +734,7 @@ def flow_verdict(fl):
         return {
             "label": "중립(임계 미달)",
             "spot": spot, "fut": fut,
-            "text": f"임계 미달 — 현물 {sgn(spot)}억 / 선물 {sgn(fut)}계약 (현물 ±1,000억·선물 ±1,500계약 기준)",
+            "text": f"임계 미달 — 현물 {sgn(spot)}억 / 선물 {sgn(fut)}억 (현물 ±1,000억·선물 ±1,500억 기준)",
         }
     if spot > 0 and fut > 0:
         label = "쌍매수"
@@ -747,7 +749,7 @@ def flow_verdict(fl):
         label = f"엇갈림({side})"
     return {
         "label": label, "spot": spot, "fut": fut,
-        "text": f"{label} — 현물 {sgn(spot)}억 / 선물 {sgn(fut)}계약",
+        "text": f"{label} — 현물 {sgn(spot)}억 / 선물 {sgn(fut)}억",
     }
 
 
@@ -1247,7 +1249,7 @@ def facts_text(f):
     L.append("")
 
     fl = f.get("flows") or {}
-    L.append(f"[수급] 기준일 {md_date(fl.get('basis_date')) or '미수신'} · 네이버 투자자별 (현물 억원 / 선물 계약)")
+    L.append(f"[수급] 기준일 {md_date(fl.get('basis_date')) or '미수신'} · 네이버 투자자별 (현물·선물 모두 억원)")
     for key, label in (("kospi", "코스피"), ("kosdaq", "코스닥")):
         r = fl.get(key)
         if not r:
@@ -1260,7 +1262,7 @@ def facts_text(f):
         L.append(f"현물 합계 외국인 {sgn(fl['spot_foreign_total'])}억 · 기관 {sgn(fl['spot_organ_total'])}억")
     r = fl.get("fut")
     if r:
-        L.append(f"선물 외국인 {sgn(r['foreign'])}계약 · 기관 {sgn(r['organ'])}계약 · 개인 {sgn(r['personal'])}계약"
+        L.append(f"선물 외국인 {sgn(r['foreign'])}억 · 기관 {sgn(r['organ'])}억 · 개인 {sgn(r['personal'])}억"
                  f" (기준 {md_date(r.get('bizdate')) or '미수신'})")
     prog = fl.get("program")
     if prog and prog.get("total") is not None and not (prog["total"] == 0 and prog.get("bi") == 0):
@@ -1269,7 +1271,7 @@ def facts_text(f):
         L.append("프로그램 매매 집계 전")
     v = fl.get("verdict")
     if v:
-        L.append(f"[임계] 현물 ±1,000억 · 선물 ±1,500계약(이 숫자는 판정 기준일 뿐, 다른 항목에 쓰지 말 것)")
+        L.append(f"[임계] 현물 ±1,000억 · 선물 ±1,500억(이 숫자는 판정 기준일 뿐, 다른 항목에 쓰지 말 것)")
         L.append(f"외인 현·선물 판정: {v['text']}")
     else:
         L.append("외인 현·선물 판정: 판정 보류(현물 또는 선물 집계 전)")
@@ -1476,7 +1478,7 @@ SYSTEM_PROMPT = """너는 한국 주식 채널 '폭스시그널'의 장중 정�
 12. 상한가는 FACTS에 '상한가' 표시가 있는 종목만 그렇게 쓴다. 등락률만 보고 단정하지 않는다.
 13. 순위는 FACTS에 적힌 순위만 쓴다('대금 1위' 같은 새 순위 주장 금지). 테마·종목·공시를 새로 만들지 않는다.
     상한가 '확정' 수와 '임박' 수를 더하지 않는다. 테마의 '구성 종목수'와 '상승/하락 종목수'를 섞지 않는다.
-    [임계] 숫자(±1,000억·±1,500계약)는 판정 기준일 뿐이니 프로그램·비차익·거래대금에 옮겨 쓰지 않는다.
+    [임계] 숫자(±1,000억·±1,500억)는 판정 기준일 뿐이니 프로그램·비차익·거래대금에 옮겨 쓰지 않는다.
     선물 '미결제약정'은 계약 수가 아니라 미청산 잔량이다 — 투자자별 선물 수급으로 바꿔 쓰지 않는다.
 14. 모든 문장은 '~습니다/~입니다' 존댓말. 이모지는 형식에 있는 것만 쓴다.
     지수 숫자에는 'p'를 붙이지 않는다(p는 등락폭 단위다: '코스피 4,729.01' / '+31.50p').
@@ -1516,8 +1518,8 @@ SYSTEM_PROMPT = """너는 한국 주식 채널 '폭스시그널'의 장중 정�
 
 💰 투자자별 수급 & 흐름 해석
 - 외국인 현물 코스피 {값} · 코스닥 {값}
-- 외국인 선물 {계약} ({기준일})
-- 기관 현물 코스피 {값} · 코스닥 {값} · 선물 {계약}
+- 외국인 선물 {억원} ({기준일})
+- 기관 현물 코스피 {값} · 코스닥 {값} · 선물 {억원}
 - 개인 코스피 {값} · 프로그램 {값}
 - 현·선물 판정: {FACTS의 판정 문장}
 - 외인 순매수 상위 {종목} · 기관 순매수 상위 {종목}
@@ -1558,11 +1560,11 @@ SYSTEM_PROMPT = """너는 한국 주식 채널 '폭스시그널'의 장중 정�
   미장·빅테크는 '최근 정규장 날짜'를 붙여 한 줄로 쓰고, 초보자를 위해 왜 보는지 한 줄을 덧붙인다
   (예: '간밤 미국 반도체·엔비디아가 약했습니다. 오늘 국내 반도체·HBM 수급이 따라오는지 보면 됩니다').
   '새 정규장 값이 없다'고 적혀 있으면 미장 줄을 빼고, 그 사실을 지어내지 않는다.
-- 💰 는 시장 전체 투자자별 수급(현물 억원, 선물 계약)과 프로그램 수치를 줄별로 쓰고, 이어서 [수급 종목]의
+- 💰 는 시장 전체 투자자별 수급(현물·선물 모두 억원)과 프로그램 수치를 줄별로 쓰고, 이어서 [수급 종목]의
   외인·기관 순매수·순매도 상위 종목을 근거로 '[해석]' 줄을 2~3줄 쓴다. 해석은 FACTS에 있는 종목·수급·뉴스로만 연결한다.
   [3~5거래일 연속 수급]은 일수·누적 금액을 FACTS에 적힌 그대로 옮기고 '확정 기준일'을 밝힌다.
   1일짜리는 '연속'이라 쓰지 않고 '11/25 하루 순매수'처럼 적는다. 확인되지 않은 수급을 '이어지는 매수세'로 읽지 않는다.
-  '외국인·기관 선물'은 [수급]의 투자자별 계약 수만 쓴다. 미결제약정(예: 178,878계약)은 📊의 선물 줄에만 쓰고,
+  '외국인·기관 선물'은 [수급]의 투자자별 억원 값만 쓴다(계약 수로 바꿔 쓰지 않는다). 미결제약정(예: 178,878계약)은 📊의 선물 줄에만 쓰고,
   투자자별 선물 수급이 '집계 전'이면 그 줄은 '집계 전'으로만 적는다(미결제를 외인 선물로 옮겨 쓰지 않는다).
 - 🔥 는 [받는 쪽]의 2~3개 테마를 순서대로 쓴다. 테마마다 ① 첫 줄: 테마·등락률·(구성 상승/하락)
   ② 둘째 줄: 대장주와 등락률·거래대금 ③ 셋째 줄: 동반 종목과 재료(뉴스) — 로 나눠 적는다.
@@ -2147,7 +2149,7 @@ def fallback_body(f, interpret_lines=None):
                     if r else f"{label} 수급 미수신")
     if fl.get("fut"):
         r = fl["fut"]
-        flow.append(f"선물 외인 {sgn(r['foreign'])}계약·기관 {sgn(r['organ'])}계약 ({basis})")
+        flow.append(f"선물 외인 {sgn(r['foreign'])}억·기관 {sgn(r['organ'])}억 ({basis})")
     else:
         flow.append("선물 수급 미수신")
     prog = fl.get("program")
@@ -2579,7 +2581,7 @@ def build_timeline_slot(facts, slot_t, measured, body, generator, prev_slot=None
         v is not None for v in sup["fut"].values())
     if has_sup:
         sup["note"] = ((f"네이버 현물·선물 수급 실측(기준 {md_date(basis)}) — {measured} 발송 시점 값. "
-                        "현물 억원 · 선물 계약.") if basis else
+                        "현물·선물 모두 억원.") if basis else
                        f"네이버 현물·선물 수급 실측 — {measured} 발송 시점 값.")
         sup["source"] = "naver"
         sup["label"] = f"기준 {md_date(basis)}" if basis else ""
@@ -2716,7 +2718,7 @@ def hourly_flow_comment(slot_t, kp, qp, f, o, ff, theme_name='', theme_chg=None)
     elif o is not None:
         sup = '기관 ' + ('매수' if o > 0 else '매도' if o < 0 else '중립')
     if ff is not None:
-        sup += (' · 선물 ' + format(int(ff), '+,d') + '계약')
+        sup += (' · 선물 ' + format(int(ff), '+,d') + '억')
 
     th = ''
     if theme_name:

@@ -5160,7 +5160,9 @@ function chimMarketGate(idx) {
   };
 }
 
-/** 시장 전체 외인·기관 현물(억원) + 코스피200 선물(계약) — 네이버 증권 trend · 60초 캐시
+/** 시장 전체 외인·기관 현물(억원) + 코스피200 선물(억원) — 네이버 증권 trend · 60초 캐시
+ *  · 주의: 네이버 FUT trend 의 투자자별 값은 계약 수가 아니라 **금액(억원)** 이다(2026-12-02 확정).
+ *    계약 단위를 쓰는 것은 미결제약정·선물 거래량뿐이다.
  *  · 3강 Ch.1 '시장 판별' 배너용. 값이 없으면 null 로 두고 판정에 쓰지 않는다(추정 금지).
  *  · bizdate 가 오늘이 아니면(장전·휴장) 배너가 '직전 거래일 확정'으로 표기한다. */
 async function fetchChimMarketFlow() {
@@ -5201,10 +5203,10 @@ async function fetchChimMarketFlow() {
   return value;
 }
 
-/** 선물 계약 수 표기 */
-function chimContracts(v) {
+/** 선물 투자자별 순매수 표기 — 네이버 FUT trend 값은 금액(억원)이다(계약 아님) */
+function chimFutEok(v) {
   if (typeof v !== 'number' || !isFinite(v)) return '미수신';
-  return (v > 0 ? '+' : v < 0 ? '-' : '') + Math.abs(Math.round(v)).toLocaleString('en-US') + '계약';
+  return (v > 0 ? '+' : v < 0 ? '-' : '') + Math.abs(Math.round(v)).toLocaleString('en-US') + '억원';
 }
 
 /** 3강 Ch.1 — 시장 판별 배너: 지수 + 외인·기관 현물 + 외인 선물
@@ -5246,7 +5248,7 @@ function chimMarketBanner(gate, flow, meta) {
   if (spotF !== null && spotO !== null) {
     reasons.push('현물 외인 ' + chimSignedEok(spotF) + ' · 기관 ' + chimSignedEok(spotO));
   }
-  if (futF !== null) reasons.push('선물 외인 ' + chimContracts(futF) + (futO !== null ? ' · 기관 ' + chimContracts(futO) : ''));
+  if (futF !== null) reasons.push('선물 외인 ' + chimFutEok(futF) + (futO !== null ? ' · 기관 ' + chimFutEok(futO) : ''));
 
   let kind = 'neutral';
   let icon = '⚪';
@@ -5312,8 +5314,11 @@ function chimMarketBanner(gate, flow, meta) {
       minPct: minIdx,
       foreignSpotEok: spotF,
       organSpotEok: spotO,
-      foreignFutContracts: futF,
+      foreignFutContracts: futF,   /* 키 이름은 호환용으로 유지 — 값은 금액(억원)이다 */
       organFutContracts: futO,
+      foreignFutEok: futF,
+      organFutEok: futO,
+      futUnit: '억원',
     },
     src: '네이버 증권 지수·투자자별 trend(KOSPI·KOSDAQ·FUT) · 임계값은 관제탑 자체 기준',
   };
@@ -5706,7 +5711,7 @@ async function buildChimchakhae(ctx) {
   if (flow && flow.ok) {
     if (flow.fut && typeof flow.fut.foreign === 'number') out.marketGate.foreignFut = flow.fut.foreign;
     out.marketGate.foreignFutNote =
-      '외인 선물 = 네이버 코스피200 선물 투자자별(계약) · 판정 기준: ' + out.marketBanner.asOf;
+      '외인 선물 = 네이버 코스피200 선물 투자자별(억원) · 판정 기준: ' + out.marketBanner.asOf;
     out.marketFlow = { ok: true, asOf: flow.asOfLabel, kospi: flow.kospi, kosdaq: flow.kosdaq, fut: flow.fut };
   } else {
     out.marketFlow = { ok: false, note: (flow && flow.note) || '시장 수급 미수신' };
