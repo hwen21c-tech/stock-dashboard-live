@@ -12190,10 +12190,27 @@ function tgLiveClean(raw) {
   });
   let text = out.join('\n').trim();
   text = text.replace(/만쥬/g, '폭스시그널 4대 기준');
+  text = text.replace(/마크로/g, '매크로');
   /* 모델이 '코스닥'을 '코ส닥'처럼 다른 문자권 글자로 섞는 경우를 바로잡는다 */
   text = text.replace(/\uCF54[^\uAC00-\uD7A3\s]{1,3}\uB2E5/g, '\uCF54\uC2A4\uB2E5');
   text = text.replace(/(\d)\s*퍼센트/g, '$1%').replace(/(\d)\s*프로(?!그램|젝트|세스|필|토)/g, '$1%');
-  return text;
+  return tgNormHeaders(text);
+}
+
+/** 5블록 제목줄을 정식 문구로 맞춘다(모델이 '핵심 지표 & 마크로'처럼 흔들어도). */
+function tgNormHeaders(text) {
+  const canon = TG_LIVE_HEADERS;
+  const byEmoji = {};
+  canon.forEach((h) => { byEmoji[h.slice(0, 2)] = h; });
+  return String(text || '').split('\n').map((ln) => {
+    const tr = ln.trim();
+    const em = tr.slice(0, 2);
+    if (!byEmoji[em] || tr.length > 40) return ln;
+    const rest = tr.slice(2).trim();
+    /* 이모지 뒤가 '제목 모양'(짧은 명사구)일 때만 제목으로 본다 — 문장이면 그대로 둔다 */
+    if (rest && rest.length <= 24 && !/[.。]$/.test(rest) && !/^[-–—]/.test(rest)) return byEmoji[em];
+    return ln;
+  }).join('\n');
 }
 
 /** 5블록이 다 있는지 — 없으면 규칙 본문으로 대체한다. */
