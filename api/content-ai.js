@@ -11272,7 +11272,18 @@ function infoClean(v, max) {
   t = t.replace(/(\d)\s*퍼센트/g, '$1%').replace(/(\d)\s*프로(?!그램|젝트|세스|필|토)/g, '$1%').replace(/\s*%\s*/g, '% ');
   /* 9535억 → 9,535억 (값은 그대로, 표기만) */
   t = t.replace(/(\d{4,})(?=\s*(?:억|원))/g, (m) => Number(m).toLocaleString('en-US'));
+  /* 자료 키 이름이 문장에 새어 나오는 경우(규칙 7 위반) — 사람 말로 바꾼다 */
+  t = t.replace(/상위\s*4\s*평균\s*등락률/g, '상위 4종목 평균').replace(/대금\s*억/g, '거래대금');
   return s(t.replace(/\s+/g, ' ').trim(), max);
+}
+
+/** A형 시나리오 배지 라벨 — 위/옆/아래 세 글자로 고정(모델이 '상방·박스·하방'으로 흔들어도). */
+function infoScenarioLabel(raw) {
+  const t = String(raw || '').trim();
+  if (/상|위|강세|돌파|up/i.test(t)) return '위';
+  if (/하|아래|약세|이탈|down/i.test(t)) return '아래';
+  if (/박|횡|보합|중립|옆|side/i.test(t)) return '옆';
+  return t.slice(0, 2) || '시나리오';
 }
 
 function infoNormText(parsed, model, slotKey) {
@@ -11289,7 +11300,7 @@ function infoNormText(parsed, model, slotKey) {
     .map((x) => ({ title: infoClean(x && x.title, 40), body: infoClean(x && x.body, 110) }))
     .filter((x) => x.title && x.body);
   const scn = arr(d.scenarios, 4)
-    .map((x) => ({ label: infoClean(x && x.label, 10) || '시나리오', cond: infoClean(x && x.cond, 70), act: infoClean(x && x.act, 70) }))
+    .map((x) => ({ label: infoScenarioLabel(x && x.label), cond: infoClean(x && x.cond, 70), act: infoClean(x && x.act, 70) }))
     .filter((x) => x.cond && x.act);
   return {
     bannerTitle: infoClean(d.bannerTitle, 44) || base.bannerTitle,
@@ -11309,6 +11320,49 @@ function infoNormText(parsed, model, slotKey) {
       : base.note,
     source: 'gemini',
   };
+}
+
+/**
+ * 검증(infoAudit)에서 '실측에 없는 수치'로 잡힌 문장은 규칙 문구(실측 기반)로 갈아 끼운다.
+ * 경고 칩만 띄우면 그림 안에는 틀린 숫자가 그대로 남기 때문에, 그 문장만 되돌린다.
+ */
+function infoRepairText(text, base, bad) {
+  if (!text || !bad || !bad.length) return text;
+  const has = (v) => {
+    const t = String(v == null ? '' : v);
+    return bad.some((b) => t.indexOf(b) > -1);
+  };
+  const out = Object.assign({}, text);
+  const swap = (v, alt) => (has(v) ? (alt || '') : v);
+  out.bannerLine = swap(text.bannerLine, base.bannerLine);
+  out.bannerTitle = swap(text.bannerTitle, base.bannerTitle);
+  out.rotationLine = swap(text.rotationLine, base.rotationLine);
+  const lineList = (cur, alt) => {
+    const rows = (cur || []).map((v, i) => swap(v, (alt || [])[i]));
+    const kept = rows.filter(Boolean);
+    return kept.length ? kept : (alt || []);
+  };
+  out.note = lineList(text.note, base.note);
+  out.dos = lineList(text.dos, base.dos);
+  out.donts = lineList(text.donts, base.donts);
+  out.themes = (text.themes || []).map((t, i) => ({
+    name: t.name,
+    line: swap(t.line, (((base.themes || [])[i] || {}).line) || ''),
+  }));
+  if (Array.isArray(text.signals)) {
+    const alt = base.signals || [];
+    out.signals = text.signals.map((x, i) => ({
+      title: x.title,
+      body: swap(x.body, (alt[i] || {}).body || ''),
+    })).filter((x) => x.body);
+    if (!out.signals.length) out.signals = alt;
+  }
+  if (Array.isArray(text.scenarios)) {
+    out.scenarios = text.scenarios.map((x) => ({
+      label: x.label, cond: swap(x.cond, ''), act: swap(x.act, ''),
+    })).map((x, i) => (x.cond && x.act ? x : ((base.scenarios || [])[i] || x)));
+  }
+  return out;
 }
 
 /** A형 시나리오 기본값 — 제미나이가 못 쓸 때도 3갈래를 실측으로 채운다. */
@@ -11877,6 +11931,7 @@ async function handleInfographic(req, res, body, keyConfigured) {
   }
 
   let text = slotKey === 'issue' ? infoRuleIssue(model) : infoRuleText(model, slotKey);
+  const baseText = text;   /* 실측 규칙 문구 — 검증에서 걸린 문장을 되돌릴 원본 */
   const notes = [];
   if (snap) {
     model.snapshot = { used: true, slot: slotKey, measuredAt: snap.measuredAt || '', date: snap.date || '', expectedAt: INFO_SNAPSHOT_SLOTS[slotKey] };
@@ -11914,7 +11969,15 @@ async function handleInfographic(req, res, body, keyConfigured) {
               .concat(text.scenarios.map((x) => x.cond + ' ' + x.act))
               .join(' ');
         audit = infoAudit(allText, model);
-        if (audit.unsupported.length) notes.push('실측 자료에 없는 수치가 문구에 있습니다: ' + audit.unsupported.join(', ') + ' — 숫자 카드에는 쓰지 않았습니다.');
+        if (audit.unsupported.length) {
+          if (!isIssue) {
+            /* 틀린 숫자가 그림 안 문장에 남지 않게, 그 문장만 실측 규칙 문구로 되돌린다 */
+            text = infoRepairText(text, baseText, audit.unsupported);
+            notes.push('실측 자료에 없는 수치가 있어 그 문장만 실측 문구로 되돌렸습니다: ' + audit.unsupported.join(', '));
+          } else {
+            notes.push('실측 자료에 없는 수치가 문구에 있습니다: ' + audit.unsupported.join(', '));
+          }
+        }
       } else {
         notes.push('모델이 JSON 형식을 어겨 규칙 문구로 대체했습니다.');
       }
