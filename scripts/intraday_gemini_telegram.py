@@ -2298,6 +2298,20 @@ def build_closing_bet_context(script_dir, tabs, facts):
     }
 
 
+def _strip_stale_prem(text):
+    """opening-picks.json 안의 '프리마켓 …' 조각을 지운다.
+
+    07:05 장전 루틴이 그 파일을 새로 쓰면 그 안의 프리마켓 관전 문구는 **지난 08:50 때 값**이다.
+    08:50 Gemini 는 네이버 NXT 실시세를 따로 받으므로, 파일의 지난 프리마켓 숫자를 오늘 값처럼
+    쓰지 않게 걷어낸다(전일 고가·저항처럼 남는 문구는 살린다).
+    """
+    if not text:
+        return ""
+    parts = [p.strip() for p in str(text).split("·")]
+    keep = [p for p in parts if p and "프리" not in p and "08:50" not in p]
+    return " · ".join(keep)
+
+
 def preopen_facts_text(f):
     """08:50 장전 — 프리마켓 실측 + 시초가 2트랙 후보를 FACTS 맨 앞에 세운다."""
     po = f.get("preopen") or {}
@@ -2386,10 +2400,11 @@ def preopen_facts_text(f):
                 L.append(f"  - 테마: {r['theme']}")
             if r.get("material_why"):
                 L.append(f"  - 재료: {r['material_why']}")
-            if r.get("why"):
-                L.append(f"  - 관전: {r['why']}")
+            why = _strip_stale_prem(r.get("why"))
+            if why:
+                L.append(f"  - 관전(전일 기준): {why}")
             if r.get("prev_high_text"):
-                L.append(f"  - 전일 고가: {r['prev_high_text']}")
+                L.append(f"  - 전일 고가: {_strip_stale_prem(r['prev_high_text'])}")
             sup = r.get("supply") or {}
             if sup.get("basisNote"):
                 L.append(f"  - 수급({sup.get('basis') or '기준 미상'}): {sup.get('basisNote')}")
@@ -2397,7 +2412,10 @@ def preopen_facts_text(f):
             if flags:
                 L.append("  - 유의: " + " · ".join(str(x) for x in flags))
             if r.get("reasons"):
-                L.append("  - 근거: " + " / ".join(str(x) for x in r["reasons"]))
+                rs = [_strip_stale_prem(x) for x in r["reasons"]]
+                rs = [x for x in rs if x]
+                if rs:
+                    L.append("  - 근거: " + " / ".join(str(x) for x in rs))
 
     track_block("[🎯 🔥 주도주 시초가 트랙 — 사용자 확정 기준 ① 전일 정규장 +10%↑ ② 전일 대금 500억↑ ③ 윗꼬리 5% 이내]",
                 po.get("leaders") or [],
