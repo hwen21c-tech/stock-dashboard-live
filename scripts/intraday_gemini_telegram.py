@@ -5516,11 +5516,13 @@ def build_infogram_snapshot(facts, tabs, slot_key, now=None, dart=None):
         if price is None:
             continue
         ch = r.get("change")
+        # 장전(PREOPEN)·마감 뒤에는 0.00%가 '집계 전' 값이다 — 0.00%를 오늘 등락처럼 그리지 않는다
+        stale_pre = slot_key == "pre" and bool(r.get("stale"))
         indices.append({
             "name": r.get("name") or "",
             "value": f"{float(price):,.2f}",
-            "change": (f"{float(ch):+,.2f}p" if isinstance(ch, (int, float)) else ""),
-            "pct": _ig_round(r.get("pct")),
+            "change": "" if stale_pre else (f"{float(ch):+,.2f}p" if isinstance(ch, (int, float)) else ""),
+            "pct": None if stale_pre else _ig_round(r.get("pct")),
             "stale": bool(r.get("stale")),
             "prevClose": _ig_round(r.get("prev_close")),
             "open": _ig_round(r.get("open")), "high": _ig_round(r.get("high")), "low": _ig_round(r.get("low")),
@@ -7208,6 +7210,8 @@ def main(argv=None):
                     help="그 정시 슬롯의 인포그램 스냅샷만 만들어 저장하고 끝낸다(발송·글 생성 없음)")
     ap.add_argument("--no-infogram-snapshot", action="store_true",
                     help="정시 회차 실행 시 인포그램 스냅샷 자동 저장을 생략한다")
+    ap.add_argument("--push-infogram", action="store_true",
+                    help="인포그램 스냅샷 파일을 커밋·푸시한다(Actions 밖에서 돌릴 때)")
     args = ap.parse_args(argv)
 
     if args.summary:
@@ -7296,7 +7300,7 @@ def main(argv=None):
         in_ci_ig = os.environ.get("GITHUB_ACTIONS") == "true"
         ig_res = save_infogram_snapshots(script_dir, {ig_key: ig_snap},
                                         write=not args.dry_run,
-                                        push=bool(args.push_timeline) or in_ci_ig)
+                                        push=bool(args.push_timeline or args.push_infogram) or in_ci_ig)
         log(("✓ " if ig_res.get("ok") else "⚠️ ") +
             f"인포그램 스냅샷({ig_key}) — {ig_res.get('path') or ig_res.get('reason')} "
             f"측정 {ig_snap['measuredAt']} · 테마 {len(ig_snap['themes'])}개 · 지수 {len(ig_snap['indices'])}개")
@@ -7439,7 +7443,7 @@ def main(argv=None):
             ig_snap = build_infogram_snapshot(facts, tabs_holder.get("tabs") or {}, ig_key, dart=ig_dart)
             infogram_save = save_infogram_snapshots(script_dir, {ig_key: ig_snap},
                                                     write=not args.dry_run,
-                                                    push=bool(args.push_timeline) or in_ci)
+                                                    push=bool(args.push_timeline or args.push_infogram) or in_ci)
             if infogram_save.get("ok"):
                 log(f"📊 인포그램 스냅샷({ig_key}) — {ig_snap['measuredAt']} 기준 "
                     f"지수 {len(ig_snap['indices'])} · 테마 {len(ig_snap['themes'])} · "

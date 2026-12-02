@@ -10893,13 +10893,13 @@ function infoModelFromSlot(sd) {
     fall: num(t && t.fall, 0),
     count: num(t && t.count, 0),
     leader: s(t && t.leader, 24),
-    leaderPct: num(t && t.leaderPct, null),
+    leaderPct: infoNumOr(t && t.leaderPct, null),
     stocks: arr(t && t.stocks, 6)
       .map((x) => ({ name: s(x && x.name, 24), pct: num(x && x.pct, 0), eok: num(x && x.eok, 0) }))
       .filter((x) => x.name),
   })).filter((t) => t.name);
   const indices = arr(sd && sd.indices, 4)
-    .map((x) => ({ name: s(x && x.name, 12), value: s(x && x.value, 16), change: s(x && x.change, 16), pct: num(x && x.pct, null) }))
+    .map((x) => ({ name: s(x && x.name, 12), value: s(x && x.value, 16), change: s(x && x.change, 16), pct: infoNumOr(x && x.pct, null) }))
     .filter((x) => x.name && x.value);
   const sup = (sd && sd.supply) || {};
   const fut = sd && sd.futures;
@@ -10943,7 +10943,7 @@ function infoLiveIndices(stock) {
       name: s(x && x.name, 12),
       value: x && x.price != null ? Number(x.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '',
       change: x && x.change != null ? (Number(x.change) > 0 ? '+' : '') + Number(x.change).toFixed(2) + 'p' : '',
-      pct: num(x && x.changePct, null),
+      pct: infoNumOr(x && x.changePct, null),
     }))
     .filter((x) => x.name && x.value);
 }

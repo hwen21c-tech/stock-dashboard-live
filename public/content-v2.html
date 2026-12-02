@@ -33474,7 +33474,8 @@ var CSVoice = (function () {
       card(g, x, y, cw, 112, C.card);
       T(g, it.name, x + 18, y + 34, 17, C.mute, 800, 'left', cw - 36);
       T(g, it.value || '—', x + 18, y + 76, 32, C.ink, 900, 'left', cw - 36);
-      T(g, pctTxt(it.pct), x + 18, y + 100, 18, pctColor(it.pct), 900, 'left', cw - 36);
+      T(g, it.pct != null ? pctTxt(it.pct) : (res.snapshot && res.snapshot.used ? '전일 종가' : '—'),
+        x + 18, y + 100, 18, pctColor(it.pct), 900, 'left', cw - 36);
     });
     return y + 112 + 28;
   }
