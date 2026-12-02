@@ -18001,7 +18001,7 @@ function openDetail(title, v1, v2, desc, label1, label2) {
       return Math.floor(m / 60) + '시간 ' + (m % 60) + '분';
     }
 
-    var __radarSig = '';
+    var __radarSig = '', __radarEl = null, __radarBar = null;
     function updateSessionRadar() {
       var P = sdKstNow();
       var ex = SESSION_EXCEPTIONS[P.key] || null;
@@ -18041,11 +18041,14 @@ function openDetail(title, v1, v2, desc, label1, label2) {
       }
 
       var sig = phase + '|' + statusTxt + '|' + countdownTxt + '|' + bg + '|' + bd + '|' + fg;
+      var elStatus0 = document.getElementById('sessionStatusTxt');
+      var bar0 = document.getElementById('sessionRadarBar');
       /* [2026-12-02 성능] 값이 그대로면 DOM 을 건드리지 않는다.
        *  예전에는 1초마다 innerText·배경 그라데이션·box-shadow 를 다시 써서
-       *  화면이 멈춰 있어도 매초 스타일 재계산·페인트가 일어났다(카운트다운은 분 단위라 거의 늘 같은 글자). */
-      if (sig === __radarSig) return;
-      __radarSig = sig;
+       *  화면이 멈춰 있어도 매초 스타일 재계산·페인트가 일어났다(카운트다운은 분 단위라 거의 늘 같은 글자).
+       *  단, 무깜빡임 교체(hot-swap) 등으로 요소가 새로 그려졌으면 값이 같아도 다시 칠한다. */
+      if (sig === __radarSig && elStatus0 === __radarEl && bar0 === __radarBar) return;
+      __radarSig = sig; __radarEl = elStatus0; __radarBar = bar0;
 
       var elStatus = document.getElementById('sessionStatusTxt');
       var elCount = document.getElementById('sessionCountdownTxt');
