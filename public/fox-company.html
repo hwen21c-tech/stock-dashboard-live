@@ -1577,6 +1577,7 @@ details.srcs li.warn{color:var(--bad)}
     renderPills();
     renderDeptPane();
     switchTab('dept');
+    revealPanel();
     beep(587, .05, 'square', .03);
   });
 
@@ -1620,6 +1621,7 @@ details.srcs li.warn{color:var(--bad)}
         renderPills();
         renderDeptPane();
         switchTab('dept');
+        revealPanel();
         beep(600, .04);
       });
       box.appendChild(b);
@@ -1679,8 +1681,8 @@ details.srcs li.warn{color:var(--bad)}
       row.appendChild(fm);
       row.addEventListener('click', function () {
         state.sel = d.key;
-        renderPills(); renderDeptPane(); switchTab('dept');
-        if (item && item.report) openReportModal(d.key);
+        renderPills(); renderDeptPane(); switchTab('dept'); revealPanel();
+        beep(600, .04);
       });
       box.appendChild(row);
     });
@@ -1906,6 +1908,13 @@ details.srcs li.warn{color:var(--bad)}
   /* ══════════════════════════════════════════════════════════════
      12. 탭 · 모달
      ══════════════════════════════════════════════════════════════ */
+  function revealPanel() {
+    if (window.innerWidth < 1080) {
+      var p = document.querySelector('.panel');
+      if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   function switchTab(name) {
     state.tab = name;
     ['ceo', 'dept', 'logs'].forEach(function (t) {
