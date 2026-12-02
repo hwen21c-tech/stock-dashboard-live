@@ -423,6 +423,41 @@ function googleTts(lang, text, speed) {
 /* helpers                                                             */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* 🇰🇷 한국어 발음 교정 (음성 요청 텍스트 전용)                          */
+/* ------------------------------------------------------------------ */
+/* '얇'의 겹받침(ㄼ)을 성우가 'ㅇ'으로 흘려 '얇은'을 '야른'으로 읽던 문제(2026-12-02 사용자 제보).
+   화면 자막·대본은 그대로 두고, 실제로 성우에게 보내는 문장만 표준 발음대로 적는다.
+   · 두 글자 → 두 글자 치환이라 글자 수·단어 타임스탬프가 그대로다(자막-음성 싱크 불변).
+   · '얇은지'·'얇아서'처럼 긴 형태를 먼저 바꿔야 '얇은' 규칙이 앞을 먹지 않는다.
+   · 표준 발음: 얇다[얄따] 얇고[얄꼬] 얇지[얄찌] 얇게[얄께] 얇은[얄븐] 얇아[얄바] 얇음[얄븜] 얇네[얄레] */
+const KO_PRONOUNCE = [
+  ['얇은지', '얄븐지'],
+  ['얇은', '얄븐'],
+  ['얇아서', '얄바서'],
+  ['얇아', '얄바'],
+  ['얇고', '얄꼬'],
+  ['얇게', '얄께'],
+  ['얇지', '얄찌'],
+  ['얇다', '얄따'],
+  ['얇네', '얄레'],
+  ['얇음', '얄븜']
+];
+/* '얇'이 들어 있는 글자 수 = 교정한 음절 수 (응답 헤더 X-TTS-Pron 으로 남긴다) */
+function koPronCount(text) {
+  const m = String(text == null ? '' : text).match(/얇/g);
+  return m ? m.length : 0;
+}
+function koTtsPronounce(text) {
+  let out = String(text == null ? '' : text);
+  for (let i = 0; i < KO_PRONOUNCE.length; i++) {
+    const from = KO_PRONOUNCE[i][0];
+    if (out.indexOf(from) < 0) continue;
+    out = out.split(from).join(KO_PRONOUNCE[i][1]);
+  }
+  return out;
+}
+
 function cors(res, methods) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', methods || 'GET,POST,OPTIONS');
@@ -574,6 +609,12 @@ module.exports = async function handler(req, res) {
 
   text = text.replace(/\s+/g, ' ').trim();
   if (!text) return sendJson(res, 400, { ok: false, reason: 'missing_text' });
+  /* 🇰🇷 발음 교정 — '얇은'을 '야른'으로 읽지 않게 성우에게 보내는 문장만 바꾼다(자막은 원문 그대로) */
+  const pronHits = koPronCount(text);
+  if (pronHits) {
+    text = koTtsPronounce(text);
+    res.setHeader('X-TTS-Pron', String(pronHits));
+  }
 
   /* ---------- 3) 예전 호출(voice 없음 + lang) → Google TTS 그대로 ---------- */
   if (!voice && lang) {

@@ -7645,11 +7645,38 @@ async function handleShortsRewrite(res, body, keyConfigured) {
   }
 }
 
+/* 🇰🇷 TTS 발음 교정 (2026-12-02) — '얇'의 겹받침(ㄼ)을 성우가 'ㅇ'으로 흘려 '얇은'을 '야른'으로 읽던 문제.
+   화면 자막은 원문 그대로 두고 ElevenLabs 에 보내는 문장만 표준 발음대로 적는다.
+   · 두 글자 → 두 글자 치환이라 글자 수가 같다 → 글자별 타임스탬프(alignment)를 원문에 그대로 쓸 수 있다.
+   · '얇은지'·'얇아서'처럼 긴 형태를 먼저 바꿔야 '얇은' 규칙이 앞을 먹지 않는다. */
+const KO_PRONOUNCE = [
+  ['얇은지', '얄븐지'],
+  ['얇은', '얄븐'],
+  ['얇아서', '얄바서'],
+  ['얇아', '얄바'],
+  ['얇고', '얄꼬'],
+  ['얇게', '얄께'],
+  ['얇지', '얄찌'],
+  ['얇다', '얄따'],
+  ['얇네', '얄레'],
+  ['얇음', '얄븜']
+];
+function koTtsPronounce(text) {
+  let out = String(text == null ? '' : text);
+  for (let i = 0; i < KO_PRONOUNCE.length; i++) {
+    const from = KO_PRONOUNCE[i][0];
+    if (out.indexOf(from) < 0) continue;
+    out = out.split(from).join(KO_PRONOUNCE[i][1]);
+  }
+  return out;
+}
+
 /* ElevenLabs with-timestamps — 서버 환경변수 키가 있으면 키 입력 없이 단어 타임스탬프까지.
    키가 없으면 ok:false(no_eleven_key) 로 알리고, 클라이언트는 /api/tts 무료 성우로 폴백한다. */
 async function handleShortsTts(res, body) {
-  const text = s(body.text, 600);
-  if (!text) return send(res, 400, { ok: false, reason: 'empty_text', message: '읽을 문장이 비어 있습니다.' });
+  const orig = s(body.text, 600);
+  if (!orig) return send(res, 400, { ok: false, reason: 'empty_text', message: '읽을 문장이 비어 있습니다.' });
+  const text = koTtsPronounce(orig);
   const envKey = s(process.env.ELEVENLABS_API_KEY, 200);
   const key = s(body.key, 200) || envKey;
   if (!key) {
@@ -7690,14 +7717,19 @@ async function handleShortsTts(res, body) {
       return send(res, 502, { ok: false, reason: 'eleven_empty', message: 'ElevenLabs 음성이 비어 왔습니다.' });
     }
     const al = j.alignment || j.normalized_alignment || {};
+    /* 자막·단어 하이라이트는 원문 글자 그대로 돌려준다 — 음성만 '얄븐'으로 읽는다(글자 수가 같아 타이밍 그대로) */
+    const alChars = arr(al.characters, 2000).map((c) => String(c));
+    const origChars = Array.from(orig);
+    const keepOrig = (text !== orig && alChars.length === origChars.length);
     return send(res, 200, {
       ok: true,
       engine: 'elevenlabs',
       mime: 'audio/mpeg',
       voiceId: voiceId,
       audio: j.audio_base64,
+      pronounced: text !== orig ? 'ko' : '',
       alignment: {
-        characters: arr(al.characters, 2000).map((c) => String(c)),
+        characters: keepOrig ? origChars : alChars,
         character_start_times_seconds: arr(al.character_start_times_seconds, 2000).map((v) => num(v, 0)),
         character_end_times_seconds: arr(al.character_end_times_seconds, 2000).map((v) => num(v, 0)),
       },

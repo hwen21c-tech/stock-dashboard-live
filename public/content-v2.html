@@ -14407,6 +14407,11 @@ var CSVoice = (function () {
   var WVP_TONE = { pre: '네이비·골드', lunch: '틸·스카이', close: '버건디·크림', after: '딥퍼플·차콜' };
   var WVP_DEFAULT_HINT = '한 번에 ① 그 시간대 <b>대본</b> ② <b>흥행 공식</b> ③ <b>상단 배지</b> ④ <b>시그니처 색</b>까지 — 장전 네이비·골드 / 점심 틸·스카이 / 장마감 버건디·크림 / 애프터 딥퍼플·차콜. 지금 시각에 맞는 버튼에 <b>지금 추천</b>.';
   var WVP_ACTIVE = '', WVP_BUSY = false;
+  /* ⏱️ 2026-12-02 자동 선택 — 페이지를 열면 지금 시각(장전·점심·장마감·애프터) 버튼이 저절로 켜지고,
+     오늘자 피클 초안을 자동으로 올릴 때는 그 초안의 슬롯으로 맞춘다. 사용자가 직접 시간대·범용 양식 버튼을
+     누르면 그 세션은 수동 모드(WVP_AUTO=false)로 남고, 새로 열거나 시간대가 바뀌면 다시 자동으로 돌아온다. */
+  var WVP_AUTO = true, WVP_AUTO_KEY = '', WVP_CLOCK_KEY = '';
+  var WVP_OF_SLOT = { pre: 'pre', noon: 'lunch', lunch: 'lunch', close: 'close', after: 'after' };
   function wvpNowKey() {
     /* KST(UTC+9) 기준 — 기기 시간대가 달라도 한국장 시간으로 고른다 */
     var d = new Date();
@@ -14433,6 +14438,46 @@ var CSVoice = (function () {
       try { b.classList.toggle('has-now', showNow); } catch (e2) {}   /* 배지가 제목 줄을 덮지 않게 자리를 비운다 */
     }
   }
+  /* 자동 선택 — 버튼(.on·aria-pressed)·시그니처 색·CS_SLOT·힌트를 한 번에 맞춘다(대본은 건드리지 않는다) */
+  function wvpAutoSelect(key, from) {
+    if (!WVP_AUTO || !WVP_SLOT[key]) return '';
+    var slot = WVP_SLOT[key];
+    if (SLOT_DEF[slot]) CS_SLOT = slot;          /* 다음 [⚡ 생성 직전 세팅]도 이 시간대로 이어진다 */
+    wvpMark(key);
+    WVP_AUTO_KEY = key;
+    var tone = '';
+    try { if (window.WVID && window.WVID.toneSet) tone = window.WVID.toneSet(key); } catch (e1) { tone = ''; }
+    var src = (from === 'draft') ? '📥 오늘자 피클 초안' : '지금 시각';
+    wvpHint('⏱️ <b>' + WVP_LABEL[key] + ' 템플릿</b> 자동 선택 — ' + src + '에 맞춰 공식·배지·<b>' + WVP_TONE[key] + '</b> 색을 세팅했습니다. 다른 시간대는 버튼을 누르면 바뀝니다.');
+    window.WVP_AUTO_INFO = { key: key, slot: slot, tone: tone, from: from || 'clock', at: Date.now() };
+    try { document.documentElement.setAttribute('data-wvp-auto', key); } catch (e2) {}
+    return key;
+  }
+  /* 수동 선택으로 전환 — 이 세션에서는 자동 선택이 다시 덮지 않는다 */
+  function wvpAutoOff() {
+    WVP_AUTO = false; WVP_AUTO_KEY = '';
+    try { document.documentElement.setAttribute('data-wvp-auto', 'manual'); } catch (e) {}
+  }
+  function wvpAutoBeat() {
+    var now = wvpNowKey();
+    var moved = !!WVP_CLOCK_KEY && now !== WVP_CLOCK_KEY;
+    WVP_CLOCK_KEY = now;
+    if (moved && WVP_AUTO) { wvpAutoSelect(now, 'clock'); return; }   /* 시간대 경계를 넘으면 새 시간대로 */
+    wvpMark(WVP_ACTIVE);
+  }
+  /* 피클 초안 자동 로드 쪽(feedApplyShorts)에서도 같은 자동 선택을 쓸 수 있게 통로를 열어 둔다 */
+  try {
+    window.WVP_AUTO_API = {
+      select: wvpAutoSelect,
+      selectSlot: function (slot, from) { return wvpAutoSelect(WVP_OF_SLOT[String(slot || '')] || '', from); },
+      off: wvpAutoOff,
+      on: function () { WVP_AUTO = true; return wvpAutoSelect(wvpNowKey(), 'clock'); },
+      info: function () {
+        return { auto: WVP_AUTO, key: WVP_AUTO_KEY, clock: wvpNowKey(), active: WVP_ACTIVE,
+          tone: (window.WVID && window.WVID.toneOf) ? window.WVID.toneOf() : '', at: Date.now() };
+      }
+    };
+  } catch (eAutoApi) {}
   function wvpInfo() {
     var f = null, tpl = '', tone = '', who = '', badge = '', cuts = 0;
     try { f = (window.WVID && window.WVID.formulaNow) ? window.WVID.formulaNow() : null; } catch (e1a) { f = null; }
@@ -14507,19 +14552,31 @@ var CSVoice = (function () {
       var b = ev.target && ev.target.closest ? ev.target.closest('[data-wvpreset]') : null;
       if (!b) return;
       ev.preventDefault();
+      wvpAutoOff();                       /* 직접 고른 시간대는 이 세션에서 유지 */
       wvpRun(b.getAttribute('data-wvpreset'), b);
     });
+    /* 직접 누른 시간대·범용 양식 버튼은 자동 선택을 끈다(캡처 단계 — 다른 핸들러가 먼저 막아도 기록된다) */
+    document.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      if (t.closest('[data-wvpreset]')) return;
+      if (t.closest('[data-cs-slot], #wvPanel [data-wvtpl], #wvWrap [data-wvtpl]')) wvpAutoOff();
+    }, true);
     /* 범용 양식 버튼 — 누르면 시간대 시그니처 색은 기본 톤(오렌지)으로 돌아간다 */
     var tplBtns = document.querySelectorAll('#wvPanel [data-wvtpl]');
     for (var i = 0; i < tplBtns.length; i++) {
       tplBtns[i].addEventListener('click', function () {
+        wvpAutoOff();                    /* 범용 양식을 직접 고르면 그 세션은 수동 */
         try { if (window.WVID && window.WVID.toneClear) window.WVID.toneClear(); } catch (e) {}
         wvpMark('');
         wvpHint(WVP_DEFAULT_HINT);
       });
     }
-    /* 처음 표시 — 저장된 시간대 톤이 있으면 그 버튼을 켜 두고, 지금 시각 버튼에는 '지금 추천' */
+    /* 처음 표시 — 지금 시각 시간대를 자동으로 켠다(장전/점심/장마감/애프터).
+       예전에는 저장된 toneOf() 를 먼저 살려서 아침에 열어도 어제 고른 시간대가 그대로 남았다(2026-12-02 제보). */
     function wvpBoot() {
+      WVP_CLOCK_KEY = wvpNowKey();
+      if (WVP_AUTO) { wvpAutoSelect(WVP_CLOCK_KEY, 'clock'); return; }
       var t = '';
       try { t = (window.WVID && window.WVID.toneOf) ? window.WVID.toneOf() : ''; } catch (e) { t = ''; }
       wvpMark(t || WVP_ACTIVE || '');
@@ -14530,7 +14587,7 @@ var CSVoice = (function () {
       if (window.WVID || tries > 80) { wvpBoot(); return; }
       setTimeout(tick, 100);
     })();
-    setInterval(function () { wvpMark(WVP_ACTIVE); }, 60000);
+    setInterval(wvpAutoBeat, 60000);   /* '지금 추천' 배지 + 시간대가 바뀌면 자동 선택 */
   })();
 
   /* ---------- 📥 피클 자동 초안 (data/content_auto_latest.json) ----------
@@ -14677,6 +14734,9 @@ var CSVoice = (function () {
     try {
       if (window.WVID && window.WVID.feed) wv = window.WVID.feed(slotKey, s.formulaKey, script, '피클 초안 · ' + feedSlotWord(slotKey), !!quiet, (s.infographicModel || node.infographicModel || null));
     } catch (e) { wv = null; }
+    /* ⏱️ 이 초안의 슬롯으로 시간대 원클릭 템플릿도 자동 선택 — 버튼·시그니처 색·배지·다음 [⚡ 세팅]까지 같은 시간대로
+       (직접 시간대를 고른 세션은 WVP_AUTO 가 꺼져 있어 건드리지 않는다) */
+    try { if (wv && window.WVP_AUTO_API) window.WVP_AUTO_API.selectSlot(slotKey, 'draft'); } catch (eAuto) {}
     /* 🧾 이 초안의 시간대 실측으로 증거 카드도 함께 꽂는다(없는 값은 비운다) */
     try {
       if (window.WVID && window.WVID.eviSlot) window.WVID.eviSlot({ slot: slotKey, indexLine: slotIndexLineCard(), supplyLine: slotSupplyCard() });
@@ -14758,7 +14818,9 @@ var CSVoice = (function () {
   /* 페이지를 열면 1회 — 작업 중인 내용이 없을 때만 조용히 채운다 */
   function feedAuto(){
     feedFetch(true).then(function (j) {
-      var node = feedNode(j, j.latestSlot || j.slot);
+      /* 지금 시각 시간대의 오늘자 초안을 먼저 — 없으면 최신 슬롯(기존 동작) */
+      var node = feedNode(j, window.WVP_AUTO_API ? window.WVP_AUTO_API.info().clock : '');
+      if (!node || !feedIsToday(node)) node = feedNode(j, j.latestSlot || j.slot);
       if (!node || !feedIsToday(node)) return;
       var rb = feedApplyBlog(node, false);
       var rs = feedApplyShorts(node, false, true);
