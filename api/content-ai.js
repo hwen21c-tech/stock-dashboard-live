@@ -1682,7 +1682,7 @@ const SCHEMA_VIDEO = {
       },
       required: ['ducking'],
     },
-    pinnedComment: { type: 'string', description: '고정 댓글 — 1초 체커 링크 · 티스토리 링크 · 시청자 질문 1개' },
+    pinnedComment: { type: 'string', description: '고정 댓글 — 폭스 증시노트 링크 · 티스토리 링크 · 시청자 질문 1개' },
     warnings: { type: 'array', items: { type: 'string' } },
   },
   required: ['hooks', 'cuts', 'bgm'],
@@ -1753,9 +1753,9 @@ const SCHEMA_SHORTS = {
         required: ['time', 'line'],
       },
     },
-    ending: { type: 'string', description: '마지막 컷 마무리 — 1초 체커 멘트 포함' },
+    ending: { type: 'string', description: '마지막 컷 마무리 — 폭스 증시노트 멘트 포함' },
     captionGuide: { type: 'string', description: '자막 스타일 권장 1줄' },
-    pinnedComment: { type: 'string', description: '고정 댓글 — 1초 체커 링크 · 티스토리 링크 · 시청자 질문 1개' },
+    pinnedComment: { type: 'string', description: '고정 댓글 — 폭스 증시노트 링크 · 티스토리 링크 · 시청자 질문 1개' },
     hashtags: { type: 'array', description: '해시태그 8~12개(# 없이, #shorts 포함)', items: { type: 'string' } },
     warnings: { type: 'array', items: { type: 'string' } },
   },
@@ -2673,7 +2673,7 @@ const FOX_BLOG_PUNCH = [
   '10) 자료에 [어제 시그널 성적표](종목·등락률·판정, 지수 기준선 유지/이탈)가 있으면 글 중간에 표 1개로 넣고 맞은 것과 빗나간 것을 구분해 적는다(자랑·변명 없이).',
   '11) 마무리 순서 고정: ① 핵심 정리 1~2문장 ② "한줄 코멘트." 로 시작하는 한 문단(내일 무엇을 볼지 한 줄) ③ 독자 판단이 갈리는 구체적 질문 1개.',
   '    질문 예: "내일 시초 갭하락이면 현금 대기 vs 분할 접근, 어느 쪽을 보시나요?"',
-  '12) 1초 체커·유튜브·네이버·특가 링크는 시스템이 붙인다 — 본문에 링크를 새로 만들지 않는다(단독 1초 체커 언급은 가능).',
+  '12) 폭스 증시노트·유튜브·네이버·특가 링크는 시스템이 붙인다 — 본문에 링크를 새로 만들지 않는다(단독 폭스 증시노트 언급은 가능).',
   '13) 분량 1,400~1,900자. 잘리면 실패이므로 문장을 늘리지 말고 숫자와 판단을 밀도 있게 쓴다.',
   '14) 자료에 없는 수치·종목·공시·테마를 만들지 않는다. 모르면 [확인 필요].',
 ].join('\n');
@@ -3592,7 +3592,7 @@ function promptVideo(b) {
 7) hooks 3종은 실제로 입으로 말할 문장. 질문형 / 숫자형 / 반전형. 숫자는 아라비아 숫자로 적는다(한글 발음 '삼점구일퍼센트' 금지).
 8) bgm.ducking 은 "말 시작 0.1초 전 -12dB, 문장 끝 0.4초 뒤 복귀" 처럼 구체적으로.
 9) format: 이 브리핑 성격에 맞는 7가지 적응형 포맷 1개(📊 수치·쏠림 / 💸 머니무브 / ⚖️ 호재 vs 악재 / 🔍 통념 깨기 / 📅 일정·D-day / 🎯 조건·시초가 / 🚨 실전 함장).
-10) 마지막 컷 narration 끝에 "내 종목은 안전한지 고정댓글 1초 체커로 바로 찍어보세요"를 자연스럽게 넣고, pinnedComment 엔 🔍 1초 체커(https://hwen21c-tech.github.io/foxsignal-checker/) · 🟠 티스토리(https://foxsignal.tistory.com) · 시청자 질문 1개를 넣는다.
+10) 마지막 컷 narration 끝에 "내 종목은 안전한지 고정댓글 폭스 증시노트에서 바로 찍어보세요"를 자연스럽게 넣고, pinnedComment 엔 🦊 폭스 증시노트(1초 체커·야간선물·수급·일정) 👉 https://hwen21c-tech.github.io/stock-dashboard/fox-note.html · 🟠 티스토리(https://foxsignal.tistory.com) · 시청자 질문 1개를 넣는다.
 [출력] format · hooks(3) · cuts(배열) · bgm · pinnedComment · warnings JSON.`,
   ]
     .filter(Boolean)
@@ -3665,8 +3665,8 @@ function promptShorts(b) {
 4) 시각 표기: 순우리말 분(마흔·넉·스무) 금지, 24시간제(15시) 금지. '세 시 반'·'오후 네 시'·'두 시 사십이 분'처럼 아나운서식으로 적는다.
 5) 구체적 순절선 수치(-2~3%)·계좌 비중 숫자(0~20%)는 자막·나레이션에 쓰지 않는다. "관망·비중 축소·전환 신호 확인" 같은 조심 뉘앙스로 쓴다. (300억·지수 기준선 같은 시장 팩트 숫자는 하용)
 6) 첫 인사("안녕하세요 폭스시그널입니다") 금지 — 바로 훅으로 시작. 중간 1컷에 "어디서 빠져 어디로 가는지" 업종 대비 프레임을 넣는다.
-7) 마지막 컷 narration 끝에 "내 종목은 안전한지 고정댓글 1초 체커로 바로 찍어보세요"를 자연스럽게 넣는다.
-8) pinnedComment: ⓐ 🔍 내 종목 수급·테마 1초 체커(https://hwen21c-tech.github.io/foxsignal-checker/) ⓑ 🟠 티스토리 상세 해설(https://foxsignal.tistory.com) ⓒ 시청자 판단이 갈리는 질문 1개 — 세 가지를 모두 넣는다(링크 주소는 위 글자를 그대로 복사).
+7) 마지막 컷 narration 끝에 "내 종목은 안전한지 고정댓글 폭스 증시노트에서 바로 찍어보세요"를 자연스럽게 넣는다.
+8) pinnedComment: ⓐ 🦊 폭스 증시노트(1초 체커·야간선물·수급·일정) 👉 https://hwen21c-tech.github.io/stock-dashboard/fox-note.html ⓑ 🟠 티스토리 상세 해설(https://foxsignal.tistory.com) ⓒ 시청자 판단이 갈리는 질문 1개 — 세 가지를 모두 넣는다(링크 주소는 위 글자를 그대로 복사).
 9) hashtags: 8~12개(# 없이, #shorts 포함). 본문에 없는 브랜드·테마명을 만들지 않는다.
 10) 본문에 없는 수치·사실·종목을 새로 만들지 않는다. 모르면 [확인 필요]로 두고 warnings 에 적는다.
 11) captionGuide: 자막 스타일 권장 1줄(정보형/예능형/레터박스 중) + 이유.

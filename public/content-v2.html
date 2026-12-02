@@ -3302,7 +3302,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
         <pre class="out" id="naverText"></pre>
         <div class="seotags" id="naverTags"></div>
         <div class="outact" style="padding:9px 0 0;border:none">
-          <button class="btn small primary" id="naverCopyBtn" type="button" title="제목을 뺀 본문 + 티스토리·1초 체커·특가 레이더 링크 + 해시태그를 복사합니다">📋 요약본 복사</button>
+          <button class="btn small primary" id="naverCopyBtn" type="button" title="제목을 뺀 본문 + 티스토리·폭스 증시노트·특가 레이더 링크 + 해시태그를 복사합니다">📋 요약본 복사</button>
           <button class="btn small naver" id="naverRichBtn" type="button" title="네이버 스마트에디터에 붙여넣으면 소제목·인용구·굵은 글씨가 살아 있는 HTML로 복사합니다">📋 네이버 서식 복사</button>
           <button class="btn small" id="naverTagBtn" type="button">🏷️ 태그 복사</button>
           <button class="btn small ghost" id="naverAgainBtn" type="button">🔄 다시 변환</button>
@@ -18695,15 +18695,23 @@ var CSVoice = (function () {
      ================================================================ */
   var TOOLS_MARK = '## 🧰 오늘 바로 써볼 무료 도구';
   var FREE_TOOLS = [
-    { label: '🔍 내 종목 수급·테마 1초 체커(무료)', url: 'https://hwen21c-tech.github.io/foxsignal-checker/' },
+    { label: '🦊 폭스 증시노트(1초 체커·야간선물·수급·일정)', url: 'https://hwen21c-tech.github.io/stock-dashboard/fox-note.html' },
     { label: '🏷️ 오늘 키즈·여행 30%↑ 특가 레이더', url: 'https://hwen21c-tech.github.io/stock-dashboard/deals.html' }
   ];
-  /* 쇼츠 고정 댓글에 자동으로 박는 1초 체커 한 줄 — 업로드 세트·MP4 스펙·④ 고정 댓글 초안이 모두 같은 문구를 쓴다 */
-  var CHECK_PIN_LINE = '🔍 내 종목 수급·테마 1초 체크 👉 https://hwen21c-tech.github.io/foxsignal-checker/';
+  /* 쇼츠 고정 댓글에 자동으로 박는 폭스 증시노트 한 줄 — 업로드 세트·MP4 스펙·④ 고정 댓글 초안이 모두 같은 문구를 쓴다 */
+  var CHECK_PIN_LINE = '🦊 폭스 증시노트(1초 체커·야간선물·수급·일정) 👉 https://hwen21c-tech.github.io/stock-dashboard/fox-note.html';
   /* 고정 댓글 문구에 체커 줄이 없으면 맨 끝에 붙인다(이미 있으면 그대로 둔다) */
   function pinEnsureCheck(txt){
     var t = String(txt == null ? '' : txt).replace(/\s+$/, '');
-    if (t.indexOf('1초 체크') > -1 && (t.indexOf('checker.html') > -1 || t.indexOf('foxsignal-checker') > -1)) return t;
+    /* 이미 폭스 증시노트 줄이 있으면 그대로 둔다 */
+    if (t.indexOf('fox-note.html') > -1) return t;
+    /* 예전 1초 체커 줄(구 주소·checker.html)이 남아 있으면 그 줄만 새 줄로 갈아 끼운다 */
+    var lines = t.split('\n'), swapped = false;
+    lines = lines.map(function(line){
+      if (line.indexOf('checker.html') > -1 || line.indexOf('foxsignal-checker') > -1) { swapped = true; return CHECK_PIN_LINE; }
+      return line;
+    });
+    if (swapped) return lines.join('\n');
     return (t ? t + '\n' : '') + CHECK_PIN_LINE;
   }
   /* 업로드 세트 함수는 다른 스코프에 있어 window 로 넘긴다(같은 문구를 쓰게) */
@@ -18715,7 +18723,7 @@ var CSVoice = (function () {
   var NAVER_MARK = '## 🧰 더 볼 만한 곳';
   var NAVER_TOOLS = [
     { label: '🟠 티스토리 — 상세 차트 · 전 종목 비교표 정통 시황', url: 'https://foxsignal.tistory.com' },
-    { label: '🔍 내 종목 수급·테마 1초 체커(무료)', url: 'https://hwen21c-tech.github.io/foxsignal-checker/' },
+    { label: '🦊 폭스 증시노트(1초 체커·야간선물·수급·일정)', url: 'https://hwen21c-tech.github.io/stock-dashboard/fox-note.html' },
     { label: '🏷️ 오늘 키즈·여행 30%↑ 특가 레이더', url: 'https://hwen21c-tech.github.io/stock-dashboard/deals.html' }
   ];
   function toolsHas(t){ return String(t == null ? '' : t).indexOf(TOOLS_MARK) > -1; }
@@ -18753,9 +18761,9 @@ var CSVoice = (function () {
     return head.replace(/[ \t]+$/gm, '').replace(/\n{3,}$/, '\n\n').replace(/\s+$/, '') + (head.trim() ? '\n' : '');
   }
   function toolsPinnedLines(){
-    /* 1초 체커는 고정 댓글에서 그대로 눌러 쓰도록 한 줄 CTA 문구로 내보낸다 */
+    /* 폭스 증시노트는 고정 댓글에서 그대로 눌러 쓰도록 한 줄 CTA 문구로 내보낸다 */
     return FREE_TOOLS.map(function(l){
-      return (l.url.indexOf('checker.html') > -1 || l.url.indexOf('foxsignal-checker') > -1) ? CHECK_PIN_LINE : (l.label + ': ' + l.url);
+      return (l.url.indexOf('fox-note.html') > -1) ? CHECK_PIN_LINE : (l.label + ': ' + l.url);
     });
   }
   var NAVER_DISCLAIMER = '※ 본 글은 정보 제공 목적이며 특정 종목에 대한 매수·매도 권유가 아닙니다.';
@@ -19541,7 +19549,7 @@ var CSVoice = (function () {
       items.push('문체는 메르 스타일 — 1~2문장 문단 · 번호로 결론→이유→숫자→다음 관전 · 어려운 용어에 쉬운 비유 1개 · 마지막은 "한줄 코멘트."');
       var nvFox = true;
       try { if (window.CS2_IS_FOX) nvFox = !!window.CS2_IS_FOX(); } catch (eN) { nvFox = false; }
-      if (nvFox) items.push('본문 끝에 🟠 티스토리 · 🔍 1초 체커 · 🏷️ 특가 레이더 링크 3개와 해시태그, 맨 아래에 투자 권유 아님 안내 한 줄이 함께 들어갑니다.');
+      if (nvFox) items.push('본문 끝에 🟠 티스토리 · 🦊 폭스 증시노트 · 🏷️ 특가 레이더 링크 3개와 해시태그, 맨 아래에 투자 권유 아님 안내 한 줄이 함께 들어갑니다.');
       nt.innerHTML = items.length
         ? '<div class="ainote"' + (NV.err ? ' style="border-color:rgba(245,158,11,.45)"' : '') + '><b>' + (NV.local ? '로컬 변환' : 'AI 변환') + (NV.model && !NV.local ? ' · ' + esc(NV.model) : '') + ' · ' + charLen(naverBodyText()) + '자</b><ul>' +
           items.filter(Boolean).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>'
@@ -19592,7 +19600,7 @@ var CSVoice = (function () {
     var close = $('#naverCloseBtn');
     if (close) close.addEventListener('click', function(){ var c = $('#naverCard'); if (c) c.hidden = true; });
     var cp = $('#naverCopyBtn');
-    if (cp) cp.addEventListener('click', function(){ copyText(naverFullText(), '네이버용 요약본(본문 + 티스토리·1초 체커·특가 링크 + 해시태그)을 복사했습니다.'); });
+    if (cp) cp.addEventListener('click', function(){ copyText(naverFullText(), '네이버용 요약본(본문 + 티스토리·폭스 증시노트·특가 링크 + 해시태그)을 복사했습니다.'); });
     var rc = $('#naverRichBtn');
     if (rc) rc.addEventListener('click', function(){ RICH.copyRich(naverFullText(), '네이버 서식(HTML)으로 복사했습니다. 스마트에디터에 붙여넣으세요.'); });
     var tg = $('#naverTagBtn');
@@ -31327,7 +31335,7 @@ var CSVoice = (function () {
 (function () {
   'use strict';
   if (window.FOXSC6) return;
-  var CHECKER = 'https://hwen21c-tech.github.io/foxsignal-checker/';
+  var CHECKER = 'https://hwen21c-tech.github.io/stock-dashboard/fox-note.html';
   var V = { sc: null, snap: null, at: 0, loading: false, err: '' };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -31422,7 +31430,7 @@ var CSVoice = (function () {
       h += '<div class="foxsc-row"><b>검증 대기</b><span style="color:#94a3b8;font-weight:750">' + esc(names.join(' · ')) + '</span>' +
         '<span class="v wait">다음 거래일</span></div>';
     }
-    h += '<div class="foxsc-n">' + esc(s.basis || '') + ' · <a href="' + CHECKER + '" target="_blank" rel="noopener" style="color:#fcd34d;font-weight:900;text-decoration:none">🔍 1초 체커 열기 ↗</a></div>' +
+    h += '<div class="foxsc-n">' + esc(s.basis || '') + ' · <a href="' + CHECKER + '" target="_blank" rel="noopener" style="color:#fcd34d;font-weight:900;text-decoration:none">🦊 폭스 증시노트 열기 ↗</a></div>' +
       '<div class="foxsc-msg" data-foxsc-msg="' + '"></div>';
     return h;
   }
