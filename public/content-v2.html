@@ -33776,8 +33776,8 @@ var CSVoice = (function () {
     card(g, PAD, y, BW, h, CI.panel, CI.line);
     var yy = y + 20;
     if (f) {
-      T(g, '“' + ell(f.title, 15, 800, BW - 340) + '”', PAD + 22, yy + 18, 15, CI.sub, 800, 'left', BW - 280);
-      T(g, [f.press, f.time].filter(Boolean).join(' · '), W - PAD - 22, yy + 18, 13, CI.mute, 800, 'right', 210);
+      T(g, '“' + ell(f.title, 15, 800, BW - 400) + '”', PAD + 22, yy + 18, 15, CI.sub, 800, 'left', BW - 330);
+      T(g, [f.press, f.time].filter(Boolean).join(' · '), W - PAD - 22, yy + 18, 12.5, CI.mute, 800, 'right', 270);
       yy += 36;
       g.fillStyle = CI.line; g.fillRect(PAD + 22, yy, BW - 44, 1);
       yy += 12;
