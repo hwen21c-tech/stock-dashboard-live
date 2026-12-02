@@ -65,6 +65,20 @@ const fkzone = require('../lib/fkzone');
 const hamburger = require('../lib/hamburger');
 /* 🔗 수급 연속성(5일)·단기과열 — 네이버 일별 확정 수급/종가. 종목별 10분 캐시 공유 */
 const supplyContinuity = require('../lib/supply-continuity');
+/* 🌅 프리마켓(NXT) 테마 집계 — 08:00~09:00 에 KRX 테마가 전부 0.00%로 내려오므로
+ *  NXT 실체결을 종목→테마 색인(public/data/theme-membership.json byCode)으로 묶어
+ *  '지금 실제로 움직이는 테마'를 다시 센다(2026-12-02 사용자 요청 #84850). */
+const premarketThemes = require('../lib/premarket-themes');
+let THEME_MEMBERSHIP = null;
+function themeMembership() {
+  if (THEME_MEMBERSHIP) return THEME_MEMBERSHIP;
+  try {
+    THEME_MEMBERSHIP = require('../public/data/theme-membership.json');
+  } catch (e) {
+    THEME_MEMBERSHIP = { themes: [], byCode: {} };
+  }
+  return THEME_MEMBERSHIP;
+}
 /* KIS 공식 API — ?mode=supply_live(장중 기관·외국인 가집계) 에서만 쓴다. 없으면 null 로 두고 503 안내. */
 let kisLib = null;
 try {
@@ -1485,9 +1499,162 @@ function mapPrevDayThemes(snapshot, themes, map, premarket) {
   });
 }
 
+/* ------------------- 🌅 NXT 프리마켓 주도 테마 (2026-12-02 사용자 요청 #84850) -------------------
+ *  문제: 프리마켓(08:00~08:59)에 네이버 KRX 테마는 전 종목 changePct=0·거래대금 null 로 내려와
+ *        관제탑 상단 '⚡ 실시간 6대 주도 테마'가 직전 거래일 테마만 보였다.
+ *        실제로는 같은 시간 NXT 프리마켓에서 테마가 움직이고 있다.
+ *  해결: NXT 랭킹(quantTop 120 + up 100)의 **실제 체결**을 테마 색인으로 묶어(lib/premarket-themes)
+ *        테마별 상위 5종목 평균 등락률·NXT 체결 거래대금으로 6~8개를 만든다.
+ *        · 체결 없는 종목은 평균에 넣지 않는다(0% 를 지어내지 않는다).
+ *        · NXT 체결이 하나도 없으면 null — 부르는 쪽이 직전 거래일 스냅샷으로 폴백한다.
+ */
+const NXT_THEME_MEM_MS = 45 * 1000;
+const NXT_THEME_TILES = 8;          // 상단 카드 6 + 여유 2 (타일맵은 8개까지 그린다)
+const nxtThemeMem = { at: 0, value: null };
+
+/** NXT 체결(대금 상위 120 + 상승 상위 100 합집합·코드 중복 제거) — 45초 메모리 캐시 */
+async function fetchNxtThemeTrades() {
+  if (nxtThemeMem.value && Date.now() - nxtThemeMem.at < NXT_THEME_MEM_MS) return nxtThemeMem.value;
+  const [qR, uR] = await Promise.allSettled([
+    fetchNxtRank('quantTop', 120),
+    fetchNxtRank('up', 100),
+  ]);
+  const list = [];
+  const seen = Object.create(null);
+  const sessions = {};
+  const errors = [];
+  [qR, uR].forEach((r, i) => {
+    const name = i === 0 ? 'quantTop' : 'up';
+    if (r.status !== 'fulfilled') {
+      errors.push(`NXT ${name}: ${String((r.reason && r.reason.message) || r.reason)}`);
+      return;
+    }
+    r.value.forEach((t) => {
+      if (!t || !t.code || seen[t.code]) return;
+      seen[t.code] = 1;
+      list.push(t);
+      const k = t.sessionType || 'UNKNOWN';
+      sessions[k] = (sessions[k] || 0) + 1;
+    });
+  });
+  const sessionType = Object.keys(sessions).sort((a, b) => sessions[b] - sessions[a])[0] || null;
+  const value = { list, sessionType, errors, at: Date.now() };
+  if (list.length) {
+    nxtThemeMem.at = Date.now();
+    nxtThemeMem.value = value;
+  }
+  return value;
+}
+
+/** THEME_MEMBER.themes 의 테마번호 → 구성종목 수(타일 '구성 N종목' 표기용) */
+function nxtThemeCountMap() {
+  const mem = themeMembership();
+  const out = Object.create(null);
+  (mem && Array.isArray(mem.themes) ? mem.themes : []).forEach((t) => {
+    if (t && t.no && (t.stockCount || t.stockCount === 0)) out[String(t.no)] = t.stockCount;
+  });
+  return out;
+}
+
+/** NXT 체결 → theme_map 타일 (없으면 null — 부르는 쪽이 직전 마감으로 폴백한다) */
+async function buildNxtPremarketThemes(limit) {
+  const nxt = await fetchNxtThemeTrades();
+  if (!nxt || !nxt.list.length) return null;
+  const mem = themeMembership();
+  if (!mem || !mem.byCode) return null;
+  const groups = premarketThemes.groupTradesByTheme(nxt.list, mem.byCode, { minTrades: 2 });
+  if (!groups.length) return null;
+  const tiles = premarketThemes.tilesFromGroups(groups, {
+    limit: limit || NXT_THEME_TILES,
+    stockCountByNo: nxtThemeCountMap(),
+  });
+  if (!tiles.length) return null;
+  /* 타일 구성종목에 NXT 체결의 시·고·저·거래량을 붙인다 — tilesFromGroups 는 이름·등락률·대금만
+   * 담으므로, 화면이 '시 — 고 — 저 —' 로 비지 않게 같은 체결 행에서 그대로 옮겨 적는다(추정 없음). */
+  const byCode = Object.create(null);
+  nxt.list.forEach((t) => { if (t && t.code) byCode[t.code] = t; });
+  tiles.forEach((tile) => {
+    (tile.stocks || []).forEach((s) => {
+      const q = byCode[s.code];
+      if (!q) return;
+      s.open = typeof q.open === 'number' ? q.open : null;
+      s.high = typeof q.high === 'number' ? q.high : null;
+      s.low = typeof q.low === 'number' ? q.low : null;
+      s.volume = typeof q.volume === 'number' ? q.volume : null;
+      s.sessionType = q.sessionType || null;
+    });
+  });
+  return { tiles, trades: nxt.list.length, sessionType: nxt.sessionType, errors: nxt.errors || [], at: nxt.at };
+}
+
+/** NXT 테마 타일 → 관제탑 카드 스키마(themes[]). 등락률·대금·구성종목 모두 NXT 실체결 값. */
+function nxtTilesToThemes(tiles) {
+  return (tiles || []).map((t, i) => {
+    const stocks = (t.stocks || []).map((s) => {
+      const eok = typeof s.valueEok === 'number' && s.valueEok > 0 ? s.valueEok : null;
+      const value = eok == null ? null : eok * 1e8;
+      return {
+        code: s.code,
+        name: s.name,
+        price: typeof s.price === 'number' ? s.price : null,
+        changePct: typeof s.changePct === 'number' ? s.changePct : null,
+        /* 프리마켓 실체결 표시 — 화면이 '프리' 배지·'프리 체결만' 필터를 같은 근거로 칠한다 */
+        livePct: typeof s.changePct === 'number' ? s.changePct : null,
+        livePrice: typeof s.price === 'number' ? s.price : null,
+        livePhase: '프리마켓',
+        value,
+        valueEok: eok,
+        valueText: value == null ? null : formatKoreanMoney(value),
+        valueBasis: 'NXT 체결',
+        market: s.market || null,
+        open: typeof s.open === 'number' ? s.open : null,
+        high: typeof s.high === 'number' ? s.high : null,
+        low: typeof s.low === 'number' ? s.low : null,
+        volume: typeof s.volume === 'number' ? s.volume : null,
+        priceBasis: 'NXT 프리마켓 체결가',
+      };
+    });
+    const sumValue = typeof t.valueEok === 'number' ? t.valueEok * 1e8 : null;
+    return {
+      no: t.no,
+      themeNo: t.no,
+      name: t.name,
+      rank: i + 1,
+      avgPct: typeof t.top5Avg === 'number' ? t.top5Avg : null,
+      avgPctCalc: typeof t.top5Avg === 'number' ? t.top5Avg : null,
+      top5Avg: typeof t.top5Avg === 'number' ? t.top5Avg : null,
+      top4Avg: typeof t.top4Avg === 'number' ? t.top4Avg : null,
+      avgPctBasisLabel: 'NXT 프리마켓 상위 5종목 평균',
+      avgLabel: '상위 5종목 평균(NXT)',
+      avgBasis: 'nxt-top5',
+      top5Names: t.top5Names || [],
+      stocks,
+      riseCount: typeof t.riseCount === 'number' ? t.riseCount : null,
+      fallCount: typeof t.fallCount === 'number' ? t.fallCount : null,
+      steadyCount: null,
+      stockCount: typeof t.stockCount === 'number' ? t.stockCount : stocks.length,
+      pricedCount: stocks.length,
+      sumValue,
+      sumValueText: sumValue == null ? null : formatKoreanMoney(sumValue),
+      valueEok: typeof t.valueEok === 'number' ? t.valueEok : null,
+      valueBasis: 'NXT 체결 거래대금',
+      source: 'nxt-premarket',
+      premarket: true,
+      baselineRule: 'NXT 프리마켓 실체결 · 등락률 = 상위 5종목 평균 · 대금 = NXT 체결 합',
+    };
+  });
+}
+
 async function fetchThemeQuotes(extraCodes, premarket, alsoPoll, marks) {
   const tTQ = Date.now();
   const mm = typeof marks === 'function' ? marks : () => {};
+  /* 🌅 프리마켓이면 NXT 실체결 테마를 여기서 먼저 띄운다 — 아래 KRX 테마 랭킹·폴링과 병렬.
+   *  (NXT 체결이 없으면 null 로 끝나 직전 거래일 스냅샷 폴백으로 넘어간다) */
+  const nxtThemePromise = premarket
+    ? buildNxtPremarketThemes(NXT_THEME_TILES)
+      .then((r) => (r && r.tiles && r.tiles.length ? { ok: true, ...r } : { ok: false }))
+      .catch((e) => ({ ok: false, error: String((e && e.message) || e) }))
+    : null;
   // 1) 오늘 장중 실제 강세 테마 Top 8 을 네이버 테마 랭킹에서 먼저 받아 온다.
   //    동시에 스탁이지 실시간 테마(Supabase 경유·1.5초 타임아웃)도 따로 받아 둔다 —
   //    이쪽이 실패해도 네이버 테마맵은 그대로 그린다.
@@ -1501,6 +1668,10 @@ async function fetchThemeQuotes(extraCodes, premarket, alsoPoll, marks) {
    *  이때는 직전 거래일 장마감 Top 8 테마 스냅샷을 그대로 세우고 프리마켓 체결가만 덧씌운다. */
   const dynFlat = dynamicThemesFlat(dyn);
   const prevDayList = premarket && dynFlat ? lastDynamicSnapshotThemes() : null;
+  /* 🌅 NXT 프리마켓 실체결 테마(6~8개) — 직전 거래일 스냅샷보다 '지금 값'이므로 이쪽이 먼저다.
+   *  NXT 체결이 하나도 없을 때만 아래 직전 거래일 폴백으로 넘어간다. */
+  const nxtThemes = nxtThemePromise ? await nxtThemePromise : null;
+  if (nxtThemes && nxtThemes.ok) mm('theme.nxt');
   /* 2) 고정 테마 32 + 감시군(RN존·종베) + NXT 랭킹 동적 + 신규 동적 테마 종목을 한 번에 polling
    *  ⚡ extraCodes 는 배열 또는 '배열을 돌려주는 Promise' 둘 다 받는다 — NXT 랭킹(0.5~0.9초)을
    *     테마 랭킹·구성종목 수집과 동시에 출발시키기 위해서다(2026-11-27 콜드 응답 단축).
@@ -1533,7 +1704,21 @@ async function fetchThemeQuotes(extraCodes, premarket, alsoPoll, marks) {
   let seIn = 0;
   let seJoined = 0;      // 기존 테마 카드에 구성종목이 합류한 수
   let seCards = 0;       // 새로 카드로 선 스탁이지 테마 수
-  if (prevDayList) {
+  let nxtInfo = null;
+  if (nxtThemes && nxtThemes.ok) {
+    /* 🌅 프리마켓 — NXT 실체결로 지금 움직이는 테마를 그대로 세운다.
+     *  · KRX 테마(0.00%)·직전 마감 스냅샷보다 오늘 아침의 실제 값이다.
+     *  · 스탁이지 테마는 여기에 합류시키지 않는다 — 등락률·대금 기준이 NXT 체결 하나로
+     *    통일되어야 카드 숫자를 오해하지 않는다(합류는 직전 마감 폴백 분기의 기존 동작). */
+    themes = nxtTilesToThemes(nxtThemes.tiles);
+    themeSource = 'nxt-premarket';
+    nxtInfo = {
+      trades: nxtThemes.trades || 0,
+      tiles: themes.length,
+      sessionType: nxtThemes.sessionType || null,
+      at: nxtThemes.at || null,
+    };
+  } else if (prevDayList) {
     themes = mapPrevDayThemes(LAST_DYNAMIC, prevDayList, map, premarket);
     themeSource = 'prev-day-dynamic';
     /* 🔗 프리마켓에도 스탁이지 실시간 테마를 합류시킨다 (2026-11-23).
@@ -1629,7 +1814,9 @@ async function fetchThemeQuotes(extraCodes, premarket, alsoPoll, marks) {
     map,
     marketStatus: (first && first.marketStatus) || dyn.marketStatus || null,
     themeSource,
-    themeRankTotal: dyn.ok ? dyn.total || 0 : prevDayList ? (LAST_DYNAMIC && LAST_DYNAMIC.rankTotal) || 0 : 0,
+    themeRankTotal: themeSource === 'nxt-premarket'
+      ? themes.length
+      : dyn.ok ? dyn.total || 0 : prevDayList ? (LAST_DYNAMIC && LAST_DYNAMIC.rankTotal) || 0 : 0,
     themeErrors: dyn.errors || [],
     themePrevLabel: prevDayList ? (LAST_DYNAMIC && LAST_DYNAMIC.shortLabel) || null : null,
     themePrevAsOf: prevDayList ? (LAST_DYNAMIC && LAST_DYNAMIC.asOfDate) || null : null,
@@ -1638,9 +1825,13 @@ async function fetchThemeQuotes(extraCodes, premarket, alsoPoll, marks) {
     themeSeCards: seCards,
     themeSeUpdatedAt: se.ok ? se.updatedAt || null : null,
     themeSeError: se.ok ? null : se.error || null,
-    themeBaselineRule: prevDayList
-      ? '기준주(대금 300억↑ → 100억↑ 저유동성 최고 상승) 등락률 · ±100% 이상 제외'
-      : '테마 순위 = 대금 300억↑ 종목(최대 4) 평균 등락률 → 없으면 100억↑ 저유동성 · ±100% 이상 제외',
+    themeNxt: nxtInfo,
+    themeNxtError: nxtThemes && !nxtThemes.ok ? nxtThemes.error || null : null,
+    themeBaselineRule: themeSource === 'nxt-premarket'
+      ? 'NXT 프리마켓 실체결 · 테마 등락률 = 체결된 구성종목 상위 5종목 평균 · 대금 = NXT 체결 합'
+      : prevDayList
+        ? '기준주(대금 300억↑ → 100억↑ 저유동성 최고 상승) 등락률 · ±100% 이상 제외'
+        : '테마 순위 = 대금 300억↑ 종목(최대 4) 평균 등락률 → 없으면 100억↑ 저유동성 · ±100% 이상 제외',
   };
 }
 
@@ -7412,9 +7603,11 @@ module.exports = async function handler(req, res) {
   }
   notes.push('거래대금은 통합(KRX+NXT·시간외 포함) 기준이며, 통합 체결이 없는 종목은 정규장 값입니다.');
   notes.push(
-    themeData.themeSource === 'prev-day-dynamic'
-      ? `1번 주도 테마맵은 직전 거래일(${themeData.themePrevLabel || '직전'} 마감) 관제탑 실측 주도 테마에 오늘 아침 프리마켓 체결가를 덧씌운 상태입니다(오늘 랭킹은 09:00 이후 실시간 반영).`
-      : '1번 주도 테마맵은 네이버 실시간 테마 랭킹에서 오늘 장중 등락률 상위 테마를 그대로 받아 그립니다(고정 8대 테마 아님).',
+    themeData.themeSource === 'nxt-premarket'
+      ? `프리마켓(08:00~09:00)에는 네이버 KRX 테마가 전 종목 0.00%로 내려와서, 1번 주도 테마맵·상단 6대 주도 테마는 오늘 아침 NXT 프리마켓 실제 체결을 테마별로 묶어 만든 값입니다(${themeData.themeNxt ? themeData.themeNxt.trades : 0}종목 체결 · 등락률=상위 5종목 평균 · 대금=NXT 체결 합). NXT 체결이 한 건도 없을 때만 직전 거래일 마감 테마로 돌아갑니다.`
+      : themeData.themeSource === 'prev-day-dynamic'
+        ? `1번 주도 테마맵은 직전 거래일(${themeData.themePrevLabel || '직전'} 마감) 관제탑 실측 주도 테마에 오늘 아침 프리마켓 체결가를 덧씌운 상태입니다(오늘 랭킹은 09:00 이후 실시간 반영).`
+        : '1번 주도 테마맵은 네이버 실시간 테마 랭킹에서 오늘 장중 등락률 상위 테마를 그대로 받아 그립니다(고정 8대 테마 아님).',
   );
   notes.push('상한가·임박은 상승률 +25% 이상 & 거래대금 100억 이상에만 부여하고, 100억 미만 소형주는 제외 목록으로 분리합니다.');
   if (searchTop.length) {
@@ -7442,7 +7635,11 @@ module.exports = async function handler(req, res) {
     }
   }
   if (premarket || themeData.themeSource === 'prev-day-dynamic') {
-    if (themeData.themeSource === 'prev-day-dynamic') {
+    if (themeData.themeSource === 'nxt-premarket') {
+      notes.push(
+        `프리마켓 종목 옆의 등락률은 전일 종가 대비 NXT 체결 등락률이고, 테마 카드의 구성종목은 NXT 거래대금 큰 순 8개입니다 — KRX 정규장 시가 전 값이므로 09:00 개장 뒤 값과 다를 수 있습니다.`,
+      );
+    } else if (themeData.themeSource === 'prev-day-dynamic') {
       notes.push(
         `프리마켓(08:00~09:00)에는 네이버 테마 랭킹이 아직 오늘 값을 내지 않아, 1번 테마맵은 직전 거래일(${themeData.themePrevLabel || '직전'} 마감) 관제탑 실측 주도 테마를 세우고 각 종목 위에 오늘 아침 NXT 프리마켓 실시간 체결가(전일 종가 대비)를 덧씌워 표시합니다.`,
       );
@@ -7532,6 +7729,8 @@ module.exports = async function handler(req, res) {
     themeSeError: themeData.themeSeError || null,
     themePrevLabel: themeData.themePrevLabel || null,
     themePrevAsOf: themeData.themePrevAsOf || null,
+    themeNxt: themeData.themeNxt || null,
+    themeNxtError: themeData.themeNxtError || null,
     themeErrors: themeData.themeErrors || [],
     strategyLive,
     closingPicks,
@@ -7596,9 +7795,12 @@ module.exports.HAM_RULES = HAM_RULES;
 module.exports.fkPickLeaders = fkPickLeaders;
 module.exports.fkThemeStrength = fkThemeStrength;
 module.exports.CP_RULES = CP_RULES;
-// 🌙 배너 야간선물 한 줄(장전·주말 전용) — 문구·생략 규칙을 테스트에서 검증한다.
+// 🌅 배너 야간선물 한 줄(장전·주말 전용) — 문구·생략 규칙을 테스트에서 검증한다.
 module.exports.chimNightFutures = chimNightFutures;
 module.exports.attachChimNightFutures = attachChimNightFutures;
+/* 🌅 프리마켓 NXT 주도 테마(2026-12-02 #84850) — 08:00~09:00 분기를 네트워크 없이 검증할 수 있게 내보낸다. */
+module.exports.buildNxtPremarketThemes = buildNxtPremarketThemes;
+module.exports.nxtTilesToThemes = nxtTilesToThemes;
 
 /* 🛡️ 2026-11-27: 예기치 못한 예외가 500(빈 응답)으로 나가지 않도록 핸들러를 감싼다.
  *    · 프론트는 ok:false + reason:'internal_error' 를 받고 직전 값을 유지한다.

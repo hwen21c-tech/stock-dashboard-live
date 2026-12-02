@@ -1728,7 +1728,10 @@
     if (cached) txt += ' · 캐시';
     if (el.textContent !== txt) el.textContent = txt;
     el.title = (body && body.generatedAtLabel ? body.generatedAtLabel + ' KST 응답' : '') +
-      ' · ' + (body && body.themeSource === 'naver-theme' ? '네이버 테마 랭킹' : '테마 랭킹 확인 중');
+      ' · ' + (body && body.themeSource === 'naver-theme' ? '네이버 테마 랭킹'
+        : body && body.themeSource === 'nxt-premarket' ? 'NXT 프리마켓 실체결 테마'
+          : body && body.themeSource === 'prev-day-dynamic' ? '직전 거래일 마감 테마'
+            : '테마 랭킹 확인 중');
     el.setAttribute('data-ok', cached ? '0' : '1');
     el.style.color = cached ? '#fbbf24' : '#34d399';
     el.style.borderColor = cached ? 'rgba(245,158,11,0.45)' : 'rgba(16,185,129,0.4)';
@@ -2896,13 +2899,16 @@
       };
     }
     var themes = (body.themes || []).filter(function (t) { return t && t.name; });
+    var isNxt = body.themeSource === 'nxt-premarket';
     var leaders = pmLeaderPick(body);
     var nx = body.nxtLeaders || {};
     var payload = {};
-    if (themes.length && body.themeSource === 'naver-theme') {
-      payload.nxt = wrap('⚡ 실시간 6대 주도 테마 (네이버 실측)',
+    if (themes.length && (body.themeSource === 'naver-theme' || isNxt)) {
+      payload.nxt = wrap(isNxt ? '⚡ 실시간 6대 주도 테마 (NXT 프리마켓 실측)' : '⚡ 실시간 6대 주도 테마 (네이버 실측)',
         themes[0].rank + '위 ' + themes[0].name + ' ' + pctTxt(isNum(themes[0].avgPct) ? themes[0].avgPct : themes[0].avgPctCalc),
-        '네이버 테마 랭킹 ' + (body.themeRankTotal || 0) + '개 중 상위 ' + themes.slice(0, 6).length + ' · ' + stamp + ' 갱신',
+        isNxt
+          ? 'NXT 프리마켓 실체결 ' + ((body.themeNxt && body.themeNxt.trades) || 0) + '종목 · 등락률=상위 5종목 평균 · ' + stamp + ' 갱신'
+          : '네이버 테마 랭킹 ' + (body.themeRankTotal || 0) + '개 중 상위 ' + themes.slice(0, 6).length + ' · ' + stamp + ' 갱신',
         cards[0]);
     }
     if (leaders.length) {
@@ -2946,12 +2952,18 @@
     if (!cards.length) return 0;
     var applied = 0;
 
-    /* --- 카드1: 네이버 실시간 테마 랭킹 상위 6 --- */
+    /* --- 카드1: 실시간 테마 랭킹 상위 6 (정규장=네이버 / 프리마켓=NXT 실체결) --- */
     var themes = (body.themes || []).filter(function (t) { return t && t.name; });
-    var themeOk = body.themeSource === 'naver-theme' && themes.length > 0;
+    var isNxtTheme = body.themeSource === 'nxt-premarket';
+    var themeOk = (body.themeSource === 'naver-theme' || isNxtTheme) && themes.length > 0;
     if (themeOk) {
-      var html = pmHeadHtml('⚡ 실시간 6대 주도 테마 (네이버 실측)', '#6ee7b7', stamp + ' 갱신',
+      var nTrades = (body.themeNxt && body.themeNxt.trades) || 0;
+      var html = pmHeadHtml(isNxtTheme ? '⚡ 실시간 6대 주도 테마 (NXT 프리마켓 실측)' : '⚡ 실시간 6대 주도 테마 (네이버 실측)', '#6ee7b7',
+        isNxtTheme ? 'NXT ' + nTrades + '종목 체결 · ' + stamp : stamp + ' 갱신',
         'rgba(16,185,129,0.2)', '#a7f3d0') +
+        (isNxtTheme
+          ? '<div style="font-size:9.5px; color:#94a3b8; margin-top:2px; line-height:1.45;">NXT 프리마켓 실체결 기준 — 등락률=테마 상위 5종목 평균 · 대금=NXT 체결 합</div>'
+          : '') +
         themes.slice(0, 6).map(pmThemeRowHtml).join('');
       if (cards[0].getAttribute('data-sig') !== html) {
         cards[0].innerHTML = html;
@@ -4288,7 +4300,8 @@
   function renderDynamicThemes(body, stamp) {
     var gridEl = document.querySelector('#tabOverview .theme-grid-8');
     var isPrevDay = body.themeSource === 'prev-day-dynamic';
-    if (body.themeSource !== 'naver-theme' && !isPrevDay) {
+    var isNxt = body.themeSource === 'nxt-premarket';
+    if (body.themeSource !== 'naver-theme' && !isPrevDay && !isNxt) {
       // 랭킹이 죽으면 고정 8대 테마(과거 기준)가 그대로 남는다 — 오늘 값으로 오해하지 않게 머리말에 못박는다.
       if (gridEl && gridEl.previousElementSibling) {
         var h0 = gridEl.previousElementSibling;
@@ -4340,9 +4353,11 @@
     if (head && head.querySelector) {
       var title = head.querySelector('span');
       if (title) {
-        var ttxt = isPrevDay
-          ? '🔥 주도 테마맵 (직전 강세' + (body.themeSeCards ? ' + 스탁이지' : '') + ' Top ' + themes.length + ')'
-          : '🔥 실시간 주도 테마맵 (오늘 장중 강세 테마 Top ' + themes.length + ')';
+        var ttxt = isNxt
+          ? '🔥 NXT 프리마켓 주도 테마 Top ' + themes.length
+          : isPrevDay
+            ? '🔥 주도 테마맵 (직전 강세' + (body.themeSeCards ? ' + 스탁이지' : '') + ' Top ' + themes.length + ')'
+            : '🔥 실시간 주도 테마맵 (오늘 장중 강세 테마 Top ' + themes.length + ')';
         if (title.textContent !== ttxt) title.textContent = ttxt;
       }
       var sub = head.querySelector('.sub');
@@ -4353,14 +4368,17 @@
         if (body.themeSeIn) seBits.push('🔗 스탁이지 카드 ' + body.themeSeIn + '개');
         if (body.themeSeJoined) seBits.push('🔗 스탁이지 구성 병합 ' + body.themeSeJoined + '개');
         var seTxt = seBits.length ? ' + ' + seBits.join(' · ') : '';
-        var stxt = isPrevDay
-          ? '직전 ' + (body.themePrevLabel || '거래일') + ' 마감 대금 300억↑ 기준주 등락률(±100% 이상 제외) · 프리마켓 체결 병기' +
-            seTxt + ' · ⚡ ' + stamp + ' 갱신'
-          : '네이버 실시간 테마 랭킹(노출 상위 4종목 평균 등락률·합산 대금 기준 ' + themes.length +
-            '테마 · 후보 ' + (body.themeRankTotal || 0) + '개)' + seTxt +
-            ' · ⚡ ' + stamp + ' 갱신';
+        var stxt = isNxt
+          ? 'NXT 프리마켓 실체결 ' + ((body.themeNxt && body.themeNxt.trades) || 0) +
+            '종목 · 등락률=상위 5종목 평균(NXT)·대금=NXT 체결 합 · 프리마켓 체결 병기 · ⚡ ' + stamp + ' 갱신'
+          : isPrevDay
+            ? '직전 ' + (body.themePrevLabel || '거래일') + ' 마감 대금 300억↑ 기준주 등락률(±100% 이상 제외) · 프리마켓 체결 병기' +
+              seTxt + ' · ⚡ ' + stamp + ' 갱신'
+            : '네이버 실시간 테마 랭킹(노출 상위 4종목 평균 등락률·합산 대금 기준 ' + themes.length +
+              '테마 · 후보 ' + (body.themeRankTotal || 0) + '개)' + seTxt +
+              ' · ⚡ ' + stamp + ' 갱신';
         if (sub.textContent !== stxt) sub.textContent = stxt;
-        sub.style.color = isPrevDay ? '#7dd3fc' : '';
+        sub.style.color = isNxt ? '#6ee7b7' : isPrevDay ? '#7dd3fc' : '';
         sub.setAttribute('data-live', '1');
       }
     }
