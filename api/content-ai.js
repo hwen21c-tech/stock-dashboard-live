@@ -11372,11 +11372,19 @@ function infoIssueSteps(model, picked) {
     sup.foreign != null ? '외인 ' + infoEokKo(sup.foreign) : '',
     fut && fut.pct != null ? '선물 ' + pctOf(fut.pct) : '',
   ].filter(Boolean).join(' · ');
-  const th = (model.themes || [])[0] || null;
-  const st = (picked && picked[0]) || (is.stocks || [])[0] || null;
+  /* 3단은 '화면에 실린 첫 종목의 테마' 숫자를 쓴다 — 문구(수혜 업종)와 값이 어긋나지 않게. */
+  const first = (picked && picked[0]) || (is.stocks || [])[0] || null;
+  const key = first && first.theme ? infoThemeKey(first.theme) : '';
+  const thHit = key
+    ? (model.themes || []).find((t) => {
+      const k = infoThemeKey(t.name);
+      return k && (k.indexOf(key) > -1 || key.indexOf(k) > -1);
+    }) || null
+    : null;
+  const th = thHit || (first ? null : (model.themes || [])[0] || null);
   const s3 = th
     ? th.name + ' ' + pctOf(th.pct) + ' · 대금 ' + th.valueEok.toLocaleString('en-US') + '억'
-    : (st ? st.name + ' ' + pctOf(st.pct) + (st.valueText ? ' · ' + st.valueText : '') : '');
+    : (first ? first.name + ' ' + pctOf(first.pct) + (first.valueText ? ' · ' + first.valueText : '') : '');
   return [s1, s2, s3];
 }
 
