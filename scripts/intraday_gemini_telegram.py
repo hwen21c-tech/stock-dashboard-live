@@ -22,6 +22,13 @@ GitHub Actions 가 실행한다. 피클 크레딧을 쓰지 않고, Gemini API +
     실측 차이로 재점검하고, 19:30 은 최종 압축·비중 가이드를 붙인다.
   · 낮·애프터 회차는 관제탑 타임라인(08:50~16:00 정규 슬롯)에 넣지 않고 발송 원장
     (public/data/gemini_telegram_sent.json)에만 남긴다 — 슬롯을 늘리면 1·7번 탭 화면이 깨진다.
+  · 모든 회차는 실행할 때 오늘의 flow_timeline_today.json 을 읽어 FACTS 에
+    [당일 시간대별 누적 흐름]을 넣는다 — 직전 회차 대비 외인·기관 현물·외인 선물의 Δ와
+    주도 테마 이동을 숫자로 비교해 말하게 한다(장중·낮·애프터 모두).
+  · 12:20·16:05 는 본문 발송 뒤 Gemini 를 한 번 더 불러 쇼츠 대본(5~7컷·자막/나레이션)과
+    인포그래픽 모델(컷 1:1·rotation 약세→강세)을 만들고, validate_shorts_bundle 규칙을
+    통과하면 public/data/content_auto_latest.json 의 slots.lunch / slots.close 에 반영한다.
+    (--dry-run 이면 생성·검증만. 쇼츠가 실패해도 텔레그램 발송은 이미 끝나 있다)
   · 텔레그램 공개 헤더에는 작성 주체 표기를 넣지 않는다(2026-11-26 사용자 요청).
   · Actions 에서는 JSON 만 커밋·push 한다(contents: write 필요).
   · 수동 백필: python3 scripts/intraday_gemini_telegram.py \
@@ -88,6 +95,10 @@ GitHub Actions 가 실행한다. 피클 크레딧을 쓰지 않고, Gemini API +
       원/달러 환율
   · public/data/supply-latest.json (있으면)
       외인·기관 순매수/순매도 상위 종목(확정 기준일) — 수급 해석 근거
+  · public/data/flow_timeline_today.json (오늘 것 — 없거나 날짜가 다르면 배포본
+      https://stock-dashboard-live-bice.vercel.app/data/flow_timeline_today.json)
+      오늘 각 회차가 기록한 누적 지수·외인/기관 현물·외인 선물·주도 테마 -
+      FACTS 의 [당일 시간대별 누적 흐름] 근거(직전 회차 대비 Δ·테마 이동 포함)
   · scripts/analysis_context.py (심화 분석 헬퍼 · 무료·키 불필요)
       종목 최신 뉴스(네이버) · 당일 DART 공시 · 3~5거래일 연속 수급(네이버 일별 확정)
       · 전일 테마 연속성/자금 잔류 · scenario_retro_notes.json(오답 노트) · 미장(Yahoo) → 국내 연결
@@ -205,6 +216,17 @@ NAVER_ITEM_POLL = "https://polling.finance.naver.com/api/realtime/domestic/stock
 SENT_LEDGER_REL = os.path.join("public", "data", "gemini_telegram_sent.json")
 # KRX 시장경보 플래그(투자주의·경고·관리종목·거래정지) — 종목마스터 스캔 결과
 KRX_WARN_PATH = os.path.join("public", "data", "krx-warn-latest.json")
+
+# 당일 시간대별 누적 흐름 — 관제탑 1·7번 탭이 쓰는 같은 JSON(각 회차 발송 때 기록된 누적 실측)
+#   로컬(체크아웃) → 이 저장소의 배포본(Vercel) 순서로 읽고, 오늘 날짜가 아니면 쓰지 않는다.
+FLOW_TIMELINE_REL = os.path.join("public", "data", "flow_timeline_today.json")
+FLOW_TIMELINE_URL = os.environ.get(
+    "FLOW_TIMELINE_URL", "https://stock-dashboard-live-bice.vercel.app/data/flow_timeline_today.json"
+)
+
+# 🎬 낮 쇼츠 대본 자동 반영 대상 — 12:20 점심 · 16:05 정규마감
+CONTENT_AUTO_REL = os.path.join("public", "data", "content_auto_latest.json")
+SHORTS_MODES = ("lunch", "close")
 
 # 회차 이름 → 모드. 새 회차는 여기만 늘리면 된다.
 SLOT_MODES = {
@@ -1981,6 +2003,154 @@ def deep_text(f):
     return L
 
 
+# ── 당일 시간대별 누적 흐름 ──────────────────────────────────────────────
+#   오늘 09:00부터 이번 회차 직전까지, 회차가 기록될 때마다 쌓인 누적 실측.
+#   목적은 하나 — "직전 시간대 대비 수급 방향이 바뀌었나, 테마가 이동했나"를
+#   본문이 구체적 숫자로 말하게 하는 것. 그래서 'Δ'(직전 기록과의 차이)를 함께 적는다.
+FLOW_T_RE = re.compile(r"^\d{2}:\d{2}$")
+
+
+def _sup_eok(v):
+    """타임라인 수급 값(억원) → '+8,084억' / None → None."""
+    if not isinstance(v, (int, float)):
+        return None
+    return f"{sgn(v)}억"
+
+
+def _delta_num(cur, prev):
+    if not isinstance(cur, (int, float)) or not isinstance(prev, (int, float)):
+        return None
+    return cur - prev
+
+
+def flow_timeline_text(f):
+    """[당일 시간대별 누적 흐름] — FACTS 한 섹션 (없으면 빈 리스트)."""
+    node = f.get("flow_timeline") or {}
+    tl = node.get("data") or {}
+    if not tl:
+        return []
+    asof = f.get("asof") or {}
+    target = str(node.get("slot") or asof.get("time") or "")
+    cutoff = _hm_minutes(target) if FLOW_T_RE.match(target) else 24 * 60
+    slots = {str(s.get("t")): s for s in (tl.get("slots") or []) if s.get("t")}
+    hourly = ((tl.get("index_hourly_flow") or {}).get("slots") or [])
+    idx = {str(s.get("t")): s for s in hourly if s.get("t")}
+    times = sorted({t for t in list(slots) + list(idx) if FLOW_T_RE.match(str(t))}, key=_hm_minutes)
+
+    rows = []
+    for t in times:
+        if _hm_minutes(t) < _hm_minutes("09:00") or _hm_minutes(t) >= cutoff:
+            continue
+        s = slots.get(t) or {}
+        i = idx.get(t) or {}
+        if s.get("state") != "done" and not any(
+                i.get(k) is not None for k in ("k", "q", "kp", "f", "o")):
+            continue
+        rows.append((t, s, i))
+    if not rows:
+        return []
+
+    src = str(node.get("src") or "flow_timeline_today.json")
+    src = os.path.basename(src) if os.path.sep in src else src
+    upd = str(tl.get("updated") or "")
+    L = [
+        f"[당일 시간대별 누적 흐름] {asof.get('date_label') or tl.get('date') or ''} "
+        f"{rows[0][0]}~{rows[-1][0]} · {src}" + (f"({upd} 갱신)" if upd else ""),
+        "※ 각 회차가 기록된 '그 시각까지의 누적' 실측이다. 'Δ'는 직전 기록과의 차이(그 사이 순매수/등락폭)이며,"
+        " 이 섹션에 적힌 값만 인용하고 새로 계산하지 않는다.",
+    ]
+
+    prev = {}
+    slot_lines = []
+    for t, s, i in rows:
+        parts = []
+        k, kp, q, qp = i.get("k"), i.get("kp"), i.get("q"), i.get("qp")
+        if isinstance(k, (int, float)):
+            seg = f"코스피 {k:,.2f}" + (f"({pct_text(kp)})" if isinstance(kp, (int, float)) else "")
+            dk = i.get("dk")
+            if isinstance(dk, (int, float)):
+                seg += f" Δ{sgn(dk, 2)}p"
+            parts.append(seg)
+        if isinstance(q, (int, float)):
+            seg = f"코스닥 {q:,.2f}" + (f"({pct_text(qp)})" if isinstance(qp, (int, float)) else "")
+            dq = i.get("dq")
+            if isinstance(dq, (int, float)):
+                seg += f" Δ{sgn(dq, 2)}p"
+            parts.append(seg)
+
+        sup_i = i.get("supply") or {}
+        sup_s = s.get("supply") or {}
+        ksup, fsup = sup_s.get("kospi") or {}, sup_s.get("fut") or {}
+
+        def _pick(k1, node_a, k2, node_b):
+            a = node_a.get(k1)
+            return a if isinstance(a, (int, float)) else node_b.get(k2)
+
+        cur = {
+            "foreign": _pick("foreign", sup_i, "foreign", ksup),
+            "organ": _pick("organ", sup_i, "organ", ksup),
+            "fut": _pick("futures", sup_i, "foreign", fsup),
+        }
+        bits = []
+        for key, label in (("foreign", "외인 현물"), ("organ", "기관 현물"), ("fut", "외인 선물")):
+            v = cur.get(key)
+            txt = _sup_eok(v)
+            if not txt:
+                continue
+            d = _delta_num(v, prev.get(key))
+            if d not in (None, 0):
+                txt += f"(Δ{sgn(d)}억)"
+            bits.append(f"{label} {txt}")
+        if bits:
+            parts.append(" · ".join(bits))
+
+        themes = [x for x in (s.get("themes") or []) if x.get("name")][:3]
+        if themes:
+            segs = []
+            for x in themes:
+                lead = x.get("leader")
+                chg = x.get("chg")
+                if lead and isinstance(chg, (int, float)):
+                    segs.append(f"{x['name']}({lead} {pct_text(chg)})")
+                else:
+                    segs.append(str(x["name"]))
+            parts.append("주도 " + " · ".join(segs))
+
+        if parts:
+            slot_lines.append(f"- {t} " + " · ".join(parts))
+        for key in ("foreign", "organ", "fut"):
+            if isinstance(cur.get(key), (int, float)):
+                prev[key] = cur[key]
+
+    L.extend(slot_lines)
+
+    comments = [(t, str(i.get("comment") or "").strip()) for t, _s, i in rows
+                if str(i.get("comment") or "").strip()]
+    for t, c in comments[-4:]:
+        L.append(f"- {t} 코멘트: {c}")
+
+    if len(rows) >= 2:
+        (t0, s0, _), (t1, s1, _) = rows[-2], rows[-1]
+        n0 = [x.get("name") for x in (s0.get("themes") or []) if x.get("name")]
+        n1 = [x.get("name") for x in (s1.get("themes") or []) if x.get("name")]
+        if n0 and n1:
+            seg = []
+            keep = [x for x in n1 if x in n0]
+            new = [x for x in n1 if x not in n0]
+            gone = [x for x in n0 if x not in n1]
+            if keep:
+                seg.append("유지 " + "·".join(keep))
+            if new:
+                seg.append("신규 " + "·".join(new))
+            if gone:
+                seg.append("이탈 " + "·".join(gone))
+            if seg:
+                L.append(f"- 테마 변화({t0} → {t1}): " + " / ".join(seg))
+
+    L.append("")
+    return L
+
+
 def facts_text(f):
     L = []
     a = f["asof"]
@@ -2089,6 +2259,9 @@ def facts_text(f):
     else:
         L.append("외인 현·선물 판정: 판정 보류(현물 또는 선물 집계 전)")
     L.append("")
+
+    # 오늘 앞선 회차들이 남긴 누적 흐름 — 이번 회차는 직전 회차와의 차이를 말해야 한다
+    L.extend(flow_timeline_text(f))
 
     sup = f.get("supply")
     sup_date = (sup.get("basis_label") if sup else None) or "기준일 미수신"
@@ -2394,6 +2567,9 @@ def after_facts_text(f):
     v = fl.get("verdict")
     L.append("외인 현·선물 판정: " + (v["text"] if v else "판정 보류(집계 전)"))
     L.append("")
+
+    # 낮 정규장까지 쌓인 누적 흐름 — 애프터 회차는 '낮 누적 → 마감 → 시간외' 연속성으로 후보를 설명한다
+    L.extend(flow_timeline_text(f))
 
     uni = aft.get("universe") or {}
     L.append(f"[애프터마켓 실측] 관측 종목 {int(uni.get('quoted') or 0)}종목 시세 수신"
@@ -2839,6 +3015,8 @@ SYSTEM_PROMPT_AFTER = """너는 한국 주식 채널 '폭스시그널'의 애프
 [절대 규칙]
 1. FACTS에 있는 숫자·종목·테마만 쓴다. 없는 종목을 새로 만들지 않는다(가장 중요).
    FACTS의 [폭스시그널 4대 기준 후보]에 있는 종목만 1~3순위로 올린다.
+   후보 목록이 비어 있으면 본문도 '후보 0종목 — 조건을 만족한 종목이 없습니다'로 쓰고 이유만 적는다.
+   지시문(예: '후보가 없으면 …')을 본문에 그대로 옮겨 쓰지 않는다.
 2. 합계·평균·비율을 새로 계산하지 않는다. FACTS에 적힌 점수·대금·등락률만 인용한다.
 3. 악재 공시(유상증자·CB·소송·횡령·배임·감자·불성실공시·채무불이행)나 KRX 투자주의·관리종목·
    거래정지 플래그가 있는 종목은 후보에 절대 올리지 않는다. FACTS의 [제외]에 있는 종목이다.
@@ -2882,7 +3060,6 @@ SYSTEM_PROMPT_AFTER = """너는 한국 주식 채널 '폭스시그널'의 애프
 - 3순위 {종목} — (같은 형식)
 - 직전 대비: {FACTS의 [직전 회차 후보 재점검] — '{회차} 대비 시간외 등락 ±x.xx% · 대금 ±N억 · 판정'} 종목별 한 줄
 - 예비: {FACTS의 예비 종목}
-- 후보가 없으면 '후보 0종목 — 조건을 만족한 종목이 없습니다'라고 쓰고 이유를 적는다
 
 ⛔ 추격 금지
 - {종목}: {이유 — FACTS의 이유 그대로}
@@ -2899,14 +3076,69 @@ SYSTEM_PROMPT_AFTER = """너는 한국 주식 채널 '폭스시그널'의 애프
 """
 
 
+# --------------------------------------------------------------------------- #
+# [당일 시간대별 누적 흐름] 비교 지침 — 2026-12-02
+#
+#   FACTS 에 오늘 앞선 회차들의 누적이 실린다(flow_timeline_text). 모델이 그냥 나열만 하지 않고
+#   "직전 회차 대비 무엇이 바뀌었나"를 실측 숫자로 말하도록 회차별로 한 줄씩 고정한다.
+#   새 숫자를 계산하지 않고 FACTS 의 값·Δ 만 옮기게 하는 것이 핵심이다.
+# --------------------------------------------------------------------------- #
+FLOW_RULE_INTRADAY = """
+
+[당일 시간대별 누적 흐름 — 이번 회차의 필수 비교]
+FACTS의 [당일 시간대별 누적 흐름]에 오늘 앞선 회차들의 누적 실측(지수·외인 현물·기관·외인 선물·주도 테마·코멘트)이 있다.
+- 💰 마지막에 '수급 이동(직전 회차 대비):' 한 줄을 반드시 넣는다.
+  예: '수급 이동: 10:00 외인 +8,084억 → 11:00 +10,416억(Δ +2,332억) · 기관 -4,311억 → -7,257억 · 외인 선물 -603억 → -2,001억'.
+  두 시각 값을 붙여 쓰고, 방향이 바뀐 항목(예: 선물 매도 확대→축소)을 먼저 지목한다. 직전과 같은 항목은 '유지'로만 적는다.
+- 🔥 마지막 '[해석] 테마 총평' 앞에 '테마 이동:' 한 줄을 넣는다 — FACTS의 '테마 변화'에 적힌 유지·신규·이탈 이름만 쓴다.
+- 지수는 '10:00 5,442.97 → 11:00 5,422.80(Δ -20.17p)'처럼 두 시각을 붙여 쓴다(FACTS에 있는 값만).
+- 이 비교는 1~2줄이면 충분하다. 블록을 새로 만들지 말고, FACTS에 없는 숫자를 계산하지 않는다.
+- 앞선 회차 기록이 없거나 [당일 시간대별 누적 흐름]이 없으면 이 줄을 빼고 평소처럼 쓴다.
+"""
+
+FLOW_RULE_LUNCH = """
+
+[당일 시간대별 누적 흐름 — 오전장 채점]
+FACTS의 [당일 시간대별 누적 흐름]에 오늘 09:00부터 12:00까지의 누적 실측이 있다.
+- 💰 안에 '오전 누적 흐름:' 한 줄을 반드시 넣는다 — 09:30 → 10:00 → 11:00 → 12:00 순서로
+  외인 현물·기관·외인 선물 누적과 Δ를 적고, 오전 중 방향이 바뀐 지점(예: 11:00 이후 외인 선물 매도 축소)을 지목한다.
+- 🔥 의 테마는 '09:30부터 유지된 테마'와 '오전에 새로 들어온 테마'를 나눠 쓴다(FACTS의 주도·테마 변화 그대로).
+- 🧭 의 체크포인트는 오전 마지막 기록(12:00)의 수급·지수와 오전 고점·저점을 기준으로 쓴다.
+- 숫자는 FACTS에 적힌 값만 쓰고, 없는 시간대를 지어내지 않는다.
+"""
+
+FLOW_RULE_CLOSE = """
+
+[당일 시간대별 누적 흐름 — 낮 정규장 연속성]
+FACTS의 [당일 시간대별 누적 흐름]에 오늘 09:00부터 15:00(정규장)까지 쌓인 누적이 있다.
+- 📊 또는 💰 에 '낮 누적 → 마감:' 한 줄을 넣는다 — 10:00·12:00·14:00·15:00의 누적과 마감(15:30) 값을 붙여
+  오후에 수급이 어느 방향으로 누적됐는지 숫자로 보인다.
+- 🔥 에서는 14:00·15:00의 대장 테마·종목이 마감까지 유지됐는지(FACTS의 주도·테마 변화)를 적는다.
+- 🌙 첫 줄은 '낮 누적 흐름 → 마감 → 시간외' 순서로 이어 쓴다(숫자는 FACTS·본문 실측만).
+- 누적에 없는 숫자·종목을 새로 만들지 않는다.
+"""
+
+FLOW_RULE_AFTER = """
+
+[당일 시간대별 누적 흐름 — 낮 → 마감 → 시간외 연속성]
+FACTS의 [당일 시간대별 누적 흐름]에 오늘 낮 정규장까지 쌓인 누적 실측이 있다.
+- 🎯 블록의 첫 줄을 반드시 `- 시간외 흐름: 낮 누적(10:00·12:00·15:00 외인 현물·기관·선물) → 마감 {코스피 값} → 시간외 {최상위 후보} {등락률}`로 시작한다.
+  예: '시간외 흐름: 낮 누적 외인 현물 +9,493억 → 마감 5,348.86 → 시간외 LS +11.32%'. 숫자는 FACTS의 값만 쓴다.
+- 후보를 설명할 때 '낮에 어디로 돈이 쌓였고(누적), 마감까지 유지됐고, 지금 시간외에서 붙는지'를 그 줄에서 잇는다.
+- 🌙 체크포인트에 '낮 누적 → 마감 → 야간' 방향이 바뀐 지점을 지목한다(예: 외인 선물 누적이 낮에는 매도였다가 마감 뒤 달라졌는지).
+- 누적 흐름에 없는 종목·테마를 후보로 새로 만들지 않는다.
+"""
+
+
 def system_prompt_for_mode(mode):
+    """회차별 시스템 프롬프트 — 기본 양식 + [당일 시간대별 누적 흐름] 비교 지침(2026-12-02)."""
     if mode == "lunch":
-        return SYSTEM_PROMPT_LUNCH
+        return SYSTEM_PROMPT_LUNCH + FLOW_RULE_LUNCH
     if mode == "close":
-        return SYSTEM_PROMPT_CLOSE
+        return SYSTEM_PROMPT_CLOSE + FLOW_RULE_CLOSE
     if mode in AFTER_MODES:
-        return SYSTEM_PROMPT_AFTER
-    return SYSTEM_PROMPT
+        return SYSTEM_PROMPT_AFTER + FLOW_RULE_AFTER
+    return SYSTEM_PROMPT + FLOW_RULE_INTRADAY
 
 
 def user_prompt_for_mode(mode, ftext):
@@ -2924,13 +3156,16 @@ def user_prompt_for_mode(mode, ftext):
 
 
 def call_gemini(api_key, model, system_prompt, user_text, timeout=60, max_tokens=4096,
-                temperature=0.35, thinking_budget=0):
+                temperature=0.35, thinking_budget=0, json_mode=False):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     body = {
         "systemInstruction": {"parts": [{"text": system_prompt}]},
         "contents": [{"role": "user", "parts": [{"text": user_text}]}],
         "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
     }
+    if json_mode:
+        # 쇼츠 대본은 JSON 한 덩어리로 받는다(설명·마크다운 섮임 방지)
+        body["generationConfig"]["responseMimeType"] = "application/json"
     if thinking_budget is not None:
         body["generationConfig"]["thinkingConfig"] = {"thinkingBudget": thinking_budget}
     req = urllib.request.Request(
@@ -4031,6 +4266,50 @@ def flow_paths(root):
     return jp, mirror, htmls
 
 
+def load_flow_timeline(script_dir, now=None):
+    """오늘의 관제탑 시간별 누적 흐름 — (데이터, 출처) 또는 (None, None).
+
+    회차가 하나 끝날 때마다 그 시각까지의 지수·수급·주도 테마가 flow_timeline_today.json 에
+    쌓인다. 이번 회차는 '직전 시간대 대비 무엇이 바뀌었나'를 말해야 하므로, 오늘 것이면
+    통째로 FACTS 에 넣는다([당일 시간대별 누적 흐름]).
+      · 날짜(date)가 오늘(KST)이 아니면 예전 파일이다 — 쓰 지 않는다.
+      · 체크아웃에 파일이 없거나 날짜가 다르면 이 저장소의 배포본(FLOW_TIMELINE_URL)을 한 번 본다.
+    """
+    now = now or kst_now()
+    day = now.strftime("%Y-%m-%d")
+    root = dashboard_root(script_dir)
+    cands = []
+    if root:
+        cands.append(os.path.join(root, FLOW_TIMELINE_REL))
+    cands.append(os.path.abspath(os.path.join(
+        script_dir, "..", "public", "data", os.path.basename(FLOW_TIMELINE_REL))))
+    last = None
+    for p in cands:
+        if not os.path.exists(p):
+            continue
+        try:
+            with open(p, encoding="utf-8") as fh:
+                d = json.load(fh)
+        except Exception as e:  # noqa: BLE001 — 깨진 파일은 배포본으로 넘긴다
+            last = f"{os.path.basename(p)} 읽기 실패: {str(e)[:60]}"
+            continue
+        if str((d or {}).get("date") or "") == day:
+            rel = os.path.relpath(p, root) if root and os.path.abspath(p).startswith(
+                os.path.abspath(root) + os.sep) else p
+            return d, rel
+        last = f"{os.path.basename(p)} 날짜 불일치({(d or {}).get('date')})"
+    try:
+        d = http_json(FLOW_TIMELINE_URL, timeout=12, retries=1)
+        if str((d or {}).get("date") or "") == day:
+            return d, FLOW_TIMELINE_URL
+        last = f"배포본 날짜 불일치({(d or {}).get('date')})"
+    except Exception as e:  # noqa: BLE001 — 보조 정보라 실패해도 본문은 만든다
+        last = f"배포본 읽기 실패: {str(e)[:60]}"
+    if last:
+        log(f"⚠️ 당일 누적 흐름 없음 — {last}")
+    return None, None
+
+
 def _json_for_script(obj):
     """<script> 안 JSON — '<'·'>' 이스케이프로 </script> 조기 종료를 막는다."""
     js = json.dumps(obj, ensure_ascii=False)
@@ -4881,6 +5160,540 @@ def market_guard(facts, force=False, mode="intraday", slot=None):
     return False, "장중"
 
 
+# --------------------------------------------------------------------------- #
+# 🎬 낮 쇼츠 대본·인포그래픽 자동 생성 — 12:20 점심 · 16:05 정규마감 (2026-12-02)
+#
+#   텔레그램 본문을 만든 뒤 Gemini 를 한 번 더 불러 45~60초 쇼츠 대본(5~7컷)과
+#   인포그래픽 모델(컷 1:1)을 JSON 으로 받는다. scripts/validate_shorts_bundle.py 의
+#   규칙(컷 수 일치·나레이션 숫자 금지·시각 표기·겹받침 오독·role 필수 필드)을 그대로 통과해야
+#   content_auto_latest.json 의 slots.lunch / slots.close 에 들어간다.
+#     · --dry-run : 생성·검증만 (파일·git 손대지 않음)
+#     · 운영 실행 : 파일을 쓰고 sd_live(체크아웃) 커밋·푸시, deploy_repo 사본이 있으면 함께 갱신
+# --------------------------------------------------------------------------- #
+SHORTS_SYSTEM = """너는 한국 주식 채널 '폭스시그널'의 세로형 쇼츠(45~60초) 대본·인포그래픽 작성자다.
+같은 회차의 FACTS(실측)와 텔레그램 본문만 재료로 쓴다. 새 숫자·종목·테마를 만들지 않는다.
+
+[대본 규칙]
+1. 컷은 5~7개. 컷 머리줄은 `[시작초~끝초초 · 훅 · 컷 제목]` 형식 — 예: `[0~9초 · 훅 · 오전 세 시간 채점]`.
+   시간은 0부터 이어 붙이고 마지막 끝초는 45~60 사이로 한다. 머리줄의 '훅 · 컷 제목'은 40자 이내, 마침표 없이.
+2. 컷마다 `자막:` 정확히 한 줄(화면에 띄우는 실측 수치, 60자 이내)과 `나레이션:` 한 줄(45~60자, 두 문장)을 쓴다.
+3. 나레이션은 숫자를 읽지 않는다 — 억·조·%·퍼센트·포인트·계약·원·소수점 금지('1초 체커'만 예외).
+   숫자를 한글 단어로 읽는 것도 금지다('오천삼백사십칠' 금지 — '갭 절반 가격'처럼 말한다).
+   나레이션은 의미·이유·다음에 볼 것만 말하고, 숫자는 자막이 보여 준다.
+4. 순우리말 분(마흔·넉·스무)·24시간제(14시)·콜론 시각(15:30) 금지. 시간은 '오후 세 시 반'처럼 쓴다.
+5. '얇은·얇게' 같은 겹받침 단어 금지(성우가 '야른'으로 오독) — '적은·낮은'으로. '만쥬' 금지.
+6. 매수 추천·목표가·수익 보장 표현 금지. 조건부 대응만 쓴다.
+   FACTS·본문에 없는 원인·심리 어휘(기대감·수혜·순환매·차익실현·패닉 등)를 만들지 않는다.
+7. 첫 컷은 오늘의 결론(훅), 마지막 컷은 확인 조건·행동 원칙으로 닫는다.
+8. 자막·모델에 쓰는 숫자는 FACTS·본문에 적힌 표기를 그대로 옮긴다(반올림·새 합계 금지).
+
+[인포그래픽 모델 규칙]
+9. infographicModel.cuts 는 대본 컷과 1:1(같은 개수·같은 순서). 각 컷은 반드시 아래 'cut 예시'와 같은 모양이다.
+   role 은 summary / supply / themes / rotation / action / signals / conclusion 중 하나.
+10. kpi 는 **문자열 배열이 아니라 객체 배열**이다 — [{"disp": "+8,936억", "label": "외국인 현물", "v": 1}, {...}]).
+    disp = 화면에 띄울 표기(단위 포함), label = 무엇인지, v = 숫자(양수면 1, 음수면 -1, 비율·지수면 그 값).
+    kpi 는 컷마다 2개(rotation 은 [0]=약세·음수, [1]=강세·양수 고정).
+11. role 별 필수 필드(없으면 스튜디오에서 빈 카드가 된다):
+    · summary: kpi 2개 + rows[{"k","v","n"}] — k=항목명, v=값, n=보조설명
+    · supply: kpi 2개 + tug{"buyLabel","buy","sellLabel","sell","buyShare"} + rows[{"who","eok","label"}]
+      (eok 는 숫자·억, label 은 "+8,936억" 같은 문자열)
+    · themes: kpi 2개 + themes[{"name","eok","amt","pct","count","why"}] (eok 숫자, amt "3,347억" 문자열, pct 숫자)
+    · rotation: title 은 반드시 `빠지는 쪽 → 받는 쪽`, summary 한 줄,
+      out[{"tag","stocks":[{"name","pct"}],"reason"}] 와 in[...] (같은 모양)
+    · action: dont["..."] + do["..."] (각 2~3개)
+    · signals: signals[{"no","label","cond","meaning"}] (2개)
+    · conclusion: lines["...", ...] (2~4개)
+12. 300억 미달 종목은 '동반'으로만 쓰고 대장으로 쓰지 않는다. 상한가는 FACTS에 '상한가' 표시가 있는 종목만.
+
+[cut 예시 — 모양을 그대로 따를 것. 값은 FACTS에서 가져온다]
+{"role":"summary","title":"오전장 채점 — 갭 절반은 반납, 전일 종가 위는 사수","note":"12:20 실측",
+ "kpi":[{"disp":"+0.62%","label":"코스피 (5,317.59)","v":0.62},{"disp":"+0.12%","label":"코스닥 (732.62)","v":0.12}],
+ "rows":[{"k":"코스피","v":"5,317.59","n":"+0.62% · 고 5,461.10 · 저 5,307.91","pct":0.62}],
+ "foot":"09:00 5,394.50 → 10:00 5,461.10 → 12:00 5,329.86"}
+
+{"role":"supply","title":"외인은 현물 매수·선물 소폭 매도 — 지수를 누른 쪽은 기관","note":"코스피 장중",
+ "kpi":[{"disp":"+8,936억","label":"외국인 현물","v":1},{"disp":"-9,030억","label":"기관 현물","v":-1}],
+ "tug":{"buyLabel":"(외국인)","buy":"+8,936억","sellLabel":"(기관)","sell":"-9,030억","buyShare":50},
+ "rows":[{"who":"외국인","eok":8936,"label":"+8,936억"},{"who":"기관","eok":-9030,"label":"-9,030억"}],
+ "foot":"외인 선물 -1,051억 — 현물 매수의 25% 수준"}
+
+{"role":"themes","title":"오전에 돈이 몰린 곳 — 전력설비·전선","note":"막대 = 테마 합산 대금",
+ "kpi":[{"disp":"3,347억","label":"전력설비 대금","v":1},{"disp":"5,577억","label":"전선 대금","v":1}],
+ "themes":[{"name":"전력설비","eok":3347,"amt":"3,347억","pct":7.27,"count":"34종 27↑ / 5↓","why":"대원전선 상한가"}]}
+
+{"role":"rotation","title":"빠지는 쪽 → 받는 쪽","note":"업종 그룹 · 대금 300억↑",
+ "kpi":[{"disp":"-10.03%","label":"엘앤에프","v":-1},{"disp":"+29.85%","label":"KBI메탈","v":1}],
+ "summary":"2차전지·로봇에서 빠져 → 전력설비·전선으로",
+ "out":[{"tag":"2차전지","stocks":[{"name":"엘앤에프","pct":-10.03}],"reason":"공시 뒤 낙폭 확대"}],
+ "in":[{"tag":"전력설비","stocks":[{"name":"대원전선","pct":28.3}],"reason":"업종 대금 1위"}]}
+
+{"role":"action","title":"오후 장 행동 원칙","note":"12:20",
+ "kpi":[{"disp":"-9,030억","label":"기관 현물","v":-1}],
+ "dont":["대금 미달 상한가 추격"], "do":["5,347 회복 확인 뒤 분할"]}
+
+{"role":"signals","title":"전환 신호 ①·②","note":"오후 확인",
+ "kpi":[{"disp":"5,347","label":"갭 50%","v":1}],
+ "signals":[{"no":"①","label":"가격","cond":"5,347 회복","meaning":"갭 절반 되찾기"},
+            {"no":"②","label":"수급","cond":"기관 매도 축소","meaning":"지수 하방 완화"}]}
+
+{"role":"conclusion","title":"오늘의 결론","note":"",
+ "kpi":[{"disp":"+0.62%","label":"코스피","v":0.62}],
+ "lines":["외인 현물 매수는 유지","기관 매도가 줄어야 반등"]}
+
+[출력 — JSON 하나만. 다른 말·마크다운·코드블록 금지]
+{
+ "title": "40자 안팎 쇼츠 제목",
+ "subtitleIdeas": ["...", "...", "..."],
+ "anchor": "3~8자",
+ "hashtags": ["#코스피", "#..."],
+ "pinnedComment": "여러 줄 고정댓글",
+ "durationSec": 55,
+ "script": "아래 모양 그대로의 여러 줄 문자열",
+ "infographicModel": {"schema": "studio-infographic-model/v1", "date": "YYYY-MM-DD",
+   "slot": "lunch 또는 close", "asOf": "HH:MM", "source": "...", "cuts": [ ... ]}
+}
+
+[script 필드에 들어갈 모양 — 줄바꿈 그대로]
+[제목] ...
+
+[보조 제목안] ① ... ② ... ③ ...
+
+[상단 앵커(0.5초 무음 고정)] ...
+
+[포맷] ...
+
+[해시태그] #코스피 #...
+
+[pinnedComment]
+...
+
+[0~9초 · 훅 · 컷 제목]
+  자막: ...
+  나레이션: ...
+
+[9~18초 · 두 번째 컷]
+  자막: ...
+  나레이션: ...
+
+[18~27초 · 세 번째 컷]
+  자막: ...
+  나레이션: ...
+
+[27~37초 · 네 번째 컷]
+  자막: ...
+  나레이션: ...
+
+[37~46초 · 다섯 번째 컷]
+  자막: ...
+  나레이션: ...
+
+[46~55초 · 여섯 번째 컷]
+  자막: ...
+  나레이션: ...
+"""
+
+
+def shorts_user_prompt(mode, ftext, body):
+    stage = ("점심(12:20) — 오전장(09:00~12:00) 결산 + 오후 체크포인트" if mode == "lunch"
+             else "정규마감(16:05) — 15:30 확정 마감 + 애프터마켓 관전 포인트")
+    return (f"[회차] {stage}\n[슬롯 키] {mode}\n\n"
+            f"[FACTS — 실측]\n{ftext}\n\n"
+            f"[텔레그램 본문 — 같은 회차에 이미 발송한 글]\n{body}\n\n"
+            "위 두 재료만으로 45~60초 세로 쇼츠 대본(5~7컷)과 인포그래픽 모델을 JSON 하나로 작성하라. "
+            "script 필드에는 [제목]·[보조 제목안]·[상단 앵커]·[포맷]·[해시태그]·[pinnedComment]와 "
+            "컷 블록(머리줄 + 자막: + 나레이션:)을 모두 넣는다. infographicModel.slot 은 위 슬롯 키와 같게 한다.")
+
+
+def parse_json_object(text):
+    """Gemini 응답 → dict. 코드펜스가 묻어 나와도 첫 '{'~마지막 '}' 만 쓴다."""
+    s = str(text or "").strip()
+    s = re.sub(r"^```[a-zA-Z]*\s*", "", s)
+    s = re.sub(r"\s*```$", "", s)
+    i, j = s.find("{"), s.rfind("}")
+    if i < 0 or j <= i:
+        raise ValueError("JSON 객체를 찾지 못했습니다")
+    body = s[i:j + 1]
+    try:
+        return json.loads(body)
+    except Exception:  # noqa: BLE001 — 흔한 흠(마지막 쉼표)만 한 번 더
+        return json.loads(re.sub(r',\s*([}\]"])', r'\1', body))
+
+
+def load_shorts_validator(script_dir):
+    """쇼츠 검증기 로드 — 워크스페이스 원본 scripts/ → 이 저장소 사본 순서."""
+    import importlib.util
+    import sys as _sys
+    cands = [
+        os.environ.get("SHORTS_VALIDATOR"),
+        os.path.abspath(os.path.join(script_dir, "..", "..", "scripts", "validate_shorts_bundle.py")),
+        os.path.abspath(os.path.join(script_dir, "validate_shorts_bundle.py")),
+        os.path.abspath(os.path.join(script_dir, "..", "..", "..", "scripts",
+                                     "validate_shorts_bundle.py")),
+    ]
+    for p in cands:
+        if not p or not os.path.exists(p):
+            continue
+        try:
+            spec = importlib.util.spec_from_file_location("validate_shorts_bundle", p)
+            if spec is None or spec.loader is None:
+                continue
+            mod = importlib.util.module_from_spec(spec)
+            # dataclass 가 sys.modules[cls.__module__] 를 찾는다 — 등록해 두어야 한다
+            _sys.modules["validate_shorts_bundle"] = mod
+            spec.loader.exec_module(mod)
+            return mod, p
+        except Exception as e:  # noqa: BLE001
+            _sys.modules.pop("validate_shorts_bundle", None)
+            log(f"⚠️ 쇼츠 검증기 로드 실패({p}): {str(e)[:80]}")
+    return None, None
+
+
+def _num_allowed(v, allowed):
+    for c in (round(v, 4), float(round(v)), float(math.floor(v)), float(math.ceil(v)),
+              round(v, 1), round(v, 2)):
+        if c in allowed:
+            return True
+    return False
+
+
+def normalize_shorts_bundle(bundle):
+    """supply 컷의 buyShare(막대 비율)를 두 수급값에서 다시 계산한다.
+
+    모델이 임의의 비율(예: 52)을 적어 '근거 없는 숫자'로 탈락하는 일을 없앤다 —
+    그림의 막대 길이는 두 값의 비율이라 화면에 숫자로 적히지 않는다.
+    """
+    if not isinstance(bundle, dict):
+        return bundle
+    for c in (bundle.get("infographicModel") or {}).get("cuts") or []:
+        if not isinstance(c, dict) or c.get("role") != "supply":
+            continue
+        tug = c.get("tug")
+        rows = [r for r in (c.get("rows") or []) if isinstance(r, dict)]
+        if not isinstance(tug, dict) or len(rows) < 2:
+            continue
+        a, b = rows[0].get("eok"), rows[1].get("eok")
+        if isinstance(a, (int, float)) and isinstance(b, (int, float)) and (abs(a) + abs(b)) > 0:
+            tug["buyShare"] = max(8, min(92, round(abs(a) / (abs(a) + abs(b)) * 100)))
+    return bundle
+
+
+def _shorts_shape_problems(model):
+    """인포그래픽 모델의 '모양' 검사 — 스튜디오가 실제로 읽는 타입인지(빈 카드·검증기 오류 방지)."""
+    out = []
+    cuts = model.get("cuts") if isinstance(model, dict) else None
+    if not isinstance(cuts, list):
+        return ["infographicModel.cuts 가 배열이 아닙니다"]
+    for i, c in enumerate(cuts, 1):
+        if not isinstance(c, dict):
+            out.append(f"{i}번 컷이 객체가 아닙니다")
+            continue
+        kpi = c.get("kpi")
+        if not isinstance(kpi, list) or not kpi or not all(isinstance(k, dict) for k in kpi):
+            out.append(f"{i}번 컷 kpi 는 {{disp,label,v}} 객체 배열이어야 합니다(문자열 배열 금지)")
+        else:
+            for j, k in enumerate(kpi, 1):
+                if not str(k.get("disp") or "").strip():
+                    out.append(f"{i}번 컷 kpi[{j}] disp(화면 표기)가 비었습니다")
+                if not isinstance(k.get("v"), (int, float)):
+                    out.append(f"{i}번 컷 kpi[{j}] v 가 숫자가 아닙니다")
+        role = str(c.get("role") or "")
+        if role == "themes":
+            for t in c.get("themes") or []:
+                if not isinstance(t, dict):
+                    out.append(f"{i}번 컷 themes 항목이 객체가 아닙니다")
+                    continue
+                if not isinstance(t.get("eok"), (int, float)):
+                    out.append(f"{i}번 컷 themes.eok 는 숫자(억)여야 합니다")
+                if not isinstance(t.get("amt"), str):
+                    out.append(f"{i}번 컷 themes.amt 는 '3,347억' 같은 문자열이어야 합니다")
+        if role == "supply":
+            for r in c.get("rows") or []:
+                if isinstance(r, dict) and not isinstance(r.get("eok"), (int, float)):
+                    out.append(f"{i}번 컷 supply.rows.eok 는 숫자(억)여야 합니다")
+        if role == "rotation":
+            for side in ("out", "in"):
+                if not isinstance(c.get(side), list) or not c.get(side):
+                    out.append(f"{i}번 컷 rotation.{side} 가 비었습니다")
+    seen, uniq = set(), []
+    for p in out:
+        if p not in seen:
+            seen.add(p)
+            uniq.append(p)
+    return uniq[:6]
+
+
+def shorts_problems(bundle, mode, ftext, body, validator):
+    """쇼츠 번들 검증 — 검증기 규칙 + 이 회차의 추가 규칙(컷 5~7·rotation·금지어·숫자)."""
+    problems = []
+    if not isinstance(bundle, dict):
+        return ["JSON 객체가 아닙니다"]
+    script = str(bundle.get("script") or "")
+    model = bundle.get("infographicModel") or {}
+    title = str(bundle.get("title") or "")
+    if not title.strip():
+        problems.append("title 이 비었습니다")
+    if not script.strip():
+        problems.append("script 가 비었습니다")
+    shape = _shorts_shape_problems(model)
+    problems.extend(shape)
+    if validator is None:
+        problems.append("쇼츠 검증기(validate_shorts_bundle.py)를 찾지 못했습니다")
+    elif not shape:
+        try:
+            res = validator.validate(title, mode, script, model)
+            problems.extend(res.errors)
+        except Exception as e:  # noqa: BLE001
+            problems.append(f"검증기 실행 실패: {str(e)[:80]}")
+    cuts = [c for c in (model.get("cuts") or []) if isinstance(c, dict)]
+    if not 5 <= len(cuts) <= 7:
+        problems.append(f"컷 수 {len(cuts)}개 — 5~7컷이어야 합니다(대본·모델 1:1)")
+    roles = [str(c.get("role") or "") for c in cuts]
+    if "rotation" not in roles:
+        problems.append("rotation(머니무브) 컷이 없습니다 — 제목 '빠지는 쪽 → 받는 쪽', kpi [약세, 강세] 필요")
+    if "만쥬" in json.dumps(bundle, ensure_ascii=False):
+        problems.append("금지어 '만쥬'")
+    # 숫자 — FACTS·본문에 실린 값만. 컷 머리줄의 시간초는 대상이 아니다(자막·모델만 본다)
+    allowed = allowed_numbers(ftext, body)
+    sub_text = "\n".join(ln.split(":", 1)[1] for ln in script.splitlines()
+                         if ln.strip().startswith("자막:"))
+    # 나레이션은 숫자를 한글 단어로 읽지도 않는다('오천삼백사십칠') — 검증기는 아라비아 숫자만 잡는다
+    for ln in script.splitlines():
+        if not ln.strip().startswith("나레이션:"):
+            continue
+        nar = ln.split(":", 1)[1]
+        for m_kr in re.finditer(r"[일이삼사오육칠팔구십백천]{3,}", nar):
+            if any(ch in m_kr.group(0) for ch in "십백천"):
+                problems.append(f"나레이션 숫자 낭독 '{m_kr.group(0)}' — 숫자를 한글로 읽지 말고 의미만 말하세요")
+                break
+        src_text = ftext + "\n" + body
+        for w in RISK_WORDS:
+            if w in nar and w not in src_text:
+                problems.append(f"나레이션에 FACTS에 없는 원인 어휘 '{w}' — 사실만 말하세요")
+                break
+    scan = "\n".join([title, sub_text,
+                      re.sub(r'"buyShare"\s*:\s*\d+', '"buyShare": 0',
+                             json.dumps(model, ensure_ascii=False))])
+    bad = [v for v in numbers_in(scan) if not _num_allowed(v, allowed)]
+    if bad:
+        uniq = list(dict.fromkeys(f"{x:g}" for x in bad))[:12]
+        problems.append("근거 없는 숫자: " + ", ".join(uniq))
+    seen, uniq_p = set(), []
+    for p in problems:
+        if p and p not in seen:
+            seen.add(p)
+            uniq_p.append(p)
+    return uniq_p
+
+
+def build_shorts_payload(mode, bundle):
+    """검증 통과한 번들 → content_auto_latest.json 의 shorts 항목 + 슬롯 라벨."""
+    now = kst_now()
+    title = str(bundle.get("title") or "").strip()
+    model = bundle.get("infographicModel") or {}
+    cuts = model.get("cuts") or []
+    short = re.sub(r"\s+", " ", title.replace("—", "·")).strip().rstrip(".,")
+    icon, word = ("🍱", "점심") if mode == "lunch" else ("🔔", "정규 마감")
+    slot_label = f"{icon} {now.month}/{now.day}({WEEKDAY_KO[now.weekday()]}) {word} — {short[:46]}"
+    dur = bundle.get("durationSec")
+    if not isinstance(dur, (int, float)):
+        ends = [int(m.group(1)) for m in re.finditer(r"~\s*(\d+)\s*초", str(bundle.get("script") or ""))]
+        dur = max(ends) if ends else 55
+    formula = {
+        "lunch": ("2", "📊 수치·쏠림형 + 💸 머니무브형 (점심 — 오전장 채점 · 수급 방향 · "
+                  "300억↑ 주도 테마 · 빠지는 쪽/받는 쪽)"),
+        "close": ("3", "📊 수치·쏠림형 (정규마감 — 15:30 확정 · 외인·기관 수급 · 상한가·주도 테마 · "
+                  "애프터 관전 포인트)"),
+    }.get(mode, ("2", "📊 수치·쏠림형"))
+    tags = [str(x).strip() for x in (bundle.get("hashtags") or [])]
+    tags = [x for x in tags if x.startswith("#")][:12]
+    payload = {
+        "slot": mode,
+        "title": title,
+        "formulaKey": formula[0],
+        "formulaLabel": formula[1] + " · 🤖 Gemini 자동",
+        "script": str(bundle.get("script") or "").strip(),
+        "hashtags": tags,
+        "pinnedComment": str(bundle.get("pinnedComment") or "").strip(),
+        "warnings": [
+            "🤖 Gemini 자동 생성 — 숫자는 FACTS·같은 회차 텔레그램 본문의 실측값만 사용했습니다.",
+            "검증기(validate_shorts_bundle.py) 통과 — 컷 수 1:1 · 나레이션 숫자 낭독 없음 · role 필수 필드 충족.",
+            "고정댓글·해시태그는 자동 생성본입니다 — 발행 전 한 번 훑어보세요.",
+        ],
+        "durationSec": int(dur),
+        "infographicModel": model,
+    }
+    return payload, slot_label
+
+
+def apply_shorts_bundle(mode, payload, slot_label, script_dir, write=False, push=False):
+    """쇼츠를 content_auto_latest.json slots[mode] 에 반영(sd_live + deploy_repo 사본)."""
+    root = dashboard_root(script_dir)
+    if not root:
+        return {"ok": False, "reason": "관제탑 저장소(public/data)를 찾지 못했습니다"}
+    path = os.path.join(root, CONTENT_AUTO_REL)
+    data = {}
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "reason": f"content_auto_latest.json 읽기 실패: {str(e)[:80]}"}
+    if not isinstance(data, dict):
+        data = {}
+    data.setdefault("schema", "studio-content-auto/v2")
+    data.setdefault("slotOrder", ["pre", "lunch", "close", "after"])
+    slots = data.get("slots")
+    if not isinstance(slots, dict):
+        slots = {}
+        data["slots"] = slots
+    now = kst_now()
+    iso = now.strftime("%Y-%m-%dT%H:%M:%S+09:00")
+    day = now.strftime("%Y-%m-%d")
+    node = slots.get(mode) if isinstance(slots.get(mode), dict) else {}
+    cuts = (payload.get("infographicModel") or {}).get("cuts") or []
+    node.update({
+        "slot": mode,
+        "slotLabel": slot_label,
+        "updatedAt": iso,
+        "date": day,
+        "source": "🤖 Gemini 자동 생성 · FACTS 실측 + 같은 회차 텔레그램 본문",
+        "note": (f"{MODE_LABEL.get(mode, mode)} 쇼츠 — Gemini 자동 생성 {len(cuts)}컷"
+                 " + 인포그래픽 모델(1:1). 검증기(validate_shorts_bundle) 통과."),
+    })
+    node["shorts"] = payload
+    slots[mode] = node
+    data["updatedAt"] = iso
+    data["date"] = day
+    data["dateLabel"] = f"{now.month}/{now.day}({WEEKDAY_KO[now.weekday()]})"
+    data["latestSlot"] = mode
+    data["latestLabel"] = slot_label
+    data["note"] = node["note"]
+    rel = os.path.relpath(path, root)
+    if not write:
+        return {"ok": True, "written": False, "path": rel, "slotLabel": slot_label}
+    try:
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=1)
+            fh.write("\n")
+        os.replace(tmp, path)
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "reason": f"content_auto_latest.json 쓰기 실패: {str(e)[:80]}"}
+    written = [path]
+    parent = os.path.dirname(os.path.abspath(root).rstrip(os.sep))
+    mirror = os.path.join(parent, "deploy_repo", "data", "content_auto_latest.json")
+    if os.path.isdir(os.path.dirname(mirror)):
+        try:
+            with open(mirror, "w", encoding="utf-8") as fh:
+                json.dump(data, fh, ensure_ascii=False, indent=1)
+                fh.write("\n")
+            written.append(mirror)
+        except Exception as e:  # noqa: BLE001
+            log(f"⚠️ deploy_repo 사본 갱신 실패 — {str(e)[:80]}")
+    msg = f"chore(쇼츠): {now.strftime('%m/%d')} {MODE_LABEL.get(mode, mode)} Gemini 쇼츠 대본 {len(cuts)}컷 반영"
+    groups, notes = {}, []
+    for f in written:
+        rr = repo_root_of(f)
+        # 푸시하는 실행(Actions·--push-timeline)만 커밋한다 — 로컬 검사 실행이
+        # 저장소마다 빈 커밋을 남기지 않게(파일만 쓰고 둔다).
+        if rr and push:
+            groups.setdefault(rr, []).append(f)
+    for rr, files in groups.items():
+        ok, note = git_commit_push(rr, files, msg, push=push)
+        log(("✓ " if ok else "⚠️ ") + f"쇼츠 git({os.path.basename(rr)}): {note}")
+        notes.append(note)
+        if not ok and push:
+            log("   → 워크플로 permissions(contents: write) 또는 원격 상태를 확인해야 합니다")
+    return {"ok": True, "written": True, "path": rel,
+            "files": [os.path.relpath(f, root) if os.path.abspath(f).startswith(
+                os.path.abspath(root) + os.sep) else f for f in written],
+            "git": notes, "pushed": bool(notes) and all("푸시 완료" in n for n in notes),
+            "slotLabel": slot_label}
+
+
+def run_shorts_auto(script_dir, api_key, mode, ftext, body, models, dry_run, push=False,
+                    out_path=None, timeout=70):
+    """쇼츠 대본 생성 → 검증 → 반영(운영 실행). 실패해도 예외를 던지지 않는다."""
+    validator, vpath = load_shorts_validator(script_dir)
+    if validator is None:
+        return {"ok": False, "reason": "쇼츠 검증기를 찾지 못했습니다(scripts/validate_shorts_bundle.py)"}
+    log(f"🎬 쇼츠 대본 생성 — {MODE_LABEL.get(mode, mode)} · 검증기 {os.path.basename(vpath)}")
+    user = shorts_user_prompt(mode, ftext, body)
+    attempts, bundle, problems, last_text = [], None, [], ""
+    started = time.time()
+    for model_name in (models or DEFAULT_MODELS)[:2]:
+        for attempt in (1, 2):
+            if time.time() - started > 150:
+                attempts.append({"model": model_name, "error": "시간 예산(150초) 초과"})
+                break
+            prompt = user
+            if attempt == 2 and last_text and problems:
+                prompt = (user + "\n\n[직전 출력]\n" + last_text[:14000]
+                          + "\n\n[검증 위반 — 이 항목만 고쳐 JSON 전체를 다시 출력하라]\n"
+                          + "\n".join(f"- {p}" for p in problems))
+            try:
+                t0 = time.time()
+                text, _usage = call_gemini(api_key, model_name, SHORTS_SYSTEM, prompt,
+                                           timeout=timeout, max_tokens=8192, temperature=0.4,
+                                           thinking_budget=0, json_mode=True)
+            except Exception as e:  # noqa: BLE001
+                attempts.append({"model": model_name, "attempt": attempt, "error": str(e)[:140]})
+                log(f"… 쇼츠 Gemini({model_name}) 실패 {attempt}차: {str(e)[:90]}")
+                # 시간 초과만 같은 모델로 한 번 더(HTTP 429·503 은 다음 모델로 넘긴다)
+                if attempt == 1 and "timed out" in str(e).lower():
+                    continue
+                # 429·503 은 숨을 고르고 다음 모델로 — 직전 본문 생성이 같은 한도를 썼을 수 있다
+                if isinstance(e, urllib.error.HTTPError) and e.code in RETRYABLE:
+                    time.sleep(5)
+                break
+            last_text = text
+            try:
+                cand = parse_json_object(text)
+            except Exception as e:  # noqa: BLE001
+                problems = [f"JSON 파싱 실패: {str(e)[:90]}"]
+                attempts.append({"model": model_name, "attempt": attempt, "problems": problems})
+                continue
+            cand = normalize_shorts_bundle(cand)
+            problems = shorts_problems(cand, mode, ftext, body, validator)
+            attempts.append({"model": model_name, "attempt": attempt, "problems": problems,
+                             "sec": round(time.time() - t0, 1), "chars": len(text)})
+            if not problems:
+                bundle = cand
+                break
+            log(f"… 쇼츠 검증 실패({model_name} {attempt}차): {problems[:3]}")
+        if bundle:
+            break
+    if not bundle:
+        log(f"⚠️ 쇼츠 대본 검증 통과 실패 — {problems[:3]}")
+        if out_path:
+            try:
+                os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+                with open(out_path, "w", encoding="utf-8") as fh:
+                    json.dump({"ok": False, "problems": problems, "attempts": attempts,
+                               "raw": last_text}, fh, ensure_ascii=False, indent=1)
+            except Exception:  # noqa: BLE001
+                pass
+        return {"ok": False, "reason": "검증 통과 실패", "problems": problems, "attempts": attempts}
+
+    payload, slot_label = build_shorts_payload(mode, bundle)
+    if out_path:
+        try:
+            os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+            with open(out_path, "w", encoding="utf-8") as fh:
+                json.dump({"slotLabel": slot_label, "payload": payload, "raw": bundle}, fh,
+                          ensure_ascii=False, indent=1)
+            log(f"🎬 쇼츠 JSON 저장 {out_path}")
+        except Exception as e:  # noqa: BLE001
+            log(f"⚠️ 쇼츠 JSON 저장 실패 — {str(e)[:80]}")
+    cuts_n = len((payload.get("infographicModel") or {}).get("cuts") or [])
+    log(f"✓ 쇼츠 검증 통과 — {cuts_n}컷 · 「{payload.get('title')}」")
+    res = apply_shorts_bundle(mode, payload, slot_label, script_dir,
+                              write=not dry_run, push=push)
+    res.update({"problems": [], "attempts": attempts, "cuts": cuts_n,
+                "title": payload.get("title"), "slotLabel": slot_label})
+    return res
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="폭스시그널 정시 브리핑 (Gemini → 텔레그램: 장중·점심·정규마감·애프터 핵심 압축)")
     ap.add_argument("--dry-run", action="store_true", help="발송하지 않고 본문만 출력")
@@ -4919,6 +5732,10 @@ def main(argv=None):
                     help="회차 모드 고정 (기본 auto: --slot 시각으로 결정)")
     ap.add_argument("--prev-slot", default=None,
                     help="직전 회차 후보 비교 기준 슬롯 (기본: 오늘 원장에서 자동)")
+    ap.add_argument("--no-shorts", action="store_true",
+                    help="낮(12:20·16:05) 쇼츠 대본 자동 생성을 건너뜨린다")
+    ap.add_argument("--shorts-out", default=None,
+                    help="생성한 쇼츠 대본 JSON 저장 경로(검사용 — 파일 반영과 별개)")
     args = ap.parse_args(argv)
 
     if args.summary:
@@ -5005,6 +5822,16 @@ def main(argv=None):
     except Exception as e:  # noqa: BLE001 — 보강이 실패해도 본문은 실측 기본값으로 만든다
         log(f"⚠️ 회차 보강 실패 — {str(e)[:120]}")
         facts.setdefault("errors", []).append(f"augment: {str(e)[:60]}")
+
+    # ── 당일 시간대별 누적 흐름 — 오늘 관제탑 타임라인의 앞선 회차를 FACTS 에 넣는다 ──
+    #   이번 회차는 '직전 시간대 대비 무엇이 바뀌었나'를 숫자로 말해야 한다(수급 방향·테마 이동).
+    tl_doc, tl_src = load_flow_timeline(script_dir)
+    if tl_doc:
+        done_times = [str(s.get("t")) for s in (tl_doc.get("slots") or []) if s.get("state") == "done"]
+        facts["flow_timeline"] = {"data": tl_doc, "src": tl_src, "slot": pre_slot,
+                                  "asof": tl_doc.get("updated") or ""}
+        log(f"🕘 당일 누적 흐름 {tl_src} (갱신 {tl_doc.get('updated') or '-'}) — 완료 회차 "
+            f"{', '.join(done_times) if done_times else '없음'}")
 
     if mode == "lunch":
         ftext = lunch_facts_text(facts)
@@ -5257,6 +6084,24 @@ def main(argv=None):
         ok, note = record_sent(script_dir, pre_slot, entry, push=push_git)
         log(("✓ " if ok else "⚠️ ") + f"발송 원장({pre_slot}): {note}")
 
+    # ── 🎬 낮 쇼츠 대본 자동 생성 (12:20 점심 · 16:05 정규마감) ──────────────
+    #   발송을 마친 뒤에 돌린다 — 쇼츠가 느리거나 실패해도 텔레그램은 이미 나갔다.
+    #   · --dry-run : 생성·검증만 (파일·git 손대지 않음)
+    #   · 운영 실행 : content_auto_latest.json slots[mode] 반영 + 커밋·푸시
+    shorts_info = None
+    if mode in SHORTS_MODES:
+        if args.no_ai or args.no_shorts or not api_key:
+            log("🎬 쇼츠 대본 생략 — --no-ai/--no-shorts 또는 Gemini 키 없음")
+        else:
+            shorts_models = [args.model] if args.model else DEFAULT_MODELS
+            try:
+                shorts_info = run_shorts_auto(script_dir, api_key, mode, ftext, message,
+                                              shorts_models, args.dry_run, push=push_git,
+                                              out_path=args.shorts_out)
+            except Exception as e:  # noqa: BLE001 — 쇼츠는 부가 산출물이다
+                log(f"⚠️ 쇼츠 자동 생성 실패 — {str(e)[:120]}")
+                shorts_info = {"ok": False, "reason": str(e)[:160]}
+
     if args.out_text:
         os.makedirs(os.path.dirname(os.path.abspath(args.out_text)), exist_ok=True)
         with open(args.out_text, "w", encoding="utf-8") as fh:
@@ -5268,6 +6113,7 @@ def main(argv=None):
             "validation": validation, "generations": gens, "message": message,
             "message_chars": len(message),
             "message_id": message_id, "slot": slot, "facts": facts, "facts_text": ftext,
+            "shorts": shorts_info,
         })
     return 0
 
