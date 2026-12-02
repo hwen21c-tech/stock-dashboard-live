@@ -5516,8 +5516,10 @@ def build_infogram_snapshot(facts, tabs, slot_key, now=None, dart=None):
         if price is None:
             continue
         ch = r.get("change")
-        # 장전(PREOPEN)·마감 뒤에는 0.00%가 '집계 전' 값이다 — 0.00%를 오늘 등락처럼 그리지 않는다
-        stale_pre = slot_key == "pre" and bool(r.get("stale"))
+        # 장전(PREOPEN)·마감 뒤에는 0.00%가 '집계 전' 값이다 — 0.00%를 오늘 등락처럼 그리지 않는다.
+        # 장전 슬롯의 지수 등락률은 '전일 마감 등락'이므로 오늘 등락처럼 찍지 않는다(전일 종가 표기).
+        ms = str(r.get("market_status") or "").upper()
+        stale_pre = slot_key == "pre" and (bool(r.get("stale")) or ms in ("PREOPEN", "CLOSE"))
         indices.append({
             "name": r.get("name") or "",
             "value": f"{float(price):,.2f}",
