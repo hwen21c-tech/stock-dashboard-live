@@ -2854,10 +2854,11 @@ SYSTEM_PROMPT_AFTER = """너는 한국 주식 채널 '폭스시그널'의 애프
 11. 회차별 초점(이번 회차 지시는 user 메시지에 있다):
     · 1차(17:30): 후보 탐색. 지금 시간외에서 돈이 붙는 곳을 찾아 1~3순위로 압축한다.
     · 2차(19:00): 1차 후보가 시간외 대금·가격을 유지했는지 [직전 회차 후보 재점검] 실측으로 판정하고,
-      후보를 유지·교체한다. '유지·강화 / 약화 / 이탈'을 숫자로 적는다.
+      후보를 유지·교체한다. 후보마다 '19:00 대비 시간외 등락 ±x.xx% · 대금 ±N억'처럼 **차이를 숫자로** 적는다.
     · 3차(19:30): 실제 매수 검토용 최종 압축. 1~2종목으로 줄이고, FACTS의 대금·등락·수급만 근거로
       '분할 비중 가이드(예: 1순위 50%·2순위 30%·현금 20%)'를 조건과 함께 제시한다.
       비중은 제안일 뿐 단정하지 않고, '현금 100% 출발·분할' 원칙을 지킨다.
+      ㅡ 이것도 [직전 회차 후보 재점검]의 숫자 차이를 한 줄씩 반드시 적는다.
 
 [출력 형식]
 {헤드라인 한 줄 — 후보 수 + 최상위 후보 이름 + 시간외 등락, 30자 안팎}
@@ -2879,6 +2880,7 @@ SYSTEM_PROMPT_AFTER = """너는 한국 주식 채널 '폭스시그널'의 애프
   · 확인 조건: {내일 시초가/시간외 잔량 중 볼 것 — FACTS 범위}
 - 2순위 {종목} — (같은 형식)
 - 3순위 {종목} — (같은 형식)
+- 직전 대비: {FACTS의 [직전 회차 후보 재점검] — '{회차} 대비 시간외 등락 ±x.xx% · 대금 ±N억 · 판정'} 종목별 한 줄
 - 예비: {FACTS의 예비 종목}
 - 후보가 없으면 '후보 0종목 — 조건을 만족한 종목이 없습니다'라고 쓰고 이유를 적는다
 
@@ -3322,9 +3324,12 @@ def validate_body(body, ftext, phase=None, min_chars=BODY_MIN, allowed=None, con
             pass
         if mode == "after3" and "비중" not in body:
             problems.append("3차 회차인데 비중 가이드 누락")
-        if (mode in ("after2", "after3") and plan.get("require_prev")
-                and "직전" not in body and "1차" not in body):
-            problems.append("2·3차 회차인데 직전 회차 재점검 문장 누락")
+        prev_slots = plan.get("prev_slots") or []
+        if mode in ("after2", "after3") and prev_slots:
+            has_cmp = ("직전 회차" in body
+                       or ("대비" in body and any(str(s) in body for s in prev_slots)))
+            if not has_cmp:
+                problems.append("직전 회차 재점검 문장 누락(예: '19:00 대비 시간외 대금 +N억')")
 
     if "**" in body or "##" in body:
         problems.append("마크다운 금지 위반")
@@ -5033,7 +5038,7 @@ def main(argv=None):
     v_plan = {"mode": mode, "headers": v_headers, "max": v_hi}
     if mode != "intraday":
         v_plan["min"] = v_lo
-    v_plan["require_prev"] = bool((facts.get("after") or {}).get("prev"))
+    v_plan["prev_slots"] = [e.get("slot") for e in (prev_entries or []) if e.get("slot")]
 
     gens = []
     body = None
