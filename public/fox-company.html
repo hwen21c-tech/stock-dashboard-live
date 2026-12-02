@@ -1266,12 +1266,15 @@ details.srcs li.warn{color:var(--bad)}
       }
     }
 
-    // 벽 선반 (창문 위쪽, 부서 색 소품)
-    if (r.w > 330) {
-      R(r.x + 96, r.y + 12, 34, 2, '#8a6440');
-      R(r.x + 99, r.y + 5, 7, 7, '#b45309');
-      R(r.x + 109, r.y + 6, 5, 6, '#0f766e');
-      R(r.x + 118, r.y + 4, 8, 8, '#7c3aed');
+    // 벽 선반 (간판·시계 오른쪽, 게시판 왼쪽)
+    var shx = r.x + 12 + pw + 22;
+    var bx0 = r.x + r.w - (LAYOUT.compact ? 78 : 92) - 10;
+    if (shx + 34 < bx0 - 6) {
+      R(shx, r.y + 36, 34, 3, '#8a6440');
+      R(shx + 3, r.y + 26, 7, 10, '#b45309');
+      R(shx + 12, r.y + 28, 5, 8, '#0f766e');
+      R(shx + 19, r.y + 25, 8, 11, '#7c3aed');
+      R(shx + 29, r.y + 29, 4, 7, '#b45309');
     }
 
     // 문 (복도 쪽)
@@ -1933,6 +1936,8 @@ details.srcs li.warn{color:var(--bad)}
   }
 
   function openAllReport() {
+    var has = DEPTS.some(function (d) { return !!(state.results[d.key] || state.latest[d.key]); });
+    if (!has) { toast('아직 부서 산출물이 없습니다. 위에서 미션을 먼저 내려 주세요.', '👑'); return; }
     openModal();
     var body = $('modalBody');
     body.innerHTML = '';
