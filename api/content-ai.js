@@ -9912,12 +9912,24 @@ function foxThemesFact(t, n) {
   };
 }
 
+function foxAgeLabel(v) {
+  const t = Date.parse(String(v || ''));
+  if (!Number.isFinite(t)) return '';
+  const h = (Date.now() - t) / 3600000;
+  if (h < 0) return '';
+  if (h < 1) return Math.max(1, Math.round(h * 60)) + '분 전';
+  if (h < 36) return Math.round(h) + '시간 전';
+  return Math.round(h / 24) + '일 전';
+}
+
 function foxDealsFact(d, n) {
   if (!d || !Array.isArray(d.items)) return null;
   return {
     updatedAt: s(d.updatedAt, 40),
+    updatedAge: foxAgeLabel(d.updatedAt),
     dataStamp: s(d.dataStamp, 30),
     total: num(d.total, 0),
+    itemsShown: Math.min(arr(d.items, n || 10).length, n || 10),
     items: arr(d.items, n || 10).map((x) => ({
       title: s(x && x.title, 110),
       category: s(x && x.category, 40),
@@ -9955,7 +9967,9 @@ function foxRevuFact(r, n) {
   const pick = rows.slice().sort((a, z) => (z.isNew ? 1 : 0) - (a.isNew ? 1 : 0) || String(a.deadline).localeCompare(String(z.deadline)));
   return {
     collectedAt: s(meta.collectedAt, 40),
+    collectedAge: foxAgeLabel(meta.collectedAt),
     count: num(meta.count, rows.length),
+    itemsShown: Math.min(pick.length, n || 8),
     newCount: num(meta.newCount, 0),
     platforms: s(meta.source, 160),
     items: pick.slice(0, n || 8),
@@ -10311,7 +10325,9 @@ function foxPrompt(dept, task, g) {
       '규칙:\n' +
       '1) [실측 자료]는 태수 님의 자동화가 방금 조회한 실제 값이다. 수치·종목명·상품명·공시명·논문·링크는 자료에 있는 것만 쓴다. ' +
       '자료에 없는 숫자·가격·종목·비율·날짜·URL 을 절대 만들지 않는다.\n' +
-      '2) 자료가 비었거나 오래됐으면 그 사실을 먼저 정확히 적고, 빈 곳을 추측으로 채우지 않는다. "자료 없음"이라고 쓴다.\n' +
+      '2) 자료가 비었거나 오래됐으면 그 사실을 먼저 정확히 적고, 빈 곳을 추측으로 채우지 않는다. "자료 없음"이라고 쓴다. ' +
+      'updatedAge·collectedAge 가 24시간이 넘으면 "오래된 자료(…일 전 수집)"라고 밝히고 실시간으로 말하지 않는다. ' +
+      'itemsShown 은 목록에 보여 준 개수일 뿐이고, 전체 건수는 total·count 로 쓴다.\n' +
       '3) 투자 권유·매수/매도 단정은 하지 않는다. 근거와 확인할 것만 적는다.\n' +
       '4) 결론 먼저, 짧은 문장, 과장·미사여구 금지. 표는 쓰지 말고 짧은 불릿으로.\n' +
       '5) 한국어. 숫자는 자료의 표기(억·조·%·원)를 그대로 살린다.\n' +
