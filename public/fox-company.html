@@ -951,10 +951,13 @@ details.srcs li.warn{color:var(--bad)}
         R(sx, sy, 2, 2, '#dbeafe');
         ctx.globalAlpha = 1;
       }
-      // 달
-      R(LAYOUT.W - 96, 18, 26, 26, '#1f3350');
-      R(LAYOUT.W - 90, 14, 22, 22, '#e8f1ff');
-      R(LAYOUT.W - 82, 12, 14, 14, dark ? '#122a44' : '#000');
+      // 달 (픽셀 원판)
+      var MW = 24, mx0 = LAYOUT.W - 96, my0 = 12;
+      [8, 14, 18, 22, 22, 18, 14, 8].forEach(function (w, i) {
+        R(mx0 + (MW - w) / 2, my0 + i * 3, w, 3, '#e8f1ff');
+      });
+      R(mx0 + 9, my0 + 9, 4, 3, '#cbd5e1');
+      R(mx0 + 14, my0 + 15, 3, 3, '#cbd5e1');
     } else {
       var clouds = LAYOUT.compact
         ? [[20,16,120,26],[300,10,150,24],[460,24,130,22]]
@@ -1653,9 +1656,10 @@ details.srcs li.warn{color:var(--bad)}
       else if (item && item.report) line = item.report.headline || item.report.title || '';
       else {
         var desk = currentDesk(d.key);
-        line = desk && desk.lines && desk.lines.length
-          ? '지금 책상 · ' + desk.lines[0].label + ' — ' + desk.lines[0].value
-          : '아직 실측 카드가 없습니다';
+        if (!desk && officeBusy) line = '실측 카드 불러오는 중…';
+        else if (desk && desk.errors && desk.errors.length && !(desk.lines && desk.lines.length)) line = '⚠ ' + desk.errors[0];
+        else if (desk && desk.lines && desk.lines.length) line = '지금 책상 · ' + desk.lines[0].label + ' — ' + desk.lines[0].value;
+        else line = '아직 실측 카드가 없습니다';
       }
       var fs = el('div', 'fs', line);
       fm.appendChild(fs);
@@ -1742,7 +1746,7 @@ details.srcs li.warn{color:var(--bad)}
         head.appendChild(det);
       }
     } else {
-      head.appendChild(el('div', 'empty', '실측 카드를 아직 못 받았습니다.'));
+      head.appendChild(el('div', 'empty', officeBusy ? '실측 카드 불러오는 중…' : '실측 카드를 아직 못 받았습니다.'));
     }
     if (d.note) head.appendChild(el('div', 'cardnote', d.note));
 
@@ -2277,11 +2281,12 @@ details.srcs li.warn{color:var(--bad)}
     if (officeBusy) return;
     officeBusy = true;
     if (!silent) {
-      $('connState').className = 'conn';
-      $('connState').textContent = '실측 불러오는 중';
       $('orch').classList.remove('hidden');
       $('orchText').textContent = '실측 자동 보고서 불러오는 중…';
     }
+    $('connState').className = 'conn';
+    $('connState').textContent = '실측 불러오는 중';
+    if (!Object.keys(state.desks).length) renderFeed();
     var t0 = Date.now();
     post({ action:'office' }, 45000).then(function (res) {
       if (!res || !res.ok) {
@@ -2321,6 +2326,8 @@ details.srcs li.warn{color:var(--bad)}
     }).finally(function () {
       officeBusy = false;
       if (!state.busy) $('orch').classList.add('hidden');
+      renderFeed();
+      if (state.tab === 'dept') renderDeptPane();
     });
   }
 
