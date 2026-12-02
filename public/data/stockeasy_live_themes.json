@@ -3,186 +3,180 @@
  "source": "스탁이지(stockeasy.intellio.kr) 테마보드 실시간 미리보기 · 익명 공개 응답",
  "sourceApi": "https://stockeasy.intellio.kr/stockdata/api/v1/market-board/landing-data",
  "via": "landing-data",
- "fetchedAt": "2026-12-02 08:59:35",
- "updatedAt": "2026-12-02T08:59:29.847437+09:00",
- "updatedAgeMin": 0.1,
+ "fetchedAt": "2026-12-02 15:17:13",
+ "updatedAt": "2026-12-02T15:16:53.281511+09:00",
+ "updatedAgeMin": 0.3,
  "stale": false,
  "themeCount": 6,
  "codes": [
-  "094360",
-  "399720",
-  "394280",
-  "357550",
-  "059090",
-  "299030",
-  "437730",
-  "009150",
-  "094170",
-  "066570",
-  "126340",
-  "336260",
-  "469610",
-  "089890",
-  "161580"
+  "294630",
+  "006340",
+  "042370",
+  "250060",
+  "002240",
+  "017510",
+  "488900",
+  "006260",
+  "010120"
  ],
  "themes": [
   {
    "rank": 1,
-   "name": "온디바이스 AI",
-   "avgRS": 43,
+   "name": "전력설비",
+   "avgRS": 88,
    "stocks": [
     {
-     "code": "094360",
-     "name": "칩스앤미디어",
-     "chg": 22.6,
-     "value_eok": 127.96,
+     "code": "294630",
+     "name": "서남",
+     "chg": 29.2,
+     "value_eok": 55.33,
      "verified": true
     },
     {
-     "code": "399720",
-     "name": "가온칩스",
-     "chg": 19.4,
-     "value_eok": 417.91,
+     "code": "006340",
+     "name": "대원전선",
+     "chg": 28.2,
+     "value_eok": 2918.59,
      "verified": true
     },
     {
-     "code": "394280",
-     "name": "오픈엣지테크놀로지",
-     "chg": 14.3,
-     "value_eok": 71.72,
+     "code": "042370",
+     "name": "비츠로테크",
+     "chg": 24.4,
+     "value_eok": 717.06,
      "verified": true
     }
    ]
   },
   {
    "rank": 2,
-   "name": "전고체",
-   "avgRS": 43,
+   "name": "초전도체",
+   "avgRS": 86,
    "stocks": [
     {
-     "code": "357550",
-     "name": "석경에이티",
-     "chg": 30.0,
-     "value_eok": 5.46,
+     "code": "250060",
+     "name": "모비스",
+     "chg": 29.9,
+     "value_eok": 74.96,
      "verified": true
     },
     {
-     "code": "059090",
-     "name": "미코",
-     "chg": 6.1,
-     "value_eok": 56.9,
+     "code": "294630",
+     "name": "서남",
+     "chg": 29.2,
+     "value_eok": 55.33,
      "verified": true
     },
     {
-     "code": "299030",
-     "name": "하나기술",
-     "chg": 4.2,
-     "value_eok": 0.59,
+     "code": "042370",
+     "name": "비츠로테크",
+     "chg": 24.4,
+     "value_eok": 717.06,
      "verified": true
     }
    ]
   },
   {
    "rank": 3,
-   "name": "자율주행차",
-   "avgRS": 83,
+   "name": "핵융합에너지",
+   "avgRS": 79,
    "stocks": [
     {
-     "code": "094360",
-     "name": "칩스앤미디어",
-     "chg": 22.6,
-     "value_eok": 127.96,
+     "code": "250060",
+     "name": "모비스",
+     "chg": 29.9,
+     "value_eok": 74.96,
      "verified": true
     },
     {
-     "code": "437730",
-     "name": "삼현",
-     "chg": 5.6,
-     "value_eok": 490.65,
+     "code": "042370",
+     "name": "비츠로테크",
+     "chg": 24.4,
+     "value_eok": 717.06,
      "verified": true
     },
     {
-     "code": "009150",
-     "name": "삼성전기",
-     "chg": 3.0,
-     "value_eok": 1508.98,
+     "code": "002240",
+     "name": "고려제강",
+     "chg": 16.6,
+     "value_eok": 318.49,
      "verified": true
     }
    ]
   },
   {
    "rank": 4,
-   "name": "가상현실",
-   "avgRS": 67,
+   "name": "철도·지하철",
+   "avgRS": 71,
    "stocks": [
     {
-     "code": "094360",
-     "name": "칩스앤미디어",
-     "chg": 22.6,
-     "value_eok": 127.96,
+     "code": "006340",
+     "name": "대원전선",
+     "chg": 28.2,
+     "value_eok": 2918.59,
      "verified": true
     },
     {
-     "code": "094170",
-     "name": "동운아나텍",
-     "chg": 3.4,
-     "value_eok": 9.12
+     "code": "042370",
+     "name": "비츠로테크",
+     "chg": 24.4,
+     "value_eok": 717.06
     },
     {
-     "code": "066570",
-     "name": "LG전자",
-     "chg": 2.3,
-     "value_eok": 178.31
+     "code": "017510",
+     "name": "세명전기",
+     "chg": 13.7,
+     "value_eok": 298.08
     }
    ]
   },
   {
    "rank": 5,
-   "name": "수소",
-   "avgRS": 91,
+   "name": "우주항공산업",
+   "avgRS": 56,
    "stocks": [
     {
-     "code": "126340",
-     "name": "비나텍",
-     "chg": 8.6,
-     "value_eok": 661.32
+     "code": "294630",
+     "name": "서남",
+     "chg": 29.2,
+     "value_eok": 55.33
     },
     {
-     "code": "336260",
-     "name": "두산퓨얼셀",
-     "chg": 6.5,
-     "value_eok": 187.25
+     "code": "042370",
+     "name": "비츠로테크",
+     "chg": 24.4,
+     "value_eok": 717.06
     },
     {
-     "code": "059090",
-     "name": "미코",
-     "chg": 6.1,
-     "value_eok": 56.9
+     "code": "488900",
+     "name": "비츠로넥스텍",
+     "chg": 12.8,
+     "value_eok": 189.73
     }
    ]
   },
   {
    "rank": 6,
-   "name": "플렉서블 디스플레이",
-   "avgRS": 46,
+   "name": "데이터센터",
+   "avgRS": 84,
    "stocks": [
     {
-     "code": "469610",
-     "name": "이노테크",
-     "chg": 22.6,
-     "value_eok": 59.93
+     "code": "006340",
+     "name": "대원전선",
+     "chg": 28.2,
+     "value_eok": 2918.59
     },
     {
-     "code": "089890",
-     "name": "코세스",
-     "chg": 6.8,
-     "value_eok": 199.19
+     "code": "006260",
+     "name": "LS",
+     "chg": 11.6,
+     "value_eok": 936.64
     },
     {
-     "code": "161580",
-     "name": "필옵틱스",
-     "chg": 2.9,
-     "value_eok": 7.64
+     "code": "010120",
+     "name": "LS ELECTRIC",
+     "chg": 7.1,
+     "value_eok": 2986.93
     }
    ]
   }
