@@ -107,7 +107,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid #ffcf5c;outline-of
 .scene canvas{width:100%;height:auto;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 .scene .scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 3px);mix-blend-mode:multiply;opacity:.5}
 .bubble{
-  position:absolute;left:6%;top:5%;max-width:72%;
+  position:absolute;left:4%;top:3%;max-width:64%;
   background:#fffdf3;border:2px solid var(--line);border-radius:2px;
   padding:4px 7px;font-size:11px;line-height:1.35;color:#3a2a1c;
   box-shadow:3px 3px 0 rgba(0,0,0,.35);
@@ -121,7 +121,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid #ffcf5c;outline-of
 }
 .bubble.show{opacity:1;transform:translateY(0)}
 .bell{
-  position:absolute;right:7px;top:7px;font-size:18px;opacity:0;transform:scale(.7);
+  position:absolute;right:6px;top:5px;font-size:21px;opacity:0;transform:scale(.7);
   transition:opacity .2s,transform .2s;filter:drop-shadow(0 2px 0 rgba(0,0,0,.5));
 }
 .bell.show{opacity:1;transform:scale(1);animation:ring 1.1s ease-in-out infinite}
@@ -615,7 +615,7 @@ textarea{
     var seated = (st === 'writing' || st === 'done') && Math.abs(rx - 54) < 1.6;
 
     // 사람(책상 뒤에 앉은 경우 — 모니터 왼쪽)
-    if (seated) drawStaff(ctx, Math.round(rx), 30, p, { seated: true, typing: st === 'writing', walk: 0, t: t, fox: key === 'secretary' });
+    if (seated) drawStaff(ctx, Math.round(rx), 34, p, { seated: true, typing: st === 'writing', walk: 0, t: t, fox: key === 'secretary' });
 
     // 책상
     R(46, 46, 66, 4, '#8a5a37');
@@ -809,7 +809,7 @@ textarea{
     var bell = $('bell-' + key);
     if (bell) bell.classList.toggle('show', s === 'done');
     // 위치: 작성/완료는 책상 앞, 그 외는 문가
-    r.target = (s === 'writing' || s === 'done') ? 54 : 18;
+    r.target = (s === 'writing' || s === 'done') ? 54 : (s === 'research' ? 116 : 18);
     if (s === 'done') r.paper = Math.min(5, r.paper + 2);
     if (s === 'idle') r.paper = 0;
     var busy = 0, done = 0;
