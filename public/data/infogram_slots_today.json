@@ -11,15 +11,15 @@
    "expected": "07:05",
    "date": "2026-12-03",
    "dateLabel": "2026-12-03(목)",
-   "measuredAt": "06:50",
-   "measuredIso": "2026-12-03T06:50:01+09:00",
+   "measuredAt": "06:51",
+   "measuredIso": "2026-12-03T06:51:07+09:00",
    "sessionLabel": "장전 (08:50 프리마켓 종료 · 09:00 정규장 시작 전)",
    "indices": [
     {
      "name": "코스피",
      "value": "5,348.86",
-     "change": "+64.28p",
-     "pct": 1.22,
+     "change": "",
+     "pct": null,
      "stale": false,
      "prevClose": 5284.58,
      "open": 5383.17,
@@ -37,8 +37,8 @@
     {
      "name": "코스닥",
      "value": "732.20",
-     "change": "+0.48p",
-     "pct": 0.07,
+     "change": "",
+     "pct": null,
      "stale": false,
      "prevClose": 731.72,
      "open": 740.56,
@@ -60,7 +60,7 @@
     "label": "코스피200 선물",
     "session": "06:00 마감",
     "basis": 0.0,
-    "asOf": "06:48:18"
+    "asOf": "06:50:24"
    },
    "supply": {
     "foreign": 10197,
@@ -82,7 +82,7 @@
     "foreign": 1863,
     "organ": -1396,
     "personal": -413,
-    "at": "06:50"
+    "at": "06:51"
    },
    "themes": [
     {
@@ -220,25 +220,25 @@
     "down": 387.0
    },
    "dartAsOf": "",
-   "briefSummary": "코스피 5,348.86 (+1.22%) · 외인 1조 197억 · 대금 1위 전자결제(전자화폐) +3.31%",
+   "briefSummary": "코스피 5,348.86 · 외인 1조 197억 · 대금 1위 전자결제(전자화폐) +3.31%",
    "sources": [
     {
      "label": "네이버 지수 실측",
-     "asOf": "06:50"
+     "asOf": "06:51"
     },
     {
      "label": "관제탑 테마 실측",
-     "asOf": "06:48:18"
+     "asOf": "06:50:55"
     },
     {
      "label": "투자자별 수급",
-     "asOf": "06:50"
+     "asOf": "06:51"
     }
    ],
    "errors": [],
    "savedBy": "intraday_gemini_telegram"
   }
  },
- "updatedAt": "06:50",
+ "updatedAt": "06:51",
  "note": "정시(장전·점심·장마감·통합마감) 실측 스냅샷 — 스튜디오 인포그램이 이 값을 우선 쓴다"
 }
