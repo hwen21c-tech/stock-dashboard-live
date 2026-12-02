@@ -2029,17 +2029,6 @@ details.srcs li.warn{color:var(--bad)}
     body.appendChild(grid);
   }
 
-  function openReportModal(key) {
-    var item = state.latest[key];
-    if (!item) return;
-    openModal();
-    $('modalTitle').textContent = DEPT_BY[key].icon + ' ' + DEPT_BY[key].name + ' 보고서';
-    $('modalSub').textContent = item.request ? '지시: ' + item.request : '';
-    var body = $('modalBody');
-    body.innerHTML = '';
-    body.appendChild(reportBlock(item, { compact: false }));
-  }
-
   function integratedMarkdown() {
     var rows = buildIntegrated('all');
     var out = [];
