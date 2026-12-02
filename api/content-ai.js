@@ -10181,7 +10181,8 @@ async function foxGather(deptKey, base, opts) {
 
 function foxShort(v, max) {
   const t = s(v, 400).replace(/\s+/g, ' ').trim();
-  return t.length > max ? t.slice(0, max - 1) + '…' : t;
+  const a = Array.from(t);          // 이모지(서로게이트 쌍)를 중간에서 자르지 않는다
+  return a.length > max ? a.slice(0, max - 1).join('') + '…' : a.join('');
 }
 
 function foxPct(v) {
@@ -10223,7 +10224,7 @@ function foxDeskOf(deptKey, g) {
     const th = data.themes;
     if (ca && ca.slots && ca.slots.length) {
       const last = ca.slots[0];   // slots 는 updatedAt 내림차순 — 맨 앞이 가장 최근 슬롯
-      lines.push({ label: last.slot.slice(0, 28), value: foxShort(last.blogTitle || last.shortsTitle || last.note || '', 90) });
+      lines.push({ label: foxShort(last.slot, 28), value: foxShort(last.blogTitle || last.shortsTitle || last.note || '', 90) });
     } else if (b) {
       lines.push({ label: b.slot || '브리핑', value: foxShort(b.summaryLine || '', 90) });
     }
