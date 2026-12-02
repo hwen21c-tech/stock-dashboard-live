@@ -11072,6 +11072,8 @@ function infoClean(v, max) {
   let t = String(v == null ? '' : v).replace(/만쥬/g, '폭스시그널 4대 기준');
   /* '29.85퍼센트' · '30프로' → '29.85%' (모델이 말로 쓴 단위를 기호로 되돌린다) */
   t = t.replace(/(\d)\s*퍼센트/g, '$1%').replace(/(\d)\s*프로(?!그램|젝트|세스|필|토)/g, '$1%').replace(/\s*%\s*/g, '% ');
+  /* 9535억 → 9,535억 (값은 그대로, 표기만) */
+  t = t.replace(/(\d{4,})(?=\s*(?:억|원))/g, (m) => Number(m).toLocaleString('en-US'));
   return s(t.replace(/\s+/g, ' ').trim(), max);
 }
 
@@ -11102,7 +11104,7 @@ function infoNormText(parsed, model, slotKey) {
     donts: (arr(d.donts, 4).map((x) => infoClean(x, 40)).filter(Boolean)).slice(0, 3).length
       ? arr(d.donts, 4).map((x) => infoClean(x, 40)).filter(Boolean).slice(0, 3)
       : base.donts,
-    signals: sig.length ? sig.slice(0, 3) : base.signals,
+    signals: sig.length >= 2 ? sig.slice(0, 3) : (base.signals.length ? base.signals.slice(0, 3) : sig),
     scenarios: scn.length ? scn.slice(0, 3) : base.scenarios,
     note: (arr(d.note, 4).map((x) => infoClean(x, 90)).filter(Boolean)).slice(0, 3).length
       ? arr(d.note, 4).map((x) => infoClean(x, 90)).filter(Boolean).slice(0, 3)
