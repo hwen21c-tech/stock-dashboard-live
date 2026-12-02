@@ -1942,9 +1942,11 @@ async function handleThemeMap(res, fresh) {
   const krxFlat = premarketThemes.tilesAreFlat(tiles);
   let source = 'naver-theme';
   let asOf = generatedAtKst;
-  let basisLabel = tradeDate
-    ? `직전 거래일(${tradeDate}) 네이버 테마 실측 · 타일 크기=구성 합산 거래대금 · 등락률=상위 5종목 평균`
-    : '네이버 테마 실측 · 등락률=상위 5종목 평균';
+  let basisLabel = tradeDate && tradeDate === wall.date
+    ? `오늘(${tradeDate.slice(5).replace('-', '/')}) 네이버 테마 실측 · 타일 크기=구성 합산 거래대금 · 등락률=상위 5종목 평균`
+    : tradeDate
+      ? `직전 거래일(${tradeDate}) 네이버 테마 실측 · 타일 크기=구성 합산 거래대금 · 등락률=상위 5종목 평균`
+      : '네이버 테마 실측 · 등락률=상위 5종목 평균';
   let premarket = false;
   let prevDayLabel = null;
 
