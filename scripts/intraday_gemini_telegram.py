@@ -14,10 +14,10 @@ GitHub Actions 가 실행한다. 피클 크레딧을 쓰지 않고, Gemini API +
   · lunch(12:20) — 오전장(09:00~12:00) 실측 결산 + 오후 체크포인트(단정형 금지·이유 1줄)
     + 폭스 증시노트 링크(https://hwen21c-tech.github.io/stock-dashboard/fox-note.html).
   · close(16:05) — 정규장(15:30) 확정 지수·수급(선물은 억원 단위)·상한가·애프터 관전 포인트.
-  · after1/2/3(17:30·19:00·19:30) — 애프터마켓 만쥬 3연타.
+  · after1/2/3(17:30·19:00·19:30) — 애프터마켓 3연타.
     관제탑 /api/tabs-live(애프터마켓·NXT 랭킹·테마·종가베팅) + 네이버 NXT 시간외 실측
     + /api/dart-live(악재 공시) + KRX 시장경보 플래그를 합쳐, 악재 공시(유증·CB·소송 등)를
-    걸러낸 뒤 만쥬 4대 기준(이슈·차트/300억↑ 대금·수급·시장분위기)으로 1~3순위 후보·
+    걸러낸 뒤 폭스시그널 4대 기준(이슈·차트/300억↑ 대금·수급·시장분위기)으로 1~3순위 후보·
     추격 금지·야간선물 체크포인트를 정리한다. 19:00 은 1차 후보의 시간외 대금·가격 유지 여부를
     실측 차이로 재점검하고, 19:30 은 최종 압축·비중 가이드를 붙인다.
   · 낮·애프터 회차는 관제탑 타임라인(08:50~16:00 정규 슬롯)에 넣지 않고 발송 원장
@@ -32,7 +32,7 @@ GitHub Actions 가 실행한다. 피클 크레딧을 쓰지 않고, Gemini API +
   · 점심   📌 / 📊 오전장 지수 & 매크로 / 💰 오전 수급 & 해석 / 🔥 300억↑ 주도 테마 / 🧭 오후 체크포인트
   · 정규마감 📌 / 📊 정규장 마감 지수(15:30 확정) / 💰 외인·기관 수급(억원) / 🔥 상한가 & 주도 테마
            / 🌙 애프터마켓 관전 포인트
-  · 애프터 📌 / 🚫 공시·리스크 필터 / 🎯 만쥬 후보 1~3순위 / ⛔ 추격 금지 / 🌙 야간선물 & 시장 체크포인트
+  · 애프터 📌 / 🚫 공시·리스크 필터 / 🎯 애프터 핵심 압축 1~3순위 / ⛔ 추격 금지 / 🌙 야간선물 & 시장 체크포인트
 
 원칙
   · 실측 팩트만 쓴다. 응답에 없는 숫자는 절대 만들지 않는다(검증기가 막는다).
@@ -69,7 +69,7 @@ GitHub Actions 가 실행한다. 피클 크레딧을 쓰지 않고, Gemini API +
   · https://stock-dashboard-live-bice.vercel.app/api/dart-live
       악재·주목 공시 스캔(?days=3) 및 종목별 공시 확인(?code=6자리) — 키는 Vercel 서버에만 있다
   · https://polling.finance.naver.com/api/realtime/domestic/stock/{codes}
-      종목 시세·정규장/통합/시간외(NXT) 대금·시간외 체결가(애프터 만쥬 후보 판단)
+      종목 시세·정규장/통합/시간외(NXT) 대금·시간외 체결가(애프터 핵심 압축 후보 판단)
   · public/data/krx-warn-latest.json (있으면)
       투자주의·경고·관리종목·거래정지 플래그 — 후보에서 제외
   · https://polling.finance.naver.com/api/realtime?query=SERVICE_INDEX:KOSPI,KOSDAQ
@@ -186,14 +186,14 @@ REQ_SECTIONS = [h for _, h in BLOCK_HEADERS]
 # --------------------------------------------------------------------------- #
 # 🕛🕓🌙 낮·애프터 회차 (2026-12-02 사용자 확정 — 피클 티켓 절감)
 #
-#   피클이 직접 쓰던 낮 시간대(12:20 점심 · 16:05 정규마감)와 애프터마켓 만쥬
+#   피클이 직접 쓰던 낮 시간대(12:20 점심 · 16:05 정규마감)와 애프터마켓
 #   3연타(17:30 · 19:00 · 19:30)를 이 스크립트(GitHub Actions + Gemini)가 맡는다.
 #   기존 장중 회차(09:30·10:00·11:00·13:00·14:00)의 본문·검증·타임라인 동작은 그대로 둔다.
 #
 #   회차별 성격
 #     lunch  12:20  오전장(09:00~12:00) 실측 결산 + 오후 체크포인트 (+ 폭스 증시노트 링크)
 #     close  16:05  정규장(15:30) 확정 지수·수급·상한가·애프터 관전 포인트
-#     after1 17:30  애프터 대금·등락 + DART 악재 공시 필터 → 만쥬 4대 기준 1~3순위 후보
+#     after1 17:30  애프터 대금·등락 + DART 악재 공시 필터 → 폭스시그널 4대 기준 1~3순위 후보
 #     after2 19:00  1차 후보의 시간외 대금·가격 유지 여부 재점검
 #     after3 19:30  실제 매수 검토용 최종 압축 + 비중 가이드
 # --------------------------------------------------------------------------- #
@@ -250,7 +250,7 @@ BLOCK_HEADERS_CLOSE = [
 BLOCK_HEADERS_AFTER = [
     ("📌", "📌 한줄 요약"),
     ("🚫", "🚫 공시·리스크 필터"),
-    ("🎯", "🎯 만쥬 후보 1~3순위"),
+    ("🎯", "🎯 애프터 핵심 압축 1~3순위"),
     ("⛔", "⛔ 추격 금지"),
     ("🌙", "🌙 야간선물 & 시장 체크포인트"),
 ]
@@ -812,7 +812,7 @@ def _after_row_from_tabs(tabs, quotes, warn, overheat):
 
 
 def score_after_row(r):
-    """만쥬 4대 기준 점수 — 각 항목을 따로 세어 본문이 이유를 쓸 수 있게 남긴다.
+    """폭스시그널 4대 기준 점수 — 각 항목을 따로 세어 본문이 이유를 쓸 수 있게 남긴다.
 
     ① 이슈(재료)    : 뉴스 제목·공시(수주 등) — enrich 후 채워진다
     ② 차트/대금     : 통합 거래대금 300억↑ · 시간외 등락 + · 시간외 가격 유지
@@ -1597,7 +1597,7 @@ def collect(script_dir, use_fixture=None, verbose=True, deep=True, deep_budget=2
 
 
 # --------------------------------------------------------------------------- #
-# 회차별 실측 보강 — 점심·정규마감·애프터 만쥬
+# 회차별 실측 보강 — 점심·정규마감·애프터 핵심 압축
 # --------------------------------------------------------------------------- #
 def _cheap_rank(r):
     """공시·수급 조회 전에 쓰는 값싼 정렬 점수(대금·테마·시간외 등락·상한가만).
@@ -1719,7 +1719,7 @@ def _prev_delta_rows(prev_entries, quotes, rows, limit=3):
 
 
 def build_after_context(script_dir, tabs, facts, mode, prev_entries=None, enrich=True):
-    """애프터마켓 후보 풀 → 만쥬 4대 기준 1~3순위 · 추격 금지 · 제외 · 1차 대비.
+    """애프터마켓 후보 풀 → 폭스시그널 4대 기준 1~3순위 · 추격 금지 · 제외 · 1차 대비.
 
     데이터: 관제탑 tabs-live(애프터마켓·NXT 랭킹·테마·종가베팅) + 네이버 시간외(NXT) 실측
             + 오픈DART(시장 전체 스캔 + 후보별 종목 조회) + KRX 투자주의/관리종목 플래그
@@ -2292,7 +2292,7 @@ def _after_row_line(r, idx=None):
 
 
 def _after_candidate_block(r, idx):
-    """후보 1건을 만쥬 4대 기준 네 항목으로 펼친다(점수 근거 그대로)."""
+    """후보 1건을 폭스시그널 4대 기준 네 항목으로 펼친다(점수 근거 그대로)."""
     L = ["- " + _after_row_line(r, idx)]
     L.append(f"  · 점수 {r.get('score')}점 — 근거: " + (" / ".join(r.get("why") or []) or "없음"))
     sup = r.get("supply") or {}
@@ -2318,7 +2318,7 @@ def _after_candidate_block(r, idx):
 
 
 def after_facts_text(f):
-    """애프터마켓 만쥬 회차(17:30·19:00·19:30) FACTS.
+    """애프터마켓 회차(17:30·19:00·19:30) FACTS.
 
     모든 줄은 수집한 실측값이다. 없는 값은 '미수신'으로 적고, 비어 있는 칸을 추정으로 메우지 않는다.
     """
@@ -2416,7 +2416,7 @@ def after_facts_text(f):
             L.append("- " + _after_row_line(r))
     L.append("")
 
-    L.append("[만쥬 4대 기준 후보 — 이슈·차트/300억↑ 대금·수급·시장분위기로 압축한 결과]")
+    L.append("[폭스시그널 4대 기준 후보 — 이슈·차트/300억↑ 대금·수급·시장분위기로 압축한 결과]")
     picked = aft.get("picked") or []
     if picked:
         for i, r in enumerate(picked, 1):
@@ -2829,16 +2829,16 @@ SYSTEM_PROMPT_CLOSE = """너는 한국 주식 채널 '폭스시그널'의 정규
 - 관전 ①: {시간외 대금이 정규장 대금 대비 얼마나 붙는지 — FACTS 값만}
 - 관전 ②: {야간선물 방향과 정규장 종가의 관계 — FACTS 값만}
 - 피할 것: {애프터 급등 추격·익일 시초가 무대응 같은 위험 행동 하나}
-- 체크포인트: {19:30 만쥬 최종 압축 전에 확인할 것}
+- 체크포인트: {19:30 애프터 최종 압축 전에 확인할 것}
 """
 
-SYSTEM_PROMPT_AFTER = """너는 한국 주식 채널 '폭스시그널'의 애프터마켓 만쥬 브리핑 작성자다.
-아래 FACTS에 적힌 실측값만으로, 만쥬 4대 기준(이슈·차트/300억↑ 대금·수급·시장분위기)으로
+SYSTEM_PROMPT_AFTER = """너는 한국 주식 채널 '폭스시그널'의 애프터마켓 브리핑 작성자다.
+아래 FACTS에 적힌 실측값만으로, 폭스시그널 4대 기준(이슈·차트/300억↑ 대금·수급·시장분위기)으로
 오늘 밤 감시할 후보 1~3순위와 추격 금지 종목을 정리한 텔레그램 본문(1,300~3,000자)을 쓴다.
 
 [절대 규칙]
 1. FACTS에 있는 숫자·종목·테마만 쓴다. 없는 종목을 새로 만들지 않는다(가장 중요).
-   FACTS의 [만쥬 4대 기준 후보]에 있는 종목만 1~3순위로 올린다.
+   FACTS의 [폭스시그널 4대 기준 후보]에 있는 종목만 1~3순위로 올린다.
 2. 합계·평균·비율을 새로 계산하지 않는다. FACTS에 적힌 점수·대금·등락률만 인용한다.
 3. 악재 공시(유상증자·CB·소송·횡령·배임·감자·불성실공시·채무불이행)나 KRX 투자주의·관리종목·
    거래정지 플래그가 있는 종목은 후보에 절대 올리지 않는다. FACTS의 [제외]에 있는 종목이다.
@@ -2872,7 +2872,7 @@ SYSTEM_PROMPT_AFTER = """너는 한국 주식 채널 '폭스시그널'의 애프
 - KRX 플래그: 투자주의·관리종목·거래정지 해당 종목은 후보에서 빠졌습니다 (FACTS 근거)
 - 개별 확인: {후보별 공시 확인 결과 한 줄 — FACTS의 후보 · 공시 줄}
 
-🎯 만쥬 후보 1~3순위
+🎯 애프터 핵심 압축 1~3순위
 - 1순위 {종목} — 시간외 {등락률} · 통합대금 {값} · 시간외대금 {값}
   · 이슈: {FACTS의 이슈 — 없으면 '이슈 없이 대금·수급만'}
   · 수급: {FACTS의 확정 수급 — 없으면 '미수신'}
@@ -2919,7 +2919,7 @@ def user_prompt_for_mode(mode, ftext):
         stage = {"after1": "1차(17:30) 후보 탐색",
                  "after2": "2차(19:00) 1차 후보 재점검",
                  "after3": "3차(19:30) 최종 압축·비중 가이드"}[mode]
-        return head + f"애프터마켓 만쥬 {stage} 브리핑(5블록) 본문을 작성하라."
+        return head + f"애프터마켓 {stage} 브리핑(5블록) 본문을 작성하라."
     return head + "5블록 장중 브리핑 본문을 작성하라."
 
 
@@ -3308,7 +3308,7 @@ def validate_body(body, ftext, phase=None, min_chars=BODY_MIN, allowed=None, con
             pass
     elif mode in AFTER_MODES:
         try:
-            i = positions["🎯 만쥬 후보 1~3순위"]
+            i = positions["🎯 애프터 핵심 압축 1~3순위"]
             j = positions.get("⛔ 추격 금지", len(lines))
             block = "\n".join(lines[i + 1:j])
             if len([ln for ln in block.splitlines() if ln.strip()]) < 4:
@@ -3333,6 +3333,9 @@ def validate_body(body, ftext, phase=None, min_chars=BODY_MIN, allowed=None, con
 
     if "**" in body or "##" in body:
         problems.append("마크다운 금지 위반")
+    # 공개 텔레그램 채널 표기 규칙(2026-12-02 사용자 지시) — '만쥬'는 어떤 회차에도 쓰지 않는다
+    if "만쥬" in body:
+        problems.append("금지어 '만쥬' 포함(공개 채널 표기 금지 — '폭스시그널 4대 기준'으로 쓴다)")
     if phase in ("장전", "프리마켓", "정규장"):
         # 시각(06:00·15:45)이 앞에 붙은 '마감'은 선물 세션 표기라 위반이 아니다
         probe = re.sub(r"\d{1,2}:\d{2}", " ", body)
@@ -3428,7 +3431,7 @@ def build_header(slot, mode="intraday"):
     """텔레그램 공개 발송 헤더 — 작성 주체 표기는 넣지 않는다(2026-11-26 사용자 요청).
 
     · 09:30 회차는 장이 막 열린 시각이라 '장초반 브리핑'으로 부른다(나머지 장중은 '장중 브리핑').
-    · 점심·정규마감·애프터 만쥬는 회차 이름을 그대로 쓴다.
+    · 점심·정규마감·애프터 핵심 압축은 회차 이름을 그대로 쓴다.
     · Gemini 작성 여부는 관제탑 타임라인 슬롯(src·statusLabel)에만 남긴다.
     """
     if mode == "lunch":
@@ -3437,7 +3440,7 @@ def build_header(slot, mode="intraday"):
         return f"🦊 폭스시그널 · {slot} 정규장 마감 브리핑"
     if mode in AFTER_MODES:
         stage = {"after1": "1차 탐색", "after2": "2차 재점검", "after3": "3차 최종"}[mode]
-        return f"🦊 폭스시그널 · {slot} 애프터마켓 만쥬 {stage}"
+        return f"🦊 폭스시그널 · {slot} 애프터마켓 {stage}"
     label = "장초반 브리핑" if str(slot).strip().startswith("09:") else "장중 브리핑"
     return f"🦊 폭스시그널 · {slot} {label}"
 
@@ -3789,7 +3792,7 @@ def fallback_close(f, interpret_lines=None):
         moon.append("애프터마켓 초반 체결 미수신 — 0으로 채우지 않습니다")
     moon.append("관전: 시간외 대금이 정규장 대금 대비 얼마나 붙는지, 야간선물 방향을 함께 봅니다")
     moon.append("피할 것: 애프터 급등 추격·익일 시초가 무대응")
-    moon.append("체크포인트: 19:30 만쥬 최종 압축 전 시간외 대금 유지 여부")
+    moon.append("체크포인트: 19:30 애프터 최종 압축 전 시간외 대금 유지 여부")
     k = (f.get("indices") or [{}])[0]
     head = f"{k.get('name') or '코스피'} {('%.2f' % k['price']) if k.get('price') is not None else '미수신'} 정규장 마감 · 실측 요약"
     return "\n".join([
@@ -3808,7 +3811,7 @@ def fallback_close(f, interpret_lines=None):
 
 
 def fallback_after(f, interpret_lines=None):
-    """애프터 만쥬 대체 본문 — 후보·추격 금지·제외를 실측 그대로."""
+    """애프터 대체 본문 — 후보·추격 금지·제외를 실측 그대로."""
     aft = f.get("after") or {}
     picked = aft.get("picked") or []
     k = (f.get("indices") or [{}])[0]
@@ -3858,7 +3861,7 @@ def fallback_after(f, interpret_lines=None):
         " · ".join(summary),
         "🚫 공시·리스크 필터",
         *[f"- {x}" for x in risk],
-        "🎯 만쥬 후보 1~3순위",
+        "🎯 애프터 핵심 압축 1~3순위",
         *[f"- {x}" for x in cand],
         "⛔ 추격 금지",
         *[f"- {x}" for x in chase],
@@ -3975,11 +3978,11 @@ def slot_label_text(slot, mode):
     if mode == "close":
         return f"{slot} 정규장 마감 브리핑 — 15:30 정규장 확정"
     if mode == "after1":
-        return f"{slot} 애프터마켓 만쥬 1차 — 주도 후보 탐색(추격 금지)"
+        return f"{slot} 애프터마켓 1차 — 주도 후보 탐색(추격 금지)"
     if mode == "after2":
-        return f"{slot} 애프터마켓 만쥬 2차 — 1차 후보 대금·가격 유지 재점검"
+        return f"{slot} 애프터마켓 2차 — 1차 후보 대금·가격 유지 재점검"
     if mode == "after3":
-        return f"{slot} 애프터마켓 만쥬 3차 — 최종 압축·비중 가이드"
+        return f"{slot} 애프터마켓 3차 — 최종 압축·비중 가이드"
     return f"{slot} 장중 속보"
 
 
@@ -4879,7 +4882,7 @@ def market_guard(facts, force=False, mode="intraday", slot=None):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="폭스시그널 정시 브리핑 (Gemini → 텔레그램: 장중·점심·정규마감·애프터 만쥬)")
+    ap = argparse.ArgumentParser(description="폭스시그널 정시 브리핑 (Gemini → 텔레그램: 장중·점심·정규마감·애프터 핵심 압축)")
     ap.add_argument("--dry-run", action="store_true", help="발송하지 않고 본문만 출력")
     ap.add_argument("--print-facts", action="store_true", help="수집한 FACTS만 출력")
     ap.add_argument("--slot", default=None, help="헤더 시각 표기 (기본: 현재 KST HH:MM)")
@@ -4947,7 +4950,7 @@ def main(argv=None):
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
 
-    # ── 회차 모드 결정 (12:20 점심 · 16:05 정규마감 · 17:30/19:00/19:30 만쥬 / 기존 장중) ──
+    # ── 회차 모드 결정 (12:20 점심 · 16:05 정규마감 · 17:30/19:00/19:30 애프터 핵심 압축 / 기존 장중) ──
     run_slot = (args.slot or kst_now().strftime("%H:%M")).strip()
     mode = resolve_mode(run_slot, args.mode)
     pre_slot = canonical_slot(args.timeline_slot or run_slot, mode)
@@ -4989,7 +4992,7 @@ def main(argv=None):
     facts = collect(script_dir, use_fixture=args.fixture,
                     deep=not args.no_deep, deep_budget=args.deep_budget,
                     keep_tabs=tabs_holder)
-    # 회차별 실측 보강 — 점심·정규마감·애프터 만쥬는 DART·KRX 플래그·시간외 후보 풀이 더 필요하다
+    # 회차별 실측 보강 — 점심·정규마감·애프터 핵심 압축은 DART·KRX 플래그·시간외 후보 풀이 더 필요하다
     prev_entries = None
     if mode in AFTER_MODES:
         prev_entries = ledger_prev_entries(script_dir, kst_now().strftime("%Y-%m-%d"),
@@ -5198,6 +5201,10 @@ def main(argv=None):
         if want not in message:
             message += "\n" + want
     message = fit_telegram(message)
+    if "만쥬" in message:
+        # 모델·뉴스 제목에서 새어 나와도 공개 채널에는 나가지 않게 마지막에 한 번 더 막는다
+        message = message.replace("만쥬", "핵심 압축")
+        log("⚠️ 금지어 '만쥬' 치환 — 공개 채널 표기 규칙(폭스시그널 4대 기준)")
 
     print("\n" + "=" * 60)
     print(message)
