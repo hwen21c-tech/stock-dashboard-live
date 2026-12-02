@@ -1,29 +1,38 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-🦊 폭스시그널 · 장중 브리핑 (Gemini) → 텔레그램 자동 발송
+🦊 폭스시그널 · 정시 브리핑 (Gemini) → 텔레그램 자동 발송
 ================================================================
-평일 10:00 · 11:00 · 13:00 · 14:00 KST 에 GitHub Actions 가 실행한다.
-피클 크레딧을 쓰지 않고, Gemini API + 공개 실측 데이터만으로
-정규 브리핑의 70~80% 분량(2,000~3,200자) 장중 브리핑을 만들어
-텔레그램 채널(@fox_signal_stock)로 보낸다.
+평일 09:30 · 10:00 · 11:00 · 12:20 · 13:00 · 14:00 · 16:05 · 17:30 · 19:00 · 19:30 KST 에
+GitHub Actions 가 실행한다. 피클 크레딧을 쓰지 않고, Gemini API + 공개 실측 데이터만으로
+정규 브리핑의 70~80% 분량을 만들어 텔레그램 채널(@fox_signal_stock)로 보낸다.
 
-발송 + 관제탑 타임라인
-  · 평일 09:30(장초반) · 10:00 · 11:00 · 13:00 · 14:00 회차를 텔레그램으로 보내고,
-    같은 회차를 관제탑 1·7번 「시간별 수급 이동」 타임라인 슬롯(flow_timeline_today.json,
-    index.html 내장 FLOW_TIMELINE, deploy_repo 미러)에 🤖 Gemini AI 작성 표기와 함께 넣는다.
-    (09:30 은 타임라인의 '09:30' 슬롯, 헤더는 '🦊 폭스시그널 · 09:30 장초반 브리핑')
+회차(모드)
+  · intraday(09:30·10·11·13·14시) — 장중 5블록 속보. 같은 회차를 관제탑 1·7번
+    「시간별 수급 이동」 타임라인 슬롯(flow_timeline_today.json, index.html 내장 FLOW_TIMELINE,
+    deploy_repo 미러)에 🤖 Gemini AI 작성 표기와 함께 넣는다.
+  · lunch(12:20) — 오전장(09:00~12:00) 실측 결산 + 오후 체크포인트(단정형 금지·이유 1줄)
+    + 폭스 증시노트 링크(https://hwen21c-tech.github.io/stock-dashboard/fox-note.html).
+  · close(16:05) — 정규장(15:30) 확정 지수·수급(선물은 억원 단위)·상한가·애프터 관전 포인트.
+  · after1/2/3(17:30·19:00·19:30) — 애프터마켓 만쥬 3연타.
+    관제탑 /api/tabs-live(애프터마켓·NXT 랭킹·테마·종가베팅) + 네이버 NXT 시간외 실측
+    + /api/dart-live(악재 공시) + KRX 시장경보 플래그를 합쳐, 악재 공시(유증·CB·소송 등)를
+    걸러낸 뒤 만쥬 4대 기준(이슈·차트/300억↑ 대금·수급·시장분위기)으로 1~3순위 후보·
+    추격 금지·야간선물 체크포인트를 정리한다. 19:00 은 1차 후보의 시간외 대금·가격 유지 여부를
+    실측 차이로 재점검하고, 19:30 은 최종 압축·비중 가이드를 붙인다.
+  · 낮·애프터 회차는 관제탑 타임라인(08:50~16:00 정규 슬롯)에 넣지 않고 발송 원장
+    (public/data/gemini_telegram_sent.json)에만 남긴다 — 슬롯을 늘리면 1·7번 탭 화면이 깨진다.
   · 텔레그램 공개 헤더에는 작성 주체 표기를 넣지 않는다(2026-11-26 사용자 요청).
   · Actions 에서는 JSON 만 커밋·push 한다(contents: write 필요).
   · 수동 백필: python3 scripts/intraday_gemini_telegram.py \
         --timeline-from artifacts/intraday.json --timeline-write
 
-5블록 양식
-  📌 한줄 요약            지수·외인 현선물 판정·대장 테마·대응 한 줄
-  📊 핵심 지표 & 매크로    코스피·코스닥·선물(베이시스)·등락종목수·상한가·원/달러
-  💰 투자자별 수급 & 해석  외인(현물·선물)·기관·개인·프로그램 + 왜/의미 해석
-  🔥 주도 테마 & 대장주    300억↑ 실측 대장주·상승률·거래대금·재료 + 빠지는 섹터
-  🧭 대응 시나리오         박스권·기준선 위치 + ① 돌파 ② 박스 ③ 이탈 때 내 계좌 행동·피할 것
+양식 (회차별 5블록)
+  · 장중   📌 / 📊 핵심 지표 & 매크로 / 💰 투자자별 수급 & 해석 / 🔥 주도 테마 & 대장주 / 🧭 대응 시나리오
+  · 점심   📌 / 📊 오전장 지수 & 매크로 / 💰 오전 수급 & 해석 / 🔥 300억↑ 주도 테마 / 🧭 오후 체크포인트
+  · 정규마감 📌 / 📊 정규장 마감 지수(15:30 확정) / 💰 외인·기관 수급(억원) / 🔥 상한가 & 주도 테마
+           / 🌙 애프터마켓 관전 포인트
+  · 애프터 📌 / 🚫 공시·리스크 필터 / 🎯 만쥬 후보 1~3순위 / ⛔ 추격 금지 / 🌙 야간선물 & 시장 체크포인트
 
 원칙
   · 실측 팩트만 쓴다. 응답에 없는 숫자는 절대 만들지 않는다(검증기가 막는다).
@@ -37,10 +46,10 @@
   TELEGRAM_CHAT_ID      채널/채팅 id  예) @fox_signal_stock
 
 중복 발송 방지 (기본 동작)
-  · --dry-run 도 --force 도 없는 일반 운영 실행이면, 시작하자마자
-    public/data/flow_timeline_today.json 을 읽어 오늘(date == 오늘) 그 회차(slot)가
-    이미 state == 'done' 인지 본다. 이미 있으면 Gemini 호출·텔레그램 발송·타임라인
-    덮어쓰기를 모두 건너뛰고 exit 0 으로 끝낸다(로그: [SKIP] today {slot} already done).
+  · --dry-run 도 --force 도 없는 일반 운영 실행이면, 시작하자마자 발송 원장
+    (public/data/gemini_telegram_sent.json)과 (장중 회차는) flow_timeline_today.json 을 읽어
+    오늘 그 회차가 이미 기록됐는지 본다. 이미 있으면 생성·발송·기록을 모두 건너뛰고
+    exit 0 으로 끝낸다(로그: [SKIP] today {slot} already done).
   · 이유: cron-job.org 가 정시에 부른 뒤 GitHub 자체 cron 이 몇 분 늦게 따라붙으면
     같은 회차가 두 번 발송됐다(2026-11-27).
   · 수동 재발송이 필요하면 --force 를 붙인다(가드 통과). --dry-run 도 가드를 지나
@@ -48,13 +57,21 @@
 
 사용 예
   python3 scripts/intraday_gemini_telegram.py --dry-run
-  python3 scripts/intraday_gemini_telegram.py --dry-run --slot 10:00 --force
+  python3 scripts/intraday_gemini_telegram.py --dry-run --slot 12:20 --mode lunch --force
+  python3 scripts/intraday_gemini_telegram.py --dry-run --slot 19:30 --mode after3 --force
+  python3 scripts/intraday_gemini_telegram.py --print-facts --mode after1 --force --slot 17:30
   python3 scripts/intraday_gemini_telegram.py --skip-if-done --dry-run   # 예약 중복 방지
-  python3 scripts/intraday_gemini_telegram.py --print-facts
 
 데이터 소스
   · https://stock-dashboard-live-bice.vercel.app/api/tabs-live
       주도 테마·구성종목·300억↑ 대장주·선물(KIS·베이시스)·뉴스·상한가·수급 참고
+      (애프터마켓.byValue · nxtLeaders.byPct/byValue · strategyLive 감시군 · closingPicks 단기과열)
+  · https://stock-dashboard-live-bice.vercel.app/api/dart-live
+      악재·주목 공시 스캔(?days=3) 및 종목별 공시 확인(?code=6자리) — 키는 Vercel 서버에만 있다
+  · https://polling.finance.naver.com/api/realtime/domestic/stock/{codes}
+      종목 시세·정규장/통합/시간외(NXT) 대금·시간외 체결가(애프터 만쥬 후보 판단)
+  · public/data/krx-warn-latest.json (있으면)
+      투자주의·경고·관리종목·거래정지 플래그 — 후보에서 제외
   · https://polling.finance.naver.com/api/realtime?query=SERVICE_INDEX:KOSPI,KOSDAQ
       코스피·코스닥 지수/등락/시고저/거래대금
   · https://stock-dashboard-live-bice.vercel.app/api/live-briefing
@@ -98,6 +115,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -164,6 +182,99 @@ BLOCK_HEADERS = [
     ("🧭", "🧭 대응 시나리오"),
 ]
 REQ_SECTIONS = [h for _, h in BLOCK_HEADERS]
+
+# --------------------------------------------------------------------------- #
+# 🕛🕓🌙 낮·애프터 회차 (2026-12-02 사용자 확정 — 피클 티켓 절감)
+#
+#   피클이 직접 쓰던 낮 시간대(12:20 점심 · 16:05 정규마감)와 애프터마켓 만쥬
+#   3연타(17:30 · 19:00 · 19:30)를 이 스크립트(GitHub Actions + Gemini)가 맡는다.
+#   기존 장중 회차(09:30·10:00·11:00·13:00·14:00)의 본문·검증·타임라인 동작은 그대로 둔다.
+#
+#   회차별 성격
+#     lunch  12:20  오전장(09:00~12:00) 실측 결산 + 오후 체크포인트 (+ 폭스 증시노트 링크)
+#     close  16:05  정규장(15:30) 확정 지수·수급·상한가·애프터 관전 포인트
+#     after1 17:30  애프터 대금·등락 + DART 악재 공시 필터 → 만쥬 4대 기준 1~3순위 후보
+#     after2 19:00  1차 후보의 시간외 대금·가격 유지 여부 재점검
+#     after3 19:30  실제 매수 검토용 최종 압축 + 비중 가이드
+# --------------------------------------------------------------------------- #
+FOX_NOTE_URL = "https://hwen21c-tech.github.io/stock-dashboard/fox-note.html"
+DART_LIVE_URL = os.environ.get(
+    "DART_LIVE_URL", "https://stock-dashboard-live-bice.vercel.app/api/dart-live"
+)
+NAVER_ITEM_POLL = "https://polling.finance.naver.com/api/realtime/domestic/stock/"
+SENT_LEDGER_REL = os.path.join("public", "data", "gemini_telegram_sent.json")
+# KRX 시장경보 플래그(투자주의·경고·관리종목·거래정지) — 종목마스터 스캔 결과
+KRX_WARN_PATH = os.path.join("public", "data", "krx-warn-latest.json")
+
+# 회차 이름 → 모드. 새 회차는 여기만 늘리면 된다.
+SLOT_MODES = {
+    "12:20": "lunch",
+    "16:05": "close",
+    "17:30": "after1",
+    "19:00": "after2",
+    "19:30": "after3",
+}
+AFTER_MODES = ("after1", "after2", "after3")
+MODE_LABEL = {
+    "intraday": "장중",
+    "lunch": "점심",
+    "close": "정규장 마감",
+    "after1": "애프터 1차",
+    "after2": "애프터 2차",
+    "after3": "애프터 3차",
+}
+# 그 모드로 실행해도 되는 시각대(분). 예약이 몇 분 늦게 깨어나도 같은 회차로 본다.
+MODE_WINDOW = {
+    "intraday": (8 * 60 + 50, 15 * 60 + 40),
+    "lunch": (11 * 60 + 50, 13 * 60 + 5),
+    "close": (15 * 60 + 25, 16 * 60 + 45),
+    "after1": (16 * 60 + 50, 18 * 60 + 20),
+    "after2": (18 * 60 + 20, 19 * 60 + 20),
+    "after3": (19 * 60 + 5, 20 * 60 + 25),
+}
+
+BLOCK_HEADERS_LUNCH = [
+    ("📌", "📌 한줄 요약"),
+    ("📊", "📊 오전장 지수 & 매크로"),
+    ("💰", "💰 오전 수급 & 해석"),
+    ("🔥", "🔥 300억↑ 주도 테마 & 대장주"),
+    ("🧭", "🧭 오후 체크포인트"),
+]
+BLOCK_HEADERS_CLOSE = [
+    ("📌", "📌 한줄 요약"),
+    ("📊", "📊 정규장 마감 지수 (15:30 확정)"),
+    ("💰", "💰 외인·기관 수급 (현물·선물 억원)"),
+    ("🔥", "🔥 상한가 & 주도 테마"),
+    ("🌙", "🌙 애프터마켓 관전 포인트"),
+]
+BLOCK_HEADERS_AFTER = [
+    ("📌", "📌 한줄 요약"),
+    ("🚫", "🚫 공시·리스크 필터"),
+    ("🎯", "🎯 만쥬 후보 1~3순위"),
+    ("⛔", "⛔ 추격 금지"),
+    ("🌙", "🌙 야간선물 & 시장 체크포인트"),
+]
+
+
+def headers_for_mode(mode):
+    if mode == "lunch":
+        return BLOCK_HEADERS_LUNCH
+    if mode == "close":
+        return BLOCK_HEADERS_CLOSE
+    if mode in AFTER_MODES:
+        return BLOCK_HEADERS_AFTER
+    return BLOCK_HEADERS
+
+
+def char_range_for_mode(mode):
+    """(하한, 상한) — 텔레그램 4,096자 안에서 회차별 분량."""
+    if mode == "lunch":
+        return 1400, 3000
+    if mode == "close":
+        return 1500, 3200
+    if mode in AFTER_MODES:
+        return 1300, 3000
+    return BODY_MIN, BODY_MAX
 
 
 # --------------------------------------------------------------------------- #
@@ -379,6 +490,477 @@ def fetch_fx():
         "pct": fnum(r.get("fluctuationsRatio")),
         "traded_date": r.get("localTradedAt") or "",
     }
+
+
+def fetch_item_quotes(codes, chunk=40, timeout=12):
+    """네이버 polling(개별 종목) → {코드: 시세·대금·시간외(NXT) 실측}.
+
+    애프터마켓(15:30~20:00)에는 overMarketPriceInfo 에 NXT 체결가·등락률·누적 체결 대금이
+    실시간으로 갱신된다(2026-12-02 실측: 삼성전자 over accumulatedTradingValueRaw).
+    · 정규장 대금 = accumulatedTradingValueRaw
+    · 통합(KRX+NXT) 대금 = integratedPriceInfo.accumulatedTradingValueRaw
+    · 시간외 대금 = overMarketPriceInfo.accumulatedTradingValueRaw
+    값이 없는 종목은 0으로 채우지 않고 None 으로 남긴다.
+    """
+    out = {}
+    uniq = [str(c) for c in dict.fromkeys([str(c) for c in (codes or []) if c])]
+    for i in range(0, len(uniq), max(1, chunk)):
+        part = uniq[i:i + max(1, chunk)]
+        url = NAVER_ITEM_POLL + ",".join(part) + f"?_={int(time.time() * 1000)}"
+        try:
+            d = http_json(url, timeout=timeout, retries=1,
+                          headers={"Referer": "https://finance.naver.com/"})
+        except Exception as e:  # noqa: BLE001 — 한 청크가 죽어도 나머지는 쓴다
+            log(f"⚠️ 종목 시세 조회 실패({part[:2]}…) — {e}")
+            continue
+        for it in (d or {}).get("datas") or []:
+            code = str(it.get("itemCode") or "")
+            if not code:
+                continue
+            over = it.get("overMarketPriceInfo") or {}
+            integ = it.get("integratedPriceInfo") or {}
+            price = fnum(it.get("closePriceRaw")) or fnum(it.get("closePrice"))
+            prev_chg = fnum(it.get("compareToPreviousClosePriceRaw"))
+            sign = ((it.get("compareToPreviousPrice") or {}).get("name") or "").upper()
+            pct = fnum(it.get("fluctuationsRatioRaw")) or fnum(it.get("fluctuationsRatio"))
+            over_pct = fnum(over.get("fluctuationsRatio"))
+            over_price = fnum(over.get("overPrice"))
+            out[code] = {
+                "code": code,
+                "name": it.get("stockName"),
+                "market": it.get("stockExchangeType"),
+                "price": price,
+                "prev_close": (round(price - prev_chg, 2)
+                               if price is not None and prev_chg is not None
+                               and "FALL" not in sign and "LOWER" not in sign
+                               else (round(price + prev_chg, 2)
+                                     if price is not None and prev_chg is not None else None)),
+                "pct": pct,
+                "open": fnum(it.get("openPriceRaw")),
+                "high": fnum(it.get("highPriceRaw")),
+                "low": fnum(it.get("lowPriceRaw")),
+                "value_won": fnum(it.get("accumulatedTradingValueRaw")),
+                "integ_value_won": fnum(integ.get("accumulatedTradingValueRaw")),
+                "over_price": over_price,
+                "over_pct": over_pct,
+                "over_value_won": fnum(over.get("accumulatedTradingValueRaw")),
+                "over_volume": fnum(over.get("accumulatedTradingVolumeRaw")),
+                "over_session": over.get("tradingSessionType"),
+                "over_at": over.get("localTradedAt"),
+                "market_status": it.get("marketStatus"),
+            }
+    return out
+
+
+def fetch_dart_live(days=3, timeout=30):
+    """관제탑 /api/dart-live — 오픈DART 악재·주목 공시 실시간 스캔(키는 서버에만 있다).
+
+    반환 {"ok","items","counts","period","reason"}. 실패해도 예외를 던지지 않는다 —
+    공시를 못 받았으면 '미확인'으로 밝히고 후보를 지어내지 않는다.
+    """
+    url = f"{DART_LIVE_URL}?days={days}&fresh=1"
+    try:
+        d = http_json(url, timeout=timeout, retries=1)
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "items": [], "counts": {}, "reason": f"DART 조회 실패: {str(e)[:80]}"}
+    if not d.get("ok"):
+        return {"ok": False, "items": [], "counts": d.get("counts") or {},
+                "reason": str(d.get("reason") or d.get("message") or "DART 미확인")[:120]}
+    items = []
+    for it in d.get("items") or []:
+        items.append({
+            "name": it.get("corpName"),
+            "code": it.get("stockCode"),
+            "report": it.get("reportNm"),
+            "date": it.get("rceptDate"),
+            "kind": it.get("kind"),
+            "kindLabel": it.get("kindLabel"),
+        })
+    return {"ok": True, "items": items, "counts": d.get("counts") or {},
+            "period": d.get("period") or {}, "reason": None}
+
+
+def fetch_dart_stock(code, name, days=10, timeout=25):
+    """그 종목 하나의 최근 공시(corp_code 기준) — 시장 전체 스캔이 놓친 악재를 후보별로 확인한다."""
+    if not code:
+        return {"ok": False, "items": [], "risk": [], "reason": "종목코드 없음"}
+    url = f"{DART_LIVE_URL}?code={code}"
+    if name:
+        url += "&name=" + urllib.parse.quote(str(name))
+    url += f"&days={days}&fresh=1"
+    try:
+        d = http_json(url, timeout=timeout, retries=1)
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "items": [], "risk": [], "reason": f"실패 {str(e)[:60]}"}
+    if not d.get("ok"):
+        return {"ok": False, "items": [], "risk": [],
+                "reason": str(d.get("reason") or d.get("message") or "미확인")[:100]}
+    items = [{"report": it.get("reportNm"), "date": it.get("rceptDate"),
+              "kind": it.get("kind"), "kindLabel": it.get("kindLabel")}
+             for it in d.get("items") or []]
+    risk = [i for i in items if i.get("kind") == "risk"]
+    watch = [i for i in items if i.get("kind") == "watch"]
+    return {"ok": True, "items": items, "risk": risk, "watch": watch,
+            "signal": d.get("signal") or {}, "reason": None}
+
+
+def load_krx_warn(script_dir):
+    """krx-warn-latest.json — 투자주의·경고·관리종목·거래정지 플래그(종목코드 색인).
+
+    후보에서 이런 종목을 거르는 데 쓴다(사용자 기준: 투자주의 등 악재성 종목은 후보 제외).
+    """
+    for rel in (KRX_WARN_PATH, os.path.join("data", "krx-warn-latest.json")):
+        p = os.path.abspath(os.path.join(script_dir, "..", rel))
+        if not os.path.exists(p):
+            continue
+        try:
+            with open(p, encoding="utf-8") as f:
+                d = json.load(f)
+        except Exception:  # noqa: BLE001
+            continue
+        idx = {}
+        for r in d.get("rows") or []:
+            code = str(r.get("code") or "")
+            if not code:
+                continue
+            flags = []
+            if r.get("warnLabel"):
+                flags.append(str(r["warnLabel"]))
+            if r.get("managed"):
+                flags.append("관리종목")
+            if r.get("halt"):
+                flags.append("거래정지")
+            if r.get("unfaith"):
+                flags.append("불성실공시")
+            idx[code] = {"name": r.get("name"), "flags": flags,
+                         "label": " · ".join(dict.fromkeys(flags))}
+        return {"ok": True, "basis": d.get("basisDate") or d.get("generatedAt"), "byCode": idx}
+    return {"ok": False, "byCode": {}, "basis": None}
+
+
+def theme_code_map(tabs):
+    """종목코드 → {theme, rank, theme_avg, role} — 관제탑 테마 목록(tabs-live) 기준.
+
+    같은 종목이 여러 테마에 있으면 앞선(순위 높은) 테마를 쓴다.
+    """
+    out = {}
+    for t in (tabs or {}).get("themes") or []:
+        name = t.get("name")
+        if not name:
+            continue
+        for s in t.get("stocks") or []:
+            code = str(s.get("code") or "")
+            if not code or code in out:
+                continue
+            out[code] = {
+                "theme": name,
+                "rank": t.get("rank"),
+                "theme_avg": t.get("avgPct") if t.get("avgPct") is not None else t.get("avgPctCalc"),
+                "role": s.get("role"),
+            }
+    return out
+
+
+def overheat_map(tabs):
+    """종가베팅 두 트랙(closingPicks)의 단기과열 정보 → {code: {level,badge,note,cumPct}}.
+
+    이미 관제탑이 계산한 값이라 브리핑이 다시 계산하지 않는다(숫자 창작 금지).
+    """
+    out = {}
+    cp = (tabs or {}).get("closingPicks") or {}
+    for key in ("themeTrack", "supplyTrack"):
+        for r in cp.get(key) or []:
+            code = str(r.get("code") or "")
+            oh = r.get("overheat") or {}
+            if not code or code in out or not oh:
+                continue
+            out[code] = {
+                "level": oh.get("level"),
+                "badge": oh.get("badge"),
+                "note": oh.get("note"),
+                "cumPct": oh.get("cumPct"),
+                "cumDays": oh.get("cumDays"),
+            }
+    return out
+
+
+def _after_row_from_tabs(tabs, quotes, warn, overheat):
+    """관제탑 애프터마켓·NXT 랭킹·테마 300억↑ 종목을 코드 하나로 합친다.
+
+    각 출처에만 있는 종목도 버리지 않는다(한 곳이라도 실측이 있으면 후보 풀에 넣는다).
+    없는 값은 None 으로 남긴다 — 0 이나 추정으로 채우지 않는다.
+    """
+    rows = {}
+
+    def touch(code, name, src):
+        code = str(code or "")
+        if not code:
+            return None
+        r = rows.get(code)
+        if r is None:
+            r = {"code": code, "name": name or "", "sources": []}
+            rows[code] = r
+        if name and not r.get("name"):
+            r["name"] = name
+        if src not in r["sources"]:
+            r["sources"].append(src)
+        return r
+
+    am = (tabs or {}).get("aftermarket") or {}
+    for x in am.get("byValue") or []:
+        r = touch(x.get("code"), x.get("name"), "애프터대금")
+        if r is not None:
+            r.setdefault("am_pct", fnum(x.get("overPct")))
+            r.setdefault("am_price", fnum(x.get("overPrice")))
+            r.setdefault("am_value_eok", won_to_eok(fnum(x.get("overValue"))))
+            r.setdefault("total_value_eok", won_to_eok(fnum(x.get("value"))))
+            r.setdefault("regular_close", fnum(x.get("regularClose")))
+            r.setdefault("regular_pct", fnum(x.get("changePct")))
+            r.setdefault("am_groups", x.get("groups") or [])
+            r["upper_limit"] = bool(x.get("upperLimit"))
+            r.setdefault("am_divergence", fnum(x.get("divergencePct")))
+
+    nl = (tabs or {}).get("nxtLeaders") or {}
+    for key, tag in (("byPct", "NXT상승"), ("byValue", "NXT대금")):
+        for x in nl.get(key) or []:
+            r = touch(x.get("code"), x.get("name"), tag)
+            if r is None:
+                continue
+            r.setdefault("nxt_pct", fnum(x.get("changePct")))
+            r.setdefault("nxt_price", fnum(x.get("price")))
+            r.setdefault("nxt_value_eok", won_to_eok(fnum(x.get("value"))))
+            if x.get("upperLimit"):
+                r["upper_limit"] = True
+
+    tmap = theme_code_map(tabs)
+    for t in (tabs or {}).get("themes") or []:
+        for s in t.get("stocks") or []:
+            val = fnum(s.get("value"))
+            pct = fnum(s.get("changePct"))
+            if val is None or pct is None or val < BIG_VALUE_WON or pct <= 0:
+                continue
+            r = touch(s.get("code"), s.get("name"), "테마300억")
+            if r is None:
+                continue
+            r.setdefault("regular_pct", pct)
+            r.setdefault("total_value_eok", won_to_eok(val))
+            if s.get("upperLimit"):
+                r["upper_limit"] = True
+    cp = (tabs or {}).get("closingPicks") or {}
+    for key in ("themeTrack", "supplyTrack"):
+        for x in cp.get(key) or []:
+            r = touch(x.get("code"), x.get("name"), "종가베팅")
+            if r is None:
+                continue
+            r.setdefault("regular_pct", fnum(x.get("changePct")))
+            if fnum(x.get("valueEok")) is not None:
+                r.setdefault("total_value_eok", fnum(x.get("valueEok")))
+    # 사용자의 감시군(종베·RN존·깡통·비중법사·홍인기) — 시간외 대금 순위 밖이어도 후보 풀에 넣는다
+    sl = (tabs or {}).get("strategyLive") or {}
+    for key in ("jongbe", "rnzone", "kkangto", "bij", "hong"):
+        for x in (sl.get(key) or {}).get("cards") or []:
+            r = touch(x.get("code"), x.get("name"), "감시군")
+            if r is None:
+                continue
+            live = x.get("live") or {}
+            if fnum(live.get("valueEok")) is not None:
+                r.setdefault("total_value_eok", fnum(live.get("valueEok")))
+            if fnum(live.get("pct")) is not None:
+                r.setdefault("regular_pct", fnum(live.get("pct")))
+            if x.get("tipScore") is not None and x.get("tipTotal"):
+                r["pattern"] = f"{x.get('patternLabel') or ''} {x.get('tipScore')}/{x.get('tipTotal')}"
+                r.setdefault("total_value_eok", fnum(live.get("valueEok")))
+
+    for code, r in rows.items():
+        q = quotes.get(code) or {}
+        if q:
+            r["name"] = r.get("name") or q.get("name") or ""
+            r["regular_pct"] = r.get("regular_pct") if r.get("regular_pct") is not None else q.get("pct")
+            r["regular_close"] = r.get("regular_close") if r.get("regular_close") is not None else q.get("price")
+            if q.get("over_pct") is not None:
+                r["am_pct"] = q["over_pct"]
+            if q.get("over_price") is not None:
+                r["am_price"] = q["over_price"]
+            if q.get("over_value_won") is not None:
+                r["am_value_eok"] = won_to_eok(q["over_value_won"])
+            if q.get("integ_value_won") is not None:
+                r["total_value_eok"] = won_to_eok(q["integ_value_won"])
+            elif q.get("value_won") is not None:
+                r["total_value_eok"] = won_to_eok(q["value_won"])
+            r["regular_value_eok"] = won_to_eok(q.get("value_won"))
+            r["high"] = q.get("high")
+            r["low"] = q.get("low")
+            r["over_session"] = q.get("over_session")
+        tm = tmap.get(code) or {}
+        if tm:
+            r["theme"] = tm.get("theme")
+            r["theme_rank"] = tm.get("rank")
+            r["theme_avg"] = tm.get("theme_avg")
+        w = (warn or {}).get(code) or {}
+        if w.get("label"):
+            r["warn"] = w.get("label")
+        oh = (overheat or {}).get(code) or {}
+        if oh:
+            r["overheat"] = oh
+        if r.get("am_value_eok") is not None and r.get("total_value_eok"):
+            r["after_share"] = round(r["am_value_eok"] / r["total_value_eok"] * 100, 1)
+        if r.get("am_price") is not None and r.get("regular_close"):
+            r["divergence"] = round((r["am_price"] / r["regular_close"] - 1) * 100, 2)
+        if r.get("am_pct") is None and r.get("nxt_pct") is not None:
+            r["am_pct"] = r["nxt_pct"]
+    return rows
+
+
+def score_after_row(r):
+    """만쥬 4대 기준 점수 — 각 항목을 따로 세어 본문이 이유를 쓸 수 있게 남긴다.
+
+    ① 이슈(재료)    : 뉴스 제목·공시(수주 등) — enrich 후 채워진다
+    ② 차트/대금     : 통합 거래대금 300억↑ · 시간외 등락 + · 시간외 가격 유지
+    ③ 수급          : 확정 일별 외인·기관 순매수 (enrich)
+    ④ 시장분위기    : 지수·수급 방향 (시장 전체, 여기서는 점수에 넣지 않음)
+    """
+    pts = 0
+    why = []
+    total = r.get("total_value_eok")
+    amp = r.get("am_pct")
+    if total is not None:
+        if total >= 1000:
+            pts += 2
+            why.append("대금 1,000억↑")
+        elif total >= 500:
+            pts += 1
+            why.append("대금 500억↑")
+        elif total >= 300:
+            why.append("대금 300억↑")
+    if amp is not None:
+        if 0 < amp <= 5:
+            pts += 2
+            why.append("시간외 완만한 상승")
+        elif 5 < amp <= 10:
+            pts += 1
+        elif amp > 20:
+            pts -= 1
+            why.append("시간외 급등(과열)")
+    div = r.get("divergence")
+    if div is not None:
+        if div >= -0.3:
+            pts += 1
+        elif div < -1:
+            pts -= 1
+            why.append("시간외 가격 밀림")
+    tr = r.get("theme_rank")
+    if tr:
+        if tr <= 3:
+            pts += 2
+            why.append(f"테마 {int(tr)}위")
+        elif tr <= 10:
+            pts += 1
+        if r.get("theme"):
+            why.append(f"테마 {r['theme']}")
+    sup = r.get("supply") or {}
+    if sup.get("ok"):
+        f_dir = ((sup.get("foreign") or {}).get("dir"))
+        o_dir = ((sup.get("organ") or {}).get("dir"))
+        if f_dir == "buy" and o_dir == "buy":
+            pts += 2
+            why.append("외인·기관 동반 순매수")
+        elif f_dir == "buy" or o_dir == "buy":
+            pts += 1
+            why.append("외인·기관 한쪽 순매수")
+        elif f_dir == "sell" and o_dir == "sell":
+            pts -= 1
+            why.append("외인·기관 동반 순매도")
+    if r.get("issue"):
+        pts += 1
+        why.append(r["issue"])
+    if r.get("upper_limit"):
+        pts += 1
+        why.append("상한가")
+    r["score"] = pts
+    r["why"] = why
+    return pts
+
+
+def classify_after_rows(rows):
+    """후보 / 추격 금지 / 제외로 나눈다. 제외 사유는 그대로 본문에 적는다.
+
+    · 제외 : 악재 공시(유증·CB·소송 등) · 투자주의/관리종목/거래정지 · 통합 대금 300억 미달
+             · 시간외 등락 마이너스(애프터에서 밀리는 종목)
+    · 추격 금지 : 단기과열(5일 누적 급등) · 시간외 +20% 이상 급등 · 고점 대비 밀림
+    · 후보 : 위를 통과한 종목을 점수순으로 1~3순위 + 예비 2
+    """
+    cands, chase, excluded = [], [], []
+    for r in rows.values():
+        risk = (r.get("dart") or {}).get("risk") or []
+        if risk:
+            excluded.append({"name": r.get("name"), "code": r.get("code"),
+                             "reason": "악재 공시 " + ", ".join(
+                                 dict.fromkeys((x.get("kindLabel") or x.get("report") or "공시") for x in risk[:2]))})
+            continue
+        if r.get("warn"):
+            excluded.append({"name": r.get("name"), "code": r.get("code"),
+                             "reason": f"KRX {r['warn']}"})
+            continue
+        total = r.get("total_value_eok")
+        amp = r.get("am_pct")
+        if total is None or total < 300:
+            if amp is not None and amp >= 15:
+                chase.append({"name": r.get("name"), "code": r.get("code"),
+                              "reason": f"시간외 {pct_text(amp)} 급등인데 대금 {money_text_eok(total) if total else '미수신'} — 추격 금지",
+                              "am_pct": amp, "total_value_eok": total})
+            else:
+                excluded.append({"name": r.get("name"), "code": r.get("code"),
+                                 "reason": f"대금 300억 미달({money_text_eok(total) if total else '미수신'})"})
+            continue
+        if amp is None:
+            excluded.append({"name": r.get("name"), "code": r.get("code"),
+                             "reason": "시간외 체결 미수신"})
+            continue
+        if amp <= 0:
+            excluded.append({"name": r.get("name"), "code": r.get("code"),
+                             "reason": f"시간외 약세 {pct_text(amp)}"})
+            continue
+        # 만줄 4대 기준 — 이슈·수급·테마 중 하나도 없는 '대금만 큰' 종목은 후보가 아니다
+        sup = r.get("supply") or {}
+        sup_buy = ((sup.get("foreign") or {}).get("dir") == "buy"
+                   or (sup.get("organ") or {}).get("dir") == "buy") if sup.get("ok") else False
+        if not r.get("issue") and not sup_buy and not r.get("theme_rank") and amp < 3:
+            excluded.append({"name": r.get("name"), "code": r.get("code"),
+                             "reason": f"이슈·수급·테마 근거 없이 대금만 {money_text_eok(total)} (시간외 {pct_text(amp)})"})
+            continue
+        oh = r.get("overheat") or {}
+        if oh.get("level") == "high" or amp >= 20:
+            reason = oh.get("badge") or f"시간외 {pct_text(amp)} 급등"
+            chase.append({"name": r.get("name"), "code": r.get("code"),
+                          "reason": f"{reason} — 단기과열·추격 금지",
+                          "am_pct": amp, "total_value_eok": total})
+            continue
+        hi = r.get("high")
+        if hi and r.get("am_price") is not None and r["am_price"] < hi * 0.97:
+            chase.append({"name": r.get("name"), "code": r.get("code"),
+                          "reason": f"오늘 고점 {hi:,.0f} 대비 시간외 {r['am_price']:,.0f} — 윗꼬리 소화 전 추격 금지",
+                          "am_pct": amp, "total_value_eok": total})
+            continue
+        score_after_row(r)
+        cands.append(r)
+
+    cands.sort(key=lambda x: (-(x.get("score") or 0), -(x.get("am_value_eok") or 0),
+                              -(x.get("total_value_eok") or 0)))
+    # 같은 테마는 1종목만 1~3순위에 올린다(테마 몰빵 착시 방지)
+    picked, seen_theme = [], set()
+    for r in cands:
+        th = r.get("theme")
+        if th and th in seen_theme:
+            continue
+        picked.append(r)
+        if th:
+            seen_theme.add(th)
+        if len(picked) >= 3:
+            break
+    used = {r["code"] for r in picked}
+    reserve = [r for r in cands if r["code"] not in used][:2]
+    chase.sort(key=lambda x: -(x.get("am_pct") or 0))
+    return picked, reserve, chase[:3], excluded[:4]
 
 
 def fetch_theme_rank():
@@ -754,8 +1336,12 @@ def flow_verdict(fl):
     }
 
 
-def collect(script_dir, use_fixture=None, verbose=True, deep=True, deep_budget=25.0):
-    """모든 실측값 수집 → facts dict. 실패한 소스는 None 으로 남긴다(추정 금지)."""
+def collect(script_dir, use_fixture=None, verbose=True, deep=True, deep_budget=25.0, keep_tabs=None):
+    """모든 실측값 수집 → facts dict. 실패한 소스는 None 으로 남긴다(추정 금지).
+
+    keep_tabs: dict 를 넘기면 관제탑 tabs-live 원본을 keep_tabs['tabs'] 에 담아 준다
+               (애프터마켓 후보 풀·테마 색인·종가베팅 과열 정보를 쓰기 위해서다 — facts 에는 안 넣는다).
+    """
     facts = {"errors": [], "asof": {}}
     now = kst_now()
     facts["asof"] = {
@@ -873,6 +1459,8 @@ def collect(script_dir, use_fixture=None, verbose=True, deep=True, deep_budget=2
         }
 
     facts["indices"] = [idx_row("KOSPI", "코스피"), idx_row("KOSDAQ", "코스닥")]
+    if keep_tabs is not None:
+        keep_tabs["tabs"] = tabs or {}
     facts["market_status"] = (idx.get("KOSPI") or {}).get("market_status")
     facts["tabs"] = {
         "generated_at_kst": (tabs or {}).get("generatedAtKst"),
@@ -999,6 +1587,224 @@ def collect(script_dir, use_fixture=None, verbose=True, deep=True, deep_budget=2
             ],
             "basis_note": cp.get("asOfLabel"),
         }
+    return facts
+
+
+# --------------------------------------------------------------------------- #
+# 회차별 실측 보강 — 점심·정규마감·애프터 만쥬
+# --------------------------------------------------------------------------- #
+def _cheap_rank(r):
+    """공시·수급 조회 전에 쓰는 값싼 정렬 점수(대금·테마·시간외 등락·상한가만).
+
+    조회 예산을 '후보가 될 만한 종목'에 쓰기 위한 순서다(대금만 큰 대형주에 쓰지 않는다).
+    """
+    s = 0
+    tr = r.get("theme_rank")
+    if tr:
+        s += 3 if tr <= 3 else (1 if tr <= 10 else 0)
+    amp = r.get("am_pct")
+    if amp is not None:
+        if 0 < amp <= 8:
+            s += 2
+        elif 8 < amp <= 15:
+            s += 1
+        elif amp > 20:
+            s -= 2
+    total = r.get("total_value_eok") or 0
+    if total >= 1000:
+        s += 2
+    elif total >= 500:
+        s += 1
+    if total >= 300 and (amp or 0) > 0:
+        s += 1
+    if r.get("upper_limit"):
+        s += 1
+    if r.get("overheat") and (r.get("overheat") or {}).get("level") == "high":
+        s -= 1
+    return s
+
+
+def _enrich_after_rows(rows, budget=30.0, targets=None):
+    """후보가 될 만한 종목에 종목별 공시(DART)·확정 수급(3~5일)·최신 뉴스를 병렬로 붙인다.
+
+    · 대상: 넘기지 않으면 대금 상위 8종목. 넘기면 그 목록(최대 8)만.
+    · 예산(budget)을 넘기면 남은 항목은 버린다 — 브리핑 발송이 조회에 막히면 안 된다.
+    · 공시는 api/dart-live?code= 로 그 회사만 본다(시장 전체 스캔의 상한 밖 악재를 따로 확인).
+    """
+    if analysis_ctx is None or not rows:
+        return
+    if targets:
+        order = [r for r in targets if r.get("code")][:12]
+    else:
+        order = sorted(rows.values(), key=lambda r: -(r.get("total_value_eok") or 0))[:12]
+    jobs = {}
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        for r in order:
+            code = r.get("code")
+            name = r.get("name") or ""
+            jobs[("dart", code)] = ex.submit(fetch_dart_stock, code, name)
+            jobs[("sup", code)] = ex.submit(analysis_ctx.fetch_stock_supply, code, 5, 4.0)
+            jobs[("news", code)] = ex.submit(analysis_ctx.fetch_stock_news, code, name, 2, 3.5)
+        deadline = time.time() + budget
+        for (kind, code), fut in jobs.items():
+            left = deadline - time.time()
+            if left <= 0:
+                continue
+            try:
+                val = fut.result(timeout=left)
+            except Exception:  # noqa: BLE001
+                continue
+            r = rows.get(code)
+            if not r:
+                continue
+            if kind == "dart":
+                r["dart"] = val
+            elif kind == "sup":
+                r["supply"] = val
+            else:
+                r["news"] = (val or {}).get("items") or []
+                r["news_note"] = (val or {}).get("note")
+    for r in rows.values():
+        bits = []
+        for n in (r.get("news") or [])[:1]:
+            bits.append("뉴스: " + str(n.get("title") or "")[:60])
+        for x in ((r.get("dart") or {}).get("watch") or [])[:1]:
+            bits.append("공시: " + str(x.get("kindLabel") or x.get("report") or ""))
+        r["issue"] = " · ".join(b for b in bits if b.strip()) or None
+
+
+def _prev_delta_rows(prev_entries, quotes, rows, limit=3):
+    """직전 회차 후보의 시간외 대금·가격이 유지됐는지 — 실측 차이만 적는다.
+
+    prev_entries: [{slot, candidates:[{code,name,am_pct,am_value_eok,total_value_eok}]}] 최근 것부터
+    """
+    out = []
+    for ent in (prev_entries or [])[:2]:
+        for c in (ent.get("candidates") or [])[:limit]:
+            code = str(c.get("code") or "")
+            q = quotes.get(code) or {}
+            r = rows.get(code) or {}
+            then_pct = fnum(c.get("am_pct"))
+            then_val = fnum(c.get("am_value_eok"))
+            now_pct = q.get("over_pct") if q.get("over_pct") is not None else r.get("am_pct")
+            now_val = (won_to_eok(q.get("over_value_won")) if q.get("over_value_won") is not None
+                       else r.get("am_value_eok"))
+            row = {"slot": ent.get("slot"), "name": c.get("name") or r.get("name"), "code": code,
+                   "then_pct": then_pct, "now_pct": now_pct,
+                   "then_value_eok": then_val, "now_value_eok": now_val,
+                   "then_price": fnum(c.get("am_price")), "now_price": (q.get("over_price") if q.get("over_price") is not None else r.get("am_price"))}
+            if now_pct is None:
+                row["status"] = "시간외 체결 미수신"
+            else:
+                dp = (now_pct - then_pct) if then_pct is not None else None
+                dv = (now_val - then_val) if (now_val is not None and then_val is not None) else None
+                row["delta_pct"] = round(dp, 2) if dp is not None else None
+                row["delta_value_eok"] = round(dv, 1) if dv is not None else None
+                if dp is not None and dp <= -1:
+                    row["status"] = f"약화(시간외 {pct_text(dp)})"
+                elif dv is not None and dv <= 0:
+                    row["status"] = "약화(대금 정체" + (f" {sgn(dv, 1)}억" if dv is not None else "") + ")"
+                elif dp is not None and dp >= 0.3:
+                    row["status"] = f"유지·강화(시간외 {pct_text(dp)})"
+                else:
+                    row["status"] = "유지(보합)"
+            out.append(row)
+    return out
+
+
+def build_after_context(script_dir, tabs, facts, mode, prev_entries=None, enrich=True):
+    """애프터마켓 후보 풀 → 만쥬 4대 기준 1~3순위 · 추격 금지 · 제외 · 1차 대비.
+
+    데이터: 관제탑 tabs-live(애프터마켓·NXT 랭킹·테마·종가베팅) + 네이버 시간외(NXT) 실측
+            + 오픈DART(시장 전체 스캔 + 후보별 종목 조회) + KRX 투자주의/관리종목 플래그
+    """
+    warn = ((facts.get("warn") or {}).get("byCode")) or {}
+    heat = overheat_map(tabs)
+    base = _after_row_from_tabs(tabs, {}, warn, heat)
+    codes = list(base.keys())
+    for ent in (prev_entries or [])[:2]:
+        for c in ent.get("candidates") or []:
+            if c.get("code"):
+                codes.append(str(c["code"]))
+    quotes = fetch_item_quotes(codes) if codes else {}
+    rows = _after_row_from_tabs(tabs, quotes, warn, heat)
+    if enrich:
+        _enrich_after_rows(rows, budget=30.0,
+                           targets=sorted(rows.values(), key=_cheap_rank, reverse=True)[:12])
+        # 2차 보강 — 처음 압축된 후보 중 수급·공시가 비어 있으면 그 종목만 다시 본다
+        #   (대금이 큰 대형주만 조회하다 후보의 근거가 빈 채로 나가는 것을 막는다)
+        first_pick = classify_after_rows(rows)[0] + classify_after_rows(rows)[1]
+        need = [r for r in first_pick
+                if not (r.get("supply") or {}).get("ok") or not (r.get("dart") or {}).get("ok")]
+        if need:
+            _enrich_after_rows(rows, budget=12.0, targets=need[:5])
+    else:
+        for r in rows.values():
+            r["issue"] = None
+    # 시장 전체 DART 스캔에서 후보 종목 악재가 있으면 후보별 조회가 실패해도 걸러낸다
+    scan = facts.get("dart") or {}
+    by_code = {str(x.get("code")): x for x in (scan.get("items") or []) if x.get("code")}
+    for code, r in rows.items():
+        if not (r.get("dart") or {}).get("risk") and code in by_code and by_code[code].get("kind") == "risk":
+            r.setdefault("dart", {})
+            r["dart"].setdefault("risk", [])
+            r["dart"]["risk"].append({"kindLabel": by_code[code].get("kindLabel"),
+                                       "report": by_code[code].get("report")})
+    picked, reserve, chase, excluded = classify_after_rows(rows)
+    am = (tabs or {}).get("aftermarket") or {}
+    nl = (tabs or {}).get("nxtLeaders") or {}
+
+    def _trim(r):
+        return {"name": r.get("name"), "code": r.get("code"), "am_pct": r.get("am_pct"),
+                "am_price": r.get("am_price"), "am_value_eok": r.get("am_value_eok"),
+                "total_value_eok": r.get("total_value_eok"), "regular_pct": r.get("regular_pct"),
+                "regular_value_eok": r.get("regular_value_eok"), "after_share": r.get("after_share"),
+                "theme": r.get("theme"), "theme_rank": r.get("theme_rank"),
+                "upper_limit": r.get("upper_limit"), "warn": r.get("warn"),
+                "overheat": r.get("overheat")}
+
+    all_sorted = sorted(rows.values(), key=lambda x: -(x.get("am_value_eok") or 0))[:24]
+    return {
+        "ok": True,
+        "mode": mode,
+        "session": {"inSession": am.get("inSession"), "phase": am.get("sessionPhase"),
+                    "label": am.get("sessionLabel"), "basisLabel": am.get("basisLabel"),
+                    "basisSessionType": am.get("basisSessionType"),
+                    "nxtLabel": nl.get("sessionLabel"), "nxtSessionType": nl.get("sessionType")},
+        "universe": {"total": len(rows), "quoted": len(quotes),
+                     "aftermarket": am.get("universe"), "withAfter": am.get("withAfterCount")},
+        "picked": picked, "reserve": reserve, "chase": chase, "excluded": excluded,
+        "all": [_trim(r) for r in all_sorted],
+        "prev": _prev_delta_rows(prev_entries, quotes, rows) if prev_entries else [],
+        "dart": {"ok": scan.get("ok"), "reason": scan.get("reason"),
+                 "counts": scan.get("counts") or {},
+                 "risk": [x for x in (scan.get("items") or []) if x.get("kind") == "risk"][:6],
+                 "watch": [x for x in (scan.get("items") or []) if x.get("kind") == "watch"][:4]},
+        "warn": {"ok": (facts.get("warn") or {}).get("ok"),
+                 "basis": (facts.get("warn") or {}).get("basis")},
+    }
+
+
+def augment_mode_facts(script_dir, facts, tabs, mode, prev_entries=None):
+    """회차별로 더 필요한 실측을 채운다(기존 collect 결과는 그대로 둔다)."""
+    facts["mode"] = mode
+    try:
+        facts["warn"] = load_krx_warn(script_dir)
+    except Exception as e:  # noqa: BLE001
+        facts["warn"] = {"ok": False, "byCode": {}, "basis": None, "reason": str(e)[:60]}
+    if mode in AFTER_MODES:
+        try:
+            facts["dart"] = fetch_dart_live(days=3)
+        except Exception as e:  # noqa: BLE001
+            facts["dart"] = {"ok": False, "items": [], "counts": {}, "reason": str(e)[:80]}
+        facts["after"] = build_after_context(script_dir, tabs, facts, mode,
+                                             prev_entries=prev_entries, enrich=True)
+    elif mode == "close":
+        # 16:05 — 애프터마켓이 막 열렸다(15:30~20:00). 관전 포인트용 대금·등락 상위만 가볍게.
+        facts["after"] = build_after_context(script_dir, tabs, facts, mode,
+                                             prev_entries=None, enrich=False)
+    elif mode == "lunch":
+        facts["after"] = None
     return facts
 
 
@@ -1411,7 +2217,10 @@ def facts_text(f):
                 bits.append(f"전일 종가 {node['close']:,.2f}")
             if bits:
                 L.append(f"{name} " + " · ".join(bits))
-        L.append(f"(출처 daily_levels.json {lv.get('date') or ''})")
+        stale = (lv.get("date") and lv["date"] != f["asof"]["date"])
+        L.append(f"(출처 daily_levels.json {lv.get('date') or ''}"
+                 + (" — 기준일이 오늘아 아니다. 오늘 판단에는 쓰지 말고 전일 종가·오늘 고/저를 쓴다."
+                    if stale else "") + ")")
         if lv.get("note"):
             L.append(f"(기준 메모: {lv['note']})")
     else:
@@ -1447,6 +2256,253 @@ def facts_text(f):
         L.append("")
 
     if f.get("errors"):
+        L.append("[수집 실패] " + " | ".join(f["errors"][:4]))
+    return "\n".join(L).strip()
+
+
+def _after_row_line(r, idx=None):
+    """후보 한 줄 — 이름·시간외 등락·대금·통합대금·정규장 등락·테마."""
+    bits = [str(r.get("name") or "")]
+    if idx:
+        bits.insert(0, f"{idx}순위")
+    if r.get("am_pct") is not None:
+        bits.append(f"시간외 {pct_text(r['am_pct'])}")
+    if r.get("am_price") is not None:
+        bits.append(f"시간외가 {r['am_price']:,.0f}원")
+    if r.get("total_value_eok") is not None:
+        bits.append(f"통합대금 {money_text_eok(r['total_value_eok'])}")
+    if r.get("am_value_eok") is not None:
+        bits.append(f"시간외대금 {money_text_eok(r['am_value_eok'])}")
+    if r.get("regular_pct") is not None:
+        bits.append(f"정규장 {pct_text(r['regular_pct'])}")
+    if r.get("after_share") is not None:
+        bits.append(f"시간외 비중 {r['after_share']:.1f}%")
+    if r.get("theme"):
+        tr = f" {int(r['theme_rank'])}위" if r.get("theme_rank") else ""
+        bits.append(f"테마 {r['theme']}{tr}")
+    if r.get("upper_limit"):
+        bits.append("상한가")
+    return " · ".join(b for b in bits if b)
+
+
+def _after_candidate_block(r, idx):
+    """후보 1건을 만쥬 4대 기준 네 항목으로 펼친다(점수 근거 그대로)."""
+    L = ["- " + _after_row_line(r, idx)]
+    L.append(f"  · 점수 {r.get('score')}점 — 근거: " + (" / ".join(r.get("why") or []) or "없음"))
+    sup = r.get("supply") or {}
+    if sup.get("ok"):
+        seg = [x for x in (_streak_line(sup.get("foreign"), "외인"),
+                           _streak_line(sup.get("organ"), "기관")) if x]
+        if seg:
+            L.append(f"  · 수급(확정 {sup.get('basis')}): " + " · ".join(seg))
+    else:
+        L.append("  · 수급: 확정 일별 수급 미수신")
+    if r.get("issue"):
+        L.append(f"  · 이슈: {r['issue']}")
+    else:
+        L.append("  · 이슈: 재료 뉴스·주목 공시 미수신(이슈 없이 수급·대금만)")
+    dart = r.get("dart") or {}
+    if dart.get("ok"):
+        risk = dart.get("risk") or []
+        L.append("  · 공시: " + ("악재 " + ", ".join(x.get("kindLabel") or x.get("report") or "" for x in risk[:2])
+                                  if risk else "위험 키워드 공시 없음(최근 10일 기 등록)"))
+    elif dart:
+        L.append(f"  · 공시: 미확인({dart.get('reason') or 'DART 응답 없음'})")
+    return L
+
+
+def after_facts_text(f):
+    """애프터마켓 만쥬 회차(17:30·19:00·19:30) FACTS.
+
+    모든 줄은 수집한 실측값이다. 없는 값은 '미수신'으로 적고, 비어 있는 칸을 추정으로 메우지 않는다.
+    """
+    L = []
+    a = f["asof"]
+    mode = f.get("mode") or "after1"
+    L.append(f"[기준 시각] {a['date_label']} {a['time_sec']} KST · {MODE_LABEL.get(mode, '애프터')} · "
+             f"시장상태 {f.get('market_status') or '미수신'}")
+    aft = f.get("after") or {}
+    s = aft.get("session") or {}
+    if s.get("label"):
+        L.append(f"[시간외 세션] {s['label']} · 기준 {s.get('basisLabel') or '미수신'}")
+    if s.get("nxtLabel"):
+        L.append(f"[NXT 랭킹] {s['nxtLabel']} 실시간")
+    L.append("")
+
+    L.append("[정규장 마감(15:30) 확정 지수] — 오늘 정규장 종가다(시간외 지수는 없음)")
+    for r in f.get("indices") or []:
+        if r.get("price") is None:
+            L.append(f"{r['name']} 미수신")
+            continue
+        parts = [f"{r['name']} {r['price']:,.2f}", f"{sgn(r['change'], 2)}p", pct_text(r['pct'])]
+        if r.get("prev_close") is not None:
+            parts.append(f"전일종가 {r['prev_close']:,.2f}")
+        if r.get("high") is not None:
+            parts.append(f"고 {r['high']:,.2f}")
+        if r.get("low") is not None:
+            parts.append(f"저 {r['low']:,.2f}")
+        if r.get("value_eok") is not None:
+            parts.append(f"대금 {eok_text(r['value_eok'])}")
+        L.append(" · ".join(parts))
+        b = r.get("breadth") or {}
+        if b.get("up") is not None:
+            L.append(f"  {r['name']} 상승 {int(b['up'])} / 하락 {int(b['down'])} · 상한 {int(b.get('upper') or 0)}")
+    ul = f.get("upper_limit") or {}
+    if ul.get("count") is not None:
+        names = ", ".join(f"{x['name']} {pct_text(x['pct'])}" for x in ul.get("rows") or [])
+        L.append(f"  상한가 확정 {int(ul.get('count') or 0)}종목" + (f" — {names}" if names else ""))
+    L.append("")
+
+    fu = f.get("futures")
+    L.append("[야간선물 (KIS 실측, CM 세션)]")
+    if fu:
+        L.append(f"{fu.get('label') or '코스피200 선물'} {fu['price']:,.2f} ({sgn(fu.get('change'), 2)}p, {pct_text(fu.get('pct'))})"
+                 f" · {fu.get('session') or ''} · {'실시간' if fu.get('live') else '실시간 아님'}")
+        bits = []
+        if fu.get("basis") is not None:
+            bits.append(f"베이시스 {sgn(fu['basis'], 2)}p")
+        if fu.get("market_basis") is not None:
+            bits.append(f"시장베이시스 {sgn(fu['market_basis'], 2)}p")
+        if fu.get("kospi200") is not None:
+            bits.append(f"코스피200 {fu['kospi200']:,.2f}")
+        if fu.get("prev_close") is not None:
+            bits.append(f"전일 종가 {fu['prev_close']:,.2f}")
+        if bits:
+            L.append("  " + " · ".join(bits))
+    else:
+        L.append("코스피200 선물 미수신")
+    L.append("")
+
+    fl = f.get("flows") or {}
+    L.append(f"[수급] 네이버 투자자별 (현물·선물 모두 억원 · 기준 {md_date(fl.get('basis_date')) or '미수신'})"
+             " ※ 선물은 계약 수가 아니라 억원 금액이다")
+    for key, label in (("kospi", "코스피"), ("kosdaq", "코스닥")):
+        r = fl.get(key)
+        if r:
+            L.append(f"{label} 외국인 {sgn(r['foreign'])}억 · 기관 {sgn(r['organ'])}억 · 개인 {sgn(r['personal'])}억")
+    if fl.get("spot_foreign_total") is not None:
+        L.append(f"현물 합계 외국인 {sgn(fl['spot_foreign_total'])}억 · 기관 {sgn(fl['spot_organ_total'])}억")
+    if fl.get("fut"):
+        r = fl["fut"]
+        L.append(f"선물 외국인 {sgn(r['foreign'])}억 · 기관 {sgn(r['organ'])}억 · 개인 {sgn(r['personal'])}억")
+    v = fl.get("verdict")
+    L.append("외인 현·선물 판정: " + (v["text"] if v else "판정 보류(집계 전)"))
+    L.append("")
+
+    uni = aft.get("universe") or {}
+    L.append(f"[애프터마켓 실측] 관측 종목 {int(uni.get('quoted') or 0)}종목 시세 수신"
+             f" · 시간외 체결 종목 {int(uni.get('withAfter') or 0)}종목(관제탑 기준)"
+             " · 시간외 대금은 NXT 누적 체결 대금이다")
+    rows = []
+    for key in ("picked", "reserve"):
+        rows.extend(aft.get(key) or [])
+    top = sorted([r for r in (aft.get("all") or []) if r.get("am_value_eok") is not None],
+                 key=lambda x: -(x.get("am_value_eok") or 0))[:8]
+    if top:
+        L.append("[시간외 대금 상위 — 네이버 NXT 실측]")
+        for r in top:
+            L.append("- " + _after_row_line(r))
+    up = sorted([r for r in (aft.get("all") or []) if (r.get("am_pct") or 0) > 0],
+                key=lambda x: -(x.get("am_pct") or 0))[:6]
+    if up:
+        L.append("[시간외 상승률 상위 — 네이버 NXT 실측]")
+        for r in up:
+            L.append("- " + _after_row_line(r))
+    L.append("")
+
+    L.append("[만쥬 4대 기준 후보 — 이슈·차트/300억↑ 대금·수급·시장분위기로 압축한 결과]")
+    picked = aft.get("picked") or []
+    if picked:
+        for i, r in enumerate(picked, 1):
+            L.extend(_after_candidate_block(r, i))
+    else:
+        L.append("- 후보 0종목 — 통과 조건(대금 300억↑ · 시간외 상승 · 악재 공시 없음)을 모두 만족한 종목이 없습니다.")
+    if aft.get("reserve"):
+        L.append("[예비(4~5순위)]")
+        for r in aft["reserve"]:
+            L.append("- " + _after_row_line(r))
+    L.append("")
+
+    L.append("[추격 금지]")
+    if aft.get("chase"):
+        for r in aft["chase"]:
+            L.append(f"- {r['name']}: {r['reason']}")
+    else:
+        L.append("- 없음(과열·급등으로 걸러낸 종목 없음)")
+    L.append("")
+
+    L.append("[제외 — 사유]")
+    if aft.get("excluded"):
+        for r in aft["excluded"]:
+            L.append(f"- {r['name']}: {r['reason']}")
+    else:
+        L.append("- 없음")
+    L.append("")
+
+    if aft.get("prev"):
+        L.append("[직전 회차 후보 재점검 — 실측 비교]")
+        for r in aft["prev"]:
+            seg = [f"{r.get('slot')} 대비"]
+            if r.get("delta_pct") is not None:
+                seg.append(f"시간외 등락 {pct_text(r['delta_pct'])}")
+            if r.get("delta_value_eok") is not None:
+                seg.append(f"시간외 대금 {sgn(r['delta_value_eok'], 1)}억")
+            seg.append(f"판정 {r.get('status')}")
+            L.append(f"- {r.get('name')}: " + " · ".join(seg))
+        L.append("")
+
+    L.append("[시장 분위기]")
+    k = (f.get("indices") or [{}, {}])[0]
+    if k.get("pct") is not None:
+        L.append(f"코스피 {pct_text(k['pct'])} · 코스닥 {pct_text((f.get('indices') or [{}, {}])[1].get('pct'))}"
+                 " (정규장 종가 기준 — 이 방향이 후보 추격 여부를 가른다)")
+    dart = aft.get("dart") or {}
+    L.append("[공시 필터] " + (f"DART {'정상' if dart.get('ok') else '실패(' + str(dart.get('reason')) + ')'} · "
+                              f"위험 {int((dart.get('counts') or {}).get('risk') or 0)}건 / 주목 {int((dart.get('counts') or {}).get('counts_watch') or (dart.get('counts') or {}).get('watch') or 0)}건 스캔"
+                              if dart else "DART 미수신"))
+    for x in (dart.get("risk") or [])[:4]:
+        L.append(f"  - 악재 공시: {x.get('name')} {x.get('kindLabel') or ''} ({x.get('date') or ''})")
+    if (f.get("warn") or {}).get("ok"):
+        L.append(f"  - KRX 투자주의·관리종목 플래그 기준 {f['warn'].get('basis') or '미상'} — 플래그 종목은 후보에서 제외")
+    L.append("")
+
+    if f.get("themes"):
+        L.append("[오늘 주도 테마 — 이슈 참고]")
+        for t in (f["themes"] or [])[:3]:
+            head = f"- {t.get('rank')}위 {t['name']} {pct_text(t.get('avg_pct'))}"
+            leads = ", ".join(f"{s['name']} {pct_text(s['pct'])} ({money_text_eok(s['value_eok'])})"
+                              for s in (t.get("leaders") or [])[:3])
+            L.append(head + (" — 대장 " + leads if leads else ""))
+            if t.get("news"):
+                L.append(f"  · 재료: {t['news'].get('title')}")
+        L.append("")
+
+    if f.get("news"):
+        L.append("[뉴스·재료 — 오늘 속보]")
+        for n in f["news"][:6]:
+            th = f" → {', '.join(n['themes'])}" if n.get("themes") else ""
+            L.append(f"- {n['title']} ({n.get('press') or ''} {n.get('time') or ''}){th}")
+        L.append("")
+
+    L.append("[기준선]")
+    lv = f.get("levels")
+    if lv and lv.get("markets"):
+        for name, node in lv["markets"].items():
+            bits = []
+            for lab, key in (("1차 지지", "s1"), ("저항1", "r1"), ("전일 종가", "close")):
+                if node.get(key) is not None:
+                    bits.append(f"{lab} {node[key]:,.2f}")
+            if bits:
+                L.append(f"{name} " + " · ".join(bits))
+        stale_note = ""
+        if lv.get("date") and lv["date"] != f["asof"]["date"]:
+            stale_note = f" — 기준일 {lv['date']}로 오늘 값이 아니다. 오늘 판단에는 쓰지 말고 정규장 고/저와 전일 종가만 쓴다."
+        L.append(f"(출처 daily_levels.json {lv.get('date') or ''}{stale_note})")
+    else:
+        L.append("저장된 지지·저항 없음 — 정규장 고/저·전일 종가를 기준선으로 쓴다")
+
+    if f.get("errors"):
+        L.append("")
         L.append("[수집 실패] " + " | ".join(f["errors"][:4]))
     return "\n".join(L).strip()
 
@@ -1599,6 +2655,260 @@ SYSTEM_PROMPT = """너는 한국 주식 채널 '폭스시그널'의 장중 정�
 - 🔥 마지막에 '[해석] 테마 총평' 한 줄을 반드시 넣는다. 🧭 마지막에 '체크포인트' 한 줄을 반드시 넣는다.
 - 다 쓰고 나서 글자 수를 세라. 2,000자보다 짧으면 FACTS에 있는 다른 수치·종목·기준선을 각 블록에 더 붙여 늘려라.
 - 문장은 짧고 단정하게. '~로 보입니다'를 반복하지 말고 근거 숫자를 먼저 쓴다."""
+
+
+def lunch_facts_text(f):
+    """12:20 점심 — 오전장(09:00~12:00) 결산. 데이터는 장중과 같고 범위 표기만 다르다."""
+    head = [
+        "[회차] 12:20 점심 브리핑 — 오전장(09:00~12:00) 결산",
+        "[보는 범위] 오늘 정규장 시작(09:00)부터 지금까지 쌓인 실측. 오후장 대응을 정하는 회차다.",
+    ]
+    return "\n".join(head) + "\n\n" + facts_text(f)
+
+
+def close_facts_text(f):
+    """16:05 정규마감 — 15:30 확정 지수·수급에 애프터마켓 초반 실측을 덧붙인다."""
+    head = [
+        "[회차] 16:05 정규장 마감 브리핑 — 15:30 정규장 확정 기준",
+        "[보는 범위] 정규장 종가·수급(확정) + 지금 막 열린 애프터마켓(15:30~20:00) 초반 체결.",
+        "[단위 주의] 투자자별 선물 수급은 계약 수가 아니라 억원 금액이다. 미결제약정만 계약 수다.",
+    ]
+    L = head + ["", facts_text(f)]
+    aft = f.get("after") or {}
+    top = sorted([r for r in (aft.get("all") or []) if r.get("am_value_eok") is not None],
+                 key=lambda x: -(x.get("am_value_eok") or 0))[:5]
+    up = sorted([r for r in (aft.get("all") or []) if (r.get("am_pct") or 0) > 0],
+                key=lambda x: -(x.get("am_pct") or 0))[:5]
+    if top or up:
+        L.append("")
+        L.append("[애프터마켓 초반 실측 — 네이버 NXT 체결]")
+        s = aft.get("session") or {}
+        if s.get("label"):
+            L.append(f"세션: {s['label']} · 기준 {s.get('basisLabel') or '미수신'}")
+        for r in top:
+            L.append("- 대금: " + _after_row_line(r))
+        for r in up:
+            L.append("- 상승: " + _after_row_line(r))
+    else:
+        L.append("")
+        L.append("[애프터마켓 초반 실측] 미수신 — 체결이 아직 잡히지 않았습니다(0으로 채우지 말 것)")
+    return "\n".join(L)
+
+
+SYSTEM_PROMPT_LUNCH = """너는 한국 주식 채널 '폭스시그널'의 점심 브리핑 작성자다.
+아래 FACTS에 적힌 실측값만으로, 오전장(09:00~12:00)을 결산하고 오후장 대응을 정하는
+텔레그램 본문(1,400~3,000자)을 쓴다. 읽는 사람은 점심시간에 폰으로 잠깐 보는 개인 투자자다.
+
+[절대 규칙]
+1. FACTS에 있는 숫자만 쓴다. 없는 숫자·전망치·목표가·예상 지수를 만들지 않는다.
+2. 합계·평균·증감률을 새로 계산하지 않는다. FACTS에 적힌 값만 인용한다.
+3. FACTS가 '미수신'·'집계 전'이라고 하면 숨기지 말고 그대로 적는다(0으로 쓰지 않는다).
+4. 수급 기준일이 오늘이 아니면 '기준 11/25'처럼 기준일을 밝힌다.
+5. 출력은 맨 첫 줄 헤드라인 + 아래 5개 블록만. 인사·서론·면책·맺음말·마크다운(**·##·표·```) 금지.
+6. 한 줄은 40~80자로 끊고 항목마다 '- '로 시작한다. 블록별 목표: 📌 1줄 / 📊 약 500자 / 💰 약 600자
+   / 🔥 약 700자 / 🧭 약 600자.
+7. [문체 — 이 회차의 핵심] 단정형 금지. '반드시·무조건·확실·틀림없이·수익 보장'을 쓰지 않는다.
+   대신 '~쪽으로 무게가 실립니다', '~인지 확인이 필요합니다', '~로 보는 편이 안전합니다'처럼
+   부드럽게 쓰되, 그 판단의 이유를 숫자로 한 줄 붙인다(예: '외인이 +9,667억 순매수라 지수 하방은 막혔습니다').
+   이유 없는 막연한 표현('분위기가 좋습니다')은 쓰지 않는다.
+8. 매수·매도 '추천'이 아니라 조건부 대응만 쓴다.
+9. 원인·재료는 FACTS의 [뉴스·재료]·[받는 쪽]에 적힌 것만 쓴다. FACTS에 없는 원인 추정
+   ('기대감', '차익실현', '순환매', '수급 개선 기대')을 새로 만들지 않는다. 해석을 붙이는 줄은 '[해석]'으로 시작한다.
+10. 거래대금 300억 미만 종목은 '동반'으로만 언급하고 대장주로 쓰지 않는다.
+11. 모든 문장은 '~습니다/~입니다' 존댓말. 어려운 용어(베이시스·괴리율·미결제약정·프로그램 비차익)는
+   옆에 쉬운 말을 한 번 붙인다. 통용 약어(HBM·AI·ETF·NXT·DART)는 그대로 쓴다.
+12. 지수 숫자에는 'p'를 붙이지 않는다(p는 등락폭 단위다). 한국어로 쓴다.
+
+[출력 형식]
+{헤드라인 한 줄 — 오전장 방향 + 핵심 수급 또는 대장 테마, 30자 안팎}
+
+📌 한줄 요약
+코스피 {값} {등락률} · 코스닥 {값} {등락률} · 외인 {현·선물 판정} · 오전 대장 {테마} — {오후에 볼 한 줄}
+
+📊 오전장 지수 & 매크로
+- 코스피 {값} ({등락}p / {등락률}) — 전일 종가 {값} · 시 {값} · 고 {값} · 저 {값}
+- 코스닥 {값} ({등락}p / {등락률}) — 전일 종가 {값} · 고 {값} · 저 {값}
+- 오전 거래대금 코스피 {값} · 코스닥 {값} (지금까지 누적)
+- 상승:하락 코스피 {상승}:{하락} / 코스닥 {상승}:{하락} · 상한가 확정 {개수}종목
+- 선물 {값} ({등락률}, {세션}) · 베이시스 {값}p(선물이 현물보다 비싼지 싼지를 보는 값)
+- 원/달러 {값}원 ({등락률})
+- (FACTS에 있는 경우만) 미장 최근 정규장 날짜와 지수 — 없으면 줄을 빼라
+
+💰 오전 수급 & 해석
+- 외국인 현물 코스피 {값} · 코스닥 {값}
+- 기관 현물 코스피 {값} · 코스닥 {값} · 선물 {억원}
+- 개인 코스피 {값} · 프로그램 {값}
+- 현·선물 판정: {FACTS의 판정 문장 그대로}
+- 외인·기관 순매수 상위 종목 {FACTS의 [수급 종목] 그대로}
+- [해석] 오전 수급이 어느 쪽으로 기울었는지 2~3줄 — 근거 숫자를 먼저 쓰고, 단정하지 않는다
+
+🔥 300억↑ 주도 테마 & 대장주
+- {테마1} {등락률} — 구성 {종목수}종목 중 상승 {상승} · 하락 {하락}
+- 대장 {종목} {등락률} ({거래대금})
+- 재료: {FACTS에 그 테마에 붙은 뉴스. 없으면 '재료 뉴스 미수신'}
+- {테마2} {등락률} · 대장 {종목} {등락률} ({거래대금})
+- 빠지는 쪽: {업종} {등락률} (없으면 '하락 업종 없음')
+- [해석] 오전에 자금이 어디로 몰렸는지 한 줄
+
+🧭 오후 체크포인트
+- 오전 고점 {값} · 오전 저점 {값} — 지금 지수가 그 박스 어디쯤인지
+- ① {오후에 확인할 조건 1 — 예: 오전 고점 위 유지 시} : {내 계좌 행동 — 추격 금지·분할 등}
+- ② {조건 2 — 박스권·눌림} : {행동}
+- ③ {조건 3 — 이탈} : {행동}
+- 오후에 볼 것: {FACTS의 기준선·수급·상한가 중 2개 — 부드러운 표현으로}
+- 피할 것: {오늘 오후 하면 안 되는 행동 하나}
+"""
+
+SYSTEM_PROMPT_CLOSE = """너는 한국 주식 채널 '폭스시그널'의 정규장 마감 브리핑 작성자다.
+아래 FACTS에 적힌 실측값만으로, 15:30 정규장 마감을 확정값으로 정리하고 애프터마켓 관전 포인트를
+알려주는 텔레그램 본문(1,500~3,200자)을 쓴다. 읽는 사람은 퇴근 전에 폰으로 보는 개인 투자자다.
+
+[절대 규칙]
+1. FACTS에 있는 숫자만 쓴다. 없는 숫자·전망치·목표가를 만들지 않는다.
+2. 합계·평균·증감률을 새로 계산하지 않는다.
+3. **[단위 — 가장 중요] 투자자별 선물 수급은 '계약'이 아니라 '억원'이다**
+   (예: '선물 외국인 +645억'). '계약'이라는 단위는 미결제약정·거래량에만 쓴다.
+   수급 문장에 '계약'을 붙이면 틀린 보고가 된다.
+4. FACTS가 '미수신'·'집계 전'이면 그대로 적는다(0으로 쓰지 않는다). 수급 기준일도 밝힌다.
+5. 출력은 맨 첫 줄 헤드라인 + 아래 5개 블록만. 인사·서론·면책·맺음말·마크다운 금지.
+6. 한 줄은 40~80자로 끊고 항목마다 '- '로 시작한다. 블록별 목표: 📌 1줄 / 📊 약 600자 / 💰 약 650자
+   / 🔥 약 700자 / 🌙 약 600자.
+7. '정규장 마감'은 사실이다(15:30 이후 실행). 다만 애프터마켓(15:30~20:00)은 아직 진행 중이므로
+   애프터를 '마감됐다'고 쓰지 않는다.
+8. 매수·매도 '추천'이 아니라 조건부 대응만 쓴다. '반드시·무조건·수익 보장' 금지.
+9. 원인·재료는 FACTS에 적힌 것만. 해석 줄은 '[해석]'으로 시작한다.
+10. 거래대금 300억 미만 종목은 '동반'으로만 언급한다. 상한가는 FACTS에 '상한가' 표시가 있는 종목만 그렇게 쓴다.
+11. 모든 문장은 '~습니다/~입니다' 존댓말. 어려운 용어는 쉬운 말을 한 번 붙인다(초보자용).
+12. 지수 숫자에 'p'를 붙이지 않는다. 한국어로 쓴다.
+
+[출력 형식]
+{헤드라인 한 줄 — 정규장 마감 방향 + 핵심 수급 또는 대장 테마, 30자 안팎}
+
+📌 한줄 요약
+코스피 {값} {등락률} · 코스닥 {값} {등락률} · 외인 {현·선물 판정} · 대장 {테마} — {야간·익일 대응 한 줄}
+
+📊 정규장 마감 지수 (15:30 확정)
+- 코스피 {값} ({등락}p / {등락률}) — 전일 종가 {값}
+- 코스피 시 {값} · 고 {값} · 저 {값} · 정규장 대금 {값}
+- 코스닥 {값} ({등락}p / {등락률}) — 전일 종가 {값}
+- 코스닥 고 {값} · 저 {값} · 대금 {값}
+- 상승:하락 코스피 {상승}:{하락} / 코스닥 {상승}:{하락}
+- 선물 {값} ({등락률}, {세션 표기}) · 베이시스 {값}p · 미결제 {계약}
+- 원/달러 {값}원 ({등락률}, {기준일})
+
+💰 외인·기관 수급 (현물·선물 억원)
+- 외국인 현물 코스피 {값} · 코스닥 {값} (합계 {값})
+- 외국인 선물 {값}억 (기준일) — 억원 단위, 계약 아님
+- 기관 현물 코스피 {값} · 코스닥 {값} · 선물 {값}억
+- 개인 코스피 {값} · 프로그램 순매수 {값}억 (비차익 {값}억)
+- 현·선물 판정: {FACTS의 판정 문장 그대로}
+- 외인·기관 순매수 상위 {FACTS의 [수급 종목] 그대로}
+- [해석] 오늘 수급이 남긴 의미 2~3줄 — 근거 숫자를 먼저
+
+🔥 상한가 & 주도 테마
+- 상한가 확정 {개수}종목 — {종목명·등락률}
+- {테마1} {등락률} — 구성 {종목수}종목 중 상승 {상승} · 하락 {하락} · 대장 {종목} {등락률} ({거래대금})
+- {테마2} {등락률} · 대장 {종목} {등락률} ({거래대금})
+- 빠지는 쪽: {업종} {등락률} / 하락 대표주 {종목} {등락률} ({거래대금})
+- [해석] 오늘 자금이 남은 자리 한 줄 — 새 수치 계산 금지
+
+🌙 애프터마켓 관전 포인트
+- 시간외 세션: {FACTS의 세션 표기} · 기준 {기준 시각}
+- 시간외 대금 상위: {FACTS의 [애프터마켓 초반 실측] 종목·대금·등락 그대로}
+- 시간외 상승 상위: {FACTS 그대로}
+- 관전 ①: {시간외 대금이 정규장 대금 대비 얼마나 붙는지 — FACTS 값만}
+- 관전 ②: {야간선물 방향과 정규장 종가의 관계 — FACTS 값만}
+- 피할 것: {애프터 급등 추격·익일 시초가 무대응 같은 위험 행동 하나}
+- 체크포인트: {19:30 만쥬 최종 압축 전에 확인할 것}
+"""
+
+SYSTEM_PROMPT_AFTER = """너는 한국 주식 채널 '폭스시그널'의 애프터마켓 만쥬 브리핑 작성자다.
+아래 FACTS에 적힌 실측값만으로, 만쥬 4대 기준(이슈·차트/300억↑ 대금·수급·시장분위기)으로
+오늘 밤 감시할 후보 1~3순위와 추격 금지 종목을 정리한 텔레그램 본문(1,300~3,000자)을 쓴다.
+
+[절대 규칙]
+1. FACTS에 있는 숫자·종목·테마만 쓴다. 없는 종목을 새로 만들지 않는다(가장 중요).
+   FACTS의 [만쥬 4대 기준 후보]에 있는 종목만 1~3순위로 올린다.
+2. 합계·평균·비율을 새로 계산하지 않는다. FACTS에 적힌 점수·대금·등락률만 인용한다.
+3. 악재 공시(유상증자·CB·소송·횡령·배임·감자·불성실공시·채무불이행)나 KRX 투자주의·관리종목·
+   거래정지 플래그가 있는 종목은 후보에 절대 올리지 않는다. FACTS의 [제외]에 있는 종목이다.
+4. 수급·선물 금액은 '억원' 단위다. 선물에 '계약'을 붙이지 않는다(미결제약정만 계약).
+5. FACTS가 '미수신'·'미확인'이면 숨기지 말고 그대로 적는다(0으로 쓰지 않는다).
+6. 출력은 맨 첫 줄 헤드라인 + 아래 5개 블록만. 인사·서론·면책·맺음말·마크다운 금지.
+7. 한 줄은 40~80자로 끊고 항목마다 '- '로 시작한다. 블록별 목표: 📌 1줄 / 🚫 약 350자 /
+   🎯 약 1,000자 / ⛔ 약 450자 / 🌙 약 550자.
+8. '매수 추천'이 아니라 '조건부 감시 후보'다. '반드시·무조건·수익 보장·목표가 확정' 금지를 지킨다.
+   목표가·손절가를 새로 만들지 않는다(FACTS에 없으면 쓰지 않는다).
+9. 모든 문장은 '~습니다/~입니다' 존댓말. 초보자도 읽을 수 있게 어려운 말은 풀어 쓴다.
+10. 지수 숫자에 'p'를 붙이지 않는다. 한국어로 쓴다.
+11. 회차별 초점(이번 회차 지시는 user 메시지에 있다):
+    · 1차(17:30): 후보 탐색. 지금 시간외에서 돈이 붙는 곳을 찾아 1~3순위로 압축한다.
+    · 2차(19:00): 1차 후보가 시간외 대금·가격을 유지했는지 [직전 회차 후보 재점검] 실측으로 판정하고,
+      후보를 유지·교체한다. '유지·강화 / 약화 / 이탈'을 숫자로 적는다.
+    · 3차(19:30): 실제 매수 검토용 최종 압축. 1~2종목으로 줄이고, FACTS의 대금·등락·수급만 근거로
+      '분할 비중 가이드(예: 1순위 50%·2순위 30%·현금 20%)'를 조건과 함께 제시한다.
+      비중은 제안일 뿐 단정하지 않고, '현금 100% 출발·분할' 원칙을 지킨다.
+
+[출력 형식]
+{헤드라인 한 줄 — 후보 수 + 최상위 후보 이름 + 시간외 등락, 30자 안팎}
+
+📌 한줄 요약
+시간외 {시간외 상위 테마/종목} · 후보 {N}종목 · 1순위 {종목} {등락률} · 외인 선물 {값}억 — {지금 할 일 한 줄}
+
+🚫 공시·리스크 필터
+- DART 스캔: {위험 공시 몇 건·주목 몇 건 — FACTS 그대로} (기준 기간)
+- 악재로 제외: {FACTS의 [제외] 중 악재 공시 종목} (없으면 '없음')
+- KRX 플래그: 투자주의·관리종목·거래정지 해당 종목은 후보에서 빠졌습니다 (FACTS 근거)
+- 개별 확인: {후보별 공시 확인 결과 한 줄 — FACTS의 후보 · 공시 줄}
+
+🎯 만쥬 후보 1~3순위
+- 1순위 {종목} — 시간외 {등락률} · 통합대금 {값} · 시간외대금 {값}
+  · 이슈: {FACTS의 이슈 — 없으면 '이슈 없이 대금·수급만'}
+  · 수급: {FACTS의 확정 수급 — 없으면 '미수신'}
+  · 왜: {FACTS의 점수 근거 그대로}
+  · 확인 조건: {내일 시초가/시간외 잔량 중 볼 것 — FACTS 범위}
+- 2순위 {종목} — (같은 형식)
+- 3순위 {종목} — (같은 형식)
+- 예비: {FACTS의 예비 종목}
+- 후보가 없으면 '후보 0종목 — 조건을 만족한 종목이 없습니다'라고 쓰고 이유를 적는다
+
+⛔ 추격 금지
+- {종목}: {이유 — FACTS의 이유 그대로}
+- {없으면 '오늘 과열·급등으로 걸러낸 종목은 없습니다'}
+- 공통: 시간외 급등 추격·익일 시초가 갭 추격은 하지 않습니다
+
+🌙 야간선물 & 시장 체크포인트
+- 야간선물 {값} ({등락률}, {세션}) · 베이시스 {값}p
+- 정규장 코스피 {값} ({등락률}) · 코스닥 {값} ({등락률})
+- 수급: 외국인 현물 {값} · 선물 {값}억 (기준일)
+- 체크포인트 ①: {시간외 대금이 마감(20:00)까지 유지되는지}
+- 체크포인트 ②: {야간선물 방향}
+- 체크포인트 ③: {익일 시초가 대응 — FACTS 범위}
+"""
+
+
+def system_prompt_for_mode(mode):
+    if mode == "lunch":
+        return SYSTEM_PROMPT_LUNCH
+    if mode == "close":
+        return SYSTEM_PROMPT_CLOSE
+    if mode in AFTER_MODES:
+        return SYSTEM_PROMPT_AFTER
+    return SYSTEM_PROMPT
+
+
+def user_prompt_for_mode(mode, ftext):
+    head = f"FACTS:\n{ftext}\n\n위 FACTS만으로 "
+    if mode == "lunch":
+        return head + "점심 브리핑(5블록: 오전장 결산 + 오후 체크포인트) 본문을 작성하라."
+    if mode == "close":
+        return head + "정규장 마감 브리핑(5블록) 본문을 작성하라. 선물 수급 단위는 억원이다."
+    if mode in AFTER_MODES:
+        stage = {"after1": "1차(17:30) 후보 탐색",
+                 "after2": "2차(19:00) 1차 후보 재점검",
+                 "after3": "3차(19:30) 최종 압축·비중 가이드"}[mode]
+        return head + f"애프터마켓 만쥬 {stage} 브리핑(5블록) 본문을 작성하라."
+    return head + "5블록 장중 브리핑 본문을 작성하라."
 
 
 def call_gemini(api_key, model, system_prompt, user_text, timeout=60, max_tokens=4096,
@@ -1857,14 +3167,15 @@ def body_min_chars(facts):
     return BODY_TARGET_MIN if rich >= 5 else 1400
 
 
-def normalize_headers(body):
+def normalize_headers(body, headers=None):
     """5블록 헤더를 정식 문구로 고정한다(모델이 흔들려도 양식이 유지되게)."""
+    headers = headers or BLOCK_HEADERS
     out = []
     for ln in body.splitlines():
         s = ln.strip()
         probe = re.sub(r"^[-•*]\s*", "", s)   # '- 📊 ...' 처럼 불릿이 붙은 헤더도 잡는다
         replaced = False
-        for emoji, header in BLOCK_HEADERS:
+        for emoji, header in headers:
             if probe.startswith(emoji):
                 out.append(header)
                 replaced = True
@@ -1874,8 +3185,19 @@ def normalize_headers(body):
     return "\n".join(out)
 
 
-def validate_body(body, ftext, phase=None, min_chars=BODY_MIN, allowed=None, context_text=""):
-    """(ok, 문제점 리스트). 숫자 창작·형식 누락·분량 미달을 잡는다."""
+def validate_body(body, ftext, phase=None, min_chars=BODY_MIN, allowed=None, context_text="",
+                  plan=None):
+    """(ok, 문제점 리스트). 숫자 창작·형식 누락·분량 미달을 잡는다.
+
+    plan: {"mode", "headers", "min", "max"} — 회차별 5블록 양식.
+          넘기지 않으면 기존 장중(5블록) 양식으로 검사한다.
+    """
+    plan = plan or {}
+    mode = plan.get("mode") or "intraday"
+    headers = plan.get("headers") or BLOCK_HEADERS
+    req = [h for _, h in headers]
+    lo = plan.get("min") or min_chars
+    hi = plan.get("max") or BODY_MAX
     problems = []
     lines = [ln.strip() for ln in body.strip().splitlines() if ln.strip()]
     if not lines:
@@ -1884,59 +3206,114 @@ def validate_body(body, ftext, phase=None, min_chars=BODY_MIN, allowed=None, con
         problems.append(f"줄 수 부족({len(lines)}자 아님)")
 
     n_chars = len(body)
-    if n_chars < min_chars:
-        problems.append(f"분량 부족({n_chars}자 < {BODY_TARGET_MIN}~{BODY_TARGET_MAX}자 목표)")
-    if n_chars > BODY_MAX:
-        problems.append(f"본문 과다({n_chars}자 > {BODY_MAX}자)")
+    if n_chars < lo:
+        problems.append(f"분량 부족({n_chars}자 < {lo}~{hi}자 목표)")
+    if n_chars > hi:
+        problems.append(f"본문 과다({n_chars}자 > {hi}자)")
 
     positions = {}
     for i, ln in enumerate(lines):
-        for _, header in BLOCK_HEADERS:
+        for _, header in headers:
             if ln.strip() == header and header not in positions:
                 positions[header] = i
-    for sec in REQ_SECTIONS:
+    for sec in req:
         if sec not in positions:
             problems.append(f"섹션 누락: {sec}")
-    if len(positions) == len(REQ_SECTIONS):
-        order = [positions[s] for s in REQ_SECTIONS]
+    if len(positions) >= len(req):
+        order = [positions[s] for s in req]
         if order != sorted(order):
             problems.append("섹션 순서 어긋남")
 
-    # 📌 한 줄 요약은 두 줄 이상이면 안 된다
+    # 📌 한 줄 요약은 두 줄 이상이면 안 된다(모든 회차 공통)
     try:
-        i = positions["📌 한줄 요약"]
-        j = positions["📊 핵심 지표 & 매크로"]
+        i = positions[req[0]]
+        j = positions[req[1]]
         block = [ln for ln in lines[i + 1:j] if ln.strip()]
         if len(block) > 1:
             problems.append(f"한줄 요약이 {len(block)}줄")
         if not block:
             problems.append("한줄 요약 내용 없음")
-    except KeyError:
+    except (KeyError, IndexError):
         pass
 
-    # 🧭 대응 시나리오 3분기(① ② ③) + 계좌 행동·피할 것
-    try:
-        i = positions["🧭 대응 시나리오"]
-        tail = "\n".join(lines[i + 1:])
-        missing = [m for m in ("①", "②", "③") if m not in tail]
-        if missing:
-            problems.append(f"시나리오 누락: {''.join(missing)}")
-        if len(tail) < 200:
-            problems.append("🧭 분량 부족")
-        elif len([ln for ln in tail.splitlines() if ln.strip()]) < 6:
-            problems.append("🧭 항목 부족(박스 위치·3갈래·피할 것·체크포인트를 줄로 나눌 것)")
-    except KeyError:
-        pass
-
-    # 🔥 테마 블록에 300억↑ 대장 종목 흔적
-    try:
-        i = positions["🔥 장중 주도 테마 & 대장주 (300억↑ 실측)"]
-        j = positions["🧭 대응 시나리오"]
-        block = "\n".join(lines[i + 1:j])
-        if len(block) < 150:
-            problems.append("🔥 테마 블록 분량 부족")
-    except KeyError:
-        pass
+    if mode == "intraday":
+        # 🧭 대응 시나리오 3분기(① ② ③) + 계좌 행동·피할 것
+        try:
+            i = positions["🧭 대응 시나리오"]
+            tail = "\n".join(lines[i + 1:])
+            missing = [m for m in ("①", "②", "③") if m not in tail]
+            if missing:
+                problems.append(f"시나리오 누락: {''.join(missing)}")
+            if len(tail) < 200:
+                problems.append("🧭 분량 부족")
+            elif len([ln for ln in tail.splitlines() if ln.strip()]) < 6:
+                problems.append("🧭 항목 부족(박스 위치·3갈래·피할 것·체크포인트를 줄로 나눌 것)")
+        except KeyError:
+            pass
+        # 🔥 테마 블록에 300억↑ 대장 종목 흔적
+        try:
+            i = positions["🔥 장중 주도 테마 & 대장주 (300억↑ 실측)"]
+            j = positions["🧭 대응 시나리오"]
+            block = "\n".join(lines[i + 1:j])
+            if len(block) < 150:
+                problems.append("🔥 테마 블록 분량 부족")
+        except KeyError:
+            pass
+    elif mode == "lunch":
+        # 오후장 대응이 빠지면 점심 브리핑의 목적이 사라진다
+        try:
+            i = positions["🧭 오후 체크포인트"]
+            tail = "\n".join(lines[i + 1:])
+            if "오후" not in body:
+                problems.append("🧭 '오후' 체크포인트 누락")
+            if len([ln for ln in tail.splitlines() if ln.strip()]) < 5:
+                problems.append("🧭 항목 부족(오전 고저·3갈래·피할 것을 줄로 나눌 것)")
+        except KeyError:
+            pass
+        if re.search(r"(?:정규장|장)\s*마감|종가\s*확정", body):
+            problems.append("국면 불일치: 점심 회차인데 '마감·종가 확정' 서술")
+        # 폭스 증시노트 링크는 발송 단계에서 본문 끝에 붙인다(모델이 빼도 검사 실패가 아니다)
+    elif mode == "close":
+        # [단위] 선물 수급은 억원 — 같은 줄에서 '선물 수급'을 '+2,483계약'처럼 쓰면 틀린 보고다.
+        #   미결제약정·거래량은 계약 단위가 맞고, '계약 아님' 같은 설명 문장도 통과시킨다.
+        bad_line = []
+        for ln in lines:
+            if "선물" not in ln or not re.search(r"[\d,]\s*계약", ln):
+                continue
+            if any(k in ln for k in ("미결제", "약정", "거래량", "계약 아님", "계약이 아니라")):
+                continue
+            bad_line.append(ln[:40])
+        if bad_line:
+            problems.append("선물 단위 오류('계약' 표기): " + bad_line[0])
+        try:
+            i = positions["🌙 애프터마켓 관전 포인트"]
+            block = "\n".join(lines[i + 1:])
+            if "애프터" not in block and "시간외" not in block:
+                problems.append("🌙 애프터마켓 관전 포인트 누락")
+            if len([ln for ln in block.splitlines() if ln.strip()]) < 4:
+                problems.append("🌙 항목 부족")
+        except KeyError:
+            pass
+    elif mode in AFTER_MODES:
+        try:
+            i = positions["🎯 만쥬 후보 1~3순위"]
+            j = positions.get("⛔ 추격 금지", len(lines))
+            block = "\n".join(lines[i + 1:j])
+            if len([ln for ln in block.splitlines() if ln.strip()]) < 4:
+                problems.append("🎯 후보 블록 항목 부족(종목·이슈·수급·이유)")
+        except KeyError:
+            pass
+        try:
+            i = positions["⛔ 추격 금지"]
+            tail = "\n".join(lines[i + 1:])
+            if "추격" not in tail:
+                problems.append("⛔ 추격 금지 문장 누락")
+        except KeyError:
+            pass
+        if mode == "after3" and "비중" not in body:
+            problems.append("3차 회차인데 비중 가이드 누락")
+        if mode in ("after2", "after3") and "직전" not in body and "1차" not in body:
+            problems.append("2·3차 회차인데 직전 회차 재점검 문장 누락")
 
     if "**" in body or "##" in body:
         problems.append("마크다운 금지 위반")
@@ -2003,7 +3380,7 @@ def validate_body(body, ftext, phase=None, min_chars=BODY_MIN, allowed=None, con
     return (not problems), problems
 
 
-def clean_body(text):
+def clean_body(text, headers=None):
     t = text.replace("\r", "").strip()
     t = re.sub(r"^\s*```[a-z]*\s*", "", t)
     t = t.replace("```", "")
@@ -2028,15 +3405,23 @@ def clean_body(text):
         else:
             blank = 0
         out.append(ln.strip())
-    return normalize_headers("\n".join(out).strip())
+    return normalize_headers("\n".join(out).strip(), headers)
 
 
-def build_header(slot):
+def build_header(slot, mode="intraday"):
     """텔레그램 공개 발송 헤더 — 작성 주체 표기는 넣지 않는다(2026-11-26 사용자 요청).
 
-    · 09:30 회차는 장이 막 열린 시각이라 '장초반 브리핑'으로 부른다(나머지는 '장중 브리핑').
+    · 09:30 회차는 장이 막 열린 시각이라 '장초반 브리핑'으로 부른다(나머지 장중은 '장중 브리핑').
+    · 점심·정규마감·애프터 만쥬는 회차 이름을 그대로 쓴다.
     · Gemini 작성 여부는 관제탑 타임라인 슬롯(src·statusLabel)에만 남긴다.
     """
+    if mode == "lunch":
+        return f"🦊 폭스시그널 · {slot} 점심 브리핑"
+    if mode == "close":
+        return f"🦊 폭스시그널 · {slot} 정규장 마감 브리핑"
+    if mode in AFTER_MODES:
+        stage = {"after1": "1차 탐색", "after2": "2차 재점검", "after3": "3차 최종"}[mode]
+        return f"🦊 폭스시그널 · {slot} 애프터마켓 만쥬 {stage}"
     label = "장초반 브리핑" if str(slot).strip().startswith("09:") else "장중 브리핑"
     return f"🦊 폭스시그널 · {slot} {label}"
 
@@ -2078,7 +3463,8 @@ def fallback_body(f, interpret_lines=None):
     fl = f.get("flows") or {}
     fu = f.get("futures")
     fx = f.get("fx")
-    lv = (f.get("levels") or {}).get("markets") or {}
+    # 오늘 것이 아닌 지지·저항(예: 일주일 전 값)으로 지금 위치를 말하지 않는다
+    lv = _levels_today(f) or {}
     kospi_lv = lv.get("코스피") or {}
     kosdaq_lv = lv.get("코스닥") or {}
 
@@ -2110,6 +3496,9 @@ def fallback_body(f, interpret_lines=None):
             action_line = "저항1 위 유지 — 주도 테마 눌림만 분할 대응"
         else:
             action_line = "지지~저항 사이 박스 — 관망하며 거래대금 동반 확인"
+    elif k["price"] is not None and k.get("prev_close") is not None:
+        action_line = ("전일 종가 위 유지 — 주도 테마 눌림만 분할" if k["price"] >= k["prev_close"]
+                       else "전일 종가 아래 — 반등 확인 전 추격 금지·비중 축소")
     else:
         action_line = "실측값 확인 전 관망"
     summary += f" — {action_line}"
@@ -2289,6 +3678,190 @@ def fallback_body(f, interpret_lines=None):
 
 
 # --------------------------------------------------------------------------- #
+# 회차별 대체 본문 — Gemini가 실패해도 실측값만으로 같은 5블록을 보낸다
+# --------------------------------------------------------------------------- #
+def _blocks_of(body, headers):
+    """본문을 {헤더: [줄]} 로 나눈다(헤더 문구가 정확히 일치하는 줄 기준)."""
+    order = [h for _, h in headers]
+    out, cur = {}, None
+    for ln in (body or "").splitlines():
+        s = ln.strip()
+        if s in order:
+            cur = s
+            out[cur] = []
+            continue
+        if cur is not None:
+            out[cur].append(ln)
+    return out
+
+
+def _levels_today(f):
+    """저장된 지지·저항이 '오늘' 것이 아니면 쓰지 않는다(지난 주 값으로 오늘을 말하지 않기)."""
+    lv = f.get("levels") or {}
+    if not lv.get("markets"):
+        return {}
+    if lv.get("date") and lv["date"] != f["asof"]["date"]:
+        return {}
+    return lv.get("markets") or {}
+
+
+def fallback_lunch(f, interpret_lines=None):
+    """점심 대체 본문 — 오전장 실측 + 오후 체크포인트."""
+    base = _blocks_of(fallback_body(f, interpret_lines), BLOCK_HEADERS)
+    k = (f.get("indices") or [{}])[0]
+    q = (f.get("indices") or [{}, {}])[1] if len(f.get("indices") or []) > 1 else {}
+    lv = _levels_today(f)
+    post = []
+    if k.get("price") is not None:
+        loc = []
+        if k.get("high") is not None and k.get("low") is not None:
+            loc.append(f"오전 박스 {k['low']:,.2f} ~ {k['high']:,.2f}")
+            loc.append(f"지금 {k['price']:,.2f}")
+        if k.get("prev_close") is not None:
+            loc.append(f"전일 종가 {k['prev_close']:,.2f} 대비 {'위' if k['price'] >= k['prev_close'] else '아래'}")
+        post.append("오전 흐름: " + " · ".join(loc))
+        hi, lo = k.get("high"), k.get("low")
+        if hi is not None:
+            post.append(f"① {hi:,.2f} 위 유지: 주도 테마 눌림만 분할, 추격 매수는 하지 않습니다")
+        if hi is not None and lo is not None:
+            post.append(f"② {lo:,.2f}~{hi:,.2f} 박스권: 관망하며 거래대금 동반 확인 전 신규 진입 보류")
+        if lo is not None:
+            post.append(f"③ {lo:,.2f} 아래 이탈: 비중 축소·현금 확보, 반등 전 물타기 금지")
+    kl = lv.get("코스피") or {}
+    if kl.get("s1") is not None:
+        post.append(f"기준선(오늘 값): 1차 지지 {kl['s1']:,.2f} · 저항1 {kl.get('r1'):,.2f}" if kl.get("r1") is not None
+                    else f"기준선(오늘 값): 1차 지지 {kl['s1']:,.2f}")
+    else:
+        post.append("기준선: 저장된 오늘 지지·저항 없음 — 정규장 고/저와 전일 종가로 판단합니다")
+    if q.get("price") is not None:
+        post.append(f"코스닥 {q['price']:,.2f} ({pct_text(q.get('pct'))}) — 오후에도 같은 방향인지 확인")
+    post.append("피할 것: 오전 급등 테마 추격, 거래대금 확인 전 신규 진입")
+    post.append(f"참고: 폭스 증시노트 {FOX_NOTE_URL}")
+    head = (f"{k.get('name') or '코스피'} {k.get('price') or '미수신'}"
+            f" · 오전장 결산 · 실측 요약")
+    return "\n".join([
+        head,
+        "📌 한줄 요약",
+        *base.get("📌 한줄 요약", []),
+        "📊 오전장 지수 & 매크로",
+        *base.get("📊 핵심 지표 & 매크로", []),
+        "💰 오전 수급 & 해석",
+        *base.get("💰 투자자별 수급 & 흐름 해석", []),
+        "🔥 300억↑ 주도 테마 & 대장주",
+        *base.get("🔥 장중 주도 테마 & 대장주 (300억↑ 실측)", []),
+        "🧭 오후 체크포인트",
+        *[f"- {x}" for x in post],
+    ])
+
+
+def fallback_close(f, interpret_lines=None):
+    """정규마감 대체 본문 — 15:30 확정 + 애프터 초반 실측."""
+    base = _blocks_of(fallback_body(f, interpret_lines), BLOCK_HEADERS)
+    aft = f.get("after") or {}
+    top = sorted([r for r in (aft.get("all") or []) if r.get("am_value_eok") is not None],
+                 key=lambda x: -(x.get("am_value_eok") or 0))[:4]
+    up = sorted([r for r in (aft.get("all") or []) if (r.get("am_pct") or 0) > 0],
+                key=lambda x: -(x.get("am_pct") or 0))[:3]
+    moon = []
+    s = aft.get("session") or {}
+    moon.append("시간외 세션: " + (s.get("label") or "미수신") + f" · 기준 {s.get('basisLabel') or '미수신'}")
+    for r in top:
+        moon.append("대금: " + _after_row_line(r))
+    for r in up:
+        moon.append("상승: " + _after_row_line(r))
+    if not top and not up:
+        moon.append("애프터마켓 초반 체결 미수신 — 0으로 채우지 않습니다")
+    moon.append("관전: 시간외 대금이 정규장 대금 대비 얼마나 붙는지, 야간선물 방향을 함께 봅니다")
+    moon.append("피할 것: 애프터 급등 추격·익일 시초가 무대응")
+    moon.append("체크포인트: 19:30 만쥬 최종 압축 전 시간외 대금 유지 여부")
+    k = (f.get("indices") or [{}])[0]
+    head = f"{k.get('name') or '코스피'} {('%.2f' % k['price']) if k.get('price') is not None else '미수신'} 정규장 마감 · 실측 요약"
+    return "\n".join([
+        head,
+        "📌 한줄 요약",
+        *base.get("📌 한줄 요약", []),
+        "📊 정규장 마감 지수 (15:30 확정)",
+        *base.get("📊 핵심 지표 & 매크로", []),
+        "💰 외인·기관 수급 (현물·선물 억원)",
+        *base.get("💰 투자자별 수급 & 흐름 해석", []),
+        "🔥 상한가 & 주도 테마",
+        *base.get("🔥 장중 주도 테마 & 대장주 (300억↑ 실측)", []),
+        "🌙 애프터마켓 관전 포인트",
+        *[f"- {x}" for x in moon],
+    ])
+
+
+def fallback_after(f, interpret_lines=None):
+    """애프터 만쥬 대체 본문 — 후보·추격 금지·제외를 실측 그대로."""
+    aft = f.get("after") or {}
+    picked = aft.get("picked") or []
+    k = (f.get("indices") or [{}])[0]
+    headline = (f"{picked[0]['name']} 시간외 {pct_text(picked[0].get('am_pct'))} · 후보 {len(picked)}종목 · 실측 요약"
+                if picked else "애프터 후보 0종목 — 조건 미달 · 실측 요약")
+    summary = []
+    summary.append(f"코스피 {('%.2f' % k['price']) if k.get('price') is not None else '미수신'} ({pct_text(k.get('pct'))}) · "
+                   f"코스닥 {pct_text((f.get('indices') or [{}, {}])[1].get('pct'))} (정규장 마감)")
+    fu = f.get("futures")
+    if fu:
+        summary.append(f"야간선물 {fu['price']:,.2f} ({pct_text(fu.get('pct'))}) · {fu.get('session') or ''}")
+    summary.append(f"시간외 세션 {(aft.get('session') or {}).get('label') or '미수신'}")
+    summary.append("이번 회차는 Gemini 실패로 실측 요약본을 보냅니다 — 후보 판단은 아래 수치로 하십시오")
+
+    risk = []
+    dart = aft.get("dart") or {}
+    risk.append("DART " + ("정상" if dart.get("ok") else f"미확인({dart.get('reason') or ''})"))
+    for x in aft.get("excluded") or []:
+        risk.append(f"{x['name']}: {x['reason']}")
+    if not risk:
+        risk.append("제외 종목 없음")
+
+    cand = []
+    for i, r in enumerate(picked, 1):
+        cand.append(_after_row_line(r, i))
+        cand.append("  근거: " + (" / ".join(r.get("why") or []) or "실측 값만"))
+        if r.get("issue"):
+            cand.append("  이슈: " + str(r["issue"]))
+    if not picked:
+        cand.append("후보 0종목 — 통합 대금 300억↑·시간외 상승·악재 공시 없음 조건을 모두 만족한 종목이 없습니다")
+
+    chase = [f"{r['name']}: {r['reason']}" for r in (aft.get("chase") or [])] or ["오늘 과열·급등으로 걸러낸 종목 없음"]
+    night = []
+    if fu:
+        night.append(f"야간선물 {fu['price']:,.2f} ({pct_text(fu.get('pct'))}, {fu.get('session') or ''})"
+                     + (f" · 베이시스 {sgn(fu.get('basis'), 2)}p" if fu.get("basis") is not None else ""))
+    else:
+        night.append("야간선물 미수신")
+    fl = f.get("flows") or {}
+    if fl.get("spot_foreign_total") is not None:
+        night.append(f"외국인 현물 {sgn(fl['spot_foreign_total'])}억 · "
+                     f"선물 {sgn((fl.get('fut') or {}).get('foreign'))}억 (억원 단위)")
+    night.append("체크포인트: 20:00 시간외 마감까지 대금 유지 여부 · 야간선물 방향 · 익일 시초가")
+    return "\n".join([
+        headline,
+        "📌 한줄 요약",
+        " · ".join(summary),
+        "🚫 공시·리스크 필터",
+        *[f"- {x}" for x in risk],
+        "🎯 만쥬 후보 1~3순위",
+        *[f"- {x}" for x in cand],
+        "⛔ 추격 금지",
+        *[f"- {x}" for x in chase],
+        "🌙 야간선물 & 시장 체크포인트",
+        *[f"- {x}" for x in night],
+    ])
+
+
+def fallback_body_for_mode(f, mode="intraday", interpret_lines=None):
+    if mode == "lunch":
+        return fallback_lunch(f, interpret_lines)
+    if mode == "close":
+        return fallback_close(f, interpret_lines)
+    if mode in AFTER_MODES:
+        return fallback_after(f, interpret_lines)
+    return fallback_body(f, interpret_lines)
+
+
+# --------------------------------------------------------------------------- #
 # 발송
 # --------------------------------------------------------------------------- #
 def send_telegram(token, chat_id, text, timeout=20, retries=3):
@@ -2339,6 +3912,59 @@ def _hm_minutes(t):
         return int(a[0]) * 60 + int(a[1])
     except (IndexError, ValueError):
         return 0
+
+
+def resolve_mode(slot=None, explicit=None):
+    """실행 시각(--slot) → 회차 모드.
+
+    · --mode 로 고정하면 그 값을 쓴다(수동 검사용).
+    · 계획 슬롯(12:20·16:05·17:30·19:00·19:30)과 25분 안이면 그 회차,
+      아니면 기존 장중 속보(intraday)다. 25분은 예약 지연(cron-job.org→Actions 대기) 여유다.
+    """
+    if explicit and explicit != "auto":
+        return explicit
+    s = str(slot or kst_now().strftime("%H:%M")).strip()
+    if s in SLOT_MODES:
+        return SLOT_MODES[s]
+    m = _hm_minutes(s)
+    if not s:
+        n = kst_now()
+        m = n.hour * 60 + n.minute
+    if SLOT_MODES:
+        near = min(SLOT_MODES, key=lambda x: abs(_hm_minutes(x) - m))
+        if abs(_hm_minutes(near) - m) <= 25:
+            return SLOT_MODES[near]
+    return "intraday"
+
+
+def canonical_slot(slot, mode=None):
+    """중복 발송 가드에 쓰는 정식 회차 이름 — 12:22 실행도 '12:20' 회차로 본다."""
+    s = str(slot or "").strip()
+    mode = mode or resolve_mode(s)
+    if mode == "intraday":
+        return target_slot(s)
+    if s in SLOT_MODES and SLOT_MODES[s] == mode:
+        return s
+    m = _hm_minutes(s) if s else (kst_now().hour * 60 + kst_now().minute)
+    cands = [k for k, v in SLOT_MODES.items() if v == mode]
+    if not cands:
+        return s
+    return min(cands, key=lambda x: abs(_hm_minutes(x) - m))
+
+
+def slot_label_text(slot, mode):
+    """FACTS·프롬프트에 넣는 회차 표기."""
+    if mode == "lunch":
+        return f"{slot} 점심 브리핑 — 오전장(09:00~12:00) 결산"
+    if mode == "close":
+        return f"{slot} 정규장 마감 브리핑 — 15:30 정규장 확정"
+    if mode == "after1":
+        return f"{slot} 애프터마켓 만쥬 1차 — 주도 후보 탐색(추격 금지)"
+    if mode == "after2":
+        return f"{slot} 애프터마켓 만쥬 2차 — 1차 후보 대금·가격 유지 재점검"
+    if mode == "after3":
+        return f"{slot} 애프터마켓 만쥬 3차 — 최종 압축·비중 가이드"
+    return f"{slot} 장중 속보"
 
 
 def target_slot(t):
@@ -2450,12 +4076,17 @@ def prev_done_slot(slots, slot_t):
 def slot_done_today(script_dir, slot_t):
     """오늘 그 회차가 이미 기록됐는지 — 예약이 중복·지연 발송되는 것을 막는다.
 
+    · 새 회차(점심·정규마감·애프터)는 발송 원장(gemini_telegram_sent.json)으로 판단한다.
+    · 장중 회차는 원장이 없으면 기존처럼 관제탑 타임라인 슬롯도 본다(기존 기록 호환).
     반환: (이미 완료, 슬롯 dict 또는 None). 관제탑 저장소를 못 찾으면 False.
     """
     root = dashboard_root(script_dir)
     if not root:
         return False, None
     now = kst_now()
+    ent = ledger_entry(script_dir, now.strftime("%Y-%m-%d"), slot_t)
+    if ent:
+        return True, ent
     try:
         data = load_timeline(flow_paths(root)[0], now)
     except Exception:  # noqa: BLE001
@@ -2934,7 +4565,9 @@ def write_timeline(root, slot_t, slot, now, patch_html=True):
     return changed, data
 
 
-SOFT_PROBLEMS = ("근거 없는 숫자", "근거 없는 원인 어휘", "분량 부족")
+SOFT_PROBLEMS = ("근거 없는 숫자", "근거 없는 원인 어휘", "분량 부족", "줄 수 부족",
+                 "섹션 누락", "섹션 순서", "한줄 요약", "🎯", "⛔", "🌙", "🧭", "🔥",
+                 "선물 단위", "폭스 증시노트", "3차 회차", "2·3차 회차")
 
 
 def only_soft_problems(problems):
@@ -3116,28 +4749,113 @@ def apply_timeline(facts, slot_t, measured, body, generator, script_dir,
 
 
 # --------------------------------------------------------------------------- #
+# 발송 원장 (중복 방지 + 직전 회차 후보 재점검)
+#
+#   관제탑 타임라인(flow_timeline_today.json)은 장중 5회차만 담는 표라서
+#   12:20·16:05·17:30·19:00·19:30 은 그릴 자리가 없다(슬롯을 늘리면 1·7번 탭 화면이 깨진다).
+#   그래서 새 회차는 public/data/gemini_telegram_sent.json 에 발송 기록을 남긴다.
+#     · 중복 발송 가드(같은 회차 두 번 발송 방지)
+#     · 19:00·19:30 의 '1차 후보 대금·가격 유지 여부' 비교 기준
+# --------------------------------------------------------------------------- #
+def ledger_path(script_dir):
+    root = dashboard_root(script_dir)
+    return os.path.join(root, SENT_LEDGER_REL) if root else None
+
+
+def load_ledger(script_dir):
+    """{schema, sent: {날짜: {회차: 기록}}} — 없거나 꺠졌으면 버린다."""
+    data = {"schema": 1, "sent": {}}
+    p = ledger_path(script_dir)
+    if not p or not os.path.exists(p):
+        return data
+    try:
+        with open(p, encoding="utf-8") as fh:
+            d = json.load(fh)
+    except Exception:  # noqa: BLE001
+        return data
+    if isinstance(d.get("sent"), dict):
+        data["sent"] = d["sent"]
+    return data
+
+
+def ledger_entry(script_dir, date, slot):
+    return ((load_ledger(script_dir).get("sent") or {}).get(date) or {}).get(slot)
+
+
+def ledger_prev_entries(script_dir, date, before_slot, limit=2):
+    """오늘 before_slot 이전에 보낸 애프터 회차 — 최근 것부터(1차 후보 비교용)."""
+    slots = ((load_ledger(script_dir).get("sent") or {}).get(date) or {})
+    cutoff = _hm_minutes(before_slot)
+    out = []
+    for t, ent in slots.items():
+        if not isinstance(ent, dict):
+            continue
+        if (ent.get("mode") or "") not in AFTER_MODES:
+            continue
+        if _hm_minutes(t) >= cutoff:
+            continue
+        out.append({"slot": t, **(ent or {})})
+    out.sort(key=lambda x: _hm_minutes(x["slot"]), reverse=True)
+    return out[:limit]
+
+
+def record_sent(script_dir, slot, entry, push=False):
+    """발송 기록을 원장에 쓰고 커밋한다(실패해도 발송은 성공이므로 예외를 던지지 않는다)."""
+    p = ledger_path(script_dir)
+    if not p:
+        return False, "관제탑 저장소 없음"
+    data = load_ledger(script_dir)
+    today = kst_now().strftime("%Y-%m-%d")
+    day = data["sent"].setdefault(today, {})
+    day[slot] = entry
+    # 보관은 최근 14일만 (파일이 무한히 자라지 않게)
+    keep = sorted(data["sent"].keys())[-14:]
+    data["sent"] = {k: data["sent"][k] for k in keep}
+    try:
+        with open(p, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=1)
+    except Exception as e:  # noqa: BLE001
+        return False, f"원장 쓰기 실패: {str(e)[:80]}"
+    rr = repo_root_of(p)
+    if not rr:
+        return True, "원장 저장(깃 저장소 없음)"
+    msg = f"chore(발송원장): {kst_now().strftime('%m/%d')} {slot} {MODE_LABEL.get(entry.get('mode'), '')} 회차 기록"
+    return git_commit_push(rr, [p], msg, push=push)
+
+
+# --------------------------------------------------------------------------- #
 # 실행
 # --------------------------------------------------------------------------- #
-def market_guard(facts, force=False):
-    """휴장·장외에 잘못 보내지 않는다. (skip, reason)"""
+def market_guard(facts, force=False, mode="intraday"):
+    """휴장·장외에 잘못 보내지 않는다. (skip, reason)
+
+    회차별 운영 시각대가 다르다 — 12:20 점심은 장중, 16:05·17:30·19:00·19:30 은 장 마감 뒤다.
+    """
     now = kst_now()
     if force:
         return False, "force"
     if now.weekday() >= 5:
         return True, "주말"
     minutes = now.hour * 60 + now.minute
-    if minutes < 8 * 60 + 50 or minutes > 15 * 60 + 40:
-        return True, f"장외 시간({now.strftime('%H:%M')})"
+    lo, hi = MODE_WINDOW.get(mode, MODE_WINDOW["intraday"])
+    if minutes < lo or minutes > hi:
+        return True, (f"장외 시간({now.strftime('%H:%M')}) — {MODE_LABEL.get(mode, mode)}"
+                      f" 운영창 {lo // 60:02d}:{lo % 60:02d}~{hi // 60:02d}:{hi % 60:02d} 밖")
     biz = (facts.get("flows") or {}).get("basis_date")
     today = now.strftime("%Y%m%d")
     ms = facts.get("market_status")
     if biz and biz != today and ms == "CLOSE":
         return True, f"휴장 추정(수급 기준일 {biz})"
+    if mode in AFTER_MODES or mode == "close":
+        # 장 마감 뒤 회차 — 등락률 0·거래대금 없음이면 오늘 장이 없었던 날(휴장)이다
+        k = (facts.get("indices") or [{}])[0]
+        if k.get("stale") and not k.get("value_eok"):
+            return True, "휴장 추정(지수·거래대금 집계 없음)"
     return False, "장중"
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="폭스시그널 장중 브리핑 (Gemini → 텔레그램)")
+    ap = argparse.ArgumentParser(description="폭스시그널 정시 브리핑 (Gemini → 텔레그램: 장중·점심·정규마감·애프터 만쥬)")
     ap.add_argument("--dry-run", action="store_true", help="발송하지 않고 본문만 출력")
     ap.add_argument("--print-facts", action="store_true", help="수집한 FACTS만 출력")
     ap.add_argument("--slot", default=None, help="헤더 시각 표기 (기본: 현재 KST HH:MM)")
@@ -3169,6 +4887,11 @@ def main(argv=None):
                     help="타임라인 커밋을 원격에 push (GitHub Actions 에서는 자동)")
     ap.add_argument("--skip-if-done", action="store_true",
                     help="오늘 그 회차가 이미 기록됐으면 발송·생성 없이 종료(기본 운영 실행은 이 가드가 자동 적용)")
+    ap.add_argument("--mode", default=None, choices=["auto", "intraday", "lunch", "close",
+                                                      "after1", "after2", "after3"],
+                    help="회차 모드 고정 (기본 auto: --slot 시각으로 결정)")
+    ap.add_argument("--prev-slot", default=None,
+                    help="직전 회차 후보 비교 기준 슬롯 (기본: 오늘 원장에서 자동)")
     args = ap.parse_args(argv)
 
     if args.summary:
@@ -3200,6 +4923,12 @@ def main(argv=None):
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
 
+    # ── 회차 모드 결정 (12:20 점심 · 16:05 정규마감 · 17:30/19:00/19:30 만쥬 / 기존 장중) ──
+    run_slot = (args.slot or kst_now().strftime("%H:%M")).strip()
+    mode = resolve_mode(run_slot, args.mode)
+    pre_slot = canonical_slot(args.timeline_slot or run_slot, mode)
+    log(f"🗓 회차 {pre_slot} · 모드 {mode}({MODE_LABEL.get(mode, mode)})")
+
     # ── 중복 발송 가드 (2026-11-27) ──────────────────────────────────────
     #   cron-job.org 가 정시에 부른 뒤 GitHub 자체 cron 이 몇 분 늦게 따라붙으면
     #   같은 회차가 두 번 발송됐다. 일반 운영 실행(--dry-run·--force 아님)이면
@@ -3208,7 +4937,6 @@ def main(argv=None):
     #   · --dry-run : 발송하지 않는 검사 — 생성·검증을 해 볼 수 있게 통과
     #   · --timeline-from : 저장된 발송본으로 타임라인만 재생성 — 가드 대상 아님
     if not args.timeline_from and not args.dry_run and not args.force:
-        pre_slot = target_slot(args.timeline_slot or args.slot or kst_now().strftime("%H:%M"))
         done_already, done_slot = slot_done_today(script_dir, pre_slot)
         if done_already:
             measured = (done_slot or {}).get("measured") or "-"
@@ -3225,7 +4953,6 @@ def main(argv=None):
 
     # 예전 --skip-if-done 플래그도 그대로 받는다(dry-run 검사·수동 백업 호출호환)
     if args.skip_if_done and not args.timeline_from and (args.dry_run or args.force):
-        pre_slot = target_slot(args.timeline_slot or args.slot or kst_now().strftime("%H:%M"))
         done_already, done_slot = slot_done_today(script_dir, pre_slot)
         if done_already:
             log(f"⏭ {pre_slot} 회차는 오늘 이미 기록됐습니다(발송 {(done_slot or {}).get('measured') or '-'}) — 중복 발송 생략")
@@ -3234,12 +4961,36 @@ def main(argv=None):
                                      "slot": pre_slot, "timeline_slot": done_slot})
             return 0
 
+    tabs_holder = {}
     facts = collect(script_dir, use_fixture=args.fixture,
-                    deep=not args.no_deep, deep_budget=args.deep_budget)
-    ftext = facts_text(facts)
+                    deep=not args.no_deep, deep_budget=args.deep_budget,
+                    keep_tabs=tabs_holder)
+    # 회차별 실측 보강 — 점심·정규마감·애프터 만쥬는 DART·KRX 플래그·시간외 후보 풀이 더 필요하다
+    prev_entries = None
+    if mode in AFTER_MODES:
+        prev_entries = ledger_prev_entries(script_dir, kst_now().strftime("%Y-%m-%d"),
+                                           args.prev_slot or pre_slot)
+        if prev_entries:
+            log("↩ 직전 회차 원장 " + ", ".join(e.get("slot", "") for e in prev_entries) + " — 재점검 대상")
+    try:
+        facts = augment_mode_facts(script_dir, facts, tabs_holder.get("tabs") or {}, mode,
+                                   prev_entries=prev_entries)
+    except Exception as e:  # noqa: BLE001 — 보강이 실패해도 본문은 실측 기본값으로 만든다
+        log(f"⚠️ 회차 보강 실패 — {str(e)[:120]}")
+        facts.setdefault("errors", []).append(f"augment: {str(e)[:60]}")
+
+    if mode == "lunch":
+        ftext = lunch_facts_text(facts)
+    elif mode == "close":
+        ftext = close_facts_text(facts)
+    elif mode in AFTER_MODES:
+        ftext = after_facts_text(facts)
+    else:
+        ftext = facts_text(facts)
 
     # 오늘 이미 발표한 시나리오·기준선 — 모델이 다른 기준선을 쓰지 않게 계산기에 붙인다
-    baseline_txt = "" if args.no_ai else briefing_baseline_text(script_dir)
+    #  (장중·점심·정규마감까지만. 애프터는 오늘 장중 기준선을 후보 판단에 끌어오지 않게 붙이지 않는다)
+    baseline_txt = "" if (args.no_ai or mode in AFTER_MODES) else briefing_baseline_text(script_dir)
     if baseline_txt:
         ftext = ftext + "\n" + baseline_txt
         log(f"📌 오늘 브리핑 기준선 발췌 {baseline_txt.count(chr(10))}줄 — FACTS에 함께 전달")
@@ -3248,15 +4999,21 @@ def main(argv=None):
         print(ftext)
         return 0
 
-    skip, reason = market_guard(facts, force=args.force)
+    skip, reason = market_guard(facts, force=args.force, mode=mode)
     if skip:
         log(f"⏭ 발송 생략 — {reason}")
         if args.out:
-            write_out(args.out, {"skipped": True, "reason": reason, "facts": facts})
+            write_out(args.out, {"skipped": True, "reason": reason, "mode": mode, "facts": facts})
         return 0
 
     slot = args.slot or facts["asof"]["time"]
-    header = build_header(slot)
+    header = build_header(slot, mode)
+    sys_prompt = system_prompt_for_mode(mode)
+    v_headers = headers_for_mode(mode)
+    v_lo, v_hi = char_range_for_mode(mode)
+    v_plan = {"mode": mode, "headers": v_headers, "max": v_hi}
+    if mode != "intraday":
+        v_plan["min"] = v_lo
 
     gens = []
     body = None
@@ -3273,7 +5030,7 @@ def main(argv=None):
         allowed = allowed_numbers(ftext, ctx_text)
         log(f"🔢 숫자 허용 — FACTS {len(numbers_in(ftext))}개 + 기준선·브리핑 원문 {len(ctx_text):,}자 "
             f"→ 허용 표기 {len(allowed):,}개")
-        base_text = f"FACTS:\n{ftext}\n\n위 FACTS만으로 5블록 장중 브리핑 본문을 작성하라."
+        base_text = user_prompt_for_mode(mode, ftext)
         started = time.time()
 
         def model_timeout(name):
@@ -3295,14 +5052,17 @@ def main(argv=None):
                     try:
                         t0 = time.time()
                         text, usage = call_gemini(
-                            api_key, model, SYSTEM_PROMPT, prompt,
+                            api_key, model, sys_prompt, prompt,
                             timeout=model_timeout(model),
                             max_tokens=args.max_tokens,
                             thinking_budget=0,
                         )
-                        cand = clean_body(text)
-                        ok, problems = validate_body(cand, ftext, phase=(facts.get("tabs") or {}).get("session_phase"),
-                                                     min_chars=body_min_chars(facts), allowed=allowed)
+                        cand = clean_body(text, v_headers)
+                        ok, problems = validate_body(
+                            cand, ftext,
+                            phase=((facts.get("tabs") or {}).get("session_phase")
+                                   if mode == "intraday" else None),
+                            min_chars=body_min_chars(facts), allowed=allowed, plan=v_plan)
                         gens.append({"model": model, "pass": pass_no, "attempt": attempt, "ok": ok,
                                      "problems": problems, "chars": len(cand),
                                      "sec": round(time.time() - t0, 1), "usage": usage})
@@ -3396,7 +5156,7 @@ def main(argv=None):
 
     generator = "gemini"
     if not body:
-        body = fallback_body(facts, interpret_lines=salvage_lines)
+        body = fallback_body_for_mode(facts, mode, interpret_lines=salvage_lines)
         generator = "fallback"
         note = (f" — 검수한 [해석] {len(salvage_lines)}줄 구제" if salvage_lines else "")
         validation = {"ok": True,
@@ -3407,8 +5167,11 @@ def main(argv=None):
     # Gemini 실패 시에만 '실측 요약'임을 밝힌다(공개 헤더에는 AI 표기를 넣지 않는다)
     header_line = header if generator == "gemini" else f"{header} (실측 요약)"
     message = f"{header_line}\n{body}".strip()
-    if generator == "gemini" and CHECKER_URL not in message:
-        message += "\n" + CHECKER_URL
+    if generator == "gemini":
+        # 점심은 고정 링크가 폭스 증시노트, 나머지는 1초 체커(기존 場중 동작 유지)
+        want = FOX_NOTE_URL if mode == "lunch" else CHECKER_URL
+        if want not in message:
+            message += "\n" + want
     message = fit_telegram(message)
 
     print("\n" + "=" * 60)
@@ -3432,13 +5195,35 @@ def main(argv=None):
     #   · GitHub Actions 에서는 JSON 만 바꾼다 — index.html 내장 블록까지 건드리면
     #     30분 자동동기화와 같은 파일을 동시에 고쳐 push 충돌이 난다.
     #     (동적 관제탑은 JSON 을 15초마다 읽고, 정적 Pages 는 다음 동기화 때 따라온다)
+    #   · 타임라인은 정해진 9개 슬롯(08:50~16:00)만 그린다. 점심·정규마감·애프터 회차는
+    #     슬롯을 늘리면 1·7번 탭 화면이 깨지므로 원장(gemini_telegram_sent.json)에만 남긴다.
+    in_ci = os.environ.get("GITHUB_ACTIONS") == "true"
+    push_git = bool(args.push_timeline) or in_ci
     if not args.no_timeline and (message_id or args.timeline_write):
-        slot_t = target_slot(args.timeline_slot or slot)
-        in_ci = os.environ.get("GITHUB_ACTIONS") == "true"
-        apply_timeline(facts, slot_t, facts["asof"]["time"], message, generator, script_dir,
-                       write=True,
-                       push=bool(args.push_timeline) or in_ci,
-                       patch_html=(not args.no_html) and not in_ci)
+        if mode == "intraday":
+            slot_t = target_slot(args.timeline_slot or slot)
+            apply_timeline(facts, slot_t, facts["asof"]["time"], message, generator, script_dir,
+                           write=True, push=push_git,
+                           patch_html=(not args.no_html) and not in_ci)
+        else:
+            log(f"🗂 타임라인 생략 — {MODE_LABEL.get(mode, mode)} 회차는 원장에만 기록합니다"
+                "(관제탑 1·7번 타임라인은 08:50~16:00 정규 슬롯만 그림)")
+
+    # ── 발송 원장 기록 — 중복 방지 + 다음 애프터 회차의 '1차 후보' 비교 기준 ────
+    if message_id or args.timeline_write:
+        cand_records = []
+        for r in ((facts.get("after") or {}).get("picked") or [])[:3]:
+            cand_records.append({"code": r.get("code"), "name": r.get("name"),
+                                 "am_pct": r.get("am_pct"), "am_price": r.get("am_price"),
+                                 "am_value_eok": r.get("am_value_eok"),
+                                 "total_value_eok": r.get("total_value_eok"),
+                                 "score": r.get("score")})
+        entry = {"mode": mode, "at": kst_now().strftime("%H:%M"),
+                 "measured": facts["asof"]["time"], "message_id": message_id,
+                 "generator": generator, "chars": len(message),
+                 "candidates": cand_records}
+        ok, note = record_sent(script_dir, pre_slot, entry, push=push_git)
+        log(("✓ " if ok else "⚠️ ") + f"발송 원장({pre_slot}): {note}")
 
     if args.out_text:
         os.makedirs(os.path.dirname(os.path.abspath(args.out_text)), exist_ok=True)
@@ -3446,7 +5231,8 @@ def main(argv=None):
             fh.write(message + "\n")
     if args.out:
         write_out(args.out, {
-            "ok": True, "generator": generator, "model": gens[-1]["model"] if gens else None,
+            "ok": True, "mode": mode, "generator": generator,
+            "model": gens[-1]["model"] if gens else None,
             "validation": validation, "generations": gens, "message": message,
             "message_chars": len(message),
             "message_id": message_id, "slot": slot, "facts": facts, "facts_text": ftext,
@@ -3465,7 +5251,7 @@ def print_summary(path):
     if d.get("skipped"):
         print(f"- 생략 사유: {d.get('reason')}")
         return
-    print(f"- 생성기: **{d.get('generator')}** · 모델: `{d.get('model')}`")
+    print(f"- 생성기: **{d.get('generator')}** · 모델: `{d.get('model')}` · 회차: `{d.get('mode') or 'intraday'}`")
     print(f"- 본문 길이: **{d.get('message_chars') or len(d.get('message') or '')}자** (텔레그램 한도 4,096자)")
     print(f"- 텔레그램 message_id: `{d.get('message_id')}`")
     print(f"- 검증: `{d.get('validation')}`")
