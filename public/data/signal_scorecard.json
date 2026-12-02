@@ -1,17 +1,17 @@
 {
  "schema": "fox-signal-scorecard/v1",
- "updatedAt": "2026-12-02T16:26:17+09:00",
+ "updatedAt": "2026-12-02T20:19:49+09:00",
  "asOfTradingDay": "2026-12-02",
  "basis": "네이버 일봉(OHLC) 실측 · 브리핑·초안에 적힌 종목·기준선만 채점(해석 없음)",
- "headline": "비나텍 2726억 +0.24% · 엑스게이트 2721억 +0.97%",
+ "headline": "엑스게이트 2721억 +1.78%",
  "summary": {
   "measured": 7,
-  "up": 2,
-  "down": 3,
+  "up": 1,
+  "down": 4,
   "held": 2,
   "broken": 0,
-  "pending": 0,
-  "items": 7
+  "pending": 4,
+  "items": 11
  },
  "items": [
   {
@@ -31,8 +31,8 @@
     "open": 20000.0,
     "high": 20500.0,
     "low": 19260.0,
-    "close": 19840.0,
-    "changePct": 0.97,
+    "close": 20000.0,
+    "changePct": 1.78,
     "verdict": "상승"
    }
   },
@@ -53,8 +53,8 @@
     "open": 16150.0,
     "high": 16470.0,
     "low": 15950.0,
-    "close": 16150.0,
-    "changePct": -1.34,
+    "close": 16040.0,
+    "changePct": -2.02,
     "verdict": "하락"
    }
   },
@@ -74,9 +74,9 @@
     "prevClose": 480000.0,
     "open": 480500.0,
     "high": 487500.0,
-    "low": 461000.0,
-    "close": 463500.0,
-    "changePct": -3.44,
+    "low": 459000.0,
+    "close": 460000.0,
+    "changePct": -4.17,
     "verdict": "하락"
    }
   },
@@ -90,16 +90,16 @@
    "signalAt": "2026-12-01T20:00:00+09:00",
    "targetTradeDate": "2026-12-02",
    "valueEok": 2726.0,
-   "verdict": "상승",
+   "verdict": "하락",
    "result": {
     "tradeDate": "2026-12-02",
     "prevClose": 123400.0,
     "open": 128600.0,
     "high": 136600.0,
-    "low": 121700.0,
-    "close": 123700.0,
-    "changePct": 0.24,
-    "verdict": "상승"
+    "low": 119800.0,
+    "close": 120500.0,
+    "changePct": -2.35,
+    "verdict": "하락"
    }
   },
   {
@@ -118,9 +118,9 @@
     "prevClose": 49200.0,
     "open": 49950.0,
     "high": 50200.0,
-    "low": 48400.0,
-    "close": 48500.0,
-    "changePct": -1.42,
+    "low": 47600.0,
+    "close": 47950.0,
+    "changePct": -2.54,
     "verdict": "하락"
    }
   },
@@ -169,39 +169,104 @@
    }
   }
  ],
- "pending": [],
+ "pending": [
+  {
+   "id": "stock:298040:2026-12-02:17:30 애프터마켓 1차 압축 브리핑",
+   "kind": "stock",
+   "name": "효성중공업",
+   "code": "298040",
+   "source": "briefings/2026-12-02_1730.md",
+   "sourceLabel": "17:30 애프터마켓 1차 압축 브리핑",
+   "signalAt": "2026-12-02T17:30:00+09:00",
+   "targetTradeDate": null,
+   "valueEok": 2658.0,
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
+   }
+  },
+  {
+   "id": "stock:009150:2026-12-02:17:30 애프터마켓 1차 압축 브리핑",
+   "kind": "stock",
+   "name": "삼성전기",
+   "code": "009150",
+   "source": "briefings/2026-12-02_1730.md",
+   "sourceLabel": "17:30 애프터마켓 1차 압축 브리핑",
+   "signalAt": "2026-12-02T17:30:00+09:00",
+   "targetTradeDate": null,
+   "valueEok": 7894.0,
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
+   }
+  },
+  {
+   "id": "stock:006400:2026-12-02:17:30 애프터마켓 1차 압축 브리핑",
+   "kind": "stock",
+   "name": "삼성SDI",
+   "code": "006400",
+   "source": "briefings/2026-12-02_1730.md",
+   "sourceLabel": "17:30 애프터마켓 1차 압축 브리핑",
+   "signalAt": "2026-12-02T17:30:00+09:00",
+   "targetTradeDate": null,
+   "valueEok": 3809.0,
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
+   }
+  },
+  {
+   "id": "stock:402340:2026-12-02:17:30 애프터마켓 1차 압축 브리핑",
+   "kind": "stock",
+   "name": "SK스퀘어",
+   "code": "402340",
+   "source": "briefings/2026-12-02_1730.md",
+   "sourceLabel": "17:30 애프터마켓 1차 압축 브리핑",
+   "signalAt": "2026-12-02T17:30:00+09:00",
+   "targetTradeDate": null,
+   "valueEok": 8182.0,
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
+   }
+  }
+ ],
  "supply": {
-  "basisLabel": "2026-11-30(월)",
-  "basisDate": "20261130",
+  "basisLabel": "2026-12-01(화)",
+  "basisDate": "20261201",
   "source": "네이버 종목별 투자자별 매매동향(거래소 확정)",
   "confirmed": true,
   "foreignBuy": [
    {
-    "code": "000660",
-    "name": "SK하이닉스",
-    "market": "코스피",
-    "pct": 12.42,
-    "foreignEok": 14919.3,
-    "organEok": -9208.6,
-    "valueText": "61,656억"
-   },
-   {
     "code": "005930",
     "name": "삼성전자",
     "market": "코스피",
-    "pct": 6.46,
-    "foreignEok": 9823.0,
-    "organEok": -2039.5,
-    "valueText": "33,340억"
+    "pct": 1.94,
+    "foreignEok": 5976.9,
+    "organEok": -401.3,
+    "valueText": "31,150억"
+   },
+   {
+    "code": "000660",
+    "name": "SK하이닉스",
+    "market": "코스피",
+    "pct": 2.96,
+    "foreignEok": 1488.3,
+    "organEok": -5910.9,
+    "valueText": "47,222억"
    },
    {
     "code": "009150",
     "name": "삼성전기",
     "market": "코스피",
-    "pct": 11.06,
-    "foreignEok": 2442.5,
-    "organEok": 923.5,
-    "valueText": "9,735억"
+    "pct": 4.81,
+    "foreignEok": 1026.5,
+    "organEok": 902.5,
+    "valueText": "9,777억"
    }
   ],
   "organBuy": [
@@ -209,80 +274,67 @@
     "code": "402340",
     "name": "SK스퀘어",
     "market": "코스피",
-    "pct": 13.25,
-    "foreignEok": 95.2,
-    "organEok": 927.6,
-    "valueText": "5,107억"
+    "pct": 4.37,
+    "foreignEok": -293.1,
+    "organEok": 1022.7,
+    "valueText": "6,074억"
    },
    {
     "code": "009150",
     "name": "삼성전기",
     "market": "코스피",
-    "pct": 11.06,
-    "foreignEok": 2442.5,
-    "organEok": 923.5,
-    "valueText": "9,735억"
+    "pct": 4.81,
+    "foreignEok": 1026.5,
+    "organEok": 902.5,
+    "valueText": "9,777억"
    },
    {
-    "code": "039490",
-    "name": "키움증권",
+    "code": "006400",
+    "name": "삼성SDI",
     "market": "코스피",
-    "pct": 7.55,
-    "foreignEok": -494.3,
-    "organEok": 535.6,
-    "valueText": "499억"
+    "pct": 1.8,
+    "foreignEok": -7.0,
+    "organEok": 411.6,
+    "valueText": "2,117억"
    }
   ],
   "foreignSell": [
    {
+    "code": "402340",
+    "name": "SK스퀘어",
+    "market": "코스피",
+    "pct": 4.37,
+    "foreignEok": -293.1,
+    "organEok": 1022.7,
+    "valueText": "6,074억"
+   },
+   {
+    "code": "012330",
+    "name": "현대모비스",
+    "market": "코스피",
+    "pct": -3.5,
+    "foreignEok": -163.0,
+    "organEok": -140.6,
+    "valueText": "720억"
+   },
+   {
     "code": "039490",
     "name": "키움증권",
     "market": "코스피",
-    "pct": 7.55,
-    "foreignEok": -494.3,
-    "organEok": 535.6,
-    "valueText": "499억"
-   },
-   {
-    "code": "006800",
-    "name": "미래에셋증권",
-    "market": "코스피",
-    "pct": 8.35,
-    "foreignEok": -277.0,
-    "organEok": 171.8,
-    "valueText": "455억"
-   },
-   {
-    "code": "036930",
-    "name": "주성엔지니어링",
-    "market": "코스닥",
-    "pct": 6.58,
-    "foreignEok": -185.8,
-    "organEok": 135.4,
-    "valueText": "2,403억"
+    "pct": -2.34,
+    "foreignEok": -153.4,
+    "organEok": 127.5,
+    "valueText": "327억"
    }
   ]
  },
  "leaders": [
   {
-   "name": "비나텍",
-   "code": "126340",
-   "valueEok": 2726.0,
-   "changePct": 0.24,
-   "close": 123700.0,
-   "tradeDate": "2026-12-02",
-   "theme": null,
-   "themePct": null,
-   "themeRank": null,
-   "lowLiquidity": false,
-   "valueBasis": "KRX 일별매매정보 확정"
-  },
-  {
    "name": "엑스게이트",
    "code": "356680",
    "valueEok": 2721.0,
-   "changePct": 0.97,
-   "close": 19840.0,
+   "changePct": 1.78,
+   "close": 20000.0,
    "tradeDate": "2026-12-02",
    "theme": null,
    "themePct": null,
@@ -308,7 +360,7 @@
   ],
   "briefings": [
    "briefings/2026-12-02_0730.md",
-   "briefings/2026-12-02_1600.md",
+   "briefings/2026-12-02_1730.md",
    "briefings/2026-12-01_0730.md",
    "briefings/2026-12-01_2000.md"
   ]
