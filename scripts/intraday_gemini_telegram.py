@@ -5440,6 +5440,334 @@ def load_flow_timeline(script_dir, now=None):
     return None, None
 
 
+# --------------------------------------------------------------------------- #
+# 📊 인포그램 정시 스냅샷 (2026-12-03)
+#
+#   스튜디오 `📊 인포그램`의 장전·점심·장마감·통합마감 버튼은 '그 시각에 측정한 값'을
+#   그려야 한다. 14시에 점심 버튼을 눌러도 12:20 데이터와 '12:20 기준' 표기가 나와야
+#   하므로, 정시 루틴이 끝날 때 그 시각 실측을 public/data/infogram_slots_today.json 에
+#   박아 둔다(날짜가 바뀌면 이전 날짜 슬롯은 버린다).
+#
+#   · 자동: 이 스크립트의 정시 회차(07:05 장전 · 12:20 점심 · 16:05 정규마감 · 20:05 통합마감)가
+#     발송·생성 전에 같은 facts 로 스냅샷을 남긴다(--no-infogram-snapshot 으로 끌 수 있다).
+#   · 수동: python3 scripts/intraday_gemini_telegram.py --save-infogram-slot lunch
+#     (07:05·20:05 를 피클이 직접 도는 경우에도 이 한 줄로 같은 스냅샷을 채운다)
+# --------------------------------------------------------------------------- #
+INFOGRAM_SLOTS_REL = os.path.join("public", "data", "infogram_slots_today.json")
+INFOGRAM_SLOTS_URL = os.environ.get(
+    "INFOGRAM_SLOTS_URL",
+    "https://stock-dashboard-live-bice.vercel.app/data/infogram_slots_today.json",
+)
+INFOGRAM_SLOT_META = {
+    "pre": {"type": "A", "label": "장전", "kicker": "PRE-MARKET", "expected": "07:05"},
+    "lunch": {"type": "B", "label": "점심", "kicker": "LUNCH", "expected": "12:20"},
+    "close": {"type": "B", "label": "장마감", "kicker": "CLOSE", "expected": "16:05"},
+    "after": {"type": "C", "label": "통합마감", "kicker": "AFTER", "expected": "20:05"},
+}
+# 슬롯을 채우러 돌릴 때 쓰는 회차 모드(보강 범위가 다르다)
+INFOGRAM_SLOT_MODE = {"pre": "preopen", "lunch": "lunch", "close": "close", "after": "after3"}
+# 정시 회차 → 인포그램 슬롯
+INFOGRAM_MODE_SLOT = {
+    "preopen": "pre", "lunch": "lunch", "close": "close",
+    "after1": "after", "after2": "after", "after3": "after",
+}
+
+
+def _ig_round(v, dp=2):
+    return round(float(v), dp) if isinstance(v, (int, float)) else None
+
+
+def _ig_eok(v):
+    return int(round(float(v))) if isinstance(v, (int, float)) else None
+
+
+def _ig_supply_basis(slot_key, measured):
+    if slot_key == "pre":
+        return "전일 확정"
+    if slot_key == "close":
+        return "정규장 확정"
+    if slot_key == "after":
+        return "시간외 집계 " + measured
+    return "장중 집계 " + measured
+
+
+def _ig_report_short(raw, limit=26):
+    t = re.sub(r"\s+", " ", str(raw or "").replace("ㆍ", "·")).strip()
+    cut = t.find("(")
+    if cut > 3:
+        t = t[:cut].strip()
+    return t[:limit]
+
+
+def build_infogram_snapshot(facts, tabs, slot_key, now=None, dart=None):
+    """실측 facts → 인포그램 슬롯 스냅샷(그림 숫자를 그대로 다시 그릴 수 있는 최소 모델).
+
+    반환값의 키는 sd_live/api/content-ai.js 의 infoModelFromSlot 이 그대로 읽는다.
+    값이 없는 항목은 비워 둔다 — 0 이나 추정값으로 채우지 않는다.
+    """
+    now = now or kst_now()
+    meta = INFOGRAM_SLOT_META.get(slot_key) or INFOGRAM_SLOT_META["lunch"]
+    measured = now.strftime("%H:%M")
+    day = now.strftime("%Y-%m-%d")
+
+    indices = []
+    for r in facts.get("indices") or []:
+        price = r.get("price")
+        if price is None:
+            continue
+        ch = r.get("change")
+        indices.append({
+            "name": r.get("name") or "",
+            "value": f"{float(price):,.2f}",
+            "change": (f"{float(ch):+,.2f}p" if isinstance(ch, (int, float)) else ""),
+            "pct": _ig_round(r.get("pct")),
+            "stale": bool(r.get("stale")),
+            "prevClose": _ig_round(r.get("prev_close")),
+            "open": _ig_round(r.get("open")), "high": _ig_round(r.get("high")), "low": _ig_round(r.get("low")),
+            "valueText": r.get("value_text") or (f"{_ig_eok(r.get('value_eok')):,}억" if r.get("value_eok") else ""),
+            "breadth": r.get("breadth"),
+        })
+
+    fut = facts.get("futures") or {}
+    futures = None
+    if fut.get("price") is not None:
+        futures = {
+            "value": _ig_round(fut.get("price")),
+            "pct": _ig_round(fut.get("pct")),
+            "label": fut.get("label") or "코스피200 선물",
+            "session": fut.get("session") or "",
+            "basis": _ig_round(fut.get("basis")),
+            "asOf": fut.get("as_of") or "",
+        }
+
+    flows = facts.get("flows") or {}
+    k = flows.get("kospi") or {}
+    q = flows.get("kosdaq") or {}
+    fu = flows.get("fut") or {}
+    supply = {
+        "foreign": _ig_eok(k.get("foreign")), "organ": _ig_eok(k.get("organ")),
+        "personal": _ig_eok(k.get("personal")), "etc": None,
+        "futForeign": _ig_eok(fu.get("foreign")),
+        "basis": _ig_supply_basis(slot_key, measured),
+        "from": "시간별 흐름" if k else "없음",
+        "bizdate": flows.get("basis_date") or "",
+        "verdict": flows.get("verdict") or "",
+    }
+    kosdaq_supply = None
+    if q and (q.get("foreign") is not None or q.get("organ") is not None):
+        kosdaq_supply = {"foreign": _ig_eok(q.get("foreign")), "organ": _ig_eok(q.get("organ")),
+                         "personal": _ig_eok(q.get("personal")), "at": measured}
+
+    themes = []
+    for t in (facts.get("themes") or [])[:4]:
+        leaders = t.get("leaders") or []
+        co = t.get("co_movers") or []
+        stocks = []
+        for s in (leaders + co)[:4]:
+            if not s.get("name"):
+                continue
+            stocks.append({"name": s.get("name"), "pct": _ig_round(s.get("pct")),
+                           "eok": _ig_eok(s.get("value_eok")), "price": s.get("price")})
+        lead = leaders[0] if leaders else None
+        themes.append({
+            "name": t.get("name") or "",
+            "pct": _ig_round(t.get("avg_pct")),
+            "pctBasis": t.get("basis_label") or "평균",
+            "valueEok": _ig_eok(sum(float(s.get("value_eok") or 0) for s in leaders[:4])),
+            "rise": t.get("rise") or 0, "fall": t.get("fall") or 0,
+            "count": t.get("total") or 0,
+            "leader": (lead or {}).get("name") or "",
+            "leaderPct": _ig_round((lead or {}).get("pct")),
+            "stocks": stocks,
+        })
+
+    tl_doc = (facts.get("flow_timeline") or {}).get("data") or {}
+    done = [x for x in (tl_doc.get("slots") or []) if x.get("state") == "done"]
+    timeline = []
+    if done:
+        picks = [0, len(done) // 2, len(done) - 1] if len(done) >= 3 else list(range(len(done)))
+        for i in sorted(set(picks)):
+            x = done[i]
+            sup = (x.get("supply") or {}).get("kospi") or {}
+            m = re.search(r"코스피\s*([\d,]+(?:\.\d+)?)\s*\(?\s*([+-]?[\d.]+)\s*%", x.get("ctx") or "")
+            timeline.append({
+                "t": x.get("t") or "",
+                "kospi": m.group(1) if m else "",
+                "kospiPct": _ig_round(float(m.group(2))) if m else None,
+                "foreign": _ig_eok(sup.get("foreign")), "organ": _ig_eok(sup.get("organ")),
+                "personal": _ig_eok(sup.get("personal")),
+                "lead": x.get("leadName") or "", "leadPct": x.get("leadChg") or "",
+            })
+
+    am = (tabs or {}).get("aftermarket") or {}
+    nl = (tabs or {}).get("nxtLeaders") or {}
+    after_top = []
+    for x in (am.get("byValue") or [])[:3]:
+        if not x.get("name"):
+            continue
+        after_top.append({
+            "name": x.get("name"),
+            "overPct": _ig_round(x.get("overPct") if x.get("overPct") is not None else x.get("changePct")),
+            "overValueText": (f"{_ig_eok((x.get('overValue') or 0) / 1e8):,}억"
+                              if x.get("overValue") else (x.get("valueNxtText") or "")),
+        })
+    nxt_top = []
+    for x in (nl.get("byPct") or [])[:3]:
+        if not x.get("name"):
+            continue
+        nxt_top.append({"name": x.get("name"), "pct": _ig_round(x.get("changePct")),
+                        "valueText": x.get("valueText") or ""})
+    after = {
+        "label": am.get("basisLabel") or "", "sessionLabel": am.get("sessionLabel") or "",
+        "withAfter": am.get("withAfterCount") or 0, "universe": am.get("universe") or 0,
+        "top": after_top, "nxtTop": nxt_top,
+    }
+
+    disclosures = []
+    for x in (dart or {}).get("items") or []:
+        if x.get("kind") not in ("risk", "watch"):
+            continue
+        name = (x.get("corpName") or "")[:22]
+        what = _ig_report_short(x.get("reportNm") or x.get("report") or "")
+        if not name or not what:
+            continue
+        key = name + "|" + what
+        if any((d["name"] + "|" + d["what"]) == key for d in disclosures):
+            continue
+        disclosures.append({"name": name, "what": what, "kind": x.get("kind")})
+        if len(disclosures) >= 4:
+            break
+
+    breadth = None
+    for r in indices:
+        b = r.get("breadth") or {}
+        if b.get("up") is not None:
+            breadth = {"up": b.get("up"), "down": b.get("down")}
+            break
+
+    sup_txt = ""
+    if supply.get("foreign") is not None:
+        sup_txt = "외인 " + eok_text(supply["foreign"])
+    one = []
+    if indices:
+        one.append(f"{indices[0]['name']} {indices[0]['value']}" + (f" ({indices[0]['pct']:+.2f}%)" if indices[0].get("pct") is not None else ""))
+    if sup_txt:
+        one.append(sup_txt)
+    if themes:
+        one.append("대금 1위 " + themes[0]["name"] + (f" {themes[0]['pct']:+.2f}%" if themes[0].get("pct") is not None else ""))
+
+    sources = []
+    tabs_info = facts.get("tabs") or {}
+    if indices:
+        sources.append({"label": "네이버 지수 실측", "asOf": measured})
+    if themes:
+        sources.append({"label": "관제탑 테마 실측", "asOf": tabs_info.get("generated_at_kst") or measured})
+    if k:
+        sources.append({"label": "투자자별 수급", "asOf": measured})
+    if dart:
+        sources.append({"label": "DART 공시", "asOf": measured})
+
+    return {
+        "slot": slot_key, "type": meta["type"], "label": meta["label"], "kicker": meta["kicker"],
+        "expected": meta["expected"],
+        "date": day, "dateLabel": day + f"({WEEKDAY_KO[now.weekday()]})",
+        "measuredAt": measured, "measuredIso": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
+        "sessionLabel": tabs_info.get("session_label") or "",
+        "indices": indices, "futures": futures,
+        "supply": supply, "kosdaqSupply": kosdaq_supply,
+        "themes": themes, "timeline": timeline, "after": after,
+        "disclosures": disclosures, "breadth": breadth, "dartAsOf": measured if disclosures else "",
+        "briefSummary": " · ".join(one),
+        "sources": sources, "errors": (facts.get("errors") or [])[:4],
+        "savedBy": "intraday_gemini_telegram",
+    }
+
+
+def infogram_paths(root):
+    """(동적 JSON, 정적 미러 JSON 또는 None)"""
+    jp = os.path.join(root, INFOGRAM_SLOTS_REL)
+    parent = os.path.dirname(os.path.abspath(root).rstrip(os.sep))
+    mirror = os.path.join(parent, "deploy_repo", "data", "infogram_slots_today.json")
+    return jp, (mirror if os.path.isdir(os.path.dirname(mirror)) else None)
+
+
+def save_infogram_snapshots(script_dir, snapshots, write=True, push=False):
+    """슬롯 스냅샷을 오늘 문서에 병합 저장(+ deploy_repo 미러·커밋).
+
+    snapshots: {slotKey: snapshotDict} — 같은 날 다시 돌면 그 슬롯만 덮어쓴다.
+    날짜가 바뀐 문서는 통째로 새로 시작한다(어제 슬롯을 오늘 것으로 보여 주지 않는다).
+    """
+    root = dashboard_root(script_dir)
+    if not root:
+        return {"ok": False, "reason": "관제탑 저장소(public/data)를 찾지 못했습니다"}
+    jp, mirror = infogram_paths(root)
+    now = kst_now()
+    day = now.strftime("%Y-%m-%d")
+    doc = {}
+    if os.path.exists(jp):
+        try:
+            with open(jp, encoding="utf-8") as fh:
+                doc = json.load(fh) or {}
+        except Exception as e:  # noqa: BLE001 — 깨진 파일은 새로 쓴다
+            log(f"⚠️ infogram_slots_today.json 읽기 실패 — 새로 씁니다({str(e)[:60]})")
+            doc = {}
+    if str(doc.get("date") or "") != day:
+        doc = {}
+    doc.setdefault("schema", "fox-infogram-slots/v1")
+    doc["date"] = day
+    doc["dateLabel"] = day + f"({WEEKDAY_KO[now.weekday()]})"
+    slots = doc.get("slots") if isinstance(doc.get("slots"), dict) else {}
+    slots = {k: v for k, v in slots.items() if k in INFOGRAM_SLOT_META}
+    kept = []
+    for key, snap in (snapshots or {}).items():
+        if key not in INFOGRAM_SLOT_META or not isinstance(snap, dict):
+            continue
+        slots[key] = snap
+        kept.append(key)
+    doc["slots"] = slots
+    doc["updatedAt"] = max([s.get("measuredAt") or "" for s in slots.values()] + [""])
+    doc["note"] = "정시(장전·점심·장마감·통합마감) 실측 스냅샷 — 스튜디오 인포그램이 이 값을 우선 쓴다"
+    rel = os.path.relpath(jp, root)
+    if not write:
+        return {"ok": True, "written": False, "path": rel, "slots": kept,
+                "measuredAt": {k: (slots.get(k) or {}).get("measuredAt") for k in kept}}
+    try:
+        os.makedirs(os.path.dirname(jp), exist_ok=True)
+        tmp = jp + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(doc, fh, ensure_ascii=False, indent=1)
+            fh.write("\n")
+        os.replace(tmp, jp)
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "reason": f"infogram_slots_today.json 쓰기 실패: {str(e)[:80]}"}
+    written = [jp]
+    if mirror:
+        try:
+            with open(mirror, "w", encoding="utf-8") as fh:
+                json.dump(doc, fh, ensure_ascii=False, indent=1)
+                fh.write("\n")
+            written.append(mirror)
+        except Exception as e:  # noqa: BLE001
+            log(f"⚠️ deploy_repo 인포그램 스냅샷 갱신 실패 — {str(e)[:80]}")
+    notes = []
+    if push:
+        msg = (f"chore(인포그램): {now.strftime('%m/%d')} 정시 스냅샷 "
+               + ", ".join(f"{INFOGRAM_SLOT_META[k]['label']} {(slots.get(k) or {}).get('measuredAt')}" for k in kept))
+        groups = {}
+        for f in written:
+            rr = repo_root_of(f)
+            if rr:
+                groups.setdefault(rr, []).append(f)
+        for rr, files in groups.items():
+            ok, note = git_commit_push(rr, files, msg, push=True)
+            log(("✓ " if ok else "⚠️ ") + f"인포그램 스냅샷 git({os.path.basename(rr)}): {note}")
+            notes.append(note)
+    return {"ok": True, "written": True, "path": rel,
+            "files": [os.path.basename(f) for f in written],
+            "slots": kept, "git": notes,
+            "measuredAt": {k: (slots.get(k) or {}).get("measuredAt") for k in kept}}
+
+
 def _json_for_script(obj):
     """<script> 안 JSON — '<'·'>' 이스케이프로 </script> 조기 종료를 막는다."""
     js = json.dumps(obj, ensure_ascii=False)
@@ -6876,6 +7204,10 @@ def main(argv=None):
                     help="낮(12:20·16:05) 쇼츠 대본 자동 생성을 건너뜨린다")
     ap.add_argument("--shorts-out", default=None,
                     help="생성한 쇼츠 대본 JSON 저장 경로(검사용 — 파일 반영과 별개)")
+    ap.add_argument("--save-infogram-slot", default=None, choices=["pre", "lunch", "close", "after"],
+                    help="그 정시 슬롯의 인포그램 스냅샷만 만들어 저장하고 끝낸다(발송·글 생성 없음)")
+    ap.add_argument("--no-infogram-snapshot", action="store_true",
+                    help="정시 회차 실행 시 인포그램 스냅샷 자동 저장을 생략한다")
     args = ap.parse_args(argv)
 
     if args.summary:
@@ -6906,6 +7238,72 @@ def main(argv=None):
     chat_id = (os.environ.get("TELEGRAM_CHAT_ID") or os.environ.get("TELEGRAM_CHANNEL") or "").strip()
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
+
+    # ── 📊 인포그램 정시 스냅샷만 채우기 (2026-12-03) ─────────────────
+    #   피클이 07:05·20:05 를 직접 도는 날에도 이 한 줄로 같은 스냅샷을 남긴다.
+    #   발송·Gemini 호출 없이 실측만 모아 infogram_slots_today.json 에 쓴다.
+    if args.save_infogram_slot:
+        ig_key = args.save_infogram_slot
+        ig_mode = INFOGRAM_SLOT_MODE[ig_key]
+        ig_slot = INFOGRAM_SLOT_META[ig_key]["expected"]
+        log(f"📊 인포그램 스냅샷 저장 — {INFOGRAM_SLOT_META[ig_key]['label']} (회차 {ig_slot} · 모드 {ig_mode})")
+        ig_tabs_holder = {}
+        ig_facts = collect(script_dir, use_fixture=args.fixture,
+                           deep=not args.no_deep, deep_budget=args.deep_budget,
+                           keep_tabs=ig_tabs_holder)
+        core_ok, core_gaps = ensure_core_data(script_dir, ig_facts, ig_tabs_holder, ig_mode,
+                                              dry_run=args.dry_run, force=args.force)
+        if not core_ok:
+            reason = "핵심 값 미수신: " + ", ".join(f"{n}({why})" for n, why in core_gaps)
+            log(f"🛑 인포그램 스냅샷 보류 — {reason}")
+            return 1
+        ig_prev = (ledger_prev_entries(script_dir, kst_now().strftime("%Y-%m-%d"), ig_slot)
+                   if ig_mode in AFTER_MODES else None)
+        try:
+            ig_facts = augment_mode_facts(script_dir, ig_facts, ig_tabs_holder.get("tabs") or {},
+                                          ig_mode, prev_entries=ig_prev)
+        except Exception as e:  # noqa: BLE001 — 보강이 실패해도 기본 실측으로 쓴다
+            log(f"⚠️ 인포그램 회차 보강 실패 — {str(e)[:120]}")
+        ig_tl_doc, ig_tl_src = load_flow_timeline(script_dir)
+        if ig_tl_doc:
+            ig_facts["flow_timeline"] = {"data": ig_tl_doc, "src": ig_tl_src}
+        # 휴장·장외 가드 + '어제 데이터를 오늘 슬롯으로 박는' 사고 방지(수급 기준일 확인)
+        #   · pre(장전)는 07:05 에 채우는 슬롯이라 08:30~09:20 운영창을 적용하면 늘 건너뛴다.
+        #     장전 스냅샷은 원래 '전일 확정 수급 + 오늘 아침 프리마켓'이므로 기준일이 어제인 게 정상이다.
+        now_k = kst_now()
+        biz = str((ig_facts.get("flows") or {}).get("basis_date") or "").replace("-", "")
+        today_compact = now_k.strftime("%Y%m%d")
+        if ig_key == "pre":
+            ig_skip, ig_reason = (now_k.weekday() >= 5 and not args.force), "주말"
+        else:
+            stale_day = bool(biz) and biz != today_compact and str(ig_facts.get("market_status") or "").upper() == "CLOSE"
+            ig_skip, ig_reason = market_guard(ig_facts, force=args.force, mode=ig_mode, slot=ig_slot)
+            if not ig_skip and stale_day and not args.force:
+                ig_skip, ig_reason = True, f"수급 기준일이 오늘이 아님({biz}) — 휴장·장외"
+        if ig_skip:
+            log(f"⏭ 인포그램 스냅샷 생략 — {ig_reason}")
+            if args.out:
+                write_out(args.out, {"skipped": True, "reason": ig_reason,
+                                     "slot": ig_slot, "infogramSlot": ig_key})
+            return 0
+        ig_dart = None
+        if ig_key in ("lunch", "close", "after") and not args.no_deep:
+            try:
+                ig_dart = fetch_dart_live(days=1)
+            except Exception as e:  # noqa: BLE001
+                log(f"⚠️ 인포그램 DART 생략 — {str(e)[:80]}")
+        ig_snap = build_infogram_snapshot(ig_facts, ig_tabs_holder.get("tabs") or {}, ig_key, dart=ig_dart)
+        in_ci_ig = os.environ.get("GITHUB_ACTIONS") == "true"
+        ig_res = save_infogram_snapshots(script_dir, {ig_key: ig_snap},
+                                        write=not args.dry_run,
+                                        push=bool(args.push_timeline) or in_ci_ig)
+        log(("✓ " if ig_res.get("ok") else "⚠️ ") +
+            f"인포그램 스냅샷({ig_key}) — {ig_res.get('path') or ig_res.get('reason')} "
+            f"측정 {ig_snap['measuredAt']} · 테마 {len(ig_snap['themes'])}개 · 지수 {len(ig_snap['indices'])}개")
+        if args.out:
+            write_out(args.out, {"ok": ig_res.get("ok", False), "infogramSlot": ig_key,
+                                 "snapshot": ig_snap, "save": ig_res})
+        return 0 if ig_res.get("ok") else 2
 
     # ── 회차 모드 결정 (12:20 점심 · 16:05 정규마감 · 17:30/19:00/19:30 애프터 핵심 압축 / 기존 장중) ──
     run_slot = (args.slot or kst_now().strftime("%H:%M")).strip()
@@ -7021,6 +7419,37 @@ def main(argv=None):
         if args.out:
             write_out(args.out, {"skipped": True, "reason": reason, "mode": mode, "facts": facts})
         return 0
+
+    in_ci = os.environ.get("GITHUB_ACTIONS") == "true"
+
+    # ── 📊 인포그램 정시 스냅샷 자동 저장 (2026-12-03) ─────────────────
+    #   07:05 장전 · 12:20 점심 · 16:05 정규마감 · 20:05 통합마감이 이 스크립트로 돌 때
+    #   그 시각 실측을 박아 둔다. 스튜디오에서 몇 시에 눌러도 '그 정시 기준'으로 그려진다.
+    #   Gemini 호출·발송보다 먼저 저장하므로, 본문 생성이 실패해도 그림 숫자는 남는다.
+    infogram_save = None
+    if not args.no_infogram_snapshot and mode in INFOGRAM_MODE_SLOT:
+        ig_key = INFOGRAM_MODE_SLOT[mode]
+        try:
+            ig_dart = facts.get("dart")
+            if ig_dart is None and ig_key in ("lunch", "close", "after") and not args.no_deep:
+                try:
+                    ig_dart = fetch_dart_live(days=1)
+                except Exception as e:  # noqa: BLE001 — 공시는 보조 정보다
+                    log(f"⚠️ 인포그램 DART 생략 — {str(e)[:80]}")
+            ig_snap = build_infogram_snapshot(facts, tabs_holder.get("tabs") or {}, ig_key, dart=ig_dart)
+            infogram_save = save_infogram_snapshots(script_dir, {ig_key: ig_snap},
+                                                    write=not args.dry_run,
+                                                    push=bool(args.push_timeline) or in_ci)
+            if infogram_save.get("ok"):
+                log(f"📊 인포그램 스냅샷({ig_key}) — {ig_snap['measuredAt']} 기준 "
+                    f"지수 {len(ig_snap['indices'])} · 테마 {len(ig_snap['themes'])} · "
+                    f"공시 {len(ig_snap['disclosures'])} "
+                    f"({infogram_save.get('path')}{'' if args.dry_run else ' · 저장'})")
+            else:
+                log(f"⚠️ 인포그램 스냅샷 저장 실패 — {infogram_save.get('reason')}")
+        except Exception as e:  # noqa: BLE001 — 그림용 보조 파일이 본문 발송을 막지 않는다
+            log(f"⚠️ 인포그램 스냅샷 저장 예외 — {str(e)[:120]}")
+            infogram_save = {"ok": False, "reason": str(e)[:120]}
 
     slot = args.slot or facts["asof"]["time"]
     header = build_header(slot, mode)
@@ -7224,8 +7653,7 @@ def main(argv=None):
     #     (동적 관제탑은 JSON 을 15초마다 읽고, 정적 Pages 는 다음 동기화 때 따라온다)
     #   · 타임라인은 정해진 9개 슬롯(08:50~16:00)만 그린다. 점심·정규마감·애프터 회차는
     #     슬롯을 늘리면 1·7번 탭 화면이 깨지므로 원장(gemini_telegram_sent.json)에만 남긴다.
-    in_ci = os.environ.get("GITHUB_ACTIONS") == "true"
-    push_git = bool(args.push_timeline) or in_ci
+    push_git = bool(args.push_timeline) or in_ci   # in_ci 는 인포그램 스냅샷 저장 때 이미 잡았다
     if not args.no_timeline and (message_id or args.timeline_write):
         if mode == "intraday" or mode in (PREOPEN_MODE, CLOSING_MODE):
             slot_t = target_slot(args.timeline_slot or slot)

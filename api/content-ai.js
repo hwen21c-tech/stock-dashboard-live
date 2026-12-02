@@ -10569,8 +10569,12 @@ const INFO_SLOTS = {
   lunch: { type: 'B', label: '점심', kicker: 'LUNCH', title: '점심 — 수급 대결과 주도 테마' },
   close: { type: 'B', label: '장마감', kicker: 'CLOSE', title: '정규장 마감 — 오늘의 결산' },
   after: { type: 'C', label: '통합마감', kicker: 'AFTER', title: '통합 마감 — 3시각 · NXT · 내일' },
+  live: { type: 'B', label: '실시간', kicker: 'LIVE', title: '실시간 — 지금 이 시각의 수급과 주도 테마' },
   issue: { type: 'D', label: '이슈 속보', kicker: 'BREAKING', title: '긴급 이슈 브리핑' },
 };
+
+/* 정시 스냅샷을 남기는 슬롯 — 이 네 개만 '그 시각 값'을 박아 둔다(실시간·이슈는 매번 새로) */
+const INFO_SNAPSHOT_SLOTS = { pre: '07:05', lunch: '12:20', close: '16:05', after: '20:05' };
 
 /** '2조796억' · '+9,535억' 같은 표기를 '억' 숫자로 바꾼다(조 단위 누락 방지). */
 function infoFlatEok(text) {
@@ -10864,6 +10868,186 @@ function infoBuildModel(d) {
   };
 }
 
+/* ------------------------------ 정시 스냅샷 · 실시간 모델 ------------------------------ */
+
+/** '2026-12-03' → '2026년 12월 3일(목)' (KST 달력 기준, 서버 TZ 무관) */
+function infoDateKo(ymd) {
+  const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const w = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
+  const key = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][w] || '';
+  return m[1] + '년 ' + Number(m[2]) + '월 ' + Number(m[3]) + '일(' + (LB_WEEKDAY_KO[key] || '') + ')';
+}
+
+/**
+ * 인포그램 정시 스냅샷(infogram_slots_today.json 의 slots[key]) → 그림 모델.
+ * 숫자는 스냅샷에 적힌 값만 옮긴다 — 지금 시세로 새로 채우지 않는다(그게 '정시 고정'의 뜻).
+ */
+function infoModelFromSlot(sd) {
+  const themes = arr(sd && sd.themes, 8).map((t) => ({
+    name: s(t && t.name, 30),
+    pct: num(t && t.pct, 0),
+    pctBasis: s(t && t.pctBasis, 14) || '평균',
+    valueEok: num(t && t.valueEok, 0),
+    rise: num(t && t.rise, 0),
+    fall: num(t && t.fall, 0),
+    count: num(t && t.count, 0),
+    leader: s(t && t.leader, 24),
+    leaderPct: num(t && t.leaderPct, null),
+    stocks: arr(t && t.stocks, 6)
+      .map((x) => ({ name: s(x && x.name, 24), pct: num(x && x.pct, 0), eok: num(x && x.eok, 0) }))
+      .filter((x) => x.name),
+  })).filter((t) => t.name);
+  const indices = arr(sd && sd.indices, 4)
+    .map((x) => ({ name: s(x && x.name, 12), value: s(x && x.value, 16), change: s(x && x.change, 16), pct: num(x && x.pct, null) }))
+    .filter((x) => x.name && x.value);
+  const sup = (sd && sd.supply) || {};
+  const fut = sd && sd.futures;
+  const measured = s(sd && sd.measuredAt, 6);
+  const date = s(sd && sd.date, 12);
+  return {
+    asOfLabel: (date ? date + ' ' : '') + measured + ' KST',
+    dateKo: infoDateKo(date),
+    sessionLabel: s(sd && sd.sessionLabel, 60),
+    indices,
+    supply: {
+      foreign: infoNumOr(sup.foreign, null), organ: infoNumOr(sup.organ, null), personal: infoNumOr(sup.personal, null),
+      etc: infoNumOr(sup.etc, null), futForeign: infoNumOr(sup.futForeign, null),
+      basis: s(sup.basis, 24) || (measured ? measured + ' 기준' : ''),
+      from: s(sup.from, 20) || '정시 스냅샷',
+    },
+    kosdaqSupply: (sd && sd.kosdaqSupply) || null,
+    futures: fut && fut.value != null ? { value: infoNumOr(fut.value, null), pct: infoNumOr(fut.pct, null), label: s(fut.label, 40) } : null,
+    themes,
+    rotation: infoRotationModel(themes, null),
+    timeline: arr(sd && sd.timeline, 5).map((x) => ({
+      t: s(x && x.t, 6), kospi: s(x && x.kospi, 14), kospiPct: infoNumOr(x && x.kospiPct, null),
+      foreign: infoNumOr(x && x.foreign, null), organ: infoNumOr(x && x.organ, null), personal: infoNumOr(x && x.personal, null),
+      lead: s(x && x.lead, 20), leadPct: s(x && x.leadPct, 12),
+    })).filter((x) => x.t),
+    after: (sd && sd.after) || { label: '', sessionLabel: '', withAfter: 0, universe: 0, top: [], nxtTop: [] },
+    disclosures: arr(sd && sd.disclosures, 4).map((x) => ({ name: s(x && x.name, 22), what: s(x && x.what, 26), kind: s(x && x.kind, 8) })),
+    breadth: (sd && sd.breadth) || null,
+    dartAsOf: s(sd && sd.dartAsOf, 20),
+    issue: null,
+    sources: arr(sd && sd.sources, 6).map((x) => ({ label: s(x && x.label, 40), asOf: s(x && x.asOf, 24) })),
+    errors: [],
+    snapshot: { used: true, slot: s(sd && sd.slot, 8), measuredAt: measured, date, expectedAt: s(sd && sd.expected, 8) },
+  };
+}
+
+/** stock-live 지수 → 그림 지수 행(코스피·코스닥). */
+function infoLiveIndices(stock) {
+  return arr(stock && stock.indices, 4)
+    .map((x) => ({
+      name: s(x && x.name, 12),
+      value: x && x.price != null ? Number(x.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '',
+      change: x && x.change != null ? (Number(x.change) > 0 ? '+' : '') + Number(x.change).toFixed(2) + 'p' : '',
+      pct: num(x && x.changePct, null),
+    }))
+    .filter((x) => x.name && x.value);
+}
+
+/**
+ * 🔴 실시간 시황 — tabs-live·stock-live 의 '지금' 값을 1순위로 올리고,
+ * 직전 완료 슬롯(또는 최신 브리핑) 대비 변화량을 붙인다.
+ */
+function infoLiveModel(model, stock, flow, brief, now) {
+  const idx = infoLiveIndices(stock);
+  if (idx.length) model.indices = idx;
+  const ifs = (stock && stock.indexFlowSupply) || null;
+  const ks = (ifs && ifs.kospi) || null;
+  if (ks && (ks.foreign != null || ks.organ != null)) {
+    model.supply = {
+      foreign: infoNumOr(ks.foreign, null),
+      organ: infoNumOr(ks.organ, null),
+      personal: infoNumOr(ks.personal, null),
+      etc: null,
+      futForeign: ifs && ifs.fut ? infoNumOr(ifs.fut.foreign, null) : infoNumOr(model.supply && model.supply.futForeign, null),
+      basis: ifs && ifs.stale ? ('전일 확정 ' + s(ifs.date, 12)) : ('장중 집계 ' + (s(ifs && ifs.at, 8) || now.hhmm)),
+      from: '관제탑 실시간',
+    };
+    const qs = ifs && ifs.kosdaq;
+    if (qs && (qs.foreign != null || qs.organ != null)) {
+      model.kosdaqSupply = {
+        foreign: infoNumOr(qs.foreign, null), organ: infoNumOr(qs.organ, null), personal: infoNumOr(qs.personal, null),
+        at: s(ifs && ifs.at, 8) || now.hhmm,
+      };
+    }
+  }
+  if (stock && stock.indices) {
+    model.sources = (model.sources || []).filter((x) => x && x.label !== '정시 브리핑');
+  }
+  model.delta = infoLiveDelta(model, flow, brief, now);
+  model.dateKo = now.dateKo;
+  model.asOfLabel = now.label;
+  return model;
+}
+
+/** 직전 완료 슬롯(또는 최신 브리핑) 대비 코스피·외인 수급·주도 테마 변화. */
+function infoLiveDelta(model, flow, brief, now) {
+  const slots = arr(flow && flow.slots, 40).filter((x) => x && x.state === 'done' && s(x.ctx, 160));
+  const prev = slots[slots.length - 1] || null;
+  const cur = model.indices[0] || null;
+  const top = model.themes[0] || null;
+  const out = {
+    from: '', prevLabel: '',
+    kospiPctPrev: null, kospiPctNow: cur ? cur.pct : null, dPct: null,
+    foreignPrev: null, foreignNow: infoNumOr(model.supply && model.supply.foreign, null), dForeign: null,
+    themePrev: '', themeNow: top ? top.name : '', themePrevPct: null, themeNowPct: top ? top.pct : null,
+    slotDiffForeign: null, measured: now.hhmm,
+  };
+  if (prev) {
+    const pk = infoSlotPct(prev.ctx);
+    const sup = (prev.supply && prev.supply.kospi) || {};
+    const fl = s(flow && flow.date, 12);
+    const dayTag = fl && fl !== now.ymd ? fl.slice(5).replace('-', '/') + ' ' : '';
+    const pth = arr(prev.themes, 3)[0] || null;
+    out.from = 'flow';
+    out.prevLabel = dayTag + (s(prev.t, 6) || '') + (s(prev.measured, 6) && s(prev.measured, 6) !== s(prev.t, 6) ? '(' + s(prev.measured, 6) + ' 측정)' : '') + ' 슬롯';
+    out.kospiPctPrev = pk ? pk.pct : null;
+    out.foreignPrev = infoNumOr(sup.foreign, null);
+    out.themePrev = s(pth && pth.name, 26) || s(prev.leadName, 24);
+    out.themePrevPct = pth ? infoNumOr(pth.chg, null) : null;
+    out.prevDate = fl;
+    if (prev.supply && prev.supply.diff && prev.supply.diff.kospi) out.slotDiffForeign = infoNumOr(prev.supply.diff.kospi.foreign, null);
+  } else if (brief) {
+    const bi = arr(brief.indices, 3)[0] || null;
+    const m = String((bi && bi.change) || '').match(/([+-]?[\d.]+)\s*%/);
+    out.from = 'brief';
+    out.prevLabel = (s(brief.dateLabel, 20) || '') + ' ' + (s(brief.slotAt, 8) || '') + ' 브리핑';
+    out.kospiPctPrev = m ? Number(m[1]) : null;
+    const sup = infoSupplyFromText([s(brief.summaryLine, 400), s(brief.bodyExcerpt, 9000)].join('\n'));
+    out.foreignPrev = sup ? infoNumOr(sup.foreign, null) : null;
+    const bt = s(brief.summaryLine, 200).match(/대금\s*1위\s*(?:테마\s*)?([^·,\n]{2,20})/);
+    out.themePrev = bt ? bt[1].trim() : '';
+  }
+  if (out.kospiPctPrev != null && out.kospiPctNow != null) {
+    out.dPct = Math.round((out.kospiPctNow - out.kospiPctPrev) * 100) / 100;
+  }
+  if (out.foreignPrev != null && out.foreignNow != null) {
+    out.dForeign = out.foreignNow - out.foreignPrev;
+  }
+  out.text = infoDeltaText(out);
+  return (out.from ? out : null);
+}
+
+/** 직전 슬롯 대비를 사람이 읽는 한 줄로 — 숫자는 실측 그대로. */
+function infoDeltaText(d) {
+  if (!d) return '';
+  const bits = [];
+  if (d.kospiPctPrev != null && d.kospiPctNow != null) {
+    const dd = d.dPct != null ? (d.dPct > 0 ? '+' : '') + d.dPct.toFixed(2) + '%p' : '';
+    bits.push('코스피 ' + Number(d.kospiPctPrev).toFixed(2) + '%→' + Number(d.kospiPctNow).toFixed(2) + '%' + (dd ? ' (' + dd + ')' : ''));
+  }
+  if (d.foreignPrev != null && d.foreignNow != null) {
+    bits.push('외인 ' + infoEokKo(d.foreignPrev) + '→' + infoEokKo(d.foreignNow) + (d.dForeign != null ? ' (' + infoEokKo(d.dForeign) + ')' : ''));
+  }
+  if (d.themePrev && d.themeNow && d.themePrev !== d.themeNow) bits.push('주도 테마 ' + d.themePrev + '→' + d.themeNow);
+  else if (d.themeNow && d.themePrev === d.themeNow) bits.push('주도 테마 ' + d.themeNow + ' 유지');
+  return bits.join(' · ');
+}
+
 /* ------------------------------ 규칙 문구(제미나이 없이도) ------------------------------ */
 
 function infoEokKo(v) {
@@ -10957,6 +11141,7 @@ function infoPrompt(model, slotKey) {
     공시: model.disclosures,
     상승하락종목수: model.breadth,
   };
+  if (model.delta) facts['직전슬롯대비'] = (model.delta.prevLabel || '직전 슬롯') + ' — ' + (model.delta.text || '');
   const shape = isA
     ? 'scenarios: 정확히 3개 — 위(상방)·옆(박스)·아래(하방). 각각 조건(cond)과 대응(act).'
     : isC
@@ -10980,6 +11165,7 @@ function infoPrompt(model, slotKey) {
       '\n\n위 자료로 아래 JSON 을 써라.\n' +
       '· bannerTitle: 오늘 이 시간대를 한 줄로 요약한 제목(숫자 1개까지).\n' +
       '· bannerLine: 그 제목을 뒷받침하는 1~2문장. 지수·수급·테마 중 자료에 있는 값만.\n' +
+      (model.delta ? '· note 첫 줄: 직전슬롯대비 줄(코스피 %p 변화·외인 금액 변화·주도 테마 이동)을 자료에 적힌 그대로 1줄로.\n' : '') +
       '· themes: 주도테마 각각에 대해 왜 돈이 몰렸는지(또는 몰리지 않는지) 이유 1줄. 대장 종목명과 등락률, 상승/하락 종목수, 대금 중 2개 이상을 넣어 34자 안으로. 예: "KBI메탈 +29.85% · 7종목 중 7개 상승"\n' +
       '· rotationLine: 받는 쪽 → 빠지는 쪽을 한 줄로.\n' +
       '· dos: 지금 해도 되는 행동 3개(관찰·확인 중심).\n' +
@@ -11055,6 +11241,7 @@ function infoNumPool(v, out) {
 /** 문구에 나온 수치가 실측 모델에 실제로 있는 값인지 '값'으로 대조한다. */
 function infoAudit(text, model) {
   const pool = infoNumPool(model, []);
+  const flatJson = JSON.stringify(model || {}).replace(/,/g, '');
   const re = /(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(%|억|조|원|건|종목|개|배|p)?/g;
   const seen = {};
   const unsupported = [];
@@ -11071,7 +11258,8 @@ function infoAudit(text, model) {
     if (seen[key]) continue;
     seen[key] = 1;
     total += 1;
-    const ok = pool.some((p) => Math.abs(p - val) <= 0.0051) || String(model && JSON.stringify(model)).indexOf(raw.replace(/,/g, '')) > -1;
+    /* 반올림 표기(5,340.02 → 5,340)도 실측값으로 본다 — 0.02% 안쪽 반올림만 허용 */
+    const ok = pool.some((p) => Math.abs(p - val) <= Math.max(0.0051, Math.abs(p) * 0.0002)) || flatJson.indexOf(raw.replace(/,/g, '')) > -1;
     if (!ok && unsupported.length < 8) unsupported.push(raw + unit);
   }
   return { total, supported: total - unsupported.length, unsupported };
@@ -11618,25 +11806,65 @@ async function handleInfographic(req, res, body, keyConfigured) {
   })();
   const slot = INFO_SLOTS[slotKey];
   const topic = s(body && body.topic, 60);
+  const now = foxNow();
+  const isLive = slotKey === 'live';
+  const wantsSlot = !!INFO_SNAPSHOT_SLOTS[slotKey];
   /* ⚡ D형 — 주제가 있으면 구글뉴스 RSS 로 실제 기사 제목을 먼저 받아 근거로 쓴다(캐시 우선, fresh 호출 없음). */
   const issueRss = slotKey === 'issue' && topic
     ? fetchNewsRss('issue', topic, 8).catch(() => [])
     : Promise.resolve([]);
 
-  const [brief, flow, tabs, dart, scorecard, rssRows] = await Promise.all([
+  /* 🔴 실시간은 tabs-live 를 캐시 없이(fresh=1) 받고, 정시 4종은 오늘 스냅샷을 먼저 본다. */
+  const [brief, flow, tabs, dart, scorecard, rssRows, slotDoc, stockLive] = await Promise.all([
     foxBriefing(base),
-    foxJsonSoft(base + '/data/flow_timeline_today.json', 9000, 60000),
-    foxJsonSoft(base + '/api/tabs-live', 16000, 60000),
+    foxJsonSoft(base + '/data/flow_timeline_today.json', 9000, isLive ? 15000 : 60000),
+    foxJsonSoft(base + '/api/tabs-live' + (isLive ? '?fresh=1' : ''), 16000, isLive ? 9000 : 60000),
     foxDartJson(base),
     foxScorecard(base),
     issueRss,
+    wantsSlot ? foxJsonSoft(base + '/data/infogram_slots_today.json', 9000, 20000) : Promise.resolve(null),
+    isLive ? foxJsonSoft(base + '/api/stock-live', 16000, 9000) : Promise.resolve(null),
   ]);
 
-  const model = infoBuildModel({
-    brief, flow, tabs, dart, scorecard,
-    topic,
-    issueCtx: slotKey === 'issue' ? { topic, rss: rssRows } : null,
-  });
+  /* 📌 오늘 그 정시 스냅샷이 있으면 그것이 1순위 — 14시에 눌러도 12:20 값·12:20 표기로 그린다. */
+  const snap = (() => {
+    if (!wantsSlot || !slotDoc || typeof slotDoc !== 'object') return null;
+    if (s(slotDoc.date, 12) !== now.ymd) return null;
+    const node = slotDoc.slots && slotDoc.slots[slotKey];
+    return node && typeof node === 'object' && arr(node.indices, 4).length ? node : null;
+  })();
+
+  let model = snap
+    ? infoModelFromSlot(snap)
+    : infoBuildModel({
+        brief, flow, tabs, dart, scorecard,
+        topic,
+        issueCtx: slotKey === 'issue' ? { topic, rss: rssRows } : null,
+      });
+  if (!snap && isLive) model = infoLiveModel(model, stockLive, flow, brief, now);
+
+  /* 스냅샷이 아직 없으면 폴백 데이터의 '실제 기준 날짜·시각'을 그림에 박는다(지금 시각으로 속이지 않는다) */
+  let asOf = now.hhmm;
+  let asOfLabel = now.label;
+  if (snap) {
+    asOf = model.snapshot.measuredAt || now.hhmm;
+    asOfLabel = model.asOfLabel;
+  } else if (wantsSlot) {
+    const briefDate = s(brief && brief.dateLabel, 20);
+    const briefAt = s(brief && (brief.slotAt || brief.updatedAt), 24);
+    if (briefAt) {
+      const hm = briefAt.match(/(\d{2}:\d{2})/);
+      asOf = hm ? hm[1] : asOf;
+      asOfLabel = (briefDate ? briefDate + ' ' : '') + asOf + ' KST';
+      const d = String(briefAt).match(/^(\d{4}-\d{2}-\d{2})/);
+      if (d) model.dateKo = infoDateKo(d[1]);
+    } else if (flow && s(flow.date, 12)) {
+      asOf = s(flow.updated, 8) || asOf;
+      asOfLabel = s(flow.date, 12) + ' ' + asOf + ' KST';
+      model.dateKo = infoDateKo(s(flow.date, 12));
+    }
+    model.asOfLabel = asOfLabel;
+  }
   const issueReady = !!(model.issue && (model.issue.focus || model.issue.stocks.length));
   if (!model.themes.length && !model.indices.length && !issueReady) {
     return send(res, 200, {
@@ -11650,6 +11878,17 @@ async function handleInfographic(req, res, body, keyConfigured) {
 
   let text = slotKey === 'issue' ? infoRuleIssue(model) : infoRuleText(model, slotKey);
   const notes = [];
+  if (snap) {
+    model.snapshot = { used: true, slot: slotKey, measuredAt: snap.measuredAt || '', date: snap.date || '', expectedAt: INFO_SNAPSHOT_SLOTS[slotKey] };
+    notes.push('📌 오늘 ' + (snap.measuredAt || '') + ' ' + slot.label + ' 스냅샷 그대로 — 지금 시세로 덮지 않았습니다.');
+  } else if (wantsSlot) {
+    model.snapshotPending = true;
+    model.expectedAt = INFO_SNAPSHOT_SLOTS[slotKey];
+    model.snapshot = { used: false, pending: true, expectedAt: INFO_SNAPSHOT_SLOTS[slotKey], slot: slotKey };
+    notes.push('⏳ 오늘 ' + INFO_SNAPSHOT_SLOTS[slotKey] + ' ' + slot.label + ' 스냅샷 대기 (직전 기준 ' + asOf + ')');
+  } else if (isLive) {
+    notes.push('🔴 실시간 — 지금(' + now.hhmm + ') 관제탑·지수 실시간 기준' + (model.delta && model.delta.prevLabel ? ' · 직전 ' + model.delta.prevLabel + ' 대로 비교' : ''));
+  }
   let model_used = PRIMARY_MODEL;
   let audit = null;
   let ge = null;
@@ -11705,8 +11944,12 @@ async function handleInfographic(req, res, body, keyConfigured) {
     type: slot.type,
     kicker: slot.kicker,
     title: slot.title,
-    asOf: foxNow().hhmm,
-    generatedAtKst: foxNow().label,
+    asOf,
+    asOfLabel,
+    live: isLive || undefined,
+    snapshot: model.snapshot || undefined,
+    snapshotPending: model.snapshotPending || undefined,
+    generatedAtKst: now.label,
     elapsedMs: Date.now() - started,
     model: model_used,
     data: model,
@@ -11716,7 +11959,412 @@ async function handleInfographic(req, res, body, keyConfigured) {
     geminiError: ge || undefined,
     topic: model.issue ? model.issue.topic : undefined,
     issueAuto: model.issue ? !!model.issue.auto : undefined,
-    how: 'GET ?mode=infographic-gen&slot=pre|lunch|close|after|issue&topic=키워드 · POST { mode, slot, topic }',
+    how: 'GET ?mode=infographic-gen&slot=pre|lunch|close|after|live|issue&topic=키워드 · POST { mode, slot, topic }',
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * ✈️ 실시간 텔레그램 속보 — 스튜디오에서 버튼 한 번으로 5블록 글 생성
+ *
+ *   GET  /api/content-ai?mode=telegram-live-gen
+ *   POST { mode:'telegram-live-gen' }
+ *
+ *   · 자료: stock-live(지수·수급·환율) + tabs-live(테마·상한가·뉴스·시간외)
+ *           + flow_timeline_today.json(직전 슬롯 대비)
+ *   · 양식: scripts/intraday_gemini_telegram.py 의 텔레그램 5블록 속보
+ *           (📌 한줄 요약 · 📊 핵심 지표 & 매크로 · 💰 투자자별 수급 & 해석 ·
+ *            🔥 주도 테마 & 대장주 · 🧭 대응 시나리오)
+ *   · 실측 숫자만 · '만쥬' 금지 · 거래대금 300억 미만은 대장주로 쓰지 않는다.
+ *   · Gemini 가 죽어도 규칙 문구로 5블록을 채워 200 을 돌려준다(빈 화면 금지).
+ *   · Vercel 서버리스 함수 12개 한도 때문에 새 파일 대신 여기(mode)로 붙인다.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/** 테마 → 300억↑ 상승 대장주가 있는 주도 테마(중복 종목은 앞 테마에서만 쓴다). */
+function tgThemes(tabs) {
+  const seen = {};
+  const out = [];
+  arr(tabs && tabs.themes, 24).forEach((t) => {
+    const big = [];
+    const small = [];
+    arr(t && t.stocks, 8).forEach((x) => {
+      const name = s(x && x.name, 24);
+      const pct = num(x && x.changePct, null);
+      const eok = Math.round(num(x && x.value, 0) / 1e8);
+      if (!name || pct == null || seen[name]) return;
+      if (eok >= 300 && pct > 0) big.push({ name, pct: round1(pct), eok });
+      else if (pct > 0 && eok >= 50) small.push({ name, pct: round1(pct), eok });
+    });
+    if (!big.length) return;
+    big.sort((a, b) => b.eok - a.eok);
+    small.sort((a, b) => b.eok - a.eok);
+    big.forEach((x) => { seen[x.name] = 1; });
+    out.push({
+      name: s(t && t.name, 30),
+      pct: round1(num(t && (t.top4Avg != null ? t.top4Avg : t.avgPct), 0)),
+      pctBasis: (t && t.top4Avg != null && num(t.top5Count, 0) >= 2) ? '상위4 평균' : '평균',
+      rise: num(t && t.riseCount, 0), fall: num(t && t.fallCount, 0), count: num(t && t.stockCount, 0),
+      valueEok: Math.round(num(t && (t.top4Sum != null ? t.top4Sum : t.sumValue), 0) / 1e8),
+      leaders: big.slice(0, 2), co: small.slice(0, 2),
+    });
+  });
+  return out.slice(0, 3);
+}
+
+/** stock-live + tabs-live + 흐름 → 텔레그램 FACTS 문자열과 요약 모델. */
+function tgLiveFacts(stock, tabs, flow, now) {
+  const lines = [];
+  const idx = arr(stock && stock.indices, 4);
+  const phase = s(tabs && tabs.sessionPhase, 20) || '';
+  const sessionLabel = s(tabs && tabs.sessionLabel, 80) || '';
+  lines.push('[기준 시각] ' + now.label + (phase ? ' · 국면 ' + phase : '') + (sessionLabel ? ' (' + sessionLabel + ')' : ''));
+
+  const pct = (v) => (v == null ? '' : (v > 0 ? '+' : '') + Number(v).toFixed(2) + '%');
+  const num2 = (v) => (v == null || !Number.isFinite(Number(v)) ? '' : Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const eok = (v) => (v == null || !Number.isFinite(Number(v)) ? '' : Math.round(Number(v)).toLocaleString('en-US') + '억');
+
+  lines.push('[지수]');
+  idx.forEach((x) => {
+    const p = s(x && x.valueText, 20);
+    lines.push('- ' + s(x && x.name, 10) + ' ' + num2(x && x.price) +
+      (x && x.change != null ? ' (' + (Number(x.change) > 0 ? '+' : '') + num2(x.change) + 'p / ' + pct(x.changePct) + ')' : '') +
+      [x && x.open != null ? '시 ' + num2(x.open) : '', x && x.high != null ? '고 ' + num2(x.high) : '',
+        x && x.low != null ? '저 ' + num2(x.low) : '', p ? '대금 ' + p : ''].filter(Boolean).map((t) => ' · ' + t).join(''));
+  });
+
+  const fk = (tabs && tabs.futuresKis) || null;
+  const fqCands = fk ? [fk.primaryQuote, fk.day, fk.night] : [];
+  const fq = fqCands.filter((x) => x && Number(x.price) > 0).sort((a, b) => (Number(b.live) - Number(a.live)))[0] || null;
+  if (fq) {
+    lines.push('[선물] ' + s((fq.contract && fq.contract.label) || (fk.contract && fk.contract.label) || '코스피200 선물', 40) +
+      ' ' + num2(fq.price) + ' (' + pct(fq.changePct) + ')' +
+      (fq.badge || (fk.session && fk.session.label) ? ' · ' + (fq.badge || fk.session.label) : '') +
+      (fq.basis != null ? ' · 베이시스 ' + num2(fq.basis) + 'p' : '') +
+      (fq.openInterest != null ? ' · 미결제 ' + Number(fq.openInterest).toLocaleString('en-US') + '계약' : ''));
+  }
+
+  const breadth = (() => {
+    const b = (idx[0] && idx[0].breadth) || null;
+    if (!b || b.up == null || (Number(b.up) === 0 && Number(b.down) === 0)) return null;
+    const qb = (idx[1] && idx[1].breadth) || null;
+    return '코스피 ' + b.up + ':' + b.down + (qb && qb.up != null && (qb.up || qb.down) ? ' · 코스닥 ' + qb.up + ':' + qb.down : '');
+  })();
+  if (breadth) lines.push('[상승:하락 종목수] ' + breadth);
+
+  const ifs = (stock && stock.indexFlowSupply) || null;
+  if (ifs && ifs.kospi) {
+    lines.push('[투자자별 수급] ' + (s(ifs.basis, 80) || '') + (ifs.stale ? ' (장전·장외 — 전일 확정치)' : ''));
+    if (ifs.kospi) lines.push('- 코스피 외국인 ' + eok(ifs.kospi.foreign) + ' · 기관 ' + eok(ifs.kospi.organ) + (ifs.kospi.personal != null ? ' · 개인 ' + eok(ifs.kospi.personal) : ''));
+    if (ifs.kosdaq) lines.push('- 코스닥 외국인 ' + eok(ifs.kosdaq.foreign) + ' · 기관 ' + eok(ifs.kosdaq.organ) + (ifs.kosdaq.personal != null ? ' · 개인 ' + eok(ifs.kosdaq.personal) : ''));
+    if (ifs.fut) lines.push('- 선물 외국인 ' + eok(ifs.fut.foreign) + ' · 기관 ' + eok(ifs.fut.organ) + ' (억원 환산)');
+  } else {
+    lines.push('[투자자별 수급] 미수신 — 수급 숫자를 쓰지 말고 그 사실을 적는다');
+  }
+
+  const themes = tgThemes(tabs);
+  lines.push('[주도 테마 — 거래대금 300억↑ 대장주가 있는 테마]');
+  if (themes.length) {
+    themes.forEach((t, i) => {
+      lines.push((i + 1) + ') ' + t.name + ' ' + pct(t.pct) + ' (' + t.pctBasis + ') — 구성 ' + t.count + '종목 중 상승 ' + t.rise + ' · 하락 ' + t.fall + ' · 대금(상위4 합) ' + t.valueEok.toLocaleString('en-US') + '억');
+      t.leaders.forEach((x, k) => {
+        lines.push('   ' + (k === 0 ? '대장 ' : '대금 상위 ') + x.name + ' ' + pct(x.pct) + ' (' + x.eok.toLocaleString('en-US') + '억)');
+      });
+      if (t.co.length) lines.push('   동반(300억 미만) ' + t.co.map((x) => x.name + ' ' + pct(x.pct) + ' (' + x.eok + '억)').join(' · '));
+    });
+  } else {
+    lines.push('미수신 — 테마·대장주를 지어내지 않는다');
+  }
+
+  const decline = arr(tabs && tabs.searchTop, 40)
+    .map((x) => ({ name: s(x && x.name, 20), pct: num(x && x.changePct, null), eok: Math.round(num(x && x.value, 0) / 1e8) }))
+    .filter((x) => x.name && x.pct != null && x.pct < 0 && x.eok >= 300)
+    .sort((a, b) => b.eok - a.eok).slice(0, 2);
+  if (decline.length) lines.push('[빠지는 쪽 — 대금 300억↑ 하락] ' + decline.map((x) => x.name + ' ' + pct(x.pct) + ' (' + x.eok.toLocaleString('en-US') + '억)').join(' · '));
+
+  const ul = (tabs && tabs.upperLimit) || null;
+  if (ul && ul.counts) {
+    const conf = arr(ul.confirmed, 3).map((x) => s(x && x.name, 20)).filter(Boolean);
+    lines.push('[상한가] 확정 ' + (ul.counts.confirmed != null ? ul.counts.confirmed : '—') + '종목 · 임박 ' + (ul.counts.near != null ? ul.counts.near : '—') + '종목' + (conf.length ? ' / ' + conf.join(', ') : ''));
+  }
+
+  if (stock && stock.fx && stock.fx.price != null) {
+    lines.push('[환율] 원/달러 ' + num2(stock.fx.price) + ' (' + (Number(stock.fx.change) > 0 ? '+' : '') + num2(stock.fx.change) + ' / ' + pct(stock.fx.changePct) + ')' + (stock.fx.tradedDate ? ' 기준 ' + stock.fx.tradedDate : ''));
+  }
+  const sox = stock && stock.macro && stock.macro.SOX;
+  if (sox && sox.price != null) {
+    lines.push('[미장] ' + s(sox.name, 30) + ' ' + num2(sox.price) + ' (' + pct(sox.changePct) + ')' + (sox.asOfKst ? ' · ' + s(sox.asOfKst, 20) + ' KST' : '') + (sox.basisLabel ? ' · ' + s(sox.basisLabel, 30) : ''));
+  }
+
+  const news = arr(tabs && tabs.news, 6).map((x) => ({ title: s(x && x.title, 90), press: s(x && x.press, 20), time: s(x && x.time, 6) })).filter((x) => x.title);
+  if (news.length) {
+    lines.push('[뉴스·재료]');
+    news.forEach((x) => lines.push('- ' + x.title + (x.press ? ' (' + x.press + (x.time ? ' ' + x.time : '') + ')' : '')));
+  }
+
+  const am = (tabs && tabs.aftermarket) || null;
+  if (am && arr(am.byValue, 3).length) {
+    lines.push('[시간외 NXT] ' + (s(am.basisLabel, 30) || '') + ' — ' + arr(am.byValue, 3).map((x) => s(x && x.name, 20) + ' ' + pct(x && (x.overPct != null ? x.overPct : x.changePct))).join(' · '));
+  }
+
+  /* 직전 완료 슬롯 대비 — '지금 무엇이 달라졌나'를 숫자로 */
+  const model = { indices: arr(stock && stock.indices, 4).map((x) => ({ name: s(x && x.name, 10), value: s(x && x.price, 12), pct: num(x && x.changePct, null) })), supply: {}, themes, delta: null };
+  const delta = infoLiveDelta({ indices: [{ name: '코스피', pct: num(idx[0] && idx[0].changePct, null) }], supply: { foreign: num(ifs && ifs.kospi && ifs.kospi.foreign, null) }, themes: [{ name: themes[0] ? themes[0].name : '', pct: themes[0] ? themes[0].pct : null }] }, flow, null, now);
+  if (delta && delta.prevLabel) {
+    model.delta = delta;
+    lines.push('[직전 슬롯] ' + delta.prevLabel + ' — ' + (delta.text || '비교값 없음'));
+  }
+  model.supply = { foreign: infoNumOr(ifs && ifs.kospi && ifs.kospi.foreign, null), organ: infoNumOr(ifs && ifs.kospi && ifs.kospi.organ, null) };
+  model.sessionLabel = sessionLabel;
+  model.phase = phase;
+  return { text: lines.join('\n'), model, themes, news };
+}
+
+function tgLiveHeader(now, tabs) {
+  const phase = s(tabs && tabs.sessionPhase, 20) || '';
+  const label = /장전|프리마켓/.test(phase) ? '장전 브리핑'
+    : /시간외|애프터/.test(phase) ? '애프터마켓 브리핑'
+      : /마감|종료/.test(phase) ? '마감 브리핑' : '장중 브리핑';
+  return '🦊 폭스시그널 · ' + now.hhmm + ' ' + label;
+}
+
+const TG_LIVE_HEADERS = ['📌 한줄 요약', '📊 핵심 지표 & 매크로', '💰 투자자별 수급 & 흐름 해석', '🔥 주도 테마 & 대장주 (300억↑)', '🧭 대응 시나리오'];
+
+function tgLiveSystem() {
+  return '너는 한국 주식 채널 \'폭스시그널\'의 실시간 속보 작성자다.\n' +
+    '아래 FACTS에 적힌 실측값만으로 폰으로 잠깐 보는 개인 투자자를 위한 텔레그램 5블록 속보를 쓴다.\n\n' +
+    '[절대 규칙]\n' +
+    '1) FACTS에 있는 숫자만 쓴다. 없는 숫자·전망치·목표가·예상 지수를 만들지 않는다. 합계·평균을 새로 계산하지 않는다.\n' +
+    '2) 숫자는 FACTS의 표기(쉼표·소수점)를 그대로 옮긴다. 단위(억/조/계약/%/p)를 바꾸지 않는다. 지수에 p를 붙이지 않는다.\n' +
+    '3) FACTS에 없는 항목은 그 줄을 통째로 뺀다(0·—·0:0 으로 채우지 않는다). FACTS가 미수신·집계 전이라고 하면 그 사실만 적는다.\n' +
+    '4) "만쥬"라는 단어를 절대 쓰지 않는다.\n' +
+    '5) 매수·매도 추천이 아니라 조건부 대응만 쓴다. "반드시·무조건·수익 보장" 금지, 단정 대신 이유 1줄을 붙인다.\n' +
+    '6) 원인 추정은 FACTS의 뉴스·수급에 적힌 것만 쓴다. 해석을 붙이는 줄은 반드시 "[해석]"으로 시작한다.\n' +
+    '7) 거래대금 300억 미만 종목은 "동반"으로만 언급하고 대장주로 쓰지 않는다. 상한가는 FACTS에 상한가 표시가 있는 종목만 그렇게 쓴다.\n' +
+    '8) FACTS에 적힌 순위만 쓴다("대금 1위" 같은 새 순위 주장 금지).\n' +
+    '9) 존댓말(~습니다/~입니다). 이모지는 형식에 있는 것만. 영어 단어를 섞지 않는다(HBM·AI·ETF·NXT·DART 같은 통용 약어만).\n' +
+    '10) 초보자 눈높이 — 어려운 용어 옆에는 쉬운 설명을 괄호로 한 번 붙인다(예: 베이시스(선물이 현물보다 비싼지 싼지 보는 값)).\n' +
+    '11) 출력은 맨 첫 줄 헤드라인 + 아래 5개 블록만. 인사·서론·면책·맺음말·마크다운(**·##·표) 금지.\n' +
+    '12) 분량 2,000~3,000자 — 1,800자보다 짧으면 실격이다. 한 줄은 40~80자로 끊고 항목마다 "- "로 시작하는 줄로 나눈다.\n' +
+    '    블록별 목표 분량: 📌 1줄 / 📊 약 400자 / 💰 약 500자 / 🔥 약 700자 / 🧭 약 600자.\n\n' +
+    '[출력 형식]\n' +
+    '{헤드라인 한 줄 — 지수 방향 + 핵심 수급 또는 대장 테마, 30자 안팎}\n\n' +
+    '📌 한줄 요약\n코스피 {값} {등락률} · 코스닥 {값} {등락률} · 외인 {현·선물 방향} · 대장 테마 {테마} — {지금 대응 한 줄}\n\n' +
+    '📊 핵심 지표 & 매크로\n- 코스피 {값} ({등락률}) — 시/고/저·대금\n- 코스닥 {값} ({등락률}) — 대금\n- 선물 {값} ({등락률}, {세션}) · 베이시스 {값}p  ← FACTS [선물] 줄의 값만(지수 값을 옮겨 쓰지 않는다)\n- 상승:하락 종목수 · 상한가 확정 {수}종목  ← FACTS에 있을 때만, 없으면 이 줄을 뺀다\n- 원/달러 · 미장  ← FACTS에 있을 때만\n\n' +
+    '💰 투자자별 수급 & 흐름 해석\n- 외국인 현물 코스피 {값} · 코스닥 {값}\n- 기관 현물 코스피 {값} · 코스닥 {값}\n- 선물 외국인·기관 {억원}\n- [해석] {왜 이런 수급인지, FACTS 근거로 2~3줄}\n\n' +
+    '🔥 주도 테마 & 대장주 (300억↑)\n- {테마} {등락률} — 구성 {수}종목 중 상승 {수} · 하락 {수}\n- 대장 {종목} {등락률} ({거래대금})\n- 동반 {종목} {등락률} ({거래대금})\n- 빠지는 쪽: {종목} {등락률} ({거래대금})\n- [해석] 테마 총평 한 줄\n\n' +
+    '🧭 대응 시나리오\n- 지금 위치: 코스피 {값} — 오늘 박스에서 어디쯤\n- ① 돌파·강세 ({조건}): {내 계좌 행동}\n- ② 박스권·혼조 ({조건}): {관망·소액·대기}\n- ③ 이탈·약세 ({조건}): {비중 축소·현금·물타기 금지}\n- 피할 것: {오늘 하면 안 되는 행동 하나 — FACTS 근거}\n- 체크포인트: {다음에 확인할 것}\n' +
+    '\n[작성 지침]\n' +
+    '- 📌 는 정확히 한 줄.\n' +
+    '- 직전 슬롯 비교가 FACTS에 있으면 📌 또는 🧭에 "직전 {시각} 대비" 1줄을 숫자 그대로 넣는다.\n' +
+    '- 블록마다 최소 줄 수: 📊 3~5줄 · 💰 4~6줄 · 🔥 테마 2~3개(테마당 2~4줄) · 🧭 6줄 이상.\n' +
+    '- 🔥는 테마 2~3개만, 테마당 5줄을 넘기지 않는다.\n' +
+    '- 🧭 세 갈래는 FACTS에 있는 지수·수급만으로 조건을 달고, 없는 지지선·목표가는 만들지 않는다.\n' +
+    '- 다 쓰고 나서 글자 수를 세라. 1,800자보다 짧으면 📊·💰·🔥·🧭에 FACTS의 다른 수치·종목·기준선을 붙여 1,800~3,000자로 늘린다.';
+}
+
+function tgLiveUser(factsText) {
+  return 'FACTS:\n' + factsText + '\n\n위 FACTS만으로 지금 시각 실시간 속보(5블록) 본문을 작성하라. ' +
+    '첫 줄은 헤드라인 한 줄만 쓴다. 직전 슬롯 대비 변화가 FACTS에 있으면 반드시 1줄 넣는다.';
+}
+
+/** 모델이 뱉은 본문 정리 — 코드펜스·마크다운·중복 헤더 제거, 금지어 치환. */
+function tgLiveClean(raw) {
+  let t = String(raw || '').replace(/\r/g, '').trim();
+  /* 모델이 {"content":"..."} 로 감싸 보내는 경우를 벗긴다(JSON mime 오설정·습관 방어) */
+  if (/^\s*\{/.test(t)) {
+    try {
+      const j = JSON.parse(t);
+      const v = j && (j.content || j.text || j.body || j.result);
+      if (typeof v === 'string' && v.trim()) t = v;
+    } catch (e) { /* JSON 이 아니면 그대로 둔다 */ }
+  }
+  t = t.replace(/^\s*```[a-z]*\s*/i, '').replace(/```/g, '');
+  t = t.replace(/\*\*/g, '').replace(/^\s*#{1,4}\s*/gm, '');
+  const lines = t.split('\n');
+  while (lines.length && (/^\s*$/.test(lines[0]) || /^🦊/.test(lines[0]))) lines.shift();
+  const out = [];
+  let blank = 0;
+  lines.forEach((ln) => {
+    const line = ln.replace(/\s+$/, '');
+    if (!line.trim()) { blank += 1; if (blank >= 2) return; } else blank = 0;
+    out.push(line.trim());
+  });
+  let text = out.join('\n').trim();
+  text = text.replace(/만쥬/g, '폭스시그널 4대 기준');
+  /* 모델이 '코스닥'을 '코ส닥'처럼 다른 문자권 글자로 섞는 경우를 바로잡는다 */
+  text = text.replace(/\uCF54[^\uAC00-\uD7A3\s]{1,3}\uB2E5/g, '\uCF54\uC2A4\uB2E5');
+  text = text.replace(/(\d)\s*퍼센트/g, '$1%').replace(/(\d)\s*프로(?!그램|젝트|세스|필|토)/g, '$1%');
+  return text;
+}
+
+/** 5블록이 다 있는지 — 없으면 규칙 본문으로 대체한다. */
+function tgLiveMissing(text) {
+  const t = String(text || '');
+  return TG_LIVE_HEADERS.filter((h) => {
+    const key = h.split(' ')[0];
+    return t.indexOf(key) < 0;
+  });
+}
+
+/** Gemini 없이도 같은 5블록 — FACTS 실측값만으로 채운다. */
+function tgLiveRuleBody(f, now) {
+  const idx = f.model.indices || [];
+  const k = idx[0] || {};
+  const q = idx[1] || k;
+  const pct = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + Number(v).toFixed(2) + '%');
+  const eok = (v) => (v == null ? '미수신' : Math.round(Number(v)).toLocaleString('en-US') + '억');
+  const th = (f.themes || []).slice(0, 3);
+  const top = th[0] || null;
+  const lead = top && top.leaders && top.leaders[0] ? top.leaders[0] : null;
+  const lines = [];
+  lines.push((k.name || '코스피') + ' ' + pct(k.pct) + ' · ' + (top ? '대장 테마 ' + top.name + ' ' + pct(top.pct) : '주도 테마 미수신'));
+  lines.push('');
+  lines.push('📌 한줄 요약');
+  lines.push((k.name || '코스피') + ' ' + (k.value || '—') + ' ' + pct(k.pct) + ' · ' + (q.name || '코스닥') + ' ' + (q.value || '—') + ' ' + pct(q.pct) +
+    ' · 외인 ' + eok(f.model.supply ? f.model.supply.foreign : null) + ' · ' + (top ? '대장 테마 ' + top.name : '대장 테마 미수신') +
+    ' — 지금은 확인된 수치부터 보는 구간입니다.');
+  lines.push('');
+  lines.push('📊 핵심 지표 & 매크로');
+  lines.push('- ' + (k.name || '코스피') + ' ' + (k.value || '—') + ' (' + pct(k.pct) + ')');
+  lines.push('- ' + (q.name || '코스닥') + ' ' + (q.value || '—') + ' (' + pct(q.pct) + ')');
+  if (f.model.phase) lines.push('- 국면: ' + f.model.phase + (f.model.sessionLabel ? ' (' + f.model.sessionLabel + ')' : ''));
+  lines.push('- 세부 지표는 텔레그램 자동 브리핑과 같은 실측 기준입니다.');
+  lines.push('');
+  lines.push('💰 투자자별 수급 & 흐름 해석');
+  lines.push('- 외국인 현물 ' + eok(f.model.supply ? f.model.supply.foreign : null) + ' · 기관 현물 ' + eok(f.model.supply ? f.model.supply.organ : null));
+  lines.push('- [해석] 수급 숫자는 관제탑 실측이며, 해석 문구는 제미나이 응답이 없어 생략했습니다.');
+  lines.push('');
+  lines.push('🔥 주도 테마 & 대장주 (300억↑)');
+  if (th.length) {
+    th.forEach((t) => {
+      lines.push('- ' + t.name + ' ' + pct(t.pct) + ' — 구성 ' + t.count + '종목 중 상승 ' + t.rise + ' · 하락 ' + t.fall);
+      (t.leaders || []).forEach((x, i) => lines.push('- ' + (i === 0 ? '대장 ' : '대금 상위 ') + x.name + ' ' + pct(x.pct) + ' (' + Number(x.eok).toLocaleString('en-US') + '억)'));
+    });
+  } else {
+    lines.push('- 주도 테마를 받지 못했습니다 — 종목·테마를 지어내지 않습니다.');
+  }
+  lines.push('');
+  lines.push('🧭 대응 시나리오');
+  if (f.model.delta && f.model.delta.prevLabel) {
+    lines.push('- 직전 ' + f.model.delta.prevLabel + ' 대비: 코스피 ' + pct(f.model.delta.kospiPctPrev) + ' → ' + pct(f.model.delta.kospiPctNow) +
+      (f.model.delta.dForeign != null ? ' · 외인 ' + (f.model.delta.dForeign > 0 ? '+' : '') + Math.round(f.model.delta.dForeign).toLocaleString('en-US') + '억' : ''));
+  }
+  lines.push('- 지금 위치: ' + (k.name || '코스피') + ' ' + (k.value || '—') + ' (' + pct(k.pct) + ')' + (lead ? ' · 대장 ' + lead.name + ' ' + pct(lead.pct) : ''));
+  lines.push('- ① 외인 수급이 플러스로 돌아서면: 대장 테마 중심으로 눌림 분할만 검토합니다.');
+  lines.push('- ② 수급이 엇갈리면: 관망하며 대금 300억↑ 대장주만 눈에 담습니다.');
+  lines.push('- ③ 외인·기관이 같이 팔면: 비중을 줄이고 추격·물타기를 하지 않습니다.');
+  lines.push('- 피할 것: 확인되지 않은 테마 추격 매수.');
+  lines.push('- 체크포인트: 다음 정시 브리핑의 외인 현·선물 방향.');
+  return lines.join('\n');
+}
+
+/** 본문 숫자가 FACTS 에 실제로 있는 값인지 대조 — 지어낸 수치를 그대로 복사하지 않게 경고한다. */
+function tgAuditNumbers(text, factsText) {
+  const pool = (String(factsText || '').replace(/,/g, '').match(/\d+(?:\.\d+)?/g) || []).map(Number);
+  const out = [];
+  const seen = {};
+  const re = /(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(%p|%|억|조|원|계약|종목)?/g;
+  let m;
+  while ((m = re.exec(String(text || '')))) {
+    const raw = m[1];
+    const unit = m[2] || '';
+    const val = Number(raw.replace(/,/g, ''));
+    if (!Number.isFinite(val)) continue;
+    if (!unit && raw.indexOf(',') < 0 && raw.indexOf('.') < 0 && val < 10) continue;
+    const key = raw + unit;
+    if (seen[key]) continue;
+    seen[key] = 1;
+    const ok = pool.some((p) => Math.abs(p - val) <= 0.011 || (p && Math.abs(p - val) <= Math.abs(p) * 0.0051));
+    if (!ok && out.length < 8) out.push(raw + unit);
+  }
+  return out;
+}
+
+function tgFit(text, limit) {
+  const t = String(text || '');
+  const lim = limit || 3900;
+  if (t.length <= lim) return t;
+  let cut = t.slice(0, lim);
+  const idx = cut.lastIndexOf('\n');
+  if (idx > lim * 0.6) cut = cut.slice(0, idx);
+  return cut.trim() + '\n… (분량 한도로 이하 생략)';
+}
+
+async function handleTelegramLiveGen(req, res, body, keyConfigured) {
+  const started = Date.now();
+  const base = foxOrigin(req);
+  const now = foxNow();
+  const [stock, tabs, flow] = await Promise.all([
+    foxJsonSoft(base + '/api/stock-live', 16000, 8000),
+    foxJsonSoft(base + '/api/tabs-live?fresh=1', 16000, 8000),
+    foxJsonSoft(base + '/data/flow_timeline_today.json', 9000, 12000),
+  ]);
+  if (!stock && !tabs) {
+    return send(res, 200, {
+      ok: false, mode: 'telegram-live-gen', reason: 'no_data',
+      message: '관제탑·지수 실측을 받지 못해 속보를 쓰지 않았습니다. 잠시 뒤 다시 눌러 주세요.',
+    });
+  }
+  const f = tgLiveFacts(stock, tabs, flow, now);
+  const header = tgLiveHeader(now, tabs);
+  const notes = [];
+  let outBody = '';
+  let model_used = PRIMARY_MODEL;
+  let generator = 'rule';
+  let ge = null;
+
+  if (keyConfigured) {
+    try {
+      const out = await generate({ system: tgLiveSystem(), user: tgLiveUser(f.text), temperature: 0.35, maxTokens: 4096, plain: true }, started + 42000);
+      model_used = out.model;
+      const cleaned = tgLiveClean(out.text);
+      const missing = tgLiveMissing(cleaned);
+      if (cleaned.length >= 400 && !missing.length) {
+        outBody = cleaned;
+        generator = 'gemini';
+      } else if (cleaned.length >= 400) {
+        outBody = cleaned;
+        generator = 'gemini_partial';
+        notes.push('블록 누락(' + missing.join(', ') + ') — 빠진 블록은 확인해 주세요.');
+      } else {
+        notes.push('모델 응답이 짧아 규칙 본문으로 대체했습니다.');
+      }
+    } catch (err) {
+      ge = String((err && err.message) || err).slice(0, 160);
+      notes.push((err && err.code === 'quota_exceeded')
+        ? 'Gemini 무료 한도를 다 써서 실측 규칙 본문으로 썼습니다.'
+        : 'Gemini 응답을 받지 못해 실측 규칙 본문으로 썼습니다(' + ge + ').');
+    }
+  } else {
+    notes.push('GEMINI_API_KEY 가 없어 실측 규칙 본문으로 썼습니다.');
+  }
+  if (!outBody) {
+    outBody = tgLiveRuleBody(f, now);
+    generator = 'rule';
+  }
+  const badNums = tgAuditNumbers(outBody, f.text);
+  if (badNums.length) {
+    notes.push('⚠️ 실측 자료에 없는 숫자: ' + badNums.join(', ') + ' — 텔레그램에 올리기 전에 그 줄을 확인해 주세요.');
+  }
+  const text = tgFit(header + '\n' + outBody);
+  return send(res, 200, {
+    ok: true,
+    mode: 'telegram-live-gen',
+    header: header,
+    body: outBody,
+    text: text,
+    chars: text.length,
+    generator: generator,
+    asOf: now.hhmm,
+    asOfLabel: now.label,
+    generatedAtKst: now.label,
+    elapsedMs: Date.now() - started,
+    model: model_used,
+    sessionLabel: f.model.sessionLabel || '',
+    sessionPhase: f.model.phase || '',
+    data: { indices: f.model.indices, supply: f.model.supply, themes: f.themes, delta: f.model.delta },
+    notes,
+    geminiError: ge || undefined,
+    how: 'GET ?mode=telegram-live-gen · POST { mode:\'telegram-live-gen\' } → { header, body, text }',
   });
 }
 
@@ -11739,6 +12387,10 @@ module.exports = async function handler(req, res) {
     /* 📊 인포그램 — GET ?mode=infographic-gen&slot=pre|lunch|close|after (그림은 브라우저가 그린다) */
     if (u.searchParams.get('mode') === 'infographic-gen' || u.searchParams.get('mode') === 'infographic_gen' || act === 'infographic') {
       return handleInfographic(req, res, { slot: u.searchParams.get('slot'), topic: u.searchParams.get('topic'), action: 'infographic' }, keyConfigured);
+    }
+    /* ✈️ 실시간 텔레그램 속보 — GET ?mode=telegram-live-gen */
+    if (u.searchParams.get('mode') === 'telegram-live-gen' || u.searchParams.get('mode') === 'telegram_live_gen' || act === 'telegram-live') {
+      return handleTelegramLiveGen(req, res, {}, keyConfigured);
     }
     if (u.searchParams.get('mode') === 'company-task' || u.searchParams.get('mode') === 'company_task') {
       const gAct = s(u.searchParams.get('action'), 24) || (act === 'office' ? 'office' : 'health');
@@ -11851,6 +12503,10 @@ module.exports = async function handler(req, res) {
   /* 📊 인포그램 — POST { mode:'infographic-gen', slot } */
   if (reqMode === 'infographic-gen' || reqMode === 'infographic_gen' || action === 'infographic' || action === 'infographic_gen') {
     return handleInfographic(req, res, body, keyConfigured);
+  }
+  /* ✈️ 실시간 텔레그램 속보 — POST { mode:'telegram-live-gen' } */
+  if (reqMode === 'telegram-live-gen' || reqMode === 'telegram_live_gen' || action === 'telegram-live' || action === 'telegram_live_gen') {
+    return handleTelegramLiveGen(req, res, body, keyConfigured);
   }
   /* 🦊 폭스 컴퍼니 — POST /api/company-task (rewrite: mode=company-task)
      { action:'office' | 'facts' | 'write' | 'health', dept, task } */

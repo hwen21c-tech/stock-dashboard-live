@@ -4498,6 +4498,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
       <button class="infobtn" id="infoBtnLunch" type="button" data-info-slot="lunch"><span class="t">☀️ 점심</span><span class="f">B형 · 테마·수급·머니무브</span></button>
       <button class="infobtn" id="infoBtnClose" type="button" data-info-slot="close"><span class="t">🔔 장마감</span><span class="f">B형 · 결산 + 전환신호</span></button>
       <button class="infobtn" id="infoBtnAfter" type="button" data-info-slot="after"><span class="t">🌙 통합마감</span><span class="f">C형 · 3시각·NXT·내일</span></button>
+      <button class="infobtn live" id="infoBtnLive" type="button" data-info-slot="live"><span class="t">🔴 실시간 시황</span><span class="f">B형 · 지금 시각 · 직전 대비</span></button>
       <button class="infobtn issue" id="infoBtnIssue" type="button" data-info-slot="issue"><span class="t">⚡ 이슈 속보</span><span class="f">D형 · 긴급 이슈 · 자유 주제</span></button>
     </div>
     <div class="infotopic">
@@ -4525,6 +4526,15 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
       <div style="display:flex;gap:7px;flex-wrap:wrap">
         <button class="btn small ghost" id="infoEditReset" type="button">↺ 처음 문구로</button>
       </div>
+    </div>
+    <div class="infotg" id="infoTgBox">
+      <div class="tgh"><b>✈️ 실시간 텔레그램 속보 글</b><span>정해진 브리핑 시간 외에도 지금 실측으로 5블록 속보를 만들어 바로 복사합니다 (📌 · 📊 · 💰 · 🔥 · 🧭)</span></div>
+      <div class="tgbar">
+        <button class="btn primary" id="infoTgBtn" type="button">✈️ 속보 글 생성</button>
+        <button class="btn" id="infoTgCopy" type="button" disabled>📋 텔레그램 글 복사</button>
+        <span class="tgmeta" id="infoTgMeta">생성하면 그 시각 기준으로 씁니다. 위 그림과 같은 실측 자료를 씁니다.</span>
+      </div>
+      <textarea id="infoTgText" rows="10" spellcheck="false" placeholder="[✈️ 속보 글 생성]을 누르면 여기에 텔레그램 5블록 속보가 나옵니다. 필요하면 직접 고쳐서 복사하세요."></textarea>
     </div>
     <div class="infonote">
       숫자는 <b>관제탑 실측</b>(지수·수급·테마 대금·공시·NXT)만 쓰고, 제미나이는 <b>해석 문구</b>만 씁니다.
@@ -33206,7 +33216,7 @@ var CSVoice = (function () {
   #panelInfo .infohead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
   #panelInfo .infohead h2{font-size:15px;font-weight:900;letter-spacing:-.03em}
   #panelInfo .infohead .sub{font-size:11.5px;font-weight:700;color:var(--sub)}
-  .infobtns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:9px}
+  .infobtns{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:9px}
   @media (max-width:620px){ .infobtns{grid-template-columns:repeat(2,minmax(0,1fr))} }
   .infobtn{
     display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;
@@ -33227,6 +33237,23 @@ var CSVoice = (function () {
   .infotopic .tip{font-size:10.5px;font-weight:800;color:#fbbf24;letter-spacing:0;flex:0 0 auto}
   html[data-theme="light"] .infotopic input{background:#fff;border-color:#e6dcc9;color:#1b2534}
   html[data-theme="light"] .infobtn[data-info-slot="issue"]{background:#fff;border-color:#f2c9c4}
+  .infobtn[data-info-slot="live"]{border-color:rgba(232,67,58,.55);background:linear-gradient(135deg,rgba(232,67,58,.22),rgba(120,27,51,.10))}
+  .infobtn[data-info-slot="live"] .f{color:#fca5a5}
+  .infobtn[data-info-slot="live"].on{background:linear-gradient(135deg,rgba(232,67,58,.62),rgba(120,27,51,.4));border-color:#E8433A;color:#fff}
+  html[data-theme="light"] .infobtn[data-info-slot="live"]{background:#fff;border-color:#f0b9b3}
+  html[data-theme="light"] .infobtn[data-info-slot="live"].on{background:linear-gradient(135deg,#fbe4e1,#f5e6ea);border-color:#A32A2A;color:#4a1220}
+  .infotg{margin-top:13px;padding:12px;border:1px solid rgba(148,163,184,.28);border-radius:13px;background:rgba(232,67,58,.05)}
+  .infotg .tgh{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px;margin-bottom:8px}
+  .infotg .tgh b{font-size:13px;font-weight:900;color:#fbbf24;letter-spacing:-.02em}
+  .infotg .tgh span{font-size:11px;font-weight:700;color:var(--sub)}
+  .infotg .tgbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:8px}
+  .infotg .tgmeta{font-size:10.5px;font-weight:800;color:var(--sub);letter-spacing:0}
+  .infotg textarea{width:100%;min-height:180px;background:#08111d;border:1px solid rgba(148,163,184,.28);border-radius:10px;
+    padding:10px 11px;font-size:12.4px;line-height:1.55;color:#e2e8f0;letter-spacing:0;font-family:inherit;resize:vertical;white-space:pre-wrap}
+  .infotg textarea:focus{outline:2px solid rgba(245,166,35,.42);outline-offset:1px;border-color:rgba(245,166,35,.55)}
+  html[data-theme="light"] .infotg{background:#fff8f7;border-color:#f2d4d0}
+  html[data-theme="light"] .infotg textarea{background:#fff;border-color:#e6dcc9;color:#1b2534}
+  html[data-theme="light"] .infotg .tgh b{color:#A32A2A}
   html[data-theme="light"] .infobtn{background:#fff;color:#1b2534;border-color:#d9e2ee}
   html[data-theme="light"] .infobtn.on{background:linear-gradient(135deg,#f5e6ea,#e7eef7);border-color:#781b33;color:#4a1220}
   .infostate{font-size:11.5px;font-weight:700;color:var(--sub);margin:2px 0 9px;line-height:1.5;min-height:17px}
@@ -33483,7 +33510,8 @@ var CSVoice = (function () {
   function drawGauge(g, res, y) {
     var sup = res.data.supply || {};
     var buyers = [], sellers = [];
-    function push(arr, name, v) { if (n(v, null) !== null) arr.push({ name: name, v: n(v, 0) }); }
+    function has(v) { return v !== null && v !== undefined && v !== '' && isFinite(Number(v)); }
+    function push(arr, name, v) { if (has(v)) arr.push({ name: name, v: Number(v) }); }
     push(sup.foreign > 0 ? buyers : sellers, '외국인', sup.foreign);
     push(sup.etc > 0 ? buyers : sellers, '자사주', sup.etc);
     push(sup.organ > 0 ? buyers : sellers, '기관', sup.organ);
@@ -33495,7 +33523,7 @@ var CSVoice = (function () {
       { name: '외국인', v: sup.foreign },
       { name: '기관', v: sup.organ },
       { name: '개인', v: sup.personal }
-    ].filter(function (r) { return n(r.v, null) !== null; });
+    ].filter(function (r) { return has(r.v); });
     y = head(g, y, '수급 대결 — 사는 쪽 vs 파는 쪽', sup.basis || '');
     var bx = PAD + 20, bw = BW - 40;
     var futH = sup.futForeign != null ? 26 : 0;
@@ -33525,7 +33553,7 @@ var CSVoice = (function () {
       T(g, eok(r.v), bx + bw, ry + 17, 18, n(r.v, 0) >= 0 ? C.wine : C.navy, 900, 'right');
     });
     if (sup.futForeign != null) {
-      T(g, '선물 외국인 ' + eok(sup.futForeign) + ' · ' + (sup.from === '브리핑 본문' ? '브리핑 본문 실측' : '시간별 흐름 실측'),
+      T(g, '선물 외국인 ' + eok(sup.futForeign) + ' · ' + (sup.from || '실측') + (sup.basis ? ' ' + sup.basis : ''),
         bx, gy + 64 + rows.length * 32 + 8, 15, C.mute, 800);
     }
     return y + hTop + 26;
@@ -33600,6 +33628,38 @@ var CSVoice = (function () {
       y += h + 10;
     });
     return y + 16;
+  }
+
+  /** 🔴 실시간 — 직전 슬롯(또는 최신 브리핑) 대비 변화 */
+  function drawDelta(g, res, y) {
+    var d = res.data.delta || {};
+    if (!d.prevLabel) return y;
+    var cells = [];
+    if (d.kospiPctPrev != null && d.kospiPctNow != null) {
+      cells.push({ label: '코스피', now: pctTxt(d.kospiPctNow), prev: pctTxt(d.kospiPctPrev),
+        delta: d.dPct != null ? (d.dPct > 0 ? '+' : '') + d.dPct.toFixed(2) + '%p' : '', tone: d.dPct });
+    }
+    if (d.foreignPrev != null && d.foreignNow != null) {
+      cells.push({ label: '외인 현물', now: eok(d.foreignNow), prev: eok(d.foreignPrev),
+        delta: d.dForeign != null ? eok(d.dForeign) : '', tone: d.dForeign });
+    }
+    if (d.themeNow) {
+      cells.push({ label: '주도 테마', now: d.themeNow, prev: d.themePrev || '',
+        delta: d.themePrev && d.themePrev !== d.themeNow ? '이동' : '유지', tone: 0, small: true });
+    }
+    if (!cells.length) return y;
+    y = head(g, y, '직전 슬롯 대비 — 지금 무엇이 달라졌나', String(d.prevLabel || '').slice(0, 26));
+    var gap = 12, cw = (BW - gap * (cells.length - 1)) / cells.length, h = 112;
+    cells.forEach(function (c, i) {
+      var x = PAD + i * (cw + gap);
+      card(g, x, y, cw, h, C.card);
+      T(g, c.label, x + 16, y + 28, 15, C.mute, 800, 'left', cw - 32);
+      T(g, c.now, x + 16, y + 62, c.small ? 21 : 26, C.ink, 900, 'left', cw - 32);
+      var toneColor = (c.tone || 0) > 0 ? C.wine : (c.tone || 0) < 0 ? C.navy : C.sub;
+      var line3 = c.prev ? '직전 ' + c.prev + (c.delta ? ' · ' + c.delta : '') : (c.delta || '');
+      T(g, line3, x + 16, y + 90, 13.5, toneColor, 800, 'left', cw - 32);
+    });
+    return y + h + 26;
   }
 
   function drawScenarios(g, res, y) {
@@ -33914,6 +33974,7 @@ var CSVoice = (function () {
       y = drawSignals(g, res, y);
       y = drawDisclosures(g, res, y);
     } else {
+      if (res.data.delta && res.data.delta.prevLabel) y = drawDelta(g, res, y);
       y = drawThemes(g, res, y);
       y = drawGauge(g, res, y);
       y = drawRotation(g, res, y);
@@ -33971,6 +34032,13 @@ var CSVoice = (function () {
     if (!box) return;
     var d = res.data, chips = [];
     chips.push('<span class="infochip">' + (res.slotLabel || '') + ' · ' + (res.type || '') + '형</span>');
+    if (d.snapshot && d.snapshot.used) {
+      chips.push('<span class="infochip ok">📌 ' + esc(d.snapshot.measuredAt || '') + ' 정시 스냅샷</span>');
+    } else if (d.snapshotPending) {
+      chips.push('<span class="infochip warn">⏳ 오늘 ' + esc(d.expectedAt || '') + ' 스냅샷 대기 · 직전 기준</span>');
+    }
+    if (res.live) chips.push('<span class="infochip">🔴 실시간 ' + esc(res.asOf || '') + ' 기준</span>');
+    if (d.delta && d.delta.prevLabel) chips.push('<span class="infochip">직전 ' + esc(d.delta.prevLabel) + ' 대비</span>');
     if (res.type === 'D' && d.issue) {
       chips.push('<span class="infochip">' + (d.issue.auto ? '🤖 이슈 자동 선정' : '✍️ 주제: ' + esc(d.issue.topic || '')) + '</span>');
       if (d.issue.focus && d.issue.focus.impact) chips.push('<span class="infochip warn">영향도 ' + esc(d.issue.focus.impact) + '</span>');
@@ -34088,7 +34156,7 @@ var CSVoice = (function () {
 
   function setBusy(on, slot) {
     state.busy = !!on;
-    ['infoBtnPre', 'infoBtnLunch', 'infoBtnClose', 'infoBtnAfter', 'infoBtnIssue'].forEach(function (id) {
+    ['infoBtnPre', 'infoBtnLunch', 'infoBtnClose', 'infoBtnAfter', 'infoBtnLive', 'infoBtnIssue'].forEach(function (id) {
       var b = $(id);
       if (!b) return;
       b.setAttribute('data-busy', on ? '1' : '0');
@@ -34111,7 +34179,9 @@ var CSVoice = (function () {
     }
     setState(state.slot === 'issue'
       ? '① 실시간 뉴스·관제탑 실측 모으는 중 → ② 제미나이 속보 해석 → ③ 그림 그리는 중…'
-      : '① 관제탑 실측(지수·수급·테마·공시) 모으는 중 → ② 제미나이 해석 → ③ 그림 그리는 중…');
+      : state.slot === 'live'
+        ? '① 지금 관제탑·지수 실시간 1순위 → ② 직전 슬롯 대비 변화 계산 → ③ 제미나이 해석 → ④ 그림 그리는 중…'
+        : '① 관제탑 실측(지수·수급·테마·공시) 모으는 중 → ② 제미나이 해석 → ③ 그림 그리는 중…');
     var url = apiBase() + '?mode=infographic-gen&slot=' + encodeURIComponent(state.slot)
       + (state.slot === 'issue' && topic ? '&topic=' + encodeURIComponent(topic) : '')
       + '&_=' + Date.now();
@@ -34136,7 +34206,11 @@ var CSVoice = (function () {
         buildEdit();
         var warn = (j.notes && j.notes.length) ? ' <b>·</b> ' + j.notes.join(' / ') : '';
         var secs = ((Date.now() - t0) / 1000).toFixed(1);
-        setState('✅ ' + (j.slotLabel || '') + ' ' + (j.type || '') + '형 — ' + secs + '초에 그렸습니다 · ' + (j.model || '') + warn);
+        var basis = (j.snapshot && j.snapshot.used) ? ' · 📌 ' + j.snapshot.measuredAt + ' 정시 스냅샷'
+          : j.live ? ' · 🔴 실시간 ' + (j.asOf || '') + ' 기준'
+          : j.snapshotPending ? ' · ⏳ ' + (j.snapshot && j.snapshot.expectedAt ? j.snapshot.expectedAt + ' 스냅샷 대기(직전 기준)' : '스냅샷 대기')
+          : (j.asOf ? ' · ' + j.asOf + ' 기준' : '');
+        setState('✅ ' + (j.slotLabel || '') + ' ' + (j.type || '') + '형 — ' + secs + '초에 그렸습니다' + basis + ' · ' + (j.model || '') + warn);
         setBusy(false, state.slot);
         try { if (window.csToast) window.csToast('📊 ' + (j.slotLabel || '') + ' 인포그램을 그렸습니다 — [PNG 저장]으로 내려받으세요.'); } catch (e) {}
       })
@@ -34144,6 +34218,61 @@ var CSVoice = (function () {
         setState('요청이 실패했습니다: ' + (err && err.message ? err.message : err) + ' — 잠시 뒤 다시 눌러 주세요.', true);
         setBusy(false, state.slot);
       });
+  }
+
+  /* ------------------------------ ✈️ 실시간 텔레그램 속보 ------------------------------ */
+  function tgMeta(msg, err) {
+    var el = $('infoTgMeta');
+    if (!el) return;
+    el.innerHTML = msg;
+    el.style.color = err ? '#f87171' : '';
+  }
+  function tgRun() {
+    var btn = $('infoTgBtn'), ta = $('infoTgText');
+    if (!btn || btn.getAttribute('data-busy') === '1') return;
+    btn.setAttribute('data-busy', '1');
+    btn.disabled = true;
+    tgMeta('① 지금 실측(지수·수급·테마·뉴스) 모으는 중 → ② 제미나이 5블록 작성 중…');
+    var t0 = Date.now();
+    fetch(apiBase() + '?mode=telegram-live-gen&_=' + Date.now(), { method: 'GET', headers: { Accept: 'application/json' }, cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        btn.setAttribute('data-busy', '0');
+        btn.disabled = false;
+        if (!j || !j.ok) {
+          tgMeta('속보 글을 만들지 못했습니다 — ' + ((j && (j.message || j.reason)) || '응답이 비었습니다'), true);
+          return;
+        }
+        if (ta) ta.value = j.text || j.body || '';
+        var cp = $('infoTgCopy');
+        if (cp) cp.disabled = !(ta && ta.value);
+        var secs = ((Date.now() - t0) / 1000).toFixed(1);
+        var gen = j.generator === 'gemini' ? '제미나이 · ' + (j.model || '') : '실측 규칙 본문';
+        var warn = (j.notes && j.notes.length) ? ' · ' + j.notes.join(' / ') : '';
+        tgMeta('✅ ' + secs + '초 · ' + (j.chars || (ta ? ta.value.length : 0)) + '자 · ' + (j.asOf || '') + ' 기준 · ' + gen + warn);
+        try { if (window.csToast) window.csToast('✈️ 텔레그램 속보 글을 만들었습니다 — [📋 텔레그램 글 복사]로 붙여넣으세요.'); } catch (e) {}
+      })
+      .catch(function (err) {
+        btn.setAttribute('data-busy', '0');
+        btn.disabled = false;
+        tgMeta('요청이 실패했습니다: ' + (err && err.message ? err.message : err) + ' — 잠시 뒤 다시 눌러 주세요.', true);
+      });
+  }
+  function tgCopy() {
+    var ta = $('infoTgText');
+    if (!ta || !ta.value) return;
+    var done = function (ok) {
+      if (ok) tgMeta('📋 텔레그램 글 ' + ta.value.length + '자를 복사했습니다 — 텔레그램에 붙여넣으세요.');
+      else {
+        try { ta.focus(); ta.select(); } catch (e) {}
+        tgMeta('자동 복사가 막혔습니다 — 위 칸을 직접 선택해 복사(Ctrl+C)해 주세요.', true);
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function () { done(true); }, function () { done(false); });
+    } else {
+      try { ta.focus(); ta.select(); done(!!(document.execCommand && document.execCommand('copy'))); } catch (e) { done(false); }
+    }
   }
 
   function savePng() {
@@ -34180,7 +34309,7 @@ var CSVoice = (function () {
         var p = $('panelInfo'); if (p) p.hidden = false;
       } } catch (e) {}
     });
-    ['pre', 'lunch', 'close', 'after', 'issue'].forEach(function (k) {
+    ['pre', 'lunch', 'close', 'after', 'live', 'issue'].forEach(function (k) {
       var b = document.querySelector('[data-info-slot="' + k + '"]');
       if (b) b.addEventListener('click', function () { run(k); });
     });
@@ -34189,6 +34318,8 @@ var CSVoice = (function () {
       if (ev.key === 'Enter') { ev.preventDefault(); run('issue'); }
     });
     var sv = $('infoSave'); if (sv) sv.addEventListener('click', savePng);
+    var tgb = $('infoTgBtn'); if (tgb) tgb.addEventListener('click', tgRun);
+    var tgc = $('infoTgCopy'); if (tgc) tgc.addEventListener('click', tgCopy);
     var rr2 = $('infoRerun'); if (rr2) rr2.addEventListener('click', function () { run(state.slot); });
     var eb = $('infoEditBtn');
     if (eb) eb.addEventListener('click', function () {
