@@ -4826,10 +4826,12 @@ def record_sent(script_dir, slot, entry, push=False):
 # --------------------------------------------------------------------------- #
 # 실행
 # --------------------------------------------------------------------------- #
-def market_guard(facts, force=False, mode="intraday"):
+def market_guard(facts, force=False, mode="intraday", slot=None):
     """휴장·장외에 잘못 보내지 않는다. (skip, reason)
 
     회차별 운영 시각대가 다르다 — 12:20 점심은 장중, 16:05·17:30·19:00·19:30 은 장 마감 뒤다.
+    예약이 시각보다 몇 분 일찍 깨어나는 경우(수동 실행·시계 오차)에는 그 회차를 보내지 않는다
+    — 18:55 에 19:00 회차를 먼저 보내는 식의 조기 발송을 막는다.
     """
     now = kst_now()
     if force:
@@ -4841,6 +4843,12 @@ def market_guard(facts, force=False, mode="intraday"):
     if minutes < lo or minutes > hi:
         return True, (f"장외 시간({now.strftime('%H:%M')}) — {MODE_LABEL.get(mode, mode)}"
                       f" 운영창 {lo // 60:02d}:{lo % 60:02d}~{hi // 60:02d}:{hi % 60:02d} 밖")
+    if mode in SLOT_MODES.values() and slot:
+        planned = [k for k, v in SLOT_MODES.items() if v == mode]
+        if planned:
+            first = min(_hm_minutes(k) for k in planned)
+            if minutes < first - 3:
+                return True, f"회차 시각 이전({now.strftime('%H:%M')}) — {mode} 정시 전에는 보내지 않는다"
     biz = (facts.get("flows") or {}).get("basis_date")
     today = now.strftime("%Y%m%d")
     ms = facts.get("market_status")
@@ -4999,7 +5007,7 @@ def main(argv=None):
         print(ftext)
         return 0
 
-    skip, reason = market_guard(facts, force=args.force, mode=mode)
+    skip, reason = market_guard(facts, force=args.force, mode=mode, slot=pre_slot)
     if skip:
         log(f"⏭ 발송 생략 — {reason}")
         if args.out:
