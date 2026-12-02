@@ -2162,8 +2162,10 @@ def build_preopen_context(script_dir, tabs, facts):
         upper.append({"name": x.get("name"), "pct": fnum(x.get("changePct")),
                       "value_text": x.get("valueIntegText") or x.get("valueDispText")})
 
-    flagged = [{"name": v.get("name"), "code": c, "label": v.get("label")}
-               for c, v in warn.items() if v.get("label")]
+    flagged = []
+    for r in rows_of(picks) + rows_of(leaders):
+        if r.get("warn") and all(r.get("code") != x["code"] for x in flagged):
+            flagged.append({"name": r.get("name"), "code": r.get("code"), "label": r.get("warn")})
 
     return {
         "ok": bool(doc),
