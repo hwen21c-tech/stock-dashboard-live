@@ -47,10 +47,18 @@ button:focus-visible,textarea:focus-visible{outline:3px solid #ffcf5c;outline-of
 .sign-logo{font-size:30px;line-height:1;filter:drop-shadow(0 2px 0 #000);animation:bob 2.4s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .sign-text h1{
-  margin:0;font-size:20px;letter-spacing:2px;color:#ffd98a;
+  margin:0;font-size:20px;letter-spacing:2px;color:#ffd98a;white-space:nowrap;
   text-shadow:2px 2px 0 #7a4a12, 4px 4px 0 rgba(0,0,0,.45);
 }
-.sign-text p{margin:1px 0 0;color:#c9b28d;font-size:11px;letter-spacing:.4px}
+.sign-text p{margin:1px 0 0;color:#c9b28d;font-size:11px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw}
+@media(max-width:520px){
+  .sign{padding:8px 9px;gap:7px}
+  .sign-logo{font-size:24px}
+  .sign-text h1{font-size:15px;letter-spacing:1px;text-shadow:1px 2px 0 #7a4a12, 2px 3px 0 rgba(0,0,0,.45)}
+  .sign-text p{font-size:9.5px;letter-spacing:0;max-width:47vw}
+  .clock{font-size:15px}
+  .conn{font-size:9px;max-width:40vw}
+}
 .sign-right{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .clock{font-size:18px;color:#ffe9b0;letter-spacing:1px;text-shadow:2px 2px 0 #000}
 .conn{
@@ -72,9 +80,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid #ffcf5c;outline-of
 /* ── 사무실 ───────────────────────────── */
 .office{display:grid;grid-template-columns:1fr;gap:14px}
 @media(min-width:760px){.office{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:1180px){.office{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .room[data-dept="secretary"]{grid-column:span 2}
-}
+@media(min-width:1180px){.office{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .room{
   background:var(--paper);border:3px solid var(--line);border-radius:3px;
@@ -184,7 +190,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid #ffcf5c;outline-of
 .sheet-h{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .sheet-h b{font-size:15px;letter-spacing:.3px}
 .sheet-h .x{margin-left:auto;background:none;border:2px solid var(--line);width:30px;height:30px;line-height:1;font-size:16px}
-.dept-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:thin}
+.dept-tabs{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:6px;margin-bottom:8px}
 .dept-tabs button{
   white-space:nowrap;border:2px solid var(--line);background:#f0e0c2;padding:7px 9px;font-size:12px;
 }
@@ -234,6 +240,7 @@ textarea{
 .deliv-h{display:flex;align-items:center;gap:6px;margin:10px 0 0}
 .deliv-h b{font-size:12px;color:#6b4a24}
 .deliv-h button{margin-left:auto;font-size:11px;padding:3px 8px}
+#repBody{padding-bottom:14px}
 .rep-f{display:flex;gap:8px;margin-top:12px;position:sticky;bottom:-2px;background:linear-gradient(transparent,var(--paper) 40%);padding-top:10px}
 .rep-f .btn{flex:1}
 
@@ -504,6 +511,12 @@ textarea{
     }
     R(0, 54, CW, 1, '#00000033');
 
+    // 러그 — 빈 바닥을 채우고 방마다 색을 달리한다
+    ctx.globalAlpha = 0.40; R(26, 62, 108, 25, p.accent2); ctx.globalAlpha = 1;
+    R(26, 62, 108, 1, p.accent); R(26, 86, 108, 1, p.accent);
+    R(26, 62, 1, 25, p.accent); R(133, 62, 1, 25, p.accent);
+    for (var rq = 32; rq < 128; rq += 10) { ctx.globalAlpha = 0.20; R(rq, 65, 3, 19, p.accent); ctx.globalAlpha = 1; }
+
     // 문 (왼쪽)
     R(2, 28, 14, 26, '#6b4a2e');
     R(3, 30, 12, 22, '#8a6440');
@@ -525,24 +538,26 @@ textarea{
     R(19, 36, 38, 2, '#8a6440');
 
     // 벽시계
-    R(104, 8, 12, 12, '#f8f0dc'); R(104, 8, 12, 1, '#6b4a2e'); R(104, 19, 12, 1, '#6b4a2e');
-    R(104, 8, 1, 12, '#6b4a2e'); R(115, 8, 1, 12, '#6b4a2e');
+    R(103, 6, 14, 15, '#5b4128');
+    R(104, 7, 12, 13, '#f8f0dc');
+    R(104, 7, 12, 1, '#e2d6ba');
+    R(109, 9, 2, 1, '#8a6a4a');
+    R(110, 10, 1, 4, '#3a2a1c');
+    R(110, 13, 3, 1, '#3a2a1c');
     var sec = Math.floor(t * 0.6) % 60;
     var ang = (sec / 60) * Math.PI * 2 - Math.PI / 2;
-    R(110, 14, 1, 1, '#3a2a1c');
-    R(110 + Math.cos(ang) * 3, 14 + Math.sin(ang) * 3, 1, 1, '#b4462f');
-    R(110, 12, 1, 3, '#3a2a1c');
+    R(110 + Math.round(Math.cos(ang) * 3), 13 + Math.round(Math.sin(ang) * 3), 1, 1, '#b4462f');
 
     // 부서별 벽 소품
     if (key === 'market') {
-      R(62, 8, 40, 18, '#1d2b23');
-      R(63, 9, 38, 16, '#14201a');
-      for (i = 0; i < 10; i++) {
-        var v = Math.sin(t * 0.05 + i * 1.7) * 4;
+      R(60, 4, 44, 14, '#1d2b23');
+      R(61, 5, 42, 12, '#14201a');
+      for (i = 0; i < 11; i++) {
+        var v = Math.abs(Math.sin(t * 0.05 + i * 1.7)) * 6;
         var up = Math.sin(i * 2.1 + t * 0.03) > 0;
-        R(65 + i * 3.5, 20 - (6 + v), 2, 6 + v + (up ? 3 : 0), up ? '#59c98a' : '#e06b56');
+        R(63 + i * 3.6, 16 - (2 + v), 2, 2 + v, up ? '#59c98a' : '#e06b56');
       }
-      R(62, 8, 40, 1, '#3d6b52');
+      R(60, 4, 44, 1, '#3d6b52');
     } else if (key === 'content') {
       R(60, 8, 16, 20, '#fffaf0'); R(60, 8, 16, 1, '#6b4a2e'); R(75, 8, 1, 20, '#6b4a2e');
       R(78, 10, 14, 10, '#ffe9b3'); R(80, 12, 10, 2, '#c9a15c'); R(80, 15, 7, 2, '#c9a15c');
@@ -590,10 +605,10 @@ textarea{
     R(121, 27, 18, 7, '#9a6c46'); R(121, 35, 18, 7, '#9a6c46'); R(121, 43, 18, 6, '#9a6c46');
     R(128, 30, 4, 1, '#e6c778'); R(128, 38, 4, 1, '#e6c778'); R(128, 45, 4, 1, '#e6c778');
 
-    // 의자
-    R(56, 62, 16, 3, '#5b4128');
-    R(58, 65, 2, 10, '#4a3322'); R(68, 65, 2, 10, '#4a3322');
-    R(56, 58, 3, 6, '#5b4128'); R(69, 58, 3, 6, '#5b4128');
+    // 휴지통·상자
+    R(128, 76, 9, 10, '#6b7a80'); R(129, 75, 7, 1, '#8a9aa0'); R(130, 79, 5, 1, '#4f5b60');
+    R(16, 80, 13, 10, '#c99a68'); R(16, 80, 13, 2, '#e0b95f'); R(19, 76, 7, 4, '#b5804f');
+    R(20, 81, 5, 1, '#8a5f3a');
 
     // 사람 위치 계산
     var rx = room.x;
@@ -606,8 +621,10 @@ textarea{
     R(46, 46, 66, 4, '#8a5a37');
     R(46, 46, 66, 1, '#a97a4f');
     R(46, 50, 66, 2, '#6b4426');
-    R(48, 52, 4, 20, '#6b4426'); R(104, 52, 4, 20, '#6b4426');
-    R(52, 66, 52, 2, '#5b3b21');
+    R(48, 52, 4, 20, '#6b4426');
+    R(96, 52, 16, 20, '#7a5334');
+    R(97, 53, 14, 8, '#9a6c46'); R(97, 62, 14, 8, '#9a6c46');
+    R(103, 56, 4, 1, '#e6c778'); R(103, 65, 4, 1, '#e6c778');
 
     // 모니터
     R(70, 42, 18, 4, '#4a3322');
@@ -658,9 +675,11 @@ textarea{
       // 여우 귀
       R(x + 1, yy - 2, 3, 3, '#e88a3c'); R(x + 9, yy - 2, 3, 3, '#e88a3c');
       R(x + 2, yy - 1, 1, 1, '#fff3d8'); R(x + 10, yy - 1, 1, 1, '#fff3d8');
-      // 몸통
+      // 몸통 + 깃·넥타이
       R(x - 1, yy + 10, 14, 8, p.shirt);
-      R(x + 5, yy + 10, 4, 8, '#ffffff33');
+      R(x + 3, yy + 10, 6, 2, '#fff8ec');
+      R(x + 5, yy + 12, 2, 5, p.accent2);
+      R(x + 6, yy + 16, 2, 1, '#e6c778');
       // 팔 (타이핑)
       var arm = o.typing ? (Math.floor(o.t * 0.4) % 2 ? 1 : 0) : 0;
       R(x - 3, yy + 12 + arm, 3, 5, p.shirt);
@@ -678,9 +697,11 @@ textarea{
     R(x + 5, yy + 8, 2, 1, '#c96b5a');
     R(x + 1, yy - 2, 3, 3, '#e88a3c'); R(x + 9, yy - 2, 3, 3, '#e88a3c');
     R(x + 2, yy - 1, 1, 1, '#fff3d8'); R(x + 10, yy - 1, 1, 1, '#fff3d8');
-    // 몸통
+    // 몸통 + 깃·배지
     R(x, yy + 10, 12, 7, p.shirt);
-    R(x + 5, yy + 10, 2, 7, '#ffffff2e');
+    R(x + 4, yy + 10, 4, 2, '#fff8ec');
+    R(x + 5, yy + 12, 2, 1, p.accent2);
+    R(x + 1, yy + 13, 2, 2, '#e6c778');
     // 팔
     R(x - 2, yy + 11, 2, 6, p.shirt); R(x + 12, yy + 11, 2, 6, p.shirt);
     R(x - 2, yy + 17, 2, 2, '#f0c8a0'); R(x + 12, yy + 17, 2, 2, '#f0c8a0');
@@ -689,12 +710,10 @@ textarea{
     R(x + 7, yy + 17, 3, 5 + (step === -1 ? 1 : 0), '#3a2a1c');
     R(x + 1, yy + 22 + (step === 1 ? 1 : 0), 4, 2, '#241a13');
     R(x + 7, yy + 22 + (step === -1 ? 1 : 0), 4, 2, '#241a13');
-    // 꼬리 (여우)
-    if (o.fox || true) {
-      R(x - 4, yy + 15, 3, 5, '#e88a3c');
-      R(x - 5, yy + 14, 2, 3, '#f6a85c');
-      R(x - 5, yy + 13, 2, 1, '#fff3d8');
-    }
+    // 꼬리 (여우 — 오른쪽 뒤로 살짝)
+    R(x + 12, yy + 14, 3, 4, '#e88a3c');
+    R(x + 13, yy + 13, 2, 2, '#f6a85c');
+    R(x + 14, yy + 12, 1, 1, '#fff3d8');
   }
 
   function drawScreen(ctx, x, y, w, h, key, st, t) {
