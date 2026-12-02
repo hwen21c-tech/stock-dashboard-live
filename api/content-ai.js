@@ -10120,6 +10120,7 @@ async function foxGather(deptKey, base, opts) {
     mark('삼성SDI 종목 뉴스', nw, s(nw && nw.generatedAtKst, 30));
     mark('삼성SDI 공시', sdiDart, s(sdiDart && sdiDart.generatedAtKst, 30));
     mark('전체 위험 공시', dt, s(dt && dt.generatedAtKst, 30));
+    if (papers && papers.length) sources.push({ label: '최근 논문(OpenAlex)', asOf: foxNow().label });
     if (paperErr) errors.push(paperErr);
     return {
       data: {
@@ -10207,7 +10208,7 @@ function foxDeskOf(deptKey, g) {
     const b = data.briefing;
     const th = data.themes;
     if (ca && ca.slots && ca.slots.length) {
-      const last = ca.slots[ca.slots.length - 1];
+      const last = ca.slots[0];   // slots 는 updatedAt 내림차순 — 맨 앞이 가장 최근 슬롯
       lines.push({ label: last.slot.slice(0, 28), value: foxShort(last.blogTitle || last.shortsTitle || last.note || '', 90) });
     } else if (b) {
       lines.push({ label: b.slot || '브리핑', value: foxShort(b.summaryLine || '', 90) });
