@@ -2450,6 +2450,10 @@ def after_facts_text(f):
             seg.append(f"판정 {r.get('status')}")
             L.append(f"- {r.get('name')}: " + " · ".join(seg))
         L.append("")
+    elif mode in ("after2", "after3"):
+        L.append("[직전 회차 후보] 오늘 앞선 애프터 회차 발송 기록이 없습니다"
+                 " — 재점검 없이 지금 실측만으로 판단하고, 그 사실을 본문에 적으십시오.")
+        L.append("")
 
     L.append("[시장 분위기]")
     k = (f.get("indices") or [{}, {}])[0]
@@ -3312,7 +3316,8 @@ def validate_body(body, ftext, phase=None, min_chars=BODY_MIN, allowed=None, con
             pass
         if mode == "after3" and "비중" not in body:
             problems.append("3차 회차인데 비중 가이드 누락")
-        if mode in ("after2", "after3") and "직전" not in body and "1차" not in body:
+        if (mode in ("after2", "after3") and plan.get("require_prev")
+                and "직전" not in body and "1차" not in body):
             problems.append("2·3차 회차인데 직전 회차 재점검 문장 누락")
 
     if "**" in body or "##" in body:
@@ -5022,6 +5027,7 @@ def main(argv=None):
     v_plan = {"mode": mode, "headers": v_headers, "max": v_hi}
     if mode != "intraday":
         v_plan["min"] = v_lo
+    v_plan["require_prev"] = bool((facts.get("after") or {}).get("prev"))
 
     gens = []
     body = None
