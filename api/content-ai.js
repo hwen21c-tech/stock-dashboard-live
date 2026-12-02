@@ -10547,6 +10547,678 @@ async function handleCompanyTask(req, res, body, keyConfigured) {
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+ * 📊 인포그램 — 장전 A · 점심 B · 장마감 B · 통합마감 C
+ *
+ *   GET  /api/content-ai?mode=infographic-gen&slot=lunch
+ *   POST { mode:'infographic-gen', slot:'lunch' }   (또는 action:'infographic')
+ *
+ *   · 자료: 이 앱이 이미 돌리는 자동화(flow_timeline_today · tabs-live · dart-live ·
+ *     latest-briefing · last-dynamic-themes · stock_snapshot)에서만 읽는다.
+ *   · Gemini 에는 그 실측 JSON 만 주고 '해석 문구'만 쓴다 — 숫자 창작 금지,
+ *     '만쥬' 금지, 단정 금지. 돌아온 문장의 수치는 foxNumberAudit 로 대조해 감추지 않고 알린다.
+ *   · Gemini 가 죽어도 실측 모델 + 규칙 문구로 200 을 돌려준다(빈 화면 금지).
+ *   · 서버리스 함수 12개 한도 때문에 새 api 파일을 만들지 않고 여기(mode)로 붙인다.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+const INFO_SLOTS = {
+  pre: { type: 'A', label: '장전', kicker: 'PRE-MARKET', title: '장전 — 오늘 장의 줄다리기' },
+  lunch: { type: 'B', label: '점심', kicker: 'LUNCH', title: '점심 — 수급 대결과 주도 테마' },
+  close: { type: 'B', label: '장마감', kicker: 'CLOSE', title: '정규장 마감 — 오늘의 결산' },
+  after: { type: 'C', label: '통합마감', kicker: 'AFTER', title: '통합 마감 — 3시각 · NXT · 내일' },
+};
+
+/** '2조796억' · '+9,535억' 같은 표기를 '억' 숫자로 바꾼다(조 단위 누락 방지). */
+function infoFlatEok(text) {
+  let t = String(text || '').replace(/\*+/g, '').replace(/−/g, '-').replace(/\u00a0/g, ' ');
+  t = t.replace(/([+-]?)(\d+)조\s*(\d[\d,]*)?\s*억/g, (m, sg, jo, ma) => {
+    const man = Number(String(ma || '0').replace(/,/g, '')) || 0;
+    return (sg || '') + (Number(jo) * 10000 + man).toLocaleString('en-US') + '억';
+  });
+  t = t.replace(/([+-]?)(\d+)조(?![\d,])/g, (m, sg, jo) => (sg || '') + (Number(jo) * 10000).toLocaleString('en-US') + '억');
+  return t;
+}
+
+function infoEokNum(raw) {
+  const n = Number(String(raw == null ? '' : raw).replace(/,/g, ''));
+  return Number.isFinite(n) ? n : null;
+}
+
+/** 브리핑 본문에서 시장 전체 수급(외국인·기관·개인·기타법인)을 집는다. 첫 등장만 쓴다. */
+function infoSupplyFromText(text) {
+  const flat = infoFlatEok(text);
+  if (!flat) return null;
+  const grab = (re) => {
+    const m = flat.match(re);
+    return m ? infoEokNum(m[1]) : null;
+  };
+  const out = {
+    foreign: grab(/(?:외국인|외인)[^0-9+\-]{0,14}?([+-]?[\d,]+)\s*억/),
+    organ: grab(/기관[^0-9+\-]{0,14}?([+-]?[\d,]+)\s*억/),
+    personal: grab(/개인[^0-9+\-]{0,14}?([+-]?[\d,]+)\s*억/),
+    etc: grab(/기타법인[^0-9+\-]{0,14}?([+-]?[\d,]+)\s*억/),
+  };
+  if (out.foreign == null && out.organ == null && out.personal == null) return null;
+  const fut = grab(/선물[^.\n]{0,44}?(?:외국인|외인)[^0-9+\-]{0,10}?([+-]?[\d,]+)\s*억/);
+  if (fut != null) out.futForeign = fut;
+  const br = flat.match(/상승\s*([\d,]+)[^\d]{0,12}하락\s*([\d,]+)/);
+  if (br) out.breadth = { up: infoEokNum(br[1]), down: infoEokNum(br[2]) };
+  return out;
+}
+
+/** 브리핑 문장에서 '15:30 확정' 같은 기준을 읽는다. */
+function infoSupplyBasis(brief, now) {
+  const label = s((brief && brief.slotLabel) || '', 60);
+  if (/마감|확정/.test(label)) return '정규장 확정';
+  if (/장전|프리마켓/.test(label)) return '전일 확정';
+  return '장중 집계';
+}
+
+function infoThemeRows(tabs, max) {
+  const rows = arr(tabs && tabs.themes, 14)
+    .map((t) => {
+      const stocks = arr(t && t.stocks, 8).map((x) => ({
+        name: s(x && x.name, 24),
+        pct: num(x && x.changePct, 0),
+        eok: Math.round(num(x && (x.valueTotal != null ? x.valueTotal : x.value), 0) / 1e8),
+      })).filter((x) => x.name);
+      const lead = stocks[0] || null;
+      return {
+        name: s(t && t.name, 30),
+        pct: round1(num(t && (t.top4Avg != null ? t.top4Avg : t.avgPct), 0)),
+        pctBasis: t && t.top4Avg != null && num(t.top5Count, 0) >= 2 ? '상위4 평균' : '평균',
+        avg: t && t.avgPct != null ? round1(num(t.avgPct, 0)) : null,
+        valueEok: Math.round(num(t && (t.top4Sum != null ? t.top4Sum : t.sumValue), 0) / 1e8),
+        rise: num(t && t.riseCount, 0),
+        fall: num(t && t.fallCount, 0),
+        count: num(t && t.stockCount, 0),
+        leader: lead ? lead.name : '',
+        leaderPct: lead ? lead.pct : null,
+        stocks,
+      };
+    })
+    .filter((t) => t.name && t.valueEok > 0)
+    .sort((a, b) => b.valueEok - a.valueEok);
+  return rows.slice(0, max || 4);
+}
+
+/** 2열 머니무브 — 받는 쪽(테마·종목) / 빠지는 쪽(테마·종목) */
+function infoRotationModel(themesAll, tabs) {
+  const inRows = themesAll
+    .filter((t) => t.pct > 0)
+    .slice(0, 3)
+    .map((t) => ({ name: t.name, pct: t.pct, eok: t.valueEok, leader: t.leader, leaderPct: t.leaderPct }));
+  const outThemes = themesAll
+    .filter((t) => t.pct < 0)
+    .sort((a, b) => a.pct - b.pct)
+    .slice(0, 3)
+    .map((t) => ({ name: t.name, pct: t.pct, eok: t.valueEok }));
+  const seen = {};
+  const outStocks = [];
+  themesAll.forEach((t) => {
+    t.stocks.forEach((x) => {
+      if (x.pct >= 0 || x.eok < 100) return;
+      if (seen[x.name]) return;
+      seen[x.name] = 1;
+      outStocks.push({ name: x.name, pct: x.pct, eok: x.eok, theme: t.name });
+    });
+  });
+  /* 테마 구성 종목에서 못 찾으면, 관제탑 검색 상위(실시간)에서 대금 300억↑ 하락 종목을 쓴다 */
+  if (outStocks.length < 2) {
+    arr(tabs && tabs.searchTop, 40).forEach((x) => {
+      const pct = num(x && x.changePct, 0);
+      const eok = Math.round(num(x && x.value, 0) / 1e8);
+      const name = s(x && x.name, 20);
+      if (!name || pct >= 0 || eok < 300 || seen[name]) return;
+      seen[name] = 1;
+      outStocks.push({ name, pct, eok, theme: '대금 상위' });
+    });
+  }
+  outStocks.sort((a, b) => b.eok - a.eok);
+  return { in: inRows, outThemes, outStocks: outStocks.slice(0, 3) };
+}
+
+function infoSlotPct(ctx) {
+  const m = String(ctx || '').match(/코스피\s*([\d,]+(?:\.\d+)?)\s*\(?\s*([+-]?[\d.]+)\s*%/);
+  if (m) return { value: m[1], pct: Number(m[2]) };
+  const k = String(ctx || '').match(/코스피\s*([+-]?[\d.]+)%/);
+  return k ? { value: '', pct: Number(k[1]) } : null;
+}
+
+/** 실측 자료 → 인포그래픽 숫자 모델(이 값만 그림에 그린다) */
+function infoBuildModel(d) {
+  const brief = d.brief || null;
+  const tabs = d.tabs || null;
+  const flow = d.flow || null;
+  const dart = d.dart || null;
+  const now = foxNow();
+
+  /* ① 지수 — latest-briefing 우선, 없으면 시간별 흐름 마지막 값 */
+  let indices = arr(brief && brief.indices, 3)
+    .map((x) => ({
+      name: s(x && x.name, 12),
+      value: s(x && x.value, 16),
+      change: s(x && x.change, 16),
+      pct: (() => {
+        const m = String((x && x.change) || '').match(/([+-]?[\d.]+)\s*%/);
+        return m ? Number(m[1]) : null;
+      })(),
+    }))
+    .filter((x) => x.name && x.value);
+  if (!indices.length) {
+    const slots = arr(flow && flow.index_hourly_flow && flow.index_hourly_flow.slots, 40).filter((x) => x && (x.k || x.kp != null));
+    const last = slots[slots.length - 1] || null;
+    if (last) {
+      indices = [
+        { name: '코스피', value: last.k != null ? Number(last.k).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '', change: last.kp != null ? (last.kp > 0 ? '+' : '') + last.kp + '%' : '', pct: num(last.kp, null) },
+        { name: '코스닥', value: last.q != null ? Number(last.q).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '', change: last.qp != null ? (last.qp > 0 ? '+' : '') + last.qp + '%' : '', pct: num(last.qp, null) },
+      ].filter((x) => x.value);
+    }
+  }
+
+  /* ② 시장 전체 수급 — 브리핑 본문(확정) → 시간별 흐름 마지막 값 순서 */
+  const bTxt = [s(brief && brief.summaryLine, 400), s(brief && brief.bodyExcerpt, 9000)].join('\n');
+  let supply = infoSupplyFromText(bTxt);
+  let supplyBasis = infoSupplyBasis(brief, now);
+  let supplyFrom = '브리핑 본문';
+  if (!supply || (supply.foreign == null && supply.personal == null)) {
+    const doneSlots = arr(flow && flow.slots, 30).filter((x) => x && x.supply && x.supply.kospi && (x.supply.kospi.foreign != null || x.supply.kospi.organ != null));
+    const last = doneSlots[doneSlots.length - 1] || null;
+    if (last) {
+      supply = {
+        foreign: num(last.supply.kospi.foreign, null),
+        organ: num(last.supply.kospi.organ, null),
+        personal: num(last.supply.kospi.personal, null),
+        etc: null,
+        futForeign: last.supply.fut ? num(last.supply.fut.foreign, null) : null,
+      };
+      supplyBasis = '장중 ' + s(last.supply.at || last.t, 8);
+      supplyFrom = '시간별 흐름';
+    }
+  }
+  if (!supply) {
+    supply = { foreign: null, organ: null, personal: null, etc: null, futForeign: null };
+    supplyBasis = '수급 미수신';
+    supplyFrom = '없음';
+  }
+  const kosdaqSup = (() => {
+    const doneSlots = arr(flow && flow.slots, 30).filter((x) => x && x.supply && x.supply.kosdaq && x.supply.kosdaq.foreign != null);
+    const last = doneSlots[doneSlots.length - 1];
+    return last ? { foreign: num(last.supply.kosdaq.foreign, null), organ: num(last.supply.kosdaq.organ, null), personal: num(last.supply.kosdaq.personal, null), at: s(last.supply.at || last.t, 8) } : null;
+  })();
+
+  /* ③ 주도 테마 — 대금(top4 합) 순 */
+  const themesAll = infoThemeRows(tabs, 8);
+  const themes = themesAll.slice(0, 4);
+  const rotation = infoRotationModel(themesAll, tabs);
+
+  /* ④ 3시각 흐름(C형) — 완료된 슬롯에서 처음·중간·마지막 */
+  const done = arr(flow && flow.slots, 30).filter((x) => x && x.state === 'done' && s(x.ctx, 120));
+  let timeline = [];
+  if (done.length) {
+    const pickIdx = done.length >= 3 ? [0, Math.floor(done.length / 2), done.length - 1] : done.map((_, i) => i);
+    timeline = pickIdx.filter((v, i, a) => a.indexOf(v) === i).map((i) => {
+      const x = done[i];
+      const kp = infoSlotPct(x.ctx);
+      const sup = (x.supply && x.supply.kospi) || {};
+      return {
+        t: s(x.t, 5) || s(x.measured, 5),
+        kospiPct: kp ? kp.pct : null,
+        kospi: kp ? kp.value : '',
+        foreign: num(sup.foreign, null),
+        organ: num(sup.organ, null),
+        personal: num(sup.personal, null),
+        lead: s(x.leadName, 20),
+        leadPct: s(x.leadChg, 12),
+      };
+    });
+  }
+
+  /* ⑤ 시간외(NXT) — C형 */
+  const am = (tabs && tabs.aftermarket) || null;
+  const nxt = (tabs && tabs.nxtLeaders) || null;
+  const after = {
+    label: s(am && am.basisLabel, 30) || '',
+    sessionLabel: s(am && am.sessionLabel, 60) || '',
+    withAfter: num(am && am.withAfterCount, 0),
+    universe: num(am && am.universe, 0),
+    top: arr(am && am.byValue, 3).map((x) => ({
+      name: s(x && x.name, 20),
+      overPct: num(x && (x.overPct != null ? x.overPct : x.changePct), null),
+      overValueText: s(x && (x.overValueText || x.valueNxtText), 20),
+    })).filter((x) => x.name),
+    nxtTop: arr(nxt && nxt.byPct, 3).map((x) => ({
+      name: s(x && x.name, 20),
+      pct: num(x && x.changePct, null),
+      valueText: s(x && x.valueText, 14),
+    })).filter((x) => x.name),
+  };
+
+  /* ⑥ 공시 — 위험 우선 */
+  const dItems = arr(dart && dart.items, 40);
+  const seenDisc = {};
+  const disclosures = [];
+  dItems
+    .filter((x) => x && (x.kind === 'risk' || x.kind === 'watch'))
+    .forEach((x) => {
+      const name = s(x.corpName, 22);
+      const what = infoReportShort(x.reportNm);
+      const key = name + '|' + what;
+      if (!name || seenDisc[key] || disclosures.length >= 4) return;
+      seenDisc[key] = 1;
+      disclosures.push({ name, what, kind: s(x.kind, 8) || 'risk' });
+    });
+
+  /* ⑦ 선물 — KIS 주간선물(주간) 우선 */
+  const fk = (tabs && tabs.futuresKis) || null;
+  const fday = (fk && fk.day) || null;
+  const futures = fday && fday.price != null
+    ? { value: Math.round(num(fday.price, 0) * 100) / 100, pct: Math.round(num(fday.changePct, 0) * 100) / 100, label: s((fk.contract && fk.contract.label) || '코스피200 선물', 40) }
+    : null;
+
+  /* ⑧ 폭이(상승/하락 종목수) — '상승 N / 하락 M' 꼴로 또렷하게 적힌 브리핑 줄만 쓴다(추정 금지) */
+  const breadth = (() => {
+    const hit = infoFlatEok(bTxt).match(/상승\s*(\d{1,4})\s*(?:종목)?[^\d\n]{0,4}\/?\s*하락\s*(\d{1,4})/);
+    return hit ? { up: Number(hit[1]), down: Number(hit[2]) } : null;
+  })();
+
+  const sources = [];
+  if (brief) sources.push({ label: '정시 브리핑', asOf: s(brief.updatedAt, 40) });
+  if (flow) sources.push({ label: '시간별 흐름', asOf: s(flow.updated, 10) });
+  if (tabs) sources.push({ label: '관제탑 실시간(테마·수급·시간외)', asOf: s(tabs.generatedAtKst, 20) });
+  if (dart) sources.push({ label: 'DART 공시', asOf: s(dart.generatedAtKst, 20) });
+  if (fk) sources.push({ label: 'KIS 주간선물', asOf: s(fk.generatedAtKst, 20) });
+  const errors = [];
+  if (!brief) errors.push('정시 브리핑(latest-briefing.json) 응답 없음');
+  if (!tabs) errors.push('tabs-live 응답 없음');
+  if (!flow) errors.push('시간별 흐름(flow_timeline_today.json) 응답 없음');
+  if (!dart) errors.push('DART 공시 응답 없음');
+
+  return {
+    asOfLabel: now.label,
+    dateKo: now.dateKo,
+    sessionLabel: s(tabs && tabs.sessionLabel, 40),
+    indices,
+    supply: { ...supply, basis: supplyBasis, from: supplyFrom },
+    kosdaqSupply: kosdaqSup,
+    futures,
+    themes,
+    rotation,
+    timeline,
+    after,
+    disclosures,
+    breadth,
+    dartAsOf: s(dart && dart.generatedAtKst, 20),
+    sources,
+    errors,
+  };
+}
+
+/* ------------------------------ 규칙 문구(제미나이 없이도) ------------------------------ */
+
+function infoEokKo(v) {
+  const n = num(v, null);
+  if (n == null) return '—';
+  const a = Math.abs(n);
+  const sign = n > 0 ? '+' : n < 0 ? '-' : '';
+  if (a >= 10000) return sign + (Math.round(a / 100) / 100).toFixed(2).replace(/\.00$/, '') + '조';
+  return sign + Math.round(a).toLocaleString('en-US') + '억';
+}
+
+function infoSideLine(sup) {
+  const buy = [];
+  const sell = [];
+  if (num(sup.foreign, 0) > 0) buy.push('외인 ' + infoEokKo(sup.foreign));
+  if (num(sup.etc, 0) > 0) buy.push('자사주 ' + infoEokKo(sup.etc));
+  if (num(sup.foreign, 0) < 0) sell.push('외인 ' + infoEokKo(sup.foreign));
+  if (num(sup.organ, 0) < 0) sell.push('기관 ' + infoEokKo(sup.organ));
+  if (num(sup.personal, 0) < 0) sell.push('개인 ' + infoEokKo(sup.personal));
+  if (num(sup.organ, 0) > 0) buy.push('기관 ' + infoEokKo(sup.organ));
+  if (num(sup.personal, 0) > 0) buy.push('개인 ' + infoEokKo(sup.personal));
+  if (!buy.length && !sell.length) return '수급 주체가 반대로 갈린 날';
+  return '사는 쪽 ' + (buy.join('·') || '없음') + ' / 파는 쪽 ' + (sell.join('·') || '없음');
+}
+
+function infoTitle(model, slotKey) {
+  const idx = model.indices[0] || null;
+  const slot = INFO_SLOTS[slotKey] || INFO_SLOTS.lunch;
+  if (!idx) return slot.title;
+  const pct = idx.pct != null ? (idx.pct > 0 ? '▲' : idx.pct < 0 ? '▼' : '·') + Math.abs(idx.pct).toFixed(2) + '%' : '';
+  return idx.name + ' ' + pct + ' — ' + slot.label;
+}
+
+function infoRuleText(model, slotKey) {
+  const th = model.themes;
+  const top = th[0] || null;
+  const sup = model.supply || {};
+  const idx = model.indices[0] || null;
+  const pct = idx && idx.pct != null ? (idx.pct > 0 ? '+' : '') + idx.pct.toFixed(2) + '%' : '';
+  const text = {
+    bannerTitle: infoTitle(model, slotKey),
+    bannerLine: (idx ? idx.name + ' ' + idx.value + (pct ? ' (' + pct + ')' : '') + '. ' : '') + (top ? '대금 1위 테마는 ' + top.name + ' (' + (top.pct > 0 ? '+' : '') + top.pct + '%). ' : '') + (sup.foreign != null ? '외인 현물 ' + infoEokKo(sup.foreign) + (sup.futForeign != null ? ' · 선물 ' + infoEokKo(sup.futForeign) : '') : ''),
+    themes: th.map((t) => ({ name: t.name, line: t.rise + '종목 상승 / ' + t.fall + '종목 하락 · 대금 ' + t.valueEok.toLocaleString('en-US') + '억' })),
+    rotationLine: (model.rotation.in[0] ? '받는 쪽 ' + model.rotation.in.map((x) => x.name).join('·') : '') + (model.rotation.outStocks.length ? ' / 빠지는 쪽 ' + model.rotation.outStocks.map((x) => x.name).join('·') : ''),
+    dos: [
+      '외인·기관이 같이 사는 테마만 본다',
+      '대금 300억 넘는 대장주만 후보로',
+      '눌림은 분할, 추격은 쉬기',
+    ],
+    donts: [
+      '상한가 다음 날 시초 추격 매수',
+      '대금 마른 테마 막판 추격',
+      '손실 종목 물타기',
+    ],
+    signals: model.rotation.outStocks.slice(0, 2).map((x) => ({
+      title: x.name + ' ' + (x.pct > 0 ? '+' : '') + x.pct + '%',
+      body: '대금 ' + x.eok.toLocaleString('en-US') + '억 · ' + x.theme + '에서 빠지는 쪽',
+    })),
+    scenarios: [],
+    note: [
+      top ? '대금 1위 ' + top.name + ' — 구성 ' + top.count + '종목 중 ' + top.rise + '종목 상승' : '주도 테마 대금 집계를 받지 못했습니다',
+      sup.foreign != null ? '외인 현물 ' + infoEokKo(sup.foreign) + ' · 기관 ' + infoEokKo(sup.organ) + ' · 개인 ' + infoEokKo(sup.personal) : '수급 확정치를 받지 못했습니다',
+      '숫자는 관제탑 실측 · 이 시각 기준입니다',
+    ],
+    source: 'rule',
+  };
+  return text;
+}
+
+/* ------------------------------ 제미나이 프롬프트 ------------------------------ */
+
+function infoPrompt(model, slotKey) {
+  const slot = INFO_SLOTS[slotKey] || INFO_SLOTS.lunch;
+  const isA = slot.type === 'A';
+  const isC = slot.type === 'C';
+  const facts = {
+    기준시각: model.asOfLabel,
+    시간대: slot.label,
+    지수: model.indices,
+    시장수급: model.supply,
+    선물: model.futures,
+    주도테마: model.themes.map((t) => ({
+      이름: t.name, 상위4평균등락률: t.pct, 대금억: t.valueEok, 상승종목: t.rise, 하락종목: t.fall,
+      대장: t.leader, 대장등락률: t.leaderPct,
+    })),
+    머니무브: {
+      받는쪽: model.rotation.in, 빠지는테마: model.rotation.outThemes, 빠지는종목: model.rotation.outStocks,
+    },
+    시간별흐름: model.timeline,
+    시간외: model.after,
+    공시: model.disclosures,
+    상승하락종목수: model.breadth,
+  };
+  const shape = isA
+    ? 'scenarios: 정확히 3개 — 위(상방)·옆(박스)·아래(하방). 각각 조건(cond)과 대응(act).'
+    : isC
+      ? 'signals: 2~3개 — 내일 아침 전환 신호(제목 title + 설명 body).'
+      : 'signals: 2~3개 — 오늘 남은 시간의 전환 신호(제목 title + 설명 body).';
+  return {
+    system:
+      '너는 폭스시그널의 시황 편집자다. 아래 [실측자료] 만 근거로 인포그래픽에 들어갈 짧은 문구를 쓴다.\n' +
+      '규칙:\n' +
+      '1) [실측자료] 에 있는 숫자·종목명·테마명만 쓴다. 없는 숫자·비율·가격·종목·날짜를 절대 만들지 않는다. 숫자를 새로 계산해 더하거나 빼지 않는다.\n' +
+      '2) 단정하지 않는다. "~로 보입니다 / ~이 배경으로 보입니다" 로 쓴다. 매수·매도 권유, 목표가, 수익 보장은 쓰지 않는다.\n' +
+      '3) "만쥬" 라는 단어를 쓰지 않는다.\n' +
+      '4) 한국어, 짧은 문장. 문장부호는 마침표만. 이모지 금지.\n' +
+      '5) bannerTitle 은 20자 이내, bannerLine 은 2문장 이내(70자 이내), 테마 line 은 각 34자 이내, dos/donts 는 각 24자 이내 3개, note 는 3줄 각 56자 이내.\n' +
+      '6) 자료에 없는 항목은 비워 두고 억지로 채우지 않는다.\n' +
+      '7) 자료의 키 이름(상위4평균등락률·대금억·빠지는종목 같은 말)을 그대로 옮겨 쓰지 않는다. 사람이 읽는 자연스러운 한국어로 쓴다.\n' +
+      '8) dos·donts 는 오늘 매매 행동에 관한 것만 쓴다. "목표가를 쓰지 않는다" 같은 작성 규칙·메타 문장은 금지. 종목명은 dos·donts 각각 최대 1개까지만 쓰고 나머지는 행동 유형(추격·물타기·분할 등)으로 쓴다.\n' +
+      '9) 등락률은 반드시 % 기호로 쓴다. "퍼센트"·"프로"라는 말은 쓰지 않는다.',
+    user:
+      '[실측자료]\n' + JSON.stringify(facts) +
+      '\n\n위 자료로 아래 JSON 을 써라.\n' +
+      '· bannerTitle: 오늘 이 시간대를 한 줄로 요약한 제목(숫자 1개까지).\n' +
+      '· bannerLine: 그 제목을 뒷받침하는 1~2문장. 지수·수급·테마 중 자료에 있는 값만.\n' +
+      '· themes: 주도테마 각각에 대해 왜 돈이 몰렸는지(또는 몰리지 않는지) 이유 1줄. 대장 종목명과 등락률, 상승/하락 종목수, 대금 중 2개 이상을 넣어 34자 안으로. 예: "KBI메탈 +29.85% · 7종목 중 7개 상승"\n' +
+      '· rotationLine: 받는 쪽 → 빠지는 쪽을 한 줄로.\n' +
+      '· dos: 지금 해도 되는 행동 3개(관찰·확인 중심).\n' +
+      '· donts: 지금 하지 말아야 할 행동 3개.\n' +
+      '· ' + shape + '\n' +
+      '· note: 폭스 증시노트 3줄 — 오늘 숫자가 말하는 것과 내일 확인할 것.\n',
+    temperature: 0.35,
+    maxTokens: 1500,
+    schema: {
+      type: 'object',
+      properties: {
+        bannerTitle: { type: 'string' },
+        bannerLine: { type: 'string' },
+        themes: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { name: { type: 'string' }, line: { type: 'string' } },
+            required: ['name', 'line'],
+          },
+        },
+        rotationLine: { type: 'string' },
+        dos: { type: 'array', items: { type: 'string' } },
+        donts: { type: 'array', items: { type: 'string' } },
+        signals: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { title: { type: 'string' }, body: { type: 'string' } },
+            required: ['title', 'body'],
+          },
+        },
+        scenarios: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { label: { type: 'string' }, cond: { type: 'string' }, act: { type: 'string' } },
+            required: ['label', 'cond', 'act'],
+          },
+        },
+        note: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['bannerTitle', 'bannerLine', 'themes', 'dos', 'donts', 'note'],
+    },
+  };
+}
+
+/** 공시 보고서명을 카드 한 줄에 맞게 줄인다 — '소송등의판결ㆍ결정(일정금액이상의청구)' → '소송등의 판결·결정' */
+function infoReportShort(raw) {
+  let t = String(raw || '').replace(/[ㆍ]/g, '·').replace(/\s+/g, ' ').trim();
+  const cut = t.indexOf('(');
+  if (cut > 3) t = t.slice(0, cut).trim();
+  t = t.replace(/(등의)(?=[가-힣])/g, '등의 ');
+  return s(t, 26);
+}
+
+/** 모델 안의 모든 숫자를 모은다(문자열 안 숫자 포함). */
+function infoNumPool(v, out) {
+  if (v == null) return out;
+  if (typeof v === 'number') { if (Number.isFinite(v)) out.push(v); return out; }
+  if (typeof v === 'string') {
+    const re = /-?\d+(?:\.\d+)?/g;
+    const t = v.replace(/,/g, '');
+    let m;
+    while ((m = re.exec(t))) { const n = Number(m[0]); if (Number.isFinite(n)) out.push(n); }
+    return out;
+  }
+  if (Array.isArray(v)) { v.forEach((x) => infoNumPool(x, out)); return out; }
+  if (typeof v === 'object') { Object.keys(v).forEach((k) => { infoNumPool(k, out); infoNumPool(v[k], out); }); }
+  return out;
+}
+
+/** 문구에 나온 수치가 실측 모델에 실제로 있는 값인지 '값'으로 대조한다. */
+function infoAudit(text, model) {
+  const pool = infoNumPool(model, []);
+  const re = /(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(%|억|조|원|건|종목|개|배|p)?/g;
+  const seen = {};
+  const unsupported = [];
+  let total = 0;
+  let m;
+  const t = String(text || '');
+  while ((m = re.exec(t))) {
+    const raw = m[1];
+    const unit = m[2] || '';
+    const val = Number(raw.replace(/,/g, ''));
+    if (!Number.isFinite(val)) continue;
+    if (!unit && raw.indexOf(',') < 0 && raw.indexOf('.') < 0 && val < 10) continue;   /* 1~9 의 맨숫자는 대조 제외 */
+    const key = raw + unit;
+    if (seen[key]) continue;
+    seen[key] = 1;
+    total += 1;
+    const ok = pool.some((p) => Math.abs(p - val) <= 0.0051) || String(model && JSON.stringify(model)).indexOf(raw.replace(/,/g, '')) > -1;
+    if (!ok && unsupported.length < 8) unsupported.push(raw + unit);
+  }
+  return { total, supported: total - unsupported.length, unsupported };
+}
+
+/** 만쥬 금지어·빈 값을 걷어내고 길이를 자른다. */
+function infoClean(v, max) {
+  let t = String(v == null ? '' : v).replace(/만쥬/g, '폭스시그널 4대 기준');
+  /* '29.85퍼센트' · '30프로' → '29.85%' (모델이 말로 쓴 단위를 기호로 되돌린다) */
+  t = t.replace(/(\d)\s*퍼센트/g, '$1%').replace(/(\d)\s*프로(?!그램|젝트|세스|필|토)/g, '$1%').replace(/\s*%\s*/g, '% ');
+  return s(t.replace(/\s+/g, ' ').trim(), max);
+}
+
+function infoNormText(parsed, model, slotKey) {
+  const d = parsed && typeof parsed === 'object' ? parsed : {};
+  const base = infoRuleText(model, slotKey);
+  const themes = arr(d.themes, 6)
+    .map((x) => ({ name: infoClean(x && x.name, 30), line: infoClean(x && x.line, 90) }))
+    .filter((x) => x.name && x.line);
+  const merged = model.themes.map((t) => {
+    const hit = themes.find((x) => x.name && (x.name === t.name || t.name.indexOf(x.name) > -1 || x.name.indexOf(t.name) > -1));
+    return { name: t.name, line: hit ? hit.line : (base.themes.find((b) => b.name === t.name) || {}).line || '' };
+  });
+  const sig = arr(d.signals, 4)
+    .map((x) => ({ title: infoClean(x && x.title, 40), body: infoClean(x && x.body, 110) }))
+    .filter((x) => x.title && x.body);
+  const scn = arr(d.scenarios, 4)
+    .map((x) => ({ label: infoClean(x && x.label, 10) || '시나리오', cond: infoClean(x && x.cond, 70), act: infoClean(x && x.act, 70) }))
+    .filter((x) => x.cond && x.act);
+  return {
+    bannerTitle: infoClean(d.bannerTitle, 44) || base.bannerTitle,
+    bannerLine: infoClean(d.bannerLine, 150) || base.bannerLine,
+    themes: merged,
+    rotationLine: infoClean(d.rotationLine, 110) || base.rotationLine,
+    dos: (arr(d.dos, 4).map((x) => infoClean(x, 40)).filter(Boolean)).slice(0, 3).length
+      ? arr(d.dos, 4).map((x) => infoClean(x, 40)).filter(Boolean).slice(0, 3)
+      : base.dos,
+    donts: (arr(d.donts, 4).map((x) => infoClean(x, 40)).filter(Boolean)).slice(0, 3).length
+      ? arr(d.donts, 4).map((x) => infoClean(x, 40)).filter(Boolean).slice(0, 3)
+      : base.donts,
+    signals: sig.length ? sig.slice(0, 3) : base.signals,
+    scenarios: scn.length ? scn.slice(0, 3) : base.scenarios,
+    note: (arr(d.note, 4).map((x) => infoClean(x, 90)).filter(Boolean)).slice(0, 3).length
+      ? arr(d.note, 4).map((x) => infoClean(x, 90)).filter(Boolean).slice(0, 3)
+      : base.note,
+    source: 'gemini',
+  };
+}
+
+/** A형 시나리오 기본값 — 제미나이가 못 쓸 때도 3갈래를 실측으로 채운다. */
+function infoRuleScenarios(model) {
+  const idx = model.indices[0] || null;
+  const lvl = idx && idx.value ? idx.value : '';
+  const top = model.themes[0];
+  if (!lvl) return [];
+  const n = Number(String(lvl).replace(/,/g, ''));
+  if (!Number.isFinite(n)) return [];
+  const step = Math.max(1, Math.round(n * 0.004));
+  const fmt = (v) => Math.round(v).toLocaleString('en-US');
+  return [
+    { label: '위', cond: '코스피 ' + fmt(n + step) + ' 위에서 버티면', act: top ? top.name + ' 대장주 중심으로 비중 유지' : '주도 테마 대장주 중심 대응' },
+    { label: '옆', cond: fmt(n - step) + '~' + fmt(n + step) + ' 박스면', act: '눌림 분할 매수, 추격은 쉬기' },
+    { label: '아래', cond: fmt(n - step) + ' 아래로 이탈하면', act: '현금 비중 늘리고 관찰만' },
+  ];
+}
+
+/* ------------------------------ 핸들러 ------------------------------ */
+
+async function handleInfographic(req, res, body, keyConfigured) {
+  const started = Date.now();
+  const base = foxOrigin(req);
+  const slotKey = (() => {
+    const raw = s(body && (body.slot || body.when), 12).toLowerCase();
+    return INFO_SLOTS[raw] ? raw : 'lunch';
+  })();
+  const slot = INFO_SLOTS[slotKey];
+
+  const [brief, flow, tabs, dart, scorecard] = await Promise.all([
+    foxBriefing(base),
+    foxJsonSoft(base + '/data/flow_timeline_today.json', 9000, 60000),
+    foxJsonSoft(base + '/api/tabs-live', 16000, 60000),
+    foxDartJson(base),
+    foxScorecard(base),
+  ]);
+
+  const model = infoBuildModel({ brief, flow, tabs, dart, scorecard });
+  if (!model.themes.length && !model.indices.length) {
+    return send(res, 200, {
+      ok: false,
+      mode: 'infographic-gen',
+      reason: 'no_data',
+      message: '관제탑 실측(지수·테마·수급)을 한 건도 받지 못해 그림을 그리지 않았습니다. 잠시 뒤 다시 눌러 주세요.',
+      errors: model.errors,
+    });
+  }
+
+  let text = infoRuleText(model, slotKey);
+  const notes = [];
+  let model_used = PRIMARY_MODEL;
+  let audit = null;
+  let ge = null;
+
+  if (keyConfigured) {
+    try {
+      const out = await generate(infoPrompt(model, slotKey), started + DEADLINE_MS);
+      const parsed = extractJson(out.text);
+      model_used = out.model;
+      if (parsed) {
+        text = infoNormText(parsed, model, slotKey);
+        const allText = [text.bannerTitle, text.bannerLine, text.rotationLine]
+          .concat(text.themes.map((t) => t.line))
+          .concat(text.dos, text.donts, text.note)
+          .concat(text.signals.map((x) => x.title + ' ' + x.body))
+          .concat(text.scenarios.map((x) => x.cond + ' ' + x.act))
+          .join(' ');
+        audit = infoAudit(allText, model);
+        if (audit.unsupported.length) notes.push('실측 자료에 없는 수치가 문구에 있습니다: ' + audit.unsupported.join(', ') + ' — 숫자 카드에는 쓰지 않았습니다.');
+      } else {
+        notes.push('모델이 JSON 형식을 어겨 규칙 문구로 대체했습니다.');
+      }
+    } catch (err) {
+      ge = String((err && err.message) || err).slice(0, 160);
+      notes.push(
+        (err && err.code === 'quota_exceeded')
+          ? 'Gemini 무료 한도를 다 써서 해석 문구 없이 실측 숫자만으로 그렸습니다.'
+          : 'Gemini 해석 문구를 받지 못해 실측 숫자만으로 그렸습니다(' + ge + ').',
+      );
+    }
+  } else {
+    notes.push('GEMINI_API_KEY 가 없어 실측 숫자만으로 그렸습니다.');
+  }
+
+  /* A형은 시나리오 3갈래가 비면 실측 지수로 규칙 생성 */
+  if (slot.type === 'A' && !text.scenarios.length) text.scenarios = infoRuleScenarios(model);
+  if (slot.type === 'A' && !text.signals.length) text.signals = [];
+
+  return send(res, 200, {
+    ok: true,
+    mode: 'infographic-gen',
+    slot: slotKey,
+    slotLabel: slot.label,
+    type: slot.type,
+    kicker: slot.kicker,
+    title: slot.title,
+    asOf: foxNow().hhmm,
+    generatedAtKst: foxNow().label,
+    elapsedMs: Date.now() - started,
+    model: model_used,
+    data: model,
+    text,
+    audit,
+    notes,
+    geminiError: ge || undefined,
+    how: 'GET ?mode=infographic-gen&slot=pre|lunch|close|after · POST { mode, slot }',
+  });
+}
+
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -10563,6 +11235,10 @@ module.exports = async function handler(req, res) {
     const act = s(u.searchParams.get('action'), 40);
     /* 🦊 폭스 컴퍼니 — rewrite 로 /api/company-task 가 /api/content-ai?mode=company-task 로 들어온다.
        GET 은 상태·부서 목록만(글쓰기는 POST). */
+    /* 📊 인포그램 — GET ?mode=infographic-gen&slot=pre|lunch|close|after (그림은 브라우저가 그린다) */
+    if (u.searchParams.get('mode') === 'infographic-gen' || u.searchParams.get('mode') === 'infographic_gen' || act === 'infographic') {
+      return handleInfographic(req, res, { slot: u.searchParams.get('slot'), action: 'infographic' }, keyConfigured);
+    }
     if (u.searchParams.get('mode') === 'company-task' || u.searchParams.get('mode') === 'company_task') {
       const gAct = s(u.searchParams.get('action'), 24) || (act === 'office' ? 'office' : 'health');
       if (gAct === 'office' || gAct === 'health' || gAct === 'ping') {
@@ -10671,6 +11347,10 @@ module.exports = async function handler(req, res) {
 
   const action = s(body.action, 30);
   const reqMode = s(body.mode, 30);
+  /* 📊 인포그램 — POST { mode:'infographic-gen', slot } */
+  if (reqMode === 'infographic-gen' || reqMode === 'infographic_gen' || action === 'infographic' || action === 'infographic_gen') {
+    return handleInfographic(req, res, body, keyConfigured);
+  }
   /* 🦊 폭스 컴퍼니 — POST /api/company-task (rewrite: mode=company-task)
      { action:'office' | 'facts' | 'write' | 'health', dept, task } */
   if (
