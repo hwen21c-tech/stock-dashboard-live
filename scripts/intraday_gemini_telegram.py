@@ -922,8 +922,14 @@ def classify_after_rows(rows):
             continue
         # 만줄 4대 기준 — 이슈·수급·테마 중 하나도 없는 '대금만 큰' 종목은 후보가 아니다
         sup = r.get("supply") or {}
-        sup_buy = ((sup.get("foreign") or {}).get("dir") == "buy"
-                   or (sup.get("organ") or {}).get("dir") == "buy") if sup.get("ok") else False
+        f_dir = ((sup.get("foreign") or {}).get("dir")) if sup.get("ok") else None
+        o_dir = ((sup.get("organ") or {}).get("dir")) if sup.get("ok") else None
+        sup_buy = f_dir == "buy" or o_dir == "buy"
+        # 수급 기준: 외인·기관이 둘 다 순매도인 종목은 만줄 후보가 아니다(대금이 커도 제외)
+        if sup.get("ok") and f_dir == "sell" and o_dir == "sell":
+            excluded.append({"name": r.get("name"), "code": r.get("code"),
+                             "reason": "외인·기관 동반 순매도(확정 " + str(sup.get("basis") or "") + ")"})
+            continue
         if not r.get("issue") and not sup_buy and not r.get("theme_rank") and amp < 3:
             excluded.append({"name": r.get("name"), "code": r.get("code"),
                              "reason": f"이슈·수급·테마 근거 없이 대금만 {money_text_eok(total)} (시간외 {pct_text(amp)})"})
