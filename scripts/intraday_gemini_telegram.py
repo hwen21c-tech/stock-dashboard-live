@@ -5200,6 +5200,8 @@ SHORTS_SYSTEM = """너는 한국 주식 채널 '폭스시그널'의 세로형 �
     · themes: kpi 2개 + themes[{"name","eok","amt","pct","count","why"}] (eok 숫자, amt "3,347억" 문자열, pct 숫자)
     · rotation: title 은 반드시 `빠지는 쪽 → 받는 쪽`, summary 한 줄,
       out[{"tag","stocks":[{"name","pct"}],"reason"}] 와 in[...] (같은 모양)
+      · kpi[0] 은 반드시 빠지는 쪽 '하락 종목'의 등락률(음수), kpi[1] 은 받는 쪽 '상승 종목'의 등락률(양수).
+        지수·지수 구간(예: 5,300 · 5,461)을 rotation kpi 에 넣지 않는다 — 종목 등락률만.
     · action: dont["..."] + do["..."] (각 2~3개)
     · signals: signals[{"no","label","cond","meaning"}] (2개)
     · conclusion: lines["...", ...] (2~4개)
@@ -5356,6 +5358,10 @@ def _num_allowed(v, allowed):
     return False
 
 
+# 쇼츠 나레이션용 — '기관 매도'는 사실(주체+행동)이라 빼고, 추정·심리 어휘만 막는다
+SHORTS_RISK_WORDS = [w for w in RISK_WORDS if w != "기관 매도"]
+
+
 def normalize_shorts_bundle(bundle):
     """supply 컷의 buyShare(막대 비율)를 두 수급값에서 다시 계산한다.
 
@@ -5466,7 +5472,7 @@ def shorts_problems(bundle, mode, ftext, body, validator):
                 problems.append(f"나레이션 숫자 낭독 '{m_kr.group(0)}' — 숫자를 한글로 읽지 말고 의미만 말하세요")
                 break
         src_text = ftext + "\n" + body
-        for w in RISK_WORDS:
+        for w in SHORTS_RISK_WORDS:
             if w in nar and w not in src_text:
                 problems.append(f"나레이션에 FACTS에 없는 원인 어휘 '{w}' — 사실만 말하세요")
                 break
