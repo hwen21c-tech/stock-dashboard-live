@@ -612,10 +612,10 @@ textarea{
 
     // 사람 위치 계산
     var rx = room.x;
-    var seated = (st === 'writing' || st === 'done') && Math.abs(rx - 72) < 1.6;
+    var seated = (st === 'writing' || st === 'done') && Math.abs(rx - 54) < 1.6;
 
-    // 사람(책상 뒤)
-    if (rx > 38) drawStaff(ctx, Math.round(rx), 30, p, { seated: seated, typing: st === 'writing', walk: room.walk, t: t, fox: key === 'secretary' });
+    // 사람(책상 뒤에 앉은 경우 — 모니터 왼쪽)
+    if (seated) drawStaff(ctx, Math.round(rx), 30, p, { seated: true, typing: st === 'writing', walk: 0, t: t, fox: key === 'secretary' });
 
     // 책상
     R(46, 46, 66, 4, '#8a5a37');
@@ -627,25 +627,25 @@ textarea{
     R(103, 56, 4, 1, '#e6c778'); R(103, 65, 4, 1, '#e6c778');
 
     // 모니터
-    R(70, 42, 18, 4, '#4a3322');
-    R(76, 37, 6, 6, '#5b4128');
-    R(62, 20, 34, 18, '#3a2a1c');
-    R(63, 21, 32, 16, p.screen);
-    drawScreen(ctx, 63, 21, 32, 16, key, st, t);
+    R(78, 42, 18, 4, '#4a3322');
+    R(84, 37, 6, 6, '#5b4128');
+    R(70, 20, 34, 18, '#3a2a1c');
+    R(71, 21, 32, 16, p.screen);
+    drawScreen(ctx, 71, 21, 32, 16, key, st, t);
     if (st === 'writing' || st === 'research') {
-      ctx.globalAlpha = 0.10; R(58, 22, 42, 26, p.accent2); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.10; R(66, 22, 42, 26, p.accent2); ctx.globalAlpha = 1;
     }
 
     // 키보드·서류·컵
-    R(66, 47, 22, 2, '#d8cdb6');
+    R(74, 47, 22, 2, '#d8cdb6');
     R(50, 44, 12, 3, '#f3e6c8'); R(50, 43, 12, 1, '#cbb68f');
     var papers = Math.min(5, room.paper);
     for (i = 0; i < papers; i++) {
       R(96 + i, 43 - i, 10, 3, i % 2 ? '#fff6e0' : '#f0e2c2');
       R(96 + i, 43 - i, 10, 1, '#c9b48c');
     }
-    R(92, 43, 5, 4, '#f8f0dc'); R(92, 43, 5, 1, '#c9a15c');
-    R(96, 44, 2, 1, '#c9a15c');
+    R(100, 43, 5, 4, '#f8f0dc'); R(100, 43, 5, 1, '#c9a15c');
+    R(104, 44, 2, 1, '#c9a15c');
 
     // 완료 표시 (반짝임)
     if (st === 'done') {
@@ -655,8 +655,8 @@ textarea{
       ctx.globalAlpha = 1;
     }
 
-    // 사람(앞·걷기)
-    if (rx <= 38) drawStaff(ctx, Math.round(rx), 62, p, { seated: false, typing: false, walk: room.walk, t: t, fox: key === 'secretary' });
+    // 사람(앞 — 서 있거나 걷는 중)
+    if (!seated) drawStaff(ctx, Math.round(rx), 62, p, { seated: false, typing: false, walk: room.walk, t: t, fox: key === 'secretary' });
   }
 
   function drawStaff(ctx, x, y, p, o) {
@@ -809,7 +809,7 @@ textarea{
     var bell = $('bell-' + key);
     if (bell) bell.classList.toggle('show', s === 'done');
     // 위치: 작성/완료는 책상 앞, 그 외는 문가
-    r.target = (s === 'writing' || s === 'done') ? 72 : 18;
+    r.target = (s === 'writing' || s === 'done') ? 54 : 18;
     if (s === 'done') r.paper = Math.min(5, r.paper + 2);
     if (s === 'idle') r.paper = 0;
     var busy = 0, done = 0;
