@@ -4436,7 +4436,7 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
         <span class="flabel" style="margin:0">📋 대본 직접 붙여넣기</span>
         <span class="hint" id="wvPasteHint" style="margin:0;flex:1 1 180px;min-width:0">타임스탬프([00:00~00:03])·컷 대본·SRT·3~7문장을 그대로 붙여넣으면 컷으로 나눕니다. 해시태그·음성 노트·기준 줄은 자동으로 걷어냅니다.</span>
       </div>
-      <textarea id="wvPasteTa" spellcheck="false" rows="6" aria-label="붙여넣을 쇼츠 대본" placeholder="예)&#10;[0~3.4초 · 후킹]&#10;  자막: 코스피 5.2% 폭락 (-5.21%)&#10;  나레이션: 코스피 5.2퍼센트 폭락.&#10;&#10;[3.4~16.1초 · 컷 1 — 지수와 하루 흐름]&#10;  자막: 종가 4,869.96 · 코스닥 645(-5.71%) · 사이드카&#10;  나레이션: 종가 4,869. 장중 4,831까지 밀렸다가 되돌렸습니다."></textarea>
+      <textarea id="wvPasteTa" spellcheck="false" rows="6" aria-label="붙여넣을 쇼츠 대본" placeholder="예)&#10;[0~3.4초 · 후킹]&#10;  자막: 오늘 시장, 이 숫자부터 보세요&#10;  나레이션: 오늘 시장에서 제일 먼저 볼 숫자는 이것입니다.&#10;&#10;[3.4~16.1초 · 컷 1 — 지수와 하루 흐름]&#10;  자막: 지수 · 거래대금 · 수급&#10;  나레이션: 관제탑 실측 숫자를 그대로 옮겨 적습니다."></textarea>
       <div class="wvpasteacts">
         <button class="btn small primary" id="wvPasteApply" type="button">✅ 이 대본 적용</button>
         <button class="btn small ghost" id="wvPasteClear" type="button">지우기</button>
@@ -14374,14 +14374,18 @@ var CSVoice = (function () {
           window.WVID.eviSlot({ slot: slot, indexLine: slotIndexLineCard(), supplyLine: slotSupplyCard() });
         }
       } catch (eEv) {}
+      var wvOk = !!(wv && wv.applied);
       if (sst){
         sst.className = 'slotstate ok';
         sst.innerHTML = def.icon + ' <b>' + esc(def.name + ' 시황') + '</b> 실측 준비됨 — 참고 자료 <b>' + charLen(mat.text) + '자</b> · 주제 자동 입력' +
-          (wv ? ' · 폭스시그널 공식 <b>' + esc(wv.name || '') + '</b>' + (vname ? ' · 성우 <b>' + esc(vname) + '</b>' : '') + ' · 미리보기 5컷 로드' : '');
+          (wvOk
+            ? ' · 폭스시그널 공식 <b>' + esc(wv.name || '') + '</b>' + (vname ? ' · 성우 <b>' + esc(vname) + '</b>' : '') + ' · 미리보기 5컷 로드'
+            : ' · ⏳ 오늘 이 시간대 대본 대기 중 — 옛 샘플은 자동으로 채우지 않습니다');
       }
       if (st) st.textContent = def.icon + ' ' + def.name + ' 재료 준비됨';
       toast(def.icon + ' ' + def.name + ' 실측으로 세팅했습니다' +
-        (wv ? ' — 폭스시그널 공식 ' + (wv.name || '') + ' · 5컷 미리보기까지' : '') + ' · [🎬 쇼츠 대본 생성]으로 바로 이어가세요.');
+        (wvOk ? ' — 폭스시그널 공식 ' + (wv.name || '') + ' · 5컷 미리보기까지' : ' · ⏳ 오늘 대본은 아직 없습니다(샘플 자동 채움 없음)') +
+        ' · [🎬 쇼츠 대본 생성]으로 바로 이어가세요.');
       return true;
       }).catch(function(e){
         if (st) st.textContent = '실패';
@@ -14947,8 +14951,15 @@ var CSVoice = (function () {
     }
     try { shShowOut(script, '📥 피클 초안' + (s.formulaLabel ? ' · ' + s.formulaLabel : ''), { noOpen: !!quiet }); } catch (e) {}
     var wv = null;
+    /* 🛡️ 대본과 인포그래픽 모델의 기준일이 다르면 섞지 않는다 — 어제 모델로 오늘 대본 컷 그래프를 그리지 않는다(2026-12-03) */
+    var modelPick = (s.infographicModel || node.infographicModel || null);
+    if (modelPick && modelPick.date && node.date &&
+        String(modelPick.date).slice(0, 10) !== String(node.date).slice(0, 10)) {
+      try { modelPick = null; } catch (eMix) { modelPick = null; }
+      try { toast('이 대본과 인포그래픽 모델의 기준일이 달라 그래프 모델은 붙이지 않았습니다 — 대본 숫자만 씁니다.'); } catch (eMix2) {}
+    }
     try {
-      if (window.WVID && window.WVID.feed) wv = window.WVID.feed(slotKey, s.formulaKey, script, '피클 초안 · ' + feedSlotWord(slotKey), !!quiet, (s.infographicModel || node.infographicModel || null));
+      if (window.WVID && window.WVID.feed) wv = window.WVID.feed(slotKey, s.formulaKey, script, '피클 초안 · ' + feedSlotWord(slotKey), !!quiet, modelPick);
     } catch (e) { wv = null; }
     /* ⏱️ 이 초안의 슬롯으로 시간대 원클릭 템플릿도 자동 선택 — 버튼·시그니처 색·배지·다음 [⚡ 세팅]까지 같은 시간대로
        (직접 시간대를 고른 세션은 WVP_AUTO 가 꺼져 있어 건드리지 않는다) */
@@ -26762,7 +26773,11 @@ var CSVoice = (function () {
   function drawFoxIdle(ctx) {
     foxLoad();
     moSet(2.2, 2.2);
-    var sp = sampleFor('fox', formulaKey('fox'));
+    /* ⏳ 대기 상태에서는 옛 샘플 수치를 그리지 않는다 — '대본 대기' 카드만(2026-12-03) */
+    var waiting = !!S.waiting || !S.sampleLoaded;
+    var sp = waiting
+      ? { hook_title: '대본 대기 중', highlight_words: [], cuts: [{ text: '⏳ 오늘 이 시간대 대본을 기다리는 중입니다' }] }
+      : sampleFor('fox', formulaKey('fox'));
     var spec = { hookTitle: sp.hook_title, watermark: '', words: sp.highlight_words || [], badge: '' };
     var cut = { text: sp.cuts[0].text, tts: sp.cuts[0].tts_text || sp.cuts[0].text, hook: sp.hook_title, idx: 0, dur: 5, start: 0 };
     var pose = foxAuto(cut, 0);
@@ -26777,7 +26792,9 @@ var CSVoice = (function () {
     drawFoxCaption(ctx, cut, .72, spec, 0, sp.cuts.length);
     drawFoxFoot(ctx, spec, cut);
     drawFoxTicker(ctx, spec, cut, { hook: sp.cuts[1] ? sp.cuts[1].hook : '' });
-    txLine(ctx, '샘플 미리보기 · [🧪 샘플로 바로 만들기] → 이 ' + sp.cuts.length + '컷 그대로 녹화', CW / 2, SAFE.b + 74,
+    txLine(ctx, waiting
+        ? '⏳ 오늘 해당 시간대 대본 대기 중 · [📥 피클 최신 초안]으로 불러오세요'
+        : '샘플 미리보기 · [🧪 샘플로 바로 만들기] → 이 ' + sp.cuts.length + '컷 그대로 녹화', CW / 2, SAFE.b + 74,
       '800 27px ' + FF, 'rgba(16,32,47,.55)', 'center', 'fx-note');
     txLine(ctx, '폭스시그널 · 고밀도 리서치 노트 그리드 · 1080 × 1920', CW / 2, SAFE.b + 120,
       '700 24px ' + FF, 'rgba(16,32,47,.40)', 'center', 'fx-note2');
@@ -30399,6 +30416,8 @@ var CSVoice = (function () {
       if (sigOb) spec.badge = sigOb;
     }
     S.spec = spec;
+    S.waiting = false;      /* 대본이 올라오면 '대기' 상태 해제(2026-12-03) */
+    S.sampleLoaded = false; /* 실제 대본이 올라오면 예시 미리보기 표시도 해제 */
     S.foxPose = {};
     S.poses = {};
     var pv = previewCuts(spec);
@@ -30719,15 +30738,13 @@ var CSVoice = (function () {
     var lbl = fd0 ? ('샘플 · ' + nm0 + ' ' + rf.tag) : '샘플 5컷';
     var applied = adoptSpec(sp, lbl);
     if (!applied) return null;
-    /* 🖼️ 샘플은 예시 수치다 — 오늘 자동 생성본이 있으면 썸네일 머리글(제목·해시태그·날짜/슬롯)만
-       오늘 실제 초안으로 맞춘다. 대본 컷은 샘플 그대로 두고, 그 사이 다른 대본이 올라오면 덮지 않는다. */
-    try {
-      /* 같은 시간대의 오늘자 초안이 있을 때만 — 샘플은 그 시간대의 대역이므로 제목도 그 슬롯 것으로 */
-      var want = SIG_KEY_SLOT[formulaKey(fd0)] || '';
-      if (want && window.CS2_FEED_SIG && window.WVID && window.WVID.sigStamp) {
-        window.CS2_FEED_SIG(want).then(function (d) { if (d) window.WVID.sigStamp(d, applied); });
-      }
-    } catch (eSigS) {}
+    /* 🛑 샘플은 '예시 수치'다 — 오늘 날짜·슬롯 배지를 절대 덮어씌우지 않는다(2026-12-03).
+       예전에는 오늘자 초안의 제목·날짜를 샘플에 찍어 "12/03 장전" 배지 + 옛 4,869.96 문장이 한 화면에 섞였다.
+       오늘 대본은 [📥 피클 최신 초안]·시간대 1클릭이 '실제 초안'으로 따로 올린다. */
+    S.sampleLoaded = true;                            /* 🧪 버튼으로 명시적으로 올린 샘플일 때만 idle 미리보기에 쓴다 */
+    S.model = null;                                   /* 샘플에 인포그래픽 모델을 붙이지 않는다 */
+    try { if (S.spec) S.spec.sig = null; } catch (eSigS) {}
+    try { sigStampClear(); } catch (eSigC) {}
     var ta = $('#wvPasteTa'); if (ta) ta.value = '';   /* 샘플로 바꿨으니 이전에 붙여 둔 글은 비운다 */
     renderPasteList(applied);
     pasteSay(fd0
@@ -30743,6 +30760,22 @@ var CSVoice = (function () {
      · 쇼츠 스튜디오/영상 생성기의 4버튼이 이 함수를 부른다.
      · 디자인은 🦊 폭스시그널로, 공식은 그 시간대(1 장전 / 2 점심 / 3 정규마감 / 4 애프터장)로 바꾸고
        그 공식의 5컷 샘플을 미리보기에 올린다. 성우·말 속도는 이 컨셉의 고정값(없으면 기본 현수 1.20x)을 그대로 쓴다. */
+  /* ⏳ 대본 대기 — 미리보기·모델·썸네일 머리글을 비워 옛 대본이 새 날짜 배지와 섞이지 않게 한다 */
+  function clearScriptForWait(){
+    try {
+      S.model = null;
+      S.cuts = [];
+      S.total = 0;
+      S.spec = null;
+      S.waiting = true;
+      S.sampleLoaded = false;
+      try { sigStampClear(); } catch (e1) {}
+      try { renderPasteList(null); } catch (e2) {}
+      var ta = $('#wvPasteTa'); if (ta) ta.value = '';
+      try { redraw(); } catch (e3) {}
+      try { syncUi(); } catch (e4) {}
+    } catch (e) {}
+  }
   function slotApply(slot) {
     var map = { pre: '1', noon: '2', close: '3', after: '4', dict: '6', review: '7', weekend: '8' };
     var k = map[slot] || '1';
@@ -30757,10 +30790,19 @@ var CSVoice = (function () {
     }
     saveCfg();
     syncUi();
-    var applied = loadSample();
+    /* ⏳ 2026-12-03 — 장전·점심·정규마감·애프터는 '오늘 그 슬롯의 실제 대본'이 있을 때만 채운다.
+       없으면 옛 샘플(4,869.96 …)을 자동으로 올리지 않고 대기 안내만 남긴다(예시는 [🧪 샘플로 바로 만들기]). */
+    var isMarket = (k === '1' || k === '2' || k === '3' || k === '4');
+    var applied = null;
+    if (isMarket) {
+      clearScriptForWait();
+      pasteSay('⏳ <b>오늘 ' + esc(formulaName() || '해당 시간대') + ' 대본 대기 중</b> — 피클이 이 시간대 초안을 만들면 <b>[📥 피클 최신 초안]</b>으로 들어옵니다. 옛 샘플 수치는 자동으로 채우지 않습니다(예시는 <b>[🧪 샘플로 바로 만들기]</b>).', 'wait');
+    } else {
+      applied = loadSample();   /* 📘 30초 사전·📊 주간 오답노트·🗞️ 주말 뉴스는 기록·용어 글이라 샘플(예시) 사용 */
+    }
     var vName = '';
     try { vName = voiceShort(S.cfg.voice) + ' ' + clampSpeed(S.cfg.speed).toFixed(2) + 'x'; } catch (e) { vName = ''; }
-    return { key: k, name: formulaName(), tag: formulaTag(), voice: vName, applied: !!applied };
+    return { key: k, name: formulaName(), tag: formulaTag(), voice: vName, applied: !!applied, waiting: isMarket };
   }
 
   /* ---------- 📥 피클 초안 — 폭스시그널 + 그 슬롯 공식 + 대본 컷 분할 ----------
@@ -30977,7 +31019,7 @@ var CSVoice = (function () {
     }
     function smpLine() {
       var d = designOf();
-      if (d === 'fox') return '코스피 4,869, 오늘 수급은 외국인이 키를 쥐고 있습니다.';
+      if (d === 'fox') return '오늘 시장은 수급이 방향을 정하고 있습니다. 이 목소리와 속도로 읽습니다.';
       if (d === 'shiba') return '정가 2만 9천 원짜리, 오늘만 9,900원입니다.';
       return '안녕하세요, 선택하신 성우 목소리와 속도 샘플입니다.';
     }
