@@ -33550,7 +33550,8 @@ var CSVoice = (function () {
 
   function drawRules(g, res, y) {
     var t = res.text;
-    y = head(g, y, '지금 이 시간의 행동 원칙', '실측 기준');
+    var title = res.type === 'C' ? '내일 아침 대응 원칙' : res.type === 'A' ? '오늘 장 대응 원칙' : '지금 이 시간의 행동 원칙';
+    y = head(g, y, title, '실측 기준');
     var gap = 14, cw = (BW - gap) / 2;
     function col(x, kind) {
       var list = kind === 'do' ? (t.dos || []) : (t.donts || []);
