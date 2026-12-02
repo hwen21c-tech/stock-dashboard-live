@@ -9734,6 +9734,799 @@ async function handleBrief(res, body, keyConfigured) {
   });
 }
 
+/* ---------------------------------------------------------------- 🦊 FOX COMPANY — 24시간 AI 오피스
+ *
+ *  POST /api/company-task          (vercel.json rewrite → /api/content-ai?mode=company-task)
+ *    { action:'office' }                    → 5개 부서 '오늘의 자동 보고서' (실측 자동화 JSON 5종)
+ *    { action:'facts', dept }               → 부서 1곳의 실측 자료 묶음(+ 책상 카드)
+ *    { action:'write', dept, task }         → 실측 자료만 근거로 Gemini 가 결과물 작성
+ *    { action:'health' }
+ *  GET  /api/company-task?action=health|office
+ *
+ *  원칙
+ *   · 자료는 이 앱이 이미 돌리고 있는 자동화(latest-briefing·signal_scorecard·last-dynamic-themes·
+ *     latest-deals·revu-campaigns·content_auto_latest·dart-live·stock-live news)에서만 읽는다.
+ *   · Gemini 에는 그 JSON 만 주고, 자료에 없는 수치·종목·가격·논문·링크를 만들지 못하게 막는다.
+ *   · 응답의 audit 이 '보고서에 나온 수치가 실측 자료에 있는지'를 대조해 숨기지 않고 알린다.
+ *   · 서버리스 함수 12개 한도 때문에 새 api 파일을 만들지 않고 여기(action)로 붙인다.
+ */
+
+const FOX_ORIGIN_FALLBACK = 'https://stock-dashboard-live-bice.vercel.app';
+const FOX_DEPTS = {
+  market: {
+    key: 'market', name: '증시 리서치부', icon: '📈', staff: '리서처 폭스',
+    sections: ['오늘 시장 사실', '주도 테마·수급', '공시·리스크', '다음 장 확인할 것'],
+    deliverable: '리서치 보고서',
+  },
+  content: {
+    key: 'content', name: '콘텐츠 제작부', icon: '✍️', staff: '작가 여우',
+    sections: ['오늘의 소재', '제목 3안', '본문·대본 요점', '발행 전 체크'],
+    deliverable: '블로그 초안 또는 쇼츠 대본',
+  },
+  deals: {
+    key: 'deals', name: '특가·체험단부', icon: '🎁', staff: '스카우트 폭스',
+    sections: ['지금 잡을 특가', '체험단 신청 후보', '가족 기준 판단', '신청 전 확인'],
+    deliverable: '특가·체험단 리스트',
+  },
+  battery: {
+    key: 'battery', name: '이차전지 R&D부', icon: '🔋', staff: '연구원 여우',
+    sections: ['기술 뉴스', '최근 논문', '현업 적용 포인트', '더 확인할 것'],
+    deliverable: '기술 리서치 메모',
+  },
+  secretary: {
+    key: 'secretary', name: '비서·운영실', icon: '📋', staff: '비서 연오랑',
+    sections: ['오늘 결산', '결재·확인 필요', '내일 할 일', '자동화 상태'],
+    deliverable: '비서 보고',
+  },
+};
+const FOX_DEPT_KEYS = Object.keys(FOX_DEPTS);
+const FOX_CACHE = new Map();
+const FOX_PENDING = new Map();
+const FOX_CACHE_MAX = 48;
+
+function foxDept(raw) {
+  const k = s(raw, 20).toLowerCase();
+  return FOX_DEPTS[k] || null;
+}
+
+/** 요청이 들어온 호스트를 그대로 쓴다 — Vercel(bise)·로컬 dev_server·프리뷰 모두 같은 함수가 돈다. */
+function foxOrigin(req) {
+  const h = (req && req.headers) || {};
+  const rawHost = String(h['x-forwarded-host'] || h.host || '').split(',')[0].trim();
+  const rawProto = String(h['x-forwarded-proto'] || 'https').split(',')[0].trim();
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(rawHost)) return 'http://' + rawHost;
+  if (/^[a-z0-9.-]+(:\d+)?$/i.test(rawHost)) return rawProto + '://' + rawHost;
+  return FOX_ORIGIN_FALLBACK;
+}
+
+/** 짧은 TTL 메모리 캐시 + 동시 요청 1회로 합치기(부서 5곳이 같은 JSON 을 동시에 읽는다). */
+function foxJson(url, ms, ttlMs) {
+  const hit = FOX_CACHE.get(url);
+  if (hit && Date.now() - hit.at < (ttlMs || 120000)) return Promise.resolve(hit.data);
+  if (FOX_PENDING.has(url)) return FOX_PENDING.get(url);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms || 9000);
+  const p = fetch(url, { headers: { Accept: 'application/json' }, signal: ctrl.signal })
+    .then((r) => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then((data) => {
+      FOX_CACHE.set(url, { at: Date.now(), data });
+      if (FOX_CACHE.size > FOX_CACHE_MAX) {
+        const oldest = FOX_CACHE.keys().next();
+        if (!oldest.done) FOX_CACHE.delete(oldest.value);
+      }
+      return data;
+    })
+    .finally(() => {
+      clearTimeout(timer);
+      FOX_PENDING.delete(url);
+    });
+  FOX_PENDING.set(url, p);
+  return p;
+}
+
+function foxJsonSoft(url, ms, ttlMs) {
+  return foxJson(url, ms, ttlMs).catch(() => null);
+}
+
+function foxNow() {
+  const p = lbKst(new Date());
+  const ymd = `${p.y}-${lbPad(p.m)}-${lbPad(p.d)}`;
+  const hhmm = `${lbPad(p.hh)}:${lbPad(p.mi)}`;
+  return {
+    p, ymd, hhmm,
+    label: `${ymd}(${LB_WEEKDAY_KO[p.wd] || ''}) ${hhmm} KST`,
+    dateKo: `${p.y}년 ${p.m}월 ${p.d}일(${LB_WEEKDAY_KO[p.wd] || ''})`,
+  };
+}
+
+const foxBriefing = (b) => foxJsonSoft(b + '/data/latest-briefing.json', 8000, 120000);
+const foxScorecard = (b) => foxJsonSoft(b + '/data/signal_scorecard.json', 8000, 120000);
+const foxThemesDay = (b) => foxJsonSoft(b + '/data/last-dynamic-themes.json', 8000, 180000);
+const foxDealsJson = (b) => foxJsonSoft(b + '/data/latest-deals.json', 8000, 120000);
+const foxRevuJson = (b) => foxJsonSoft(b + '/data/revu-campaigns.json', 14000, 300000);
+const foxContentJson = (b) => foxJsonSoft(b + '/data/content_auto_latest.json', 12000, 300000);
+const foxDartJson = (b) => foxJsonSoft(b + '/api/dart-live', 14000, 90000);
+const foxDartStock = (b, code, days) => foxJsonSoft(b + '/api/dart-live?mode=stock&code=' + encodeURIComponent(code) + '&days=' + (days || 30), 14000, 180000);
+const foxStockNews = (b, code) => foxJsonSoft(b + '/api/stock-live?news=1&code=' + encodeURIComponent(code), 12000, 120000);
+
+/* ------------------------------ 실측 → 짧은 사실 묶음 ------------------------------ */
+
+function foxBriefFact(b) {
+  if (!b || typeof b !== 'object') return null;
+  return {
+    slot: s(b.slotLabel, 80),
+    date: s(b.dateLabel, 24),
+    updatedAt: s(b.updatedAt, 40),
+    summaryLine: s(b.summaryLine, 300),
+    indices: arr(b.indices, 6).map((x) => ({
+      name: s(x && x.name, 20), value: s(x && x.value, 20), change: s(x && x.change, 20),
+    })).filter((x) => x.name && x.value),
+    themes: arr(b.themes, 6).map((x) => s(x, 40)).filter(Boolean),
+    excerpt: s(b.bodyExcerpt, 6000),
+  };
+}
+
+function foxScoreFact(sc) {
+  if (!sc || typeof sc !== 'object') return null;
+  const sm = (sc.summary && typeof sc.summary === 'object') ? sc.summary : {};
+  return {
+    asOf: s(sc.asOfTradingDay, 20),
+    headline: s(sc.headline, 220),
+    summary: {
+      measured: num(sm.measured, 0), up: num(sm.up, 0), down: num(sm.down, 0),
+      held: num(sm.held, 0), broken: num(sm.broken, 0), pending: num(sm.pending, 0),
+    },
+    items: arr(sc.items, 8).map((x) => ({
+      name: s(x && x.name, 30),
+      verdict: s(x && x.verdict, 16),
+      valueEok: num(x && x.valueEok, 0),
+      resultPct: num(x && x.result && x.result.changePct, 0),
+      resultVerdict: s(x && x.result && x.result.verdict, 16),
+      signal: s(x && x.sourceLabel, 60),
+    })).filter((x) => x.name),
+  };
+}
+
+function foxThemesFact(t, n) {
+  if (!t || !Array.isArray(t.themes)) return null;
+  return {
+    asOf: s(t.basisLong, 40),
+    generatedAt: s(t.generatedAt, 30),
+    rule: s(t.rule, 160),
+    top: arr(t.themes, n || 6).map((x) => ({
+      rank: num(x && x.rank, 0),
+      name: s(x && x.name, 30),
+      avgPct: num(x && x.avgPct, 0),
+      top4Avg: num(x && x.top4Avg, 0),
+      valueText: s(x && x.sumValueText, 20),
+      riseRatio: num(x && x.riseRatio, 0),
+      leader: (function () {
+        const st = arr(x && x.stocks, 6).filter((z) => z && z.name);
+        const lead = st.sort((a, z) => num(z.changePct, 0) - num(a.changePct, 0))[0];
+        return lead ? { name: s(lead.name, 30), changePct: num(lead.changePct, 0), value: s(lead.valueText, 20) } : null;
+      })(),
+    })).filter((x) => x.name),
+  };
+}
+
+function foxDealsFact(d, n) {
+  if (!d || !Array.isArray(d.items)) return null;
+  return {
+    updatedAt: s(d.updatedAt, 40),
+    dataStamp: s(d.dataStamp, 30),
+    total: num(d.total, 0),
+    items: arr(d.items, n || 10).map((x) => ({
+      title: s(x && x.title, 110),
+      category: s(x && x.category, 40),
+      discountPct: num(x && x.discountPct, 0),
+      price: s(x && x.price, 30),
+      origPrice: s(x && x.origPrice, 30),
+      place: s(x && x.place, 70),
+      note: s(x && x.note, 120),
+      url: s(x && x.url, 400),
+    })).filter((x) => x.title),
+  };
+}
+
+function foxRevuFact(r, n) {
+  if (!r) return null;
+  const meta = r.meta || {};
+  const today = foxNow().ymd;
+  const rows = arr(r.campaigns, 2000)
+    .filter((c) => c && c.title)
+    .map((c) => ({
+      title: s(c.title, 120),
+      platform: s(c.platformName || c.platform, 30),
+      category: s(c.category, 30),
+      media: s(c.media, 20),
+      type: s(c.type, 20),
+      applicants: num(c.applicants, 0),
+      capacity: num(c.capacity, 0),
+      deadline: s(c.deadline, 20),
+      dday: s(c.dday, 24),
+      price: s(c.price, 30),
+      url: s(c.url || c.link, 400),
+      isNew: !!c.isNew,
+    }))
+    .filter((c) => !c.deadline || c.deadline >= today);
+  const pick = rows.slice().sort((a, z) => (z.isNew ? 1 : 0) - (a.isNew ? 1 : 0) || String(a.deadline).localeCompare(String(z.deadline)));
+  return {
+    collectedAt: s(meta.collectedAt, 40),
+    count: num(meta.count, rows.length),
+    newCount: num(meta.newCount, 0),
+    platforms: s(meta.source, 160),
+    items: pick.slice(0, n || 8),
+  };
+}
+
+function foxContentFact(c) {
+  if (!c || typeof c !== 'object') return null;
+  const slots = c.slots || {};
+  const out = [];
+  ['pre', 'lunch', 'close', 'after'].forEach((k) => {
+    const sl = slots[k];
+    if (!sl || typeof sl !== 'object') return;
+    const blog = sl.blog && typeof sl.blog === 'object' ? sl.blog : null;
+    const shorts = sl.shorts && typeof sl.shorts === 'object' ? sl.shorts : null;
+    out.push({
+      slot: s(sl.slotLabel || k, 90),
+      updatedAt: s(sl.updatedAt, 40),
+      note: s(sl.note, 500),
+      blogTitle: blog ? s(blog.title, 120) : null,
+      shortsTitle: shorts ? s(shorts.title, 120) : null,
+    });
+  });
+  return {
+    dateLabel: s(c.dateLabel, 30),
+    latestLabel: s(c.latestLabel, 120),
+    note: s(c.note, 300),
+    // 가장 최근에 갱신된 슬롯이 맨 앞 — 카드에는 그 슬롯을 보여 준다.
+    slots: out.sort((a, z) => String(z.updatedAt).localeCompare(String(a.updatedAt))),
+  };
+}
+
+function foxDartFact(d, n) {
+  if (!d || typeof d !== 'object') return null;
+  const c = d.counts || {};
+  return {
+    generatedAtKst: s(d.generatedAtKst, 30),
+    lookbackDays: num(d.lookbackDays, 0),
+    counts: { fetched: num(c.fetched, 0), matched: num(c.matched, 0), risk: num(c.risk, 0), watch: num(c.watch, 0) },
+    items: arr(d.items, n || 10).map((x) => ({
+      corpName: s(x && x.corpName, 40),
+      reportNm: s(x && x.reportNm, 120).replace(/\s+/g, ' '),
+      kindLabel: s(x && x.kindLabel, 30),
+      rceptDate: s(x && x.rceptDate, 20),
+      url: s(x && x.url, 300),
+    })).filter((x) => x.corpName),
+  };
+}
+
+function foxStockDartFact(d, n) {
+  if (!d || typeof d !== 'object') return null;
+  return {
+    corpName: s(d.corpName, 40),
+    signal: d.signal ? { label: s(d.signal.label, 60), note: s(d.signal.note, 120) } : null,
+    counts: d.counts || null,
+    items: arr(d.items, n || 6).map((x) => ({
+      reportNm: s(x && x.reportNm, 120).replace(/\s+/g, ' '),
+      kindLabel: s(x && x.kindLabel, 30),
+      rceptDate: s(x && x.rceptDate, 20),
+      url: s(x && x.url, 300),
+    })).filter((x) => x.reportNm),
+  };
+}
+
+function foxNewsFact(nw, n) {
+  if (!nw || !Array.isArray(nw.news)) return null;
+  return {
+    code: s(nw.code, 10),
+    items: arr(nw.news, n || 6).map((x) => ({
+      title: s(x && x.title, 140),
+      press: s(x && x.press, 30),
+      time: s(x && x.date, 12) + ' ' + s(x && x.time, 8),
+      url: s(x && x.url, 300),
+    })).filter((x) => x.title),
+  };
+}
+
+/* ------------------------------ 부서별 실측 묶음 ------------------------------ */
+
+async function foxGather(deptKey, base, opts) {
+  const full = !!(opts && opts.full);
+  const sources = [];
+  const errors = [];
+  const mark = (label, got, at) => {
+    if (got) sources.push({ label, asOf: at || '' });
+    else errors.push(label + ' 응답 없음');
+  };
+
+  if (deptKey === 'market') {
+    const [b, sc, th, dt] = await Promise.all([foxBriefing(base), foxScorecard(base), foxThemesDay(base), foxDartJson(base)]);
+    mark('정시 브리핑', b, s(b && b.updatedAt, 40));
+    mark('시그널 성적표', sc, s(sc && sc.updatedAt, 40));
+    mark('테마 마감 순위', th, s(th && th.generatedAt, 30));
+    mark('DART 공시', dt, s(dt && dt.generatedAtKst, 30));
+    return {
+      data: {
+        briefing: foxBriefFact(b),
+        scorecard: foxScoreFact(sc),
+        themes: foxThemesFact(th, full ? 8 : 5),
+        dart: foxDartFact(dt, full ? 12 : 5),
+      },
+      sources, errors,
+      asOf: s(b && b.updatedAt, 40) || foxNow().label,
+    };
+  }
+
+  if (deptKey === 'content') {
+    const [b, sc, th, ca] = await Promise.all([foxBriefing(base), foxScorecard(base), foxThemesDay(base), foxContentJson(base)]);
+    mark('정시 브리핑', b, s(b && b.updatedAt, 40));
+    mark('시그널 성적표', sc, s(sc && sc.updatedAt, 40));
+    mark('테마 마감 순위', th, s(th && th.generatedAt, 30));
+    mark('자동 콘텐츠 산출물', ca, s(ca && ca.updatedAt, 40));
+    return {
+      data: {
+        briefing: foxBriefFact(b),
+        scorecard: foxScoreFact(sc),
+        themes: foxThemesFact(th, full ? 6 : 4),
+        autoContent: foxContentFact(ca),
+      },
+      sources, errors,
+      asOf: s(ca && ca.updatedAt, 40) || s(b && b.updatedAt, 40) || foxNow().label,
+    };
+  }
+
+  if (deptKey === 'deals') {
+    const [dl, rv, hp] = await Promise.all([foxDealsJson(base), foxRevuJson(base), foxJsonSoft(base + '/data/hot-items-latest.json', 10000, 300000)]);
+    mark('가족 특가 레이더', dl, s(dl && dl.updatedAt, 40));
+    mark('체험단 수집', rv, s(rv && rv.meta && rv.meta.collectedAt, 40));
+    mark('핫템 최저가', hp, s(hp && hp.generatedAt, 40));
+    const hot = hp && Array.isArray(hp.items) ? hp.items.slice(0, full ? 5 : 3).map((x) => ({
+      name: s(x && (x.name || x.title), 80), domestic: s(x && x.compare && x.compare.domestic && x.compare.domestic.lowestPrice, 30),
+      overseas: s(x && x.compare && x.compare.overseas && x.compare.overseas.price, 30),
+    })).filter((x) => x.name) : [];
+    return {
+      data: {
+        deals: foxDealsFact(dl, full ? 12 : 6),
+        revu: foxRevuFact(rv, full ? 10 : 6),
+        hotItems: hot.length ? hot : null,
+      },
+      sources, errors,
+      asOf: s(dl && dl.updatedAt, 40) || foxNow().label,
+    };
+  }
+
+  if (deptKey === 'battery') {
+    const [nw, sdiDart, dt] = await Promise.all([
+      foxStockNews(base, '006400'), foxDartStock(base, '006400', 30), foxDartJson(base),
+    ]);
+    let papers = null;
+    let paperErr = '';
+    if (full) {
+      try {
+        papers = brRank(await brOpenAlex('lithium ion battery electrode silicon anode', 'battery anode'));
+        papers = papers.map((p) => ({
+          title: p.title, year: p.year, journal: p.journal, doi: p.doi, cited: p.cited,
+          abstract: p.abstract ? p.abstract.slice(0, 500) : null,
+        }));
+      } catch (e) {
+        paperErr = 'OpenAlex 논문 조회 실패: ' + String((e && e.message) || e).slice(0, 80);
+      }
+    }
+    mark('삼성SDI 종목 뉴스', nw, s(nw && nw.generatedAtKst, 30));
+    mark('삼성SDI 공시', sdiDart, s(sdiDart && sdiDart.generatedAtKst, 30));
+    mark('전체 위험 공시', dt, s(dt && dt.generatedAtKst, 30));
+    if (paperErr) errors.push(paperErr);
+    return {
+      data: {
+        news: foxNewsFact(nw, full ? 8 : 4),
+        sdiDart: foxStockDartFact(sdiDart, full ? 8 : 4),
+        dart: foxDartFact(dt, full ? 6 : 3),
+        papers: papers && papers.length ? papers : null,
+      },
+      sources, errors,
+      asOf: s(nw && nw.generatedAtKst, 30) || foxNow().label,
+    };
+  }
+
+  // secretary — 다른 부서 자동화를 한 장으로 모은다
+  const [b, sc, dl, rv, dt, ca] = await Promise.all([
+    foxBriefing(base), foxScorecard(base), foxDealsJson(base), foxRevuJson(base), foxDartJson(base), foxContentJson(base),
+  ]);
+  mark('정시 브리핑', b, s(b && b.updatedAt, 40));
+  mark('시그널 성적표', sc, s(sc && sc.updatedAt, 40));
+  mark('가족 특가 레이더', dl, s(dl && dl.updatedAt, 40));
+  mark('체험단 수집', rv, s(rv && rv.meta && rv.meta.collectedAt, 40));
+  mark('DART 공시', dt, s(dt && dt.generatedAtKst, 30));
+  mark('자동 콘텐츠 산출물', ca, s(ca && ca.updatedAt, 40));
+  return {
+    data: {
+      now: { label: foxNow().label, dateKo: foxNow().dateKo },
+      briefing: (function () {
+        const f = foxBriefFact(b);
+        if (!f) return null;
+        return { slot: f.slot, date: f.date, summaryLine: f.summaryLine, indices: f.indices, excerpt: s(f.excerpt, full ? 4000 : 800) };
+      })(),
+      scorecard: foxScoreFact(sc),
+      deals: foxDealsFact(dl, full ? 6 : 4),
+      revu: foxRevuFact(rv, full ? 6 : 4),
+      dart: foxDartFact(dt, full ? 8 : 4),
+      autoContent: foxContentFact(ca),
+    },
+    sources, errors,
+    asOf: foxNow().label,
+  };
+}
+
+/* ------------------------------ 책상 카드(앱을 열면 보이는 자동 보고서) ------------------------------ */
+
+function foxShort(v, max) {
+  const t = s(v, 400).replace(/\s+/g, ' ').trim();
+  return t.length > max ? t.slice(0, max - 1) + '…' : t;
+}
+
+function foxPct(v) {
+  const n = num(v, 0);
+  return (n > 0 ? '+' : '') + round1(n) + '%';
+}
+
+function foxEok(v) {
+  const n = num(v, 0);
+  if (!n) return '';
+  return n >= 10000 ? round1(n / 10000) + '조' : Math.round(n) + '억';
+}
+
+function foxDeskOf(deptKey, g) {
+  const d = FOX_DEPTS[deptKey];
+  const data = g.data || {};
+  const lines = [];
+  let note = '';
+
+  if (deptKey === 'market') {
+    const b = data.briefing;
+    const th = data.themes;
+    const dt = data.dart;
+    if (b) {
+      lines.push({ label: b.slot || '브리핑', value: foxShort(b.summaryLine || '', 90) });
+    }
+    if (th && th.top && th.top.length) {
+      lines.push({ label: '주도 테마', value: th.top.slice(0, 3).map((t) => t.name + ' ' + foxPct(t.avgPct)).join(' · ') });
+    }
+    if (dt) {
+      const risk = (dt.counts && dt.counts.risk) || 0;
+      const first = (dt.items || [])[0];
+      lines.push({ label: '공시 레이더', value: '위험 ' + risk + ' · 주목 ' + ((dt.counts && dt.counts.watch) || 0) + '건' + (first ? ' · ' + first.corpName : '') });
+    }
+    note = data.scorecard ? data.scorecard.headline : '';
+  } else if (deptKey === 'content') {
+    const ca = data.autoContent;
+    const b = data.briefing;
+    const th = data.themes;
+    if (ca && ca.slots && ca.slots.length) {
+      const last = ca.slots[ca.slots.length - 1];
+      lines.push({ label: last.slot.slice(0, 28), value: foxShort(last.blogTitle || last.shortsTitle || last.note || '', 90) });
+    } else if (b) {
+      lines.push({ label: b.slot || '브리핑', value: foxShort(b.summaryLine || '', 90) });
+    }
+    if (th && th.top) lines.push({ label: '오늘 소재', value: th.top.slice(0, 3).map((t) => t.name).join(' · ') });
+    if (b && b.indices && b.indices.length) lines.push({ label: '시장', value: b.indices.map((i) => i.name + ' ' + i.value + '(' + i.change + ')').join(' · ') });
+    note = ca ? ca.latestLabel : '';
+  } else if (deptKey === 'deals') {
+    const dl = data.deals;
+    const rv = data.revu;
+    if (dl && dl.items && dl.items.length) {
+      const best = dl.items.slice().sort((a, z) => num(z.discountPct, 0) - num(a.discountPct, 0))[0];
+      lines.push({ label: '특가 ' + (dl.total || dl.items.length) + '건', value: foxShort(best.title + ' · ' + best.price, 90) });
+    }
+    if (rv) {
+      lines.push({ label: '체험단', value: '신규 ' + (rv.newCount || 0) + '건 · 마감임박 ' + (rv.items || []).filter((x) => /[0-3]\s*일/.test(x.dday || '')).length + '건' });
+      if (rv.items && rv.items.length) lines.push({ label: '신청 후보', value: foxShort(rv.items[0].title, 90) });
+    }
+    note = dl
+      ? '특가 ' + foxShort(String(dl.updatedAt || '').slice(5, 16).replace('T', ' '), 20) +
+        (rv && rv.collectedAt ? ' · 체험단 ' + String(rv.collectedAt).slice(5, 10).replace('-', '/') + ' 수집' : '')
+      : '';
+  } else if (deptKey === 'battery') {
+    const nw = data.news;
+    const sd = data.sdiDart;
+    if (nw && nw.items && nw.items.length) {
+      lines.push({ label: '배터리 뉴스', value: foxShort(nw.items[0].title, 90) });
+      if (nw.items[1]) lines.push({ label: nw.items[1].press || '뉴스', value: foxShort(nw.items[1].title, 90) });
+    }
+    if (sd) {
+      const sig = sd.signal ? sd.signal.label : '';
+      lines.push({ label: '삼성SDI 공시', value: foxShort(sig + (sd.items && sd.items[0] ? ' · ' + sd.items[0].reportNm : ''), 90) });
+    }
+    note = '뉴스는 네이버 종목 뉴스, 공시는 DART 실측';
+  } else {
+    const b = data.briefing;
+    const dl = data.deals;
+    const rv = data.revu;
+    const dt = data.dart;
+    if (b) lines.push({ label: '시장 마감', value: foxShort(b.summaryLine || '', 90) });
+    const bits = [];
+    if (dl) bits.push('특가 ' + (dl.total || (dl.items || []).length) + '건');
+    if (rv) bits.push('체험단 ' + (rv.count || 0) + '건(신규 ' + (rv.newCount || 0) + ')');
+    if (dt && dt.counts) bits.push('공시 위험 ' + (dt.counts.risk || 0) + '건');
+    if (bits.length) lines.push({ label: '자동화 산출', value: bits.join(' · ') });
+    if (data.scorecard) lines.push({ label: '성적표', value: foxShort(data.scorecard.headline || '', 90) });
+    note = '오늘 자동화 6종을 한 장으로 모았습니다';
+  }
+
+  return {
+    key: d.key, name: d.name, icon: d.icon, staff: d.staff,
+    asOf: g.asOf || '', lines: lines.slice(0, 3), note: foxShort(note, 110),
+    ok: lines.length > 0, sources: g.sources || [], errors: g.errors || [],
+  };
+}
+
+/* ------------------------------ 프롬프트 ------------------------------ */
+
+const FOX_SCHEMA = {
+  type: 'object',
+  properties: {
+    title: { type: 'string', description: '보고서 제목 — 무엇에 대한 결과물인지 (40자 내외)' },
+    headline: { type: 'string', description: '한 줄 결론 — 자료에 있는 수치로만 (60자 내외)' },
+    summary: { type: 'array', description: '핵심 3줄 — 각 1문장', items: { type: 'string' } },
+    sections: {
+      type: 'array',
+      description: '본문 3~4개 — 지정된 소제목 순서대로',
+      items: {
+        type: 'object',
+        properties: {
+          heading: { type: 'string' },
+          bullets: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['heading', 'bullets'],
+      },
+    },
+    deliverable: {
+      type: 'object',
+      description: '책상 위에 올려둘 완성물 — 복사해 바로 쓸 수 있는 텍스트',
+      properties: {
+        kind: { type: 'string', description: '예: 리서치 보고서 / 블로그 초안 / 쇼츠 대본 / 특가 리스트 / 기술 메모 / 비서 보고' },
+        title: { type: 'string' },
+        text: { type: 'string', description: '줄바꿈 포함 완성 텍스트 (600~2,000자)' },
+      },
+      required: ['kind', 'text'],
+    },
+    actions: { type: 'array', description: '태수 님이 오늘 바로 할 일 2~4개', items: { type: 'string' } },
+    cautions: { type: 'array', description: '자료에 없어 확인이 필요한 것·주의 0~4개', items: { type: 'string' } },
+  },
+  required: ['title', 'headline', 'summary', 'sections', 'actions'],
+};
+
+function foxPrompt(dept, task, g) {
+  const factsJson = JSON.stringify(g.data);
+  const secList = dept.sections.map((x, i) => `  ${i + 1}) ${x}`).join('\n');
+  return {
+    system:
+      '너는 폭스 컴퍼니(FOX Company) 24시간 AI 오피스의 ' + dept.name + ' 담당 ' + dept.staff + '다. ' +
+      '회사 대표는 이태수 님이고, 취미가 아니라 실무에 바로 쓰는 결과물을 만든다.\n' +
+      '규칙:\n' +
+      '1) [실측 자료]는 태수 님의 자동화가 방금 조회한 실제 값이다. 수치·종목명·상품명·공시명·논문·링크는 자료에 있는 것만 쓴다. ' +
+      '자료에 없는 숫자·가격·종목·비율·날짜·URL 을 절대 만들지 않는다.\n' +
+      '2) 자료가 비었거나 오래됐으면 그 사실을 먼저 정확히 적고, 빈 곳을 추측으로 채우지 않는다. "자료 없음"이라고 쓴다.\n' +
+      '3) 투자 권유·매수/매도 단정은 하지 않는다. 근거와 확인할 것만 적는다.\n' +
+      '4) 결론 먼저, 짧은 문장, 과장·미사여구 금지. 표는 쓰지 말고 짧은 불릿으로.\n' +
+      '5) 한국어. 숫자는 자료의 표기(억·조·%·원)를 그대로 살린다.\n' +
+      '6) deliverable.text 는 그대로 복사해 쓸 수 있는 완성물로 쓴다(인사말·메타 설명 없이 본문만).',
+    user:
+      '[배정 업무]\n' + task +
+      '\n\n[부서] ' + dept.name + ' (' + dept.staff + ')\n' +
+      '[기준 시각] ' + foxNow().label + '\n' +
+      '[실측 자료 JSON]\n' + factsJson +
+      '\n\n위 자료만으로 결과물을 만들어라.\n' +
+      '· sections 는 아래 소제목을 순서대로 쓴다:\n' + secList + '\n' +
+      '· 각 소제목에 불릿 2~5개. 자료에 근거가 없으면 불릿에 "자료 없음"이라고 쓴다.\n' +
+      '· deliverable.kind 는 "' + dept.deliverable + '" 계열로.\n' +
+      '· actions 는 태수 님이 오늘 할 수 있는 구체적 행동(어디서 무엇을 확인).\n' +
+      '· cautions 에는 자료에 없어서 확인이 필요한 값만 적는다.',
+    temperature: 0.3,
+    maxTokens: 2200,
+    schema: FOX_SCHEMA,
+  };
+}
+
+/* ------------------------------ 수치 대조 ------------------------------ */
+
+/** 보고서에 나온 수치가 실측 자료에 실제로 있는지 대조한다(숨기지 않고 audit 으로 돌려준다). */
+function foxNumberAudit(reportText, factsText) {
+  const hay = String(factsText || '').replace(/,/g, '');
+  const text = String(reportText || '');
+  const re = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(%|p\b|억|조|원|건|명|배|만|천)?/g;
+  const seen = {};
+  const unsupported = [];
+  let total = 0;
+  let m;
+  while ((m = re.exec(text))) {
+    const raw = m[1];
+    const unit = m[2] || '';
+    const digits = raw.replace(/,/g, '');
+    // 연도·시각·날짜·전화 같은 값은 대조 대상에서 뺀다
+    if (!unit && !/,/.test(raw)) continue;
+    if (!unit && digits.length < 4) continue;
+    if (/^(19|20)\d{2}$/.test(digits)) continue;
+    if (seen[raw + unit]) continue;
+    seen[raw + unit] = 1;
+    total += 1;
+    const ok = hay.indexOf(digits) > -1;
+    if (!ok && unsupported.length < 8) unsupported.push(raw + (unit || ''));
+  }
+  return { total, supported: total - unsupported.length, unsupported };
+}
+
+/* ------------------------------ 결과 정규화 ------------------------------ */
+
+function foxNormReport(parsed, dept) {
+  const d = parsed && typeof parsed === 'object' ? parsed : {};
+  const sections = arr(d.sections, 6).map((x) => ({
+    heading: s(x && x.heading, 80),
+    bullets: arr(x && x.bullets, 8).map((b) => s(b, 300)).filter(Boolean).slice(0, 6),
+  })).filter((x) => x.heading && x.bullets.length);
+  const dv = d.deliverable && typeof d.deliverable === 'object' ? d.deliverable : null;
+  return {
+    title: s(d.title, 120) || dept.name + ' 보고서',
+    headline: s(d.headline, 300),
+    summary: arr(d.summary, 4).map((x) => s(x, 240)).filter(Boolean).slice(0, 3),
+    sections,
+    deliverable: dv ? { kind: s(dv.kind, 40) || dept.deliverable, title: s(dv.title, 120), text: s(dv.text, 4000) } : null,
+    actions: arr(d.actions, 5).map((x) => s(x, 220)).filter(Boolean).slice(0, 4),
+    cautions: arr(d.cautions, 5).map((x) => s(x, 240)).filter(Boolean).slice(0, 4),
+  };
+}
+
+/* ------------------------------ 핸들러 ------------------------------ */
+
+async function handleCompanyTask(req, res, body, keyConfigured) {
+  const started = Date.now();
+  const base = foxOrigin(req);
+  const action = s(body && body.action, 24).toLowerCase() || 'health';
+  const now = foxNow();
+
+  if (action === 'health' || action === 'ping') {
+    return send(res, 200, {
+      ok: true,
+      action: 'company_health',
+      keyConfigured,
+      model: PRIMARY_MODEL,
+      generatedAtKst: now.label,
+      depts: FOX_DEPT_KEYS.map((k) => ({ key: k, name: FOX_DEPTS[k].name, icon: FOX_DEPTS[k].icon, staff: FOX_DEPTS[k].staff })),
+      api: base + '/api/company-task',
+      note: 'action=office(5부서 자동 보고서) / facts(dept) / write(dept,task)',
+    });
+  }
+
+  if (action === 'office') {
+    const results = await Promise.all(FOX_DEPT_KEYS.map((k) => foxGather(k, base, { full: false }).catch((e) => ({
+      data: {}, sources: [], errors: [String((e && e.message) || e).slice(0, 120)], asOf: '',
+    }))));
+    const desks = {};
+    FOX_DEPT_KEYS.forEach((k, i) => { desks[k] = foxDeskOf(k, results[i]); });
+    return send(res, 200, {
+      ok: true,
+      action: 'company_office',
+      keyConfigured,
+      generatedAtKst: now.label,
+      dateKo: now.dateKo,
+      elapsedMs: Date.now() - started,
+      desks,
+    });
+  }
+
+  const dept = foxDept(body && body.dept);
+  if (!dept) {
+    return send(res, 400, {
+      ok: false,
+      reason: 'unknown_dept',
+      message: '부서(dept)는 ' + FOX_DEPT_KEYS.join(' / ') + ' 중 하나여야 합니다.',
+    });
+  }
+
+  if (action === 'facts') {
+    const g = await foxGather(dept.key, base, { full: true });
+    return send(res, 200, {
+      ok: true,
+      action: 'company_facts',
+      dept: dept.key,
+      deptName: dept.name,
+      staff: dept.staff,
+      card: foxDeskOf(dept.key, g),
+      sources: g.sources,
+      errors: g.errors,
+      asOf: g.asOf,
+      hasData: !!(g.sources && g.sources.length),
+      elapsedMs: Date.now() - started,
+    });
+  }
+
+  if (action !== 'write' && action !== 'run' && action !== 'assign') {
+    return send(res, 400, { ok: false, reason: 'unknown_action', message: 'action 은 office / facts / write / health 중 하나여야 합니다.' });
+  }
+
+  const task = s(body && body.task, 600);
+  if (task.length < 2) {
+    return send(res, 400, { ok: false, reason: 'missing_task', message: '업무 지시(task)를 2자 이상 적어 주세요.' });
+  }
+
+  if (!keyConfigured || process.env.DISABLE_GEMINI === '1') {
+    return send(res, 200, {
+      ok: false,
+      reason: !keyConfigured ? 'missing_gemini_key' : 'disabled',
+      message: !keyConfigured
+        ? 'GEMINI_API_KEY 가 이 Vercel 프로젝트에 없습니다. Vercel → Environment Variables 에 키를 넣고 Redeploy 하면 직원이 일을 시작합니다.'
+        : '이 환경에서는 Gemini 호출이 꺼져 있습니다(DISABLE_GEMINI=1).',
+      keyConfigured,
+      dept: dept.key,
+    });
+  }
+
+  const g = await foxGather(dept.key, base, { full: true });
+  const hasAnything = Object.keys(g.data || {}).some((k) => g.data[k]);
+  if (!hasAnything) {
+    return send(res, 200, {
+      ok: false,
+      reason: 'no_live_data',
+      message: '실측 자료를 하나도 받지 못해 보고서를 쓰지 않았습니다(자료 없이 지어내지 않습니다). 잠시 뒤 다시 시도해 주세요.',
+      dept: dept.key,
+      errors: g.errors,
+      elapsedMs: Date.now() - started,
+    });
+  }
+
+  try {
+    const out = await generate(foxPrompt(dept, task, g), Date.now() + 42000);
+    const parsed = extractJson(out.text);
+    if (!parsed) {
+      return send(res, 200, {
+        ok: false,
+        reason: 'bad_json',
+        message: '보고서 형식이 깨져 결재함에 올리지 않았습니다. 한 번 더 눌러 주세요.',
+        model: out.model,
+        dept: dept.key,
+        raw: out.text.slice(0, 1200),
+        elapsedMs: Date.now() - started,
+      });
+    }
+    const report = foxNormReport(parsed, dept);
+    const audit = foxNumberAudit(JSON.stringify(report), JSON.stringify(g.data));
+    return send(res, 200, {
+      ok: true,
+      action: 'company_write',
+      dept: dept.key,
+      deptName: dept.name,
+      staff: dept.staff,
+      request: task,
+      report,
+      audit,
+      model: out.model || null,
+      fellBack: !!out.fellBack,
+      sources: g.sources,
+      factErrors: g.errors,
+      asOf: g.asOf,
+      generatedAtKst: foxNow().label,
+      elapsedMs: Date.now() - started,
+    });
+  } catch (err) {
+    const code = (err && err.code) || '';
+    const quota = code === 'quota_exceeded' || err.status === 429;
+    return send(res, 200, {
+      ok: false,
+      reason: quota ? 'gemini_quota' : 'gemini_failed',
+      message: quota
+        ? 'Gemini 무료 티어 하루 한도를 다 썼습니다. 내일 다시 돌거나 다른 모델 키를 넣어 주세요.'
+        : 'Gemini 응답이 실패해 보고서를 올리지 못했습니다: ' + String((err && err.message) || err).slice(0, 160),
+      dept: dept.key,
+      sources: g.sources,
+      elapsedMs: Date.now() - started,
+    });
+  }
+}
+
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -9748,6 +10541,15 @@ module.exports = async function handler(req, res) {
   if (req.method === 'GET') {
     const u = new URL(req.url || '/', 'http://localhost');
     const act = s(u.searchParams.get('action'), 40);
+    /* 🦊 폭스 컴퍼니 — rewrite 로 /api/company-task 가 /api/content-ai?mode=company-task 로 들어온다.
+       GET 은 상태·부서 목록만(글쓰기는 POST). */
+    if (u.searchParams.get('mode') === 'company-task' || u.searchParams.get('mode') === 'company_task') {
+      const gAct = s(u.searchParams.get('action'), 24) || (act === 'office' ? 'office' : 'health');
+      if (gAct === 'office' || gAct === 'health' || gAct === 'ping') {
+        return handleCompanyTask(req, res, { action: gAct }, keyConfigured);
+      }
+      return send(res, 400, { ok: false, reason: 'post_only', message: '업무 배정·자료 조회는 POST 로 보내 주세요.' });
+    }
     /* 🔍 유튜브 실제 검색 — vercel.json rewrite 로 /api/youtube-search 가
        /api/content-ai?mode=youtube-search 로 들어온다.
        (Vercel Hobby 서버리스 함수 12개 한도 때문에 api/ 파일을 늘리지 않고 여기로 합쳤다.) */
@@ -9849,6 +10651,15 @@ module.exports = async function handler(req, res) {
 
   const action = s(body.action, 30);
   const reqMode = s(body.mode, 30);
+  /* 🦊 폭스 컴퍼니 — POST /api/company-task (rewrite: mode=company-task)
+     { action:'office' | 'facts' | 'write' | 'health', dept, task } */
+  if (
+    reqMode === 'company-task' || reqMode === 'company_task' ||
+    action === 'company_task' || action === 'company-task' ||
+    new URL(req.url || '/', 'http://localhost').searchParams.get('mode') === 'company-task'
+  ) {
+    return handleCompanyTask(req, res, body, keyConfigured);
+  }
   /* 🔍 유튜브 실제 검색 POST — /api/youtube-search 로 들어온 JSON body 를 그대로 넘긴다.
      rewrite 목적지의 ?mode=youtube-search 는 URL 로 오므로 body.mode 와 함께 확인한다. */
   if (reqMode === 'youtube-search' || reqMode === 'youtube_search' ||
