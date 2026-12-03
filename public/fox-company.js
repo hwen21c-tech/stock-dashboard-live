@@ -63,7 +63,8 @@
     status: {}, desks: {}, artifacts: [], morning: null, schedule: null, google: null, saju: null,
     rules: {}, bridge: '', bridgeKey: '', busy: {}, reports: {}, lastError: {}, mode: 'new',
     startedAt: Date.now(), officeAt: '', hover: null, bubble: null, bubbleUntil: 0,
-    lastTask: {}, lastResult: {},
+    lastTask: {}, lastResult: {}, lastTaskAt: {}, resultAt: {}, jobId: {}, resultJob: {}, jobSeq: 0,
+    lastErrorAt: {}, connErr: {}, connOk: false,
     boxFilter: 'all', boxQ: '', votes: {}, batch: null, routine: null, routineRun: null, handoff: null
   };
   DEPTS.forEach(function (d) { state.status[d.key] = 'idle'; state.busy[d.key] = false; });
@@ -1329,16 +1330,28 @@
   }
 
   /* ────────────────────────── 말풍선 창 (HTML) ────────────────────────── */
+  /* 말풍선에 띄울 응답은 '지금 이 작업(jobId)'의 결과여야 한다 — 옛 작업 결과는 내보내지 않는다 */
   function bubblePayload(key) {
     var d = DEPT_BY[key];
     var st = state.status[key];
     var rep = state.reports[key] && state.reports[key].report;
     var lastTask = state.lastTask[key] || '';
-    var head = state.lastResult[key] || (rep && (rep.headline || rep.title)) || '';
+    var job = state.jobId[key] || '';
+    var resultJob = state.resultJob[key] || '';
+    var fresh = !job || resultJob === job;
+    var head = fresh ? (state.lastResult[key] || (rep && (rep.headline || rep.title)) || '') : '';
     var err = state.lastError[key] || '';
     var pend = (state.artifacts || []).filter(function (a) { return a.dept === key && a.status === 'pending'; }).length;
     var stTxt = st === 'work' ? (RUN_LABEL[key] || '작업 중') : st === 'appr' ? '⏳ 결재 대기' : st === 'bad' ? '⚠️ 오류' : '대기 중';
-    return { d: d, st: st, stTxt: stTxt, lastTask: lastTask, head: head, err: err, pend: pend };
+    return { d: d, st: st, stTxt: stTxt, lastTask: lastTask, head: head, err: err, pend: pend,
+      job: job, resultJob: resultJob, resultAt: fresh ? (state.resultAt[key] || 0) : 0, taskAt: state.lastTaskAt[key] || 0 };
+  }
+
+  function hhmm(ms) {
+    if (!ms) return '';
+    var p = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms));
+    var g = function (t) { return (p.find(function (x) { return x.type === t; }) || {}).value || ''; };
+    return g('hour') + ':' + g('minute');
   }
 
   function renderBubbleWin() {
@@ -1349,15 +1362,21 @@
     var o = bubblePayload(key);
     var t = kst();
     $('bwWho').textContent = o.d.icon + ' ' + o.d.name;
-    $('bwTime').textContent = t.hh + ':' + t.mi;
+    // 작업 중에는 '이 지시를 낸 시각', 결과가 있으면 '그 응답이 나온 시각'을 찍는다
+    $('bwTime').textContent = o.st === 'work' ? (hhmm(o.taskAt) || (t.hh + ':' + t.mi)) : (hhmm(o.resultAt) || (t.hh + ':' + t.mi));
+    el2.setAttribute('data-state', o.st || 'idle');
+    el2.setAttribute('data-job', o.job);
+    el2.setAttribute('data-result-job', o.resultJob);
     var stColor = o.st === 'work' ? 'var(--ok)' : o.st === 'appr' ? 'var(--warn)' : o.st === 'bad' ? 'var(--bad)' : 'var(--muted)';
     $('bwState').textContent = o.stTxt;
     $('bwState').style.color = stColor;
     var h = '';
     h += '<div class="bw-row"><span class="bw-k">지시</span><span class="bw-v">' + esc(o.lastTask || '아직 지시 없음 — 오른쪽 [🚀 지시 실행]으로 시작') + '</span></div>';
-    if (o.err) h += '<div class="bw-row"><span class="bw-k">오류</span><span class="bw-v bw-bad">' + esc(o.err) + '</span></div>';
-    else if (o.head) h += '<div class="bw-row"><span class="bw-k">응답</span><span class="bw-v">' + esc(o.head) + '</span></div>';
-    else h += '<div class="bw-row"><span class="bw-k">응답</span><span class="bw-v bw-mut">' + esc(o.st === 'work' ? '작업 중… 결과가 나오면 여기에 바로 표시됩니다.' : '아직 결과 없음') + '</span></div>';
+    if (o.err) h += '<div class="bw-row"><span class="bw-k">오류</span><span class="bw-v bw-bad" id="bwReply">' + esc(o.err) + '</span></div>';
+    // 작업 중(work)에는 옛 응답(o.head)보다 '작업 중'이 먼저다 — 회귀 방지의 핵심 순서
+    else if (o.st === 'work') h += '<div class="bw-row"><span class="bw-k">응답</span><span class="bw-v bw-mut" id="bwReply">' + esc('⏳ 작업 중… 결과가 나오면 여기에 바로 표시됩니다.') + '</span></div>';
+    else if (o.head) h += '<div class="bw-row"><span class="bw-k">응답</span><span class="bw-v" id="bwReply">' + esc(o.head) + '</span></div>';
+    else h += '<div class="bw-row"><span class="bw-k">응답</span><span class="bw-v bw-mut" id="bwReply">' + esc('아직 결과 없음') + '</span></div>';
     if (o.pend) h += '<div class="bw-row"><span class="bw-k">결재</span><span class="bw-v bw-warn">⏳ 결재 대기 ' + o.pend + '건</span></div>';
     h += '<button type="button" class="bw-go" id="bwGo">이 직원에게 지시하기 →</button>';
     $('bwBody').innerHTML = h;
@@ -1502,6 +1521,87 @@
   /* ══════════════════════════════════════════════════════════════════════
    * 3. UI 렌더
    * ══════════════════════════════════════════════════════════════════════ */
+  /* ── 오류 목록 — 상단 ⚠️ 배지·연결 표시·활동 로그 요약이 같은 목록을 쓴다 ── */
+  var NET_RE = /API 연결 실패|Failed to fetch|연결 실패|시간 초과|timeout|network/i;
+  function isNetErr(t) { return NET_RE.test(String(t || '')); }
+  function errorItems() {
+    var out = [];
+    DEPTS.forEach(function (d) {
+      var e = state.lastError[d.key] || '';
+      if (!e && state.status[d.key] === 'bad') e = ((state.desks[d.key] || {}).error) || '오류 상태';
+      if (e) out.push({ key: d.key, icon: d.icon, name: d.name, text: e, at: state.lastErrorAt[d.key] || 0, net: isNetErr(e), kind: 'dept' });
+    });
+    [['office', '📊', '실측 카드 갱신(office)'], ['morning', '🌅', '출근 1초 요약(morning)']].forEach(function (m) {
+      var c = state.connErr[m[0]];
+      if (c) out.push({ key: m[0], icon: m[1], name: m[2], text: c.text, at: c.at, net: true, kind: m[0] });
+    });
+    return out;
+  }
+
+  /* 실측 갱신이 성공하면 '연결 계열'로 막혀 있던 부서 오류를 해소된 것으로 정리한다 */
+  function clearResolvedNetErrors() {
+    var n = 0;
+    DEPTS.forEach(function (d) {
+      var e = state.lastError[d.key] || '';
+      if (e && isNetErr(e) && !((state.desks[d.key] || {}).error)) {
+        state.lastError[d.key] = '';
+        state.lastErrorAt[d.key] = 0;
+        if (state.status[d.key] === 'bad') state.status[d.key] = 'idle';
+        n++;
+      }
+    });
+    if (n) log('ok', '연결 계열 오류 ' + n + '건 해소 — 실측 갱신 성공');
+    return n;
+  }
+
+  function renderConnState() {
+    var c = $('connState');
+    if (!c) return;
+    var n = errorItems().length;
+    var fail = !!(state.connErr.office || state.connErr.morning);
+    if (!state.connOk && !fail) { c.textContent = '· 확인 중'; c.style.color = 'var(--muted)'; return; }
+    c.textContent = fail ? ('· 연결 실패 · 오류 ' + n) : ('· 연결됨 · 오류 ' + n);
+    c.style.color = fail ? 'var(--bad)' : (n ? 'var(--warn)' : 'var(--ok)');
+  }
+
+  function renderErrFocus() {
+    var box = $('errFocus');
+    if (!box) return;
+    var items = errorItems();
+    box.innerHTML = '';
+    box.appendChild(el('div', 'ef-h', '⚠️ 지금 오류 ' + items.length + '건' + (items.length ? ' — 부서·연결 요청' : '')));
+    if (!items.length) {
+      box.appendChild(el('div', 'ef-row', '해소되지 않은 오류가 없습니다. 지난 오류 기록은 아래 활동 로그에 남아 있습니다.'));
+    } else {
+      items.forEach(function (it) {
+        var row = el('div', 'ef-row');
+        row.appendChild(el('span', 'ef-t', it.at ? hhmm(it.at) : '--:--'));
+        row.appendChild(el('span', null, it.icon + ' ' + it.name + ' — '));
+        var b = el('b', null, it.text);
+        b.style.color = 'var(--bad)';
+        row.appendChild(b);
+        if (it.net) { var tip = el('span', 'ef-t', ' (연결 계열 — ↻ 다시 시도하면 풀립니다)'); tip.style.marginLeft = '4px'; row.appendChild(tip); }
+        box.appendChild(row);
+      });
+      var retry = el('button', 'ef-b', '↻ 실측 카드·출근 요약 다시 시도');
+      retry.type = 'button';
+      retry.addEventListener('click', function () { loadOffice(false); loadMorning(false); toast('다시 시도 중…', '↻'); });
+      box.appendChild(retry);
+    }
+    box.classList.remove('hidden');
+  }
+
+  /* 상단 ⚠️ 오류 배지 → 활동 로그 탭을 열고 오류 내용을 맨 위에 보여준다 */
+  function showErrors() {
+    switchTab('log');
+    renderErrFocus();
+    var box = $('errFocus');
+    if (box) { try { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { box.scrollIntoView(); } }
+    var n = errorItems().length;
+    log(n ? 'warn' : 'ok', '오류 배지 클릭 — ' + (n ? '오류 ' + n + '건 내용을 펼쳤습니다.' : '지금 해소되지 않은 오류가 없습니다.'));
+    if (!n) toast('지금 해소되지 않은 오류가 없습니다.', '✅');
+  }
+
   function renderCounters() {
     var work = 0, idle = 0, bad = 0;
     DEPTS.forEach(function (d) {
@@ -1511,11 +1611,15 @@
       else if (s !== 'appr') idle++;
     });
     var appr = (state.artifacts || []).filter(function (a) { return a.status === 'pending'; }).length;
+    var errs = errorItems();
     $('cWork').textContent = work;
     $('cIdle').textContent = idle;
     $('cAppr').textContent = appr;
-    $('cErr').textContent = bad;
-    $('cErrBox').classList.toggle('on', bad > 0);
+    $('cErr').textContent = errs.length;
+    $('cErrBox').classList.toggle('on', errs.length > 0);
+    $('cErrBox').title = errs.length ? ('오류 ' + errs.length + '건 — 누르면 내용을 봅니다: ' + errs[0].text) : '해소되지 않은 오류 없음 — 누르면 활동 로그를 엽니다';
+    if (!$('errFocus').classList.contains('hidden')) renderErrFocus();
+    renderConnState();
     $('tabBoxCnt').textContent = appr;
     $('tabBoxCnt').classList.toggle('hidden', appr === 0);
     $('mPending').querySelector('b').textContent = appr;
@@ -1583,7 +1687,8 @@
     var err = state.lastError[key];
     var r = state.reports[key];
     if (!r) {
-      box.appendChild(el('div', 'small', err ? '⚠️ ' + err : '아직 지시한 결과가 없습니다. 위에서 부서를 고르고 한 줄 지시를 내려 보세요.'));
+      var busyNow = !!state.busy[key];
+      box.appendChild(el('div', 'small', err ? '⚠️ ' + err : busyNow ? '⏳ 작업 중… 결과가 나오면 여기에 표시됩니다.' : '아직 지시한 결과가 없습니다. 위에서 부서를 고르고 한 줄 지시를 내려 보세요.'));
       if (err) {
         var rb = el('button', 'sbtn', '↻ 재시도');
         rb.type = 'button'; rb.style.marginTop = '7px';
@@ -1934,13 +2039,29 @@
     return true;
   }
 
+  /* ── 작업 회차(jobId) — 늦게 도착한 옛 응답이 새 작업을 덮지 못하게 한다 ── */
+  function beginJob(key, task, opts) {
+    state.jobSeq = (state.jobSeq || 0) + 1;
+    var jobId = key + '-' + state.jobSeq;
+    state.jobId[key] = jobId;
+    state.resultJob[key] = '';
+    state.busy[key] = true;
+    state.lastTask[key] = task;
+    state.lastTaskAt[key] = Date.now();
+    state.resultAt[key] = 0;
+    state.lastResult[key] = '';
+    if (!(opts && opts.keepReport)) state.reports[key] = null;
+    if (!(opts && opts.keepError)) { state.lastError[key] = ''; state.lastErrorAt[key] = 0; }
+    return jobId;
+  }
+  function isCurrentJob(key, jobId) { return state.jobId[key] === jobId; }
+
   function runTaskNow(task, key, extra) {
     var d = DEPT_BY[key];
-    state.busy[key] = true;
-    if (!extra || extra.mode !== 'continue') state.lastError[key] = '';
-    state.lastTask[key] = task;
-    state.lastResult[key] = '';
+    var isCont = (extra && extra.mode === 'continue') || state.mode === 'continue';
+    var jobId = beginJob(key, task, { keepReport: isCont, keepError: isCont });
     setStatus(key, 'work');
+    renderReport(key);
     showBubbleWin(key, 120000);
     $('runBtn').disabled = true;
     log('req', '[' + d.name + '] ' + (state.mode === 'continue' ? '이어서' : '새 작업') + ' 지시: ' + task);
@@ -1959,15 +2080,23 @@
     clearSlow();
     slowTimer = setTimeout(function () { if (state.busy[key]) showSlowNotice(key); }, 25000);
     post(body, 80000).then(function (r) {
+      if (!isCurrentJob(key, jobId)) {
+        log('warn', '[' + d.name + '] 늦게 도착한 이전 응답을 무시했습니다(회차 ' + jobId + ').');
+        return;
+      }
       state.busy[key] = false;
       $('runBtn').disabled = false;
       clearSlow();
       if (r && r.ok) {
         state.reports[key] = r;
         state.lastError[key] = '';
+        state.lastErrorAt[key] = 0;
         state.handoff = null;
         setStatus(key, 'idle');
         state.lastResult[key] = (r.report && (r.report.headline || r.report.title)) || '완료했습니다.';
+        state.resultJob[key] = jobId;
+        state.resultAt[key] = Date.now();
+        renderBubbleWin();
         showBubbleWin(key, 14000);
         toast(d.short + ' 완료 · ' + (Math.round((Date.now() - t0) / 100) / 10) + '초', '✅');
         log('ok', '[' + d.name + '] 완료 ' + Math.round((Date.now() - t0) / 100) / 10 + 's · 수치대조 ' + (r.audit ? r.audit.supported + '/' + r.audit.total : '-') + (r.relayLine ? ' · ' + r.relayLine : ''));
@@ -1977,6 +2106,9 @@
         beep(880, .07);
       } else {
         state.lastError[key] = errText(r);
+        state.lastErrorAt[key] = Date.now();
+        state.resultJob[key] = jobId;
+        state.resultAt[key] = Date.now();
         setStatus(key, 'bad');
         log('err', '[' + d.name + '] ' + errText(r));
         toast(errText(r), '⚠️');
@@ -2013,22 +2145,29 @@
     var task = '아래 ' + dname + ' 산출물' + (picks ? ' 중 ' + picks + '번 항목만' : '') + '으로 블로그 글 1편과 쇼츠 45초 대본을 써줘.';
     $('taskInput').value = task;
     toast('콘텐츠팀에 맥락을 넘겼습니다. 원고를 쓰는 중…', '✍️');
-    state.busy.content = true;
-    state.lastTask.content = task;
-    state.lastResult.content = '';
+    var jobId = beginJob('content', task);
     setStatus('content', 'work');
+    renderReport('content');
     showBubbleWin('content', 90000);
     post({ action: 'write', dept: 'content', task: task, context: ctx, rules: state.rules.content || '' }, 80000).then(function (r) {
+      if (!isCurrentJob('content', jobId)) return;
       state.busy.content = false;
       if (r && r.ok) {
         state.reports.content = r;
         state.lastResult.content = (r.report && (r.report.headline || r.report.title)) || '완료했습니다.';
+        state.lastError.content = '';
+        state.lastErrorAt.content = 0;
+        state.resultJob.content = jobId;
+        state.resultAt.content = Date.now();
         setStatus('content', 'idle');
         showBubbleWin('content', 14000);
         toast('콘텐츠팀 원고 완성', '✅');
         log('ok', '[콘텐츠] 협업 원고 완료' + (picks ? ' (' + picks + '번)' : ''));
       } else {
         state.lastError.content = errText(r);
+        state.lastErrorAt.content = Date.now();
+        state.resultJob.content = jobId;
+        state.resultAt.content = Date.now();
         setStatus('content', 'bad');
         toast(errText(r), '⚠️');
         log('err', '[콘텐츠] 협업 실패: ' + errText(r));
@@ -2176,8 +2315,9 @@
       if (r && r.ok) {
         state.desks = r.desks || {};
         state.officeAt = r.generatedAtKst || stamp();
-        $('connState').textContent = '· 연결됨';
-        $('connState').style.color = 'var(--ok)';
+        state.connOk = true;
+        state.connErr.office = null;
+        clearResolvedNetErrors();
         DEPTS.forEach(function (d) {
           if (state.status[d.key] === 'idle' || state.status[d.key] === 'appr') {
             state.status[d.key] = ((state.desks[d.key] || {}).error) ? 'bad' : (state.status[d.key] === 'appr' ? 'appr' : 'idle');
@@ -2187,11 +2327,11 @@
         log('ok', 'office 완료 ' + Math.round((Date.now() - t0) / 100) / 10 + 's · 7부서');
         if (!silent) toast('실측 카드를 갱신했습니다.', '↻');
       } else {
-        $('connState').textContent = '· 연결 실패';
-        $('connState').style.color = 'var(--bad)';
+        state.connErr.office = { at: Date.now(), text: errText(r) };
         log('err', 'office 실패: ' + errText(r));
         if (!silent) toast(errText(r), '⚠️');
       }
+      renderCounters();
     });
   }
 
@@ -2201,10 +2341,14 @@
     return post({ action: 'morning' }, 30000).then(function (r) {
       bar.classList.remove('busy');
       if (!r || !r.ok) {
+        state.connErr.morning = { at: Date.now(), text: errText(r) };
         $('mDate').textContent = '요약 실패 — ' + errText(r);
         log('err', 'morning: ' + errText(r));
+        renderCounters();
         return;
       }
+      state.connOk = true;
+      state.connErr.morning = null;
       state.morning = r;
       state.saju = r.saju;
       if (r.schedule) state.schedule = r.schedule;
@@ -2226,6 +2370,7 @@
       body.appendChild(srow);
       $('mPending').querySelector('b').textContent = (r.pending && r.pending.count) || 0;
       if (!silent) log('ok', '출근 요약 갱신');
+      renderCounters();
       renderTele();
     });
   }
@@ -2266,6 +2411,7 @@
     $('modeCont').style.color = state.mode === 'continue' ? 'var(--fox2)' : 'var(--muted)';
     if (state.mode === 'new') {
       state.lastError[state.sel] = '';
+      state.lastErrorAt[state.sel] = 0;
       renderReport(state.sel);
       toast('새 작업 — 이전 맥락·오류 없이 시작합니다.', '🔄');
     } else {
@@ -3244,6 +3390,10 @@
     post(body, 80000).then(function (res) {
       if (res && res.ok) {
         state.reports[st.dept] = res;
+        state.lastTask[st.dept] = st.task;
+        state.lastResult[st.dept] = (res.report && (res.report.headline || res.report.title)) || '완료했습니다.';
+        state.resultJob[st.dept] = state.jobId[st.dept] || '';
+        state.resultAt[st.dept] = Date.now();
         r.done.push({ dept: d.short || st.dept, title: (res.report && res.report.title) || st.task });
         setStatus(st.dept, 'idle');
       } else {
@@ -3280,6 +3430,9 @@
     $('mMore').addEventListener('click', openMorningModal);
     $('mRefresh').addEventListener('click', function () { loadMorning(false); loadSchedule(); });
     $('mPending').addEventListener('click', function () { switchTab('box'); });
+    if ($('cErrBox')) {
+      $('cErrBox').addEventListener('click', showErrors);
+    }
     $('boxRefresh').addEventListener('click', loadArtifacts);
     $('copyRep').addEventListener('click', function () {
       var r = state.reports[state.sel];

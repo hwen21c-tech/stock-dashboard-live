@@ -83,6 +83,15 @@ textarea,input,button{font-family:inherit}
 .chip-count.work b{color:var(--ok)} .chip-count.idle b{color:var(--muted)}
 .chip-count.appr b{color:var(--warn)} .chip-count.err b{color:var(--bad)}
 .chip-count.err.on{border-color:var(--bad);background:var(--badSoft)}
+button.chip-count{font-family:'Galmuri11',monospace;cursor:pointer;color:inherit}
+button.chip-count:hover{border-color:var(--bad)}
+button.chip-count:focus-visible{outline:2px solid var(--bad);outline-offset:2px}
+.errfocus{border:1.5px solid var(--bad);background:var(--badSoft);border-radius:10px;padding:9px 10px;margin-bottom:8px}
+.errfocus .ef-h{font-size:11.5px;font-weight:700;color:var(--bad);margin-bottom:6px}
+.errfocus .ef-row{font-size:11px;line-height:1.45;padding:4px 0;border-top:1px dashed rgba(255,255,255,.18)}
+.errfocus .ef-row:first-of-type{border-top:0}
+.errfocus .ef-t{color:var(--muted);margin-right:5px}
+.errfocus .ef-b{display:inline-block;padding:4px 8px;margin-top:7px;border-radius:7px;background:var(--panel2);border:1px solid var(--line2);font-size:11px;cursor:pointer}
 .clockbox{display:flex;align-items:center;gap:6px;font-family:'Galmuri11',monospace;font-size:11px;color:var(--muted)}
 .clockbox .t{color:var(--gold);font-size:13px;font-weight:700}
 .ctrls{margin-left:auto;display:flex;align-items:center;gap:6px}
@@ -333,7 +342,7 @@ textarea::placeholder{color:var(--muted)}
       <span class="chip-count work" title="지금 일하는 직원"><span aria-hidden="true">🟢</span> Working <b id="cWork">0</b></span>
       <span class="chip-count idle" title="대기 중"><span aria-hidden="true">⚪</span> Idle <b id="cIdle">7</b></span>
       <span class="chip-count appr" title="결재 대기 산출물"><span aria-hidden="true">⏳</span> 결재 <b id="cAppr">0</b></span>
-      <span class="chip-count err" id="cErrBox" title="오류 상태 직원"><span aria-hidden="true">⚠️</span> 오류 <b id="cErr">0</b></span>
+      <button type="button" class="chip-count err" id="cErrBox" title="지금 해소되지 않은 오류 — 누르면 활동 로그에서 내용을 봅니다" aria-label="오류 내용 보기"><span aria-hidden="true">⚠️</span> 오류 <b id="cErr">0</b></button>
     </div>
 
     <div class="clockbox" aria-label="시각">
@@ -525,6 +534,7 @@ textarea::placeholder{color:var(--muted)}
 
       <!-- 4. 활동 로그 -->
       <div class="pane hidden" id="pane-log" role="tabpanel" aria-labelledby="tab-log">
+        <div class="errfocus hidden" id="errFocus" role="region" aria-label="오류 요약"></div>
         <div class="inline">
           <div class="h-eyebrow" style="color:var(--ok)">⚙️ API · GEMINI 실시간 로그</div>
           <button type="button" class="sbtn" id="logClear" style="margin-left:auto">비우기</button>
