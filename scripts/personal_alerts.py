@@ -7,12 +7,14 @@
   · 감시: 관제탑 /api/tabs-live 한 번 + 네이버 지수·선물 실측 + /api/dart-live
   · 중복 차단: 오늘 이미 알린 (kind, code[, phase]) 는 Supabase family_sync(code='personal_alert_state_v1') 에 남긴다.
               (Vercel 람다 메모리처럼 사라지지 않는 저장소 — 알림 자체에는 비밀이 없다)
-  · 발송: TELEGRAM_BOT_TOKEN 으로 개인 chat_id 에만 보낸다(공개 채널 아님).
+  · 발송: TELEGRAM_BOT_TOKEN 으로 **개인 chat_id**. 돌발악재만 공개 채널(@fox_signal_stock)에도 같이 보낸다
+              (2026-12-03 사용자 결정 "둘 다 남겨줘"). F존·불개미는 개인 전용.
 
 사용 예
   python3 scripts/personal_alerts.py --mode dry-run           # 문구만 확인(발송·기록 없음)
   python3 scripts/personal_alerts.py --mode seed              # 지금 상태를 '이미 알림'으로만 기록(발송 없음)
   python3 scripts/personal_alerts.py --mode run --chat 12345  # 실제 발송
+  --channel @fox_signal_stock | --no-channel : 돌발악재 공개 채널 발송 여부(기본 @fox_signal_stock)
   --force  : 장외·휴장 게이트를 무시(테스트용)
 
 종료 코드: 0 = 정상(보냈거나 보낼 것이 없음) / 1 = 발송·조회 실패(다음 회차에서 다시 시도)
@@ -28,6 +30,7 @@ from datetime import datetime, timedelta, timezone
 
 KST = timezone(timedelta(hours=9))
 DASH = "https://stock-dashboard-live-bice.vercel.app/"
+CHANNEL_DEFAULT = os.environ.get("TELEGRAM_CHANNEL_ID") or "@fox_signal_stock"
 TABS_URL = DASH + "api/tabs-live"
 DART_URL = DASH + "api/dart-live"
 NAVER_INDEX = "https://polling.finance.naver.com/api/realtime?query=SERVICE_INDEX:KOSPI,KOSDAQ"
@@ -154,14 +157,15 @@ def state_save(doc):
 
 def today_state(prev, today_str):
     """날짜가 바뀌면 알림 기록만 초기화(다른 날 값이 오늘을 막지 않게)."""
-    st = {"date": today_str, "fk": {}, "hb": [], "mt": []}
+    st = {"date": today_str, "fk": {}, "hb": [], "mt": [], "mt_pub": []}
     if isinstance(prev, dict) and prev.get("date") == today_str:
         if isinstance(prev.get("fk"), dict):
             st["fk"] = {str(k): str(v) for k, v in prev["fk"].items()}
         if isinstance(prev.get("hb"), list):
             st["hb"] = [str(x) for x in prev["hb"]]
-        if isinstance(prev.get("mt"), list):
-            st["mt"] = [str(x) for x in prev["mt"]]
+        for k in ("mt", "mt_pub"):
+            if isinstance(prev.get(k), list):
+                st[k] = [str(x) for x in prev[k]]
     return st
 
 
@@ -261,7 +265,8 @@ def watch_codes(tabs):
 def detect_market(tabs, st, now, allow_index):
     """코스피/코스닥 급락 · 외국인 선물 투매 · 대장주 위험공시"""
     out = []
-    seen = set(st["mt"])
+    # 개인·공개 채널 양쪽에 이미 간 건만 후보에서 뺀다 — 한쪽만 실패한 건 다음 회차에 그쪽으로만 다시 간다
+    seen = set(st["mt"]) | set(st.get("mt_pub") or [])
     today_ymd = now.strftime("%Y%m%d")
     yesterday_ymd = (now - timedelta(days=1)).strftime("%Y%m%d")
 
@@ -406,6 +411,14 @@ def msg_mt(events, now):
     return head + "\n" + "\n".join(lines) + tail
 
 
+def msg_mt_pub(events, now):
+    """공개 채널용 — 개인 대화와 같은 실측 팩트, 말투만 공개 채널 브리핑에 맞춘다."""
+    head = f"🚨 <b>장중 돌발악재</b> · {now:%H:%M} KST"
+    lines = [f"· {e['text']}" for e in events]
+    tail = f"\n\n실측 수치·공시 팩트만 전합니다. 투자 판단은 각자의 몫입니다.\n관제탑 → {DASH}"
+    return head + "\n" + "\n".join(lines) + tail
+
+
 def chunked(items, n):
     for i in range(0, len(items), n):
         yield items[i:i + n]
@@ -433,8 +446,11 @@ def main():
                     choices=["run", "dry-run", "seed"])
     ap.add_argument("--chat", default=os.environ.get("PA_CHAT_ID") or
                     os.environ.get("TELEGRAM_PRIVATE_CHAT_ID") or "")
+    ap.add_argument("--channel", default=CHANNEL_DEFAULT)
+    ap.add_argument("--no-channel", action="store_true")
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
+    channel = "" if args.no_channel else (args.channel or "").strip()
 
     now = kst_now()
     today = now.strftime("%Y-%m-%d")
@@ -481,18 +497,25 @@ def main():
         print(json.dumps(report, ensure_ascii=False))
         return 0
 
-    jobs = []
+    jobs = []  # (kind, target, items, text) — target: personal | channel
     for part in chunked(fk_ev, MAX_ITEMS_PER_MSG):
-        jobs.append(("fk", part, msg_fk(part, now)))
+        jobs.append(("fk", "personal", part, msg_fk(part, now)))
     for part in chunked(hb_ev, MAX_ITEMS_PER_MSG):
-        jobs.append(("hb", part, msg_hb(part, now)))
-    if mt_ev:
-        jobs.append(("mt", mt_ev, msg_mt(mt_ev, now)))
+        jobs.append(("hb", "personal", part, msg_hb(part, now)))
+    # 돌발악재는 개인 + 공개 채널 양쪽으로 — 각 채널에 아직 안 간 건만
+    already_personal = set(state["mt"])
+    already_pub = set(state.get("mt_pub") or [])
+    mt_for_me = [e for e in mt_ev if e["key"] not in already_personal]
+    mt_for_pub = [e for e in mt_ev if channel and e["key"] not in already_pub]
+    for part in chunked(mt_for_me, MAX_ITEMS_PER_MSG):
+        jobs.append(("mt", "personal", part, msg_mt(part, now)))
+    for part in chunked(mt_for_pub, MAX_ITEMS_PER_MSG):
+        jobs.append(("mt", "channel", part, msg_mt_pub(part, now)))
 
     if args.mode == "dry-run":
-        for kind, _, text in jobs:
-            print(f"\n===== {kind} =====\n{text}")
-        report["sent"] = [k for k, _, _ in jobs]
+        for kind, target, _, text in jobs:
+            print(f"\n===== {kind} → {target} =====\n{text}")
+        report["sent"] = [f"{k}:{tg}" for k, tg, _, _ in jobs]
         print(json.dumps(report, ensure_ascii=False))
         return 0
 
@@ -503,16 +526,17 @@ def main():
         print(json.dumps(report, ensure_ascii=False))
         return 1
 
-    ok_kinds = []
-    for kind, items, text in jobs:
+    for kind, target, items, text in jobs:
+        dest = args.chat if target == "personal" else channel
         if need_send:
             try:
-                mid = send_telegram(token, args.chat, text)
-                report["sent"].append({"kind": kind, "count": len(items), "message_id": mid})
-                ok_kinds.append(kind)
+                mid = send_telegram(token, dest, text)
+                report["sent"].append({"kind": kind, "target": target, "count": len(items), "message_id": mid})
             except Exception as e:
-                report["errors"].append(f"{kind} 발송 실패: {e}")
+                report["errors"].append(f"{kind}→{target} 발송 실패: {e}")
                 continue
+        else:
+            report["sent"].append({"kind": kind, "target": target, "count": len(items), "seeded": True})
         # 발송에 성공한(또는 seed) 항목만 '알림 완료'로 기록 — 실패분은 다음 회차에 다시 간다
         if kind == "fk":
             for e in items:
@@ -520,13 +544,13 @@ def main():
         elif kind == "hb":
             for e in items:
                 state["hb"].append(e["code"])
+        elif target == "channel":
+            state["mt_pub"].extend(e["key"] for e in items)
         else:
-            for e in items:
-                state["mt"].append(e["key"])
-        if not need_send:
-            report["sent"].append({"kind": kind, "count": len(items), "seeded": True})
+            state["mt"].extend(e["key"] for e in items)
 
     state["mt"] = sorted(set(state["mt"]))
+    state["mt_pub"] = sorted(set(state["mt_pub"]))
     state["updatedAt"] = datetime.now(timezone.utc).isoformat()
     try:
         state_save(state)
