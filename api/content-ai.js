@@ -6913,6 +6913,134 @@ async function handleWork(res, body, keyConfigured) {
   });
 }
 
+/* ============================================================
+ * 🧠 멘탈리스트 v4 — 마이크 실전 연습 코치
+ *   POST { action:'mentalist_coach', level?, scenario:{title,scene,them,goal,hint,good[]}, line }
+ *   → { ok, data:{ score, good[], risky[{quote,why}], better[], next, tip } }
+ *   · 새 함수 파일을 만들지 않는다(Vercel Hobby 12함수 한도) — content-ai 안에서 처리.
+ *   · 피드백 4단: ① 잘한 점 ② 위험한 말투 ③ 이렇게 바꿔 말하면 ④ 상대의 다음 반응
+ * ============================================================ */
+const SCHEMA_MENTALIST_COACH = {
+  type: 'object',
+  properties: {
+    score: { type: 'integer', description: '0~100 정수. 인정·질문·기준·선택지 사용, 길이, 공격성을 반영' },
+    good: { type: 'array', items: { type: 'string' }, description: '실제로 잘한 점 1~3개 (문장을 인용해 구체적으로)' },
+    risky: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          quote: { type: 'string', description: '사용자 발언에서 그대로 인용한 표현' },
+          why: { type: 'string', description: '왜 위험한지 1문장 — 상대가 어떻게 받아들이는지' },
+        },
+        required: ['quote', 'why'],
+      },
+      description: '위험한 말투·표현 최대 3개',
+    },
+    better: { type: 'array', items: { type: 'string' }, description: '바로 쓸 모범 대사 2개 (각 60자 이내, 구어체)' },
+    next: { type: 'string', description: '상대의 예상 다음 반응 + 내가 이어서 할 한 마디' },
+    tip: { type: 'string', description: '다음에 의식할 한 가지 (40자 이내)' },
+  },
+  required: ['good', 'better', 'next'],
+};
+
+function mentalistCoachPrompt(body) {
+  const sc = (body.scenario && typeof body.scenario === 'object') ? body.scenario : {};
+  const lvRaw = s(body.level, 4);
+  const lv = lvRaw === '1' ? '초급' : lvRaw === '3' ? '고급' : '중급';
+  const good = arr(sc.good, 4).map((x) => s(x, 200)).filter(Boolean);
+  const line = s(body.line, 1200);
+  const head = [
+    '[연습 상황]',
+    '- 난이도: ' + lv,
+    '- 상황: ' + s(sc.scene, 600),
+    '- 상대의 말: “' + s(sc.them, 300) + '”',
+    '- 연습 목표: ' + s(sc.goal, 200),
+    '- 핵심 기법: ' + s(sc.hint, 200),
+    good.length ? '- 참고 모범 대사: ' + good.map((g) => '“' + g + '”').join(' / ') : '',
+    '',
+    '[사용자의 실제 대답]',
+    '“' + line + '”',
+  ].filter(Boolean).join('\n');
+  return {
+    system:
+      '너는 한국어 대화 코치다. 초급·중급·고급 3단계 훈련의 코치이며, 방법은 ‘인정 → 기준 → 질문 → 선택지’ 네 가지다. ' +
+      '맞장구나 총평으로 시작하지 않고, 실제로 말한 문장을 근거로만 평가한다. 상대를 조종하거나 사실관계를 흔드는 조언은 하지 않는다. ' +
+      '출력은 JSON 하나뿐이다.',
+    user:
+      head +
+      '\n\n[요구]\n' +
+      '1) good: 잘한 점 1~3개. 사용자가 실제로 쓴 표현을 인용해 구체적으로. 잘한 게 거의 없으면 “먼저 말을 꺼냈다”처럼 사실만 1개.\n' +
+      '2) risky: 위험한 말투 최대 3개 — quote(그대로 인용) + why(상대가 어떻게 받아들이는지 1문장). 없으면 빈 배열.\n' +
+      '3) better: 이 상황에서 바로 쓸 모범 대사 2개. 각 60자 이내, 입에 붙는 구어체. 사용자의 표현을 살려 고친다.\n' +
+      '4) next: 상대의 예상 다음 반응 1문장 + 내가 이어서 할 한 마디.\n' +
+      '5) score: 0~100 정수 (인정·질문·기준·선택지 사용, 길이, 공격성).\n' +
+      '6) tip: 다음에 의식할 한 가지, 40자 이내.\n' +
+      '존댓말 코치 말투로, 추상어 대신 행동 지시로. JSON 만 출력.',
+    schema: SCHEMA_MENTALIST_COACH,
+    temperature: 0.4,
+    maxTokens: 900,
+    media: null,
+  };
+}
+
+async function handleMentalistCoach(res, body, keyConfigured) {
+  const line = s(body.line, 1200);
+  if (line.replace(/\s/g, '').length < 2) {
+    return send(res, 400, {
+      ok: false, action: 'mentalist_coach', reason: 'missing_line',
+      message: '연습할 대답(line)이 없습니다. 마이크로 말하거나 칸에 적어 주세요.',
+    });
+  }
+  if (!keyConfigured) return send(res, 503, Object.assign(noKeyBody(), { action: 'mentalist_coach' }));
+  if (process.env.DISABLE_GEMINI === '1') {
+    return send(res, 503, { ok: false, action: 'mentalist_coach', reason: 'disabled', message: '이 환경에서는 Gemini 호출이 꺼져 있습니다(DISABLE_GEMINI=1).', keyConfigured: true });
+  }
+  const started = Date.now();
+  let out;
+  try {
+    out = await generate(mentalistCoachPrompt(body), started + 40000);
+  } catch (err) {
+    const message =
+      err.code === 'quota_exceeded'
+        ? 'Gemini 무료 티어의 모델별 하루 요청 한도를 다 썼습니다. 잠시 뒤 다시 눌러 주세요.'
+        : err.status === 504
+          ? 'Gemini 응답이 시간 안에 오지 않았습니다. 조금 짧게 다시 말해 주세요.'
+          : err.code === 'all_models_busy'
+            ? 'Gemini 모델이 지금 몰려서 응답하지 않았습니다. 1~2분 뒤 다시 눌러 주세요.'
+            : 'Gemini 호출 실패: ' + String(err.message || '').slice(0, 160);
+    return send(res, 200, { ok: false, action: 'mentalist_coach', reason: err.code || 'gemini_unavailable', message, keyConfigured: true });
+  }
+  const parsed = extractJson(out.text) || {};
+  const good = arr(parsed.good, 4).map((x) => s(x, 240)).filter(Boolean);
+  const better = arr(parsed.better, 3)
+    .map((x) => s(x, 160).replace(/^["'“”‘’\s]+|["'“”‘’\s]+$/g, ''))
+    .filter(Boolean);
+  const risky = arr(parsed.risky, 3)
+    .map((x) => ({ quote: s(x && x.quote, 160), why: s(x && x.why, 260) }))
+    .filter((x) => x.quote || x.why);
+  const next = s(parsed.next, 400);
+  const tip = s(parsed.tip, 120);
+  if (!better.length && !good.length) {
+    return send(res, 200, {
+      ok: false, action: 'mentalist_coach', reason: 'empty_result',
+      message: '코치 응답이 비어 왔습니다. 한 번 더 눌러 주세요.',
+      model: out.model, __raw: out.text.slice(0, 1200),
+    });
+  }
+  const score = Math.max(0, Math.min(100, Math.trunc(num(parsed.score, 70))));
+  return send(res, 200, {
+    ok: true,
+    action: 'mentalist_coach',
+    parsed: !!extractJson(out.text),
+    model: out.model,
+    primaryModel: PRIMARY_MODEL,
+    fellBack: !!out.fellBack,
+    elapsedMs: Date.now() - started,
+    data: { score, good, risky, better, next, tip },
+  });
+}
+
 const GEN_ACTIONS = [
   'blog',
   'blog_boost',
@@ -13776,6 +13904,13 @@ module.exports = async function handler(req, res) {
           "→ { ok, queryEn, source:'openalex'|'crossref', papers:[{title,year,journal,authors,doi,cited,abstract}], answer:{headline,principle[],practice[],paperNotes[],cautions[]}, ai }",
         note: '논문은 OpenAlex → CrossRef 순으로 실제 조회한다. 논문·DOI를 지어내지 않는다.',
       },
+      mentalist: {
+        action: 'mentalist_coach',
+        how:
+          "POST { action:'mentalist_coach', level:'1'|'2'|'3', scenario:{title,scene,them,goal,hint,good[]}, line:'내 대답' } " +
+          "→ { ok, data:{ score, good[], risky[{quote,why}], better[], next, tip } }",
+        note: '마이크 연습실 코치. 새 함수 파일 없이 content-ai 안에서 처리한다(Vercel Hobby 12함수 한도).',
+      },
       emoticon_studio: {
         page: 'https://emoticon-studio-pro.vercel.app',
         actions: ['emoticon_plan', 'emoticon_image'],
@@ -13933,6 +14068,10 @@ module.exports = async function handler(req, res) {
   // 📋 업무 대시보드 — 보고서 문구 정리 · 자연어 분류 · 회의 녹음 전사/요약
   if (action === 'work_polish' || action === 'work_parse' || action === 'work_meeting') {
     return handleWork(res, body, keyConfigured);
+  }
+  // 🧠 멘탈리스트 v4 — 마이크 실전 연습 코치 (잘한 점·위험한 말투·모범 대사·다음 반응)
+  if (action === 'mentalist_coach') {
+    return handleMentalistCoach(res, body, keyConfigured);
   }
   // 🧭 BRIEF 리포트(멀티 소스 종합 · 3관점 · 차트 · 다이어그램) · 이어서 묻기 — 전용 핸들러
   if (action === 'brief_report' || action === 'brief_chat') {
