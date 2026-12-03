@@ -264,6 +264,10 @@ def scenario_thresholds():
     check("전일 체결(overTradedAt 어제)은 ⑧ 후보에서 제외", all(r["code"] != "052400" for r in rows),
           f"rows={[r['code'] for r in rows]}")
 
+    capped = {"date": "2026-12-03", "nxt": {"sent": ["100001", "100002", "100003", "100004", "100005", "100006"]}}
+    ev, note = mod.detect_nxt_news(NXT_TABS, capped, _dt.datetime(2026, 12, 3, 19, 10, tzinfo=KST))
+    check("⑧ 하루 상한(6종목) 넘으면 보내지 않는다", ev == [] and "상한" in str(note), f"ev={ev} note={note}")
+
 
 def main():
     scenario_midday()

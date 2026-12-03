@@ -32,7 +32,8 @@
   ⑦ supply    09:05~15:20 · 외인·기관 현물/선물(네이버 투자자별 억원)이 직전 기록 대비 ±1,500억 이상
                움직였거나(매수/매도 전환 포함), 주도 섹터(1위 테마)가 바뀌었을 때. 지표·방향별 30분 쿨다운.
   ⑧ nxtnews   15:40~20:00 · NXT/시간외 +3%↑ & 대금 50억↑ 종목 중, 15:30 이후 실제 뉴스(구글 뉴스 RSS)
-               또는 오늘 DART 공시가 붙은 것만. 단순 호가 급등 제외 · 종목별 당일 1회 · 헤드라인 1줄 포함.
+               또는 오늘 DART 공시가 붙은 것만(정형 보고 제외). 단순 호가 급등 제외 · 종목별 당일 1회
+               · 하루 6종목 상한(5분마다 새 종목으로 도배하지 않게) · 헤드라인 1줄 포함.
   ⑨ idxlate   15:00~15:25 · 장 막판 지수주(삼성전자·SK하이닉스·삼성전기 등) 과대낙폭과
                당일 저점 대비 반등 탄력 1등 — 하루 1회(one{idxlate}).
 
@@ -124,6 +125,7 @@ NXT_ALERT_MIN_EOK = 50.0       # 최소 거래대금(억)
 NXT_NEWS_AFTER = 15 * 60 + 30  # 당일 이 시각(KST) 이후 뉴스만 근거로 인정
 NXT_NEWS_MAX = 4               # 한 회차에 뉴스 RSS 를 조회할 종목 상한
 NXT_CHK_HOLD_MIN = 30          # 같은 종목 뉴스 재조회 간격(분)
+NXT_ALERT_MAX_DAY = 6          # 하루에 알릴 종목 수 상한(5분마다 새 종목으로 도배하지 않게)
 
 # ── ⑨ 장 막판 지수주 체크
 IDX_LATE_STOCKS = (
@@ -1445,6 +1447,9 @@ def detect_nxt_news(tabs, state, now):
     rows = nxt_watch_candidates(tabs, now)
     if not rows:
         return [], None
+    budget = NXT_ALERT_MAX_DAY - len(sent)
+    if budget <= 0:
+        return [], f"하루 상한 {NXT_ALERT_MAX_DAY}종목 도달"
     after_dt = now.replace(hour=NXT_NEWS_AFTER // 60, minute=NXT_NEWS_AFTER % 60,
                            second=0, microsecond=0)
     dart_rows, dart_err = dart_items_today(now)
@@ -1474,7 +1479,7 @@ def detect_nxt_news(tabs, state, now):
                         dart=(str(dart.get("reportNm") or "") if dart else None),
                         dartAt=(str(dart.get("kindLabel") or "공시") if dart else None),
                         dartUrl=(dart.get("url") if dart else None)))
-        if len(out) >= 3:
+        if len(out) >= min(3, budget):
             break
     st["chk"] = {k: v for k, v in chk.items() if _age_min(v, now) is not None}
     return out, dart_err
