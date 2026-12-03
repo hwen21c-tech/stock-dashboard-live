@@ -120,6 +120,8 @@ def static_checks():
           'STATIC 게임팀 빠른 지시 칩 · 📝 문법 학습지 바로가기')
     check('.chips a.chipLink' in h, 'STATIC chipLink 스타일')
     check('아직 문법 학습지 클라우드 기록 없음' in fc3, 'STATIC 기록 없으면 정직 표기(수치 생성 금지)')
+    check('[문법 학습지] 영어 문법 학습지 ' in fc3 and 'GRAMMAR_URL' in fc3 and 'grammar.hasRecord' in fc3,
+          'STATIC 게임 지시 프롬프트에 학습지 URL·실측 상태 규칙')
 
 
 # ────────────────────────────── UNIT ──────────────────────────────
