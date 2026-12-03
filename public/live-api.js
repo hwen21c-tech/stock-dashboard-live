@@ -1217,6 +1217,9 @@
 
   /** DB에 없는 종목 → 실시간 일봉으로 모달 차트를 다시 그린다 */
   function loadLiveChart(title, code) {
+    /* 1분봉을 보는 중이면 일봉 조회가 화면을 지우지 않는다 — clearModalChart()+안내 레이어가
+       1분봉 차트를 덮어 터치·줌까지 막던 문제 (2026-12-03) */
+    if (window.MODAL_TF === 'min' && (window.modalAllCandles || []).length) return;
     state.reqId += 1;
     var reqId = state.reqId;
     var name = cleanName(title);

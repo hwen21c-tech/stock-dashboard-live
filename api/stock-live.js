@@ -1260,9 +1260,65 @@ async function fetchStockNews(code, limit) {
  *   · 20초 메모리 캐시(lib/fkzone) + CDN 20초 캐시 — 모달을 여닫아도 매번 새로 받지 않는다.
  */
 const MINUTE_CACHE_CONTROL = 'public, s-maxage=20, stale-while-revalidate=40';
+const PREV_BUDGET_MS = 8000;
+
+/** 시간 예산을 걸고 기다린다 — 늦으면 fallback 으로 넘어가 당일 봉이라도 내보낸다 */
+function withBudget(promise, ms, fallback) {
+  let timer = null;
+  const guard = new Promise((resolve) => { timer = setTimeout(() => resolve(fallback), ms); });
+  return Promise.race([
+    Promise.resolve(promise).catch(() => fallback),
+    guard,
+  ]).then((v) => {
+    if (timer) clearTimeout(timer);
+    return v;
+  }, (e) => {
+    if (timer) clearTimeout(timer);
+    throw e;
+  });
+}
+
+/**
+ * ?mode=minute&code=005930&prev=1 — 🗓 직전 거래일 1분봉(09:00~15:30)만.
+ *  · 당일 1분봉 응답에 얹으면 KIS 과거 분봉(4~5페이지)을 기다리느라 모달 첫 화면이 늦어진다.
+ *    그래서 별도 경로로 두고, 화면은 당일/전일을 **나란히** 받아 함께 그린다.
+ *  · F존·K존(fk)은 당일 봉으로만 계산한다 — 이 경로는 차트용 데이터만 준다.
+ */
+async function handlePrevMinute(res, code, q, fresh) {
+  const generatedAtKst = kstLabel(new Date());
+  if (!CODE_RE.test(code)) {
+    return sendJson(res, 400, { ok: false, reason: 'bad_code', mode: 'minute-prev', message: 'code=종목코드가 필요합니다.', prevCandles: [], generatedAtKst }, 'no-store');
+  }
+  const todayYmd = /^\d{8}$/.test(String(q.date || '')) ? String(q.date) : null;
+  const NA = { ok: false, code, bars: [], reason: 'prev_unavailable' };
+  let prev = null;
+  try {
+    prev = await withBudget(fkzone.fetchPrevMinuteBars(code, todayYmd, { fresh: Boolean(fresh) }), PREV_BUDGET_MS, NA);
+  } catch (ePrev) {
+    prev = { ok: false, code, bars: [], reason: String((ePrev && ePrev.message) || ePrev) };
+  }
+  const bars = (prev && prev.ok && Array.isArray(prev.bars)) ? prev.bars : [];
+  return sendJson(res, 200, {
+    ok: bars.length > 0,
+    mode: 'minute-prev',
+    code,
+    date: bars.length ? prev.date : null,
+    label: bars.length ? prev.label : null,
+    count: bars.length,
+    prevCandles: bars.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v })),
+    prevCount: bars.length,
+    prevOk: bars.length > 0,
+    prevReason: bars.length ? null : (prev && prev.reason) || null,
+    source: 'kis-FHKST03010230',
+    generatedAtKst,
+    cached: Boolean(prev && prev.cached),
+  }, MINUTE_CACHE_CONTROL);
+}
+
 async function handleMinuteCandles(res, q, fresh) {
   const code = String(q.code || '').trim();
   const generatedAtKst = kstLabel(new Date());
+  if (q.prev === '1') return handlePrevMinute(res, code, q, fresh);
   if (!CODE_RE.test(code)) {
     return sendJson(
       res,
