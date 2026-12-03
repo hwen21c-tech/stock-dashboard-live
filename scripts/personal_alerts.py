@@ -687,11 +687,14 @@ def build_preopen(tabs, idx, now):
         lines.append("· NXT 강세: " + " · ".join(segs))
 
     # 3) 시초가 공략 후보 — 오늘 아침 실제 체결로 다시 센 테마의 대장
+    #  프리마켓 테마(nxt-premarket)는 오늘 NXT 체결로 다시 만든 것이라 그 자체가 오늘 값이다.
+    #  직전 마감 테마(prev-day-dynamic)만 종목 tradedAt 이 오늘인지 확인한다(휴장일 오발송 방지).
+    is_nxt = tabs.get("themeSource") == "nxt-premarket"
     picks = []
     for th in (tabs.get("themes") or [])[:4]:
         stocks = [s for s in (th.get("stocks") or [])
                   if isinstance(s, dict) and s.get("code")
-                  and str(s.get("tradedAt") or s.get("overTradedAt") or "").startswith(today)]
+                  and (is_nxt or str(s.get("tradedAt") or s.get("overTradedAt") or "").startswith(today))]
         if not stocks:
             continue
         top = max(stocks, key=_pctv)
@@ -704,7 +707,7 @@ def build_preopen(tabs, idx, now):
     if picks:
         lines.append("· 시초가 공략: " + " / ".join(picks))
 
-    if len(lines) < 3:      # 실측이 거의 없으면 지어내지 않고 건너뛴다(08:58 까지 재시도)
+    if not (lead or picks):   # 지수만 있고 알맹이(NXT 강세·시초가 공략)가 없으면 건너뛴다(08:58 까지 재시도)
         return None
     lines.append("· 기준: NXT 프리마켓 체결(전일 종가 대비) — 09:00 KRX 시가와 다를 수 있음")
     return f"🌅 <b>08:50 시초가 후보</b> · NXT 프리마켓\n" + "\n".join(lines) + f"\n\n관제탑 → {DASH}"
