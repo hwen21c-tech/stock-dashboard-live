@@ -1169,7 +1169,7 @@ async function officialProductImages(raw, limit) {
       const got = productImagesFromHtml(page.html, page.finalUrl);
       const junkName = !got.name || NOT_PRODUCT_NAME.test(got.name);
       out.finalUrl = page.finalUrl;
-      out.title = got.title;
+      out.title = junkName ? '' : got.title;
       out.name = junkName ? '' : got.name;
       out.price = got.price;
       if (got.photos.length && !junkName) {

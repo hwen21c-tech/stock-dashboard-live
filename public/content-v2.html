@@ -9386,7 +9386,7 @@ var CSVoice = (function () {
       : '';
     if (!photos.length){
       return '<div class="pwait">' + esc((j && j.message) || '제품 사진을 찾지 못했습니다 — 상품명을 바꿔 다시 찾아보세요.') + '</div>' + notes +
-        '<div class="pwait" style="margin-top:7px"><button type="button" class="btn small ghost" data-act="findstock">🖼️ 무료 스톡 사진으로 찾기</button></div>';
+        '<div style="margin-top:8px"><button type="button" class="btn small ghost" data-act="findstock">🖼️ 무료 스톡 사진으로 찾기</button></div>';
     }
     var srcName = (j && j.sources && j.sources[0] && j.sources[0].label) || '제품 공식사진';
     var h = '<div class="psrc">🛍️ ' + esc(srcName) + ' · ' + photos.length + '장' +
@@ -9405,8 +9405,9 @@ var CSVoice = (function () {
       '</div>';
     });
     h += '</div>' + notes +
-      '<div class="pwait" style="margin-top:6px"><button type="button" class="btn small ghost" data-act="findstock">🖼️ 무료 스톡 사진으로</button> ' +
-      '<span style="opacity:.8">제품 이미지 저장 시 출처(판매처)를 남겨 주세요.</span></div>';
+      '<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">' +
+      '<button type="button" class="btn small ghost" data-act="findstock">🖼️ 무료 스톡 사진으로</button>' +
+      '<span style="font-size:10.5px;opacity:.75">제품 이미지 저장 시 출처(판매처)를 남겨 주세요.</span></div>';
     return h;
   }
   /* 🔍 제품 공식사진 찾기 — 상품명이면 에누리 실측, URL 이면 그 상품 페이지의 대표 이미지 */
