@@ -10770,7 +10770,21 @@ function foxNormReport(parsed, dept) {
 
 /* ------------------------------ 핸들러 ------------------------------ */
 
+/** 🦊 폭스 컴퍼니 v3 — 7부서·실전 자동화 오피스는 lib/fox-company-v3.js 가 맡는다.
+ *  (서버리스 함수 12개 한도 때문에 api 파일을 늘리지 않고 여기서 위임한다.) */
 async function handleCompanyTask(req, res, body, keyConfigured) {
+  try {
+    return await require('../lib/fox-company-v3').handle(req, res, body || {}, keyConfigured);
+  } catch (e) {
+    return send(res, 200, {
+      ok: false,
+      error: 'company_task_failed',
+      errorDetail: '폭스 컴퍼니 v3 처리 중 오류: ' + String((e && e.message) || e).slice(0, 200),
+    });
+  }
+}
+
+async function handleCompanyTaskLegacy(req, res, body, keyConfigured) {
   const started = Date.now();
   const base = foxOrigin(req);
   const action = s(body && body.action, 24).toLowerCase() || 'health';
@@ -12979,12 +12993,9 @@ module.exports = async function handler(req, res) {
     if (u.searchParams.get('mode') === 'telegram-live-gen' || u.searchParams.get('mode') === 'telegram_live_gen' || act === 'telegram-live') {
       return handleTelegramLiveGen(req, res, {}, keyConfigured);
     }
-    if (u.searchParams.get('mode') === 'company-task' || u.searchParams.get('mode') === 'company_task') {
-      const gAct = s(u.searchParams.get('action'), 24) || (act === 'office' ? 'office' : 'health');
-      if (gAct === 'office' || gAct === 'health' || gAct === 'ping') {
-        return handleCompanyTask(req, res, { action: gAct }, keyConfigured);
-      }
-      return send(res, 400, { ok: false, reason: 'post_only', message: '업무 배정·자료 조회는 POST 로 보내 주세요.' });
+    if (u.searchParams.get('mode') === 'company-task' || u.searchParams.get('mode') === 'company_task' || /\/api\/company-task\/?$/.test(u.pathname)) {
+      const gAct = s(u.searchParams.get('action'), 30) || (act === 'office' ? 'office' : 'health');
+      return handleCompanyTask(req, res, { action: gAct, googleBridgeUrl: u.searchParams.get('bridge') || '' }, keyConfigured);
     }
     /* 🔍 유튜브 실제 검색 — vercel.json rewrite 로 /api/youtube-search 가
        /api/content-ai?mode=youtube-search 로 들어온다.
@@ -13107,7 +13118,8 @@ module.exports = async function handler(req, res) {
   if (
     reqMode === 'company-task' || reqMode === 'company_task' ||
     action === 'company_task' || action === 'company-task' ||
-    new URL(req.url || '/', 'http://localhost').searchParams.get('mode') === 'company-task'
+    new URL(req.url || '/', 'http://localhost').searchParams.get('mode') === 'company-task' ||
+    /\/api\/company-task\/?$/.test(new URL(req.url || '/', 'http://localhost').pathname)
   ) {
     return handleCompanyTask(req, res, body, keyConfigured);
   }

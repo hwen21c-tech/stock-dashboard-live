@@ -30,6 +30,7 @@ const api = {
   '/api/stock-trend': require('./api/stock-trend.js'),
   '/api/tts': require('./api/tts.js'),
   '/api/content-ai': require('./api/content-ai.js'),
+  '/api/company-task': require('./api/content-ai.js'),   // vercel rewrite 와 같은 경로 (mode=company-task)
   '/api/picks-search': require('./api/picks-search.js'),
   '/api/youtube-search': require('./lib/youtube-search.js'),
 };

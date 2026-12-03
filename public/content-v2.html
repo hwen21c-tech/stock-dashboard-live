@@ -36643,5 +36643,30 @@ var CSVoice = (function () {
   });
 })();
 </script>
+
+<script>/* 🦊 폭스 컴퍼니 → 스튜디오 핸드오프 수신 (최소 침습 · ?handoff=1) */
+(function(){try{
+  if(!/[?&]handoff=1/.test(location.search))return;
+  var raw=localStorage.getItem('fox_studio_handoff'); if(!raw)return;
+  var h=JSON.parse(raw); window.__foxHandoff=h;
+  function fill(){
+    var t=document.getElementById('topic');
+    if(t&&h.title){t.value=h.title;t.dispatchEvent(new Event('input',{bubbles:true}));}
+    var m=document.getElementById('srcMaterial');
+    if(m&&h.body){m.value=(h.title?h.title+'\n\n':'')+h.body;m.dispatchEvent(new Event('input',{bubbles:true}));}
+    var b=document.createElement('div');
+    b.style.cssText='position:fixed;right:12px;bottom:12px;z-index:99999;max-width:330px;background:#101A2C;color:#EDF2FA;border:1px solid #FF6B2C;border-radius:12px;padding:10px;font:12px/1.5 system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.5)';
+    var ttl=document.createElement('div');ttl.style.cssText='font-weight:800;color:#FF8F52;margin-bottom:4px';ttl.textContent='🦊 폭스 컴퍼니 초안 도착';
+    var sub=document.createElement('div');sub.style.cssText='font-size:11px;color:#C3CFE2;margin-bottom:6px';
+    sub.textContent=(h.title||'제목 없음')+(h.shots&&h.shots.length?' · 6컷 준비':'')+' — 주제·자료에 채웠습니다. ▶ 생성만 누르세요.';
+    var cp=document.createElement('button');cp.textContent='📋 본문 복사';cp.style.cssText='background:#1B2740;color:#EDF2FA;border:1px solid #334155;border-radius:8px;padding:4px 8px;cursor:pointer;margin-right:6px';
+    cp.onclick=function(){try{navigator.clipboard.writeText(h.body||'');cp.textContent='✅ 복사됨';}catch(e){}};
+    var x=document.createElement('button');x.textContent='✕';x.style.cssText='background:none;border:0;color:#8EA2BF;cursor:pointer';x.onclick=function(){b.remove();};
+    b.appendChild(ttl);b.appendChild(sub);b.appendChild(cp);b.appendChild(x);document.body.appendChild(b);
+    var top=document.getElementById('topic'); if(top&&top.scrollIntoView)top.scrollIntoView({block:'center'});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fill);else fill();
+}catch(e){}})();
+</script>
 </body>
 
