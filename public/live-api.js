@@ -2581,9 +2581,8 @@
         '</span>';
     }).join(' ');
     var html = '';
-    html += '<div data-af-flow="1" style="margin:0 0 9px 2px; padding:9px 10px; border:1px solid rgba(139,92,246,0.35); border-radius:8px; background:linear-gradient(180deg, rgba(88,28,135,0.18), rgba(15,23,42,0.25));">' +
-      '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">' +
-        '<div style="font-size:11.5px; font-weight:900; color:#e9d5ff;">🌙 애프터마켓 흐름도</div>' +
+    html += '<div data-af-flow="1" style="margin:0; padding:2px 2px 0;">' +
+      '<div style="display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap;">' +
         '<div style="font-size:9.5px; color:#94a3b8; font-weight:700;">' + esc(f.source || '한투 KIS') + ' · ' + esc(flow.asOf || '') + ' 갱신</div>' +
       '</div>' +
       '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">' + chips + '</div>' +
