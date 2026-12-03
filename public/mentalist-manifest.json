@@ -1,0 +1,22 @@
+{
+  "id": "/mentalist.html",
+  "name": "멘탈리스트 교과서",
+  "short_name": "멘탈리스트",
+  "description": "콜드리딩·멘탈리스트 기법을 직장 실전 대사로 정리한 휴대용 교과서 — 21개 처방기·연습 랩·암호 판독",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "/mentalist.html",
+  "scope": "/mentalist.html",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
+  "background_color": "#f4eee1",
+  "theme_color": "#f4eee1",
+  "categories": ["education", "productivity"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "_ml_icon/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "_ml_icon/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "_ml_icon/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
