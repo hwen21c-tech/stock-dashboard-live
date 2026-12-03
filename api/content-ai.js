@@ -2022,7 +2022,7 @@ const SCHEMA_BLOG = {
   properties: {
     titles: {
       type: 'array',
-      description: '제목 3종 — 호기심형 / SEO형(네이버 검색어 앞쪽) / 친근형(일상 말투) 순서, 각 32자 이내',
+      description: '제목 3종 — 호기심형 / SEO형(네이버 검색어 앞쪽) / 친근형(일상 말투) 순서, 각 30자 이내·숫자 1개·질문/대비 1개',
       items: {
         type: 'object',
         properties: {
