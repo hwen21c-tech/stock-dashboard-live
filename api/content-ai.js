@@ -2982,6 +2982,38 @@ function cleanBlogBody(body, life){
   }).join('\n');
   return out.replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '');
 }
+/* 📌 공식 참고처/핵심 정보 박스는 모델이 글 중간에 두어도 항상 본문 맨 끝(해시태그 줄 앞)으로 옮긴다.
+   · 사용자 요청: "본문 마지막(마무리 직전)에 주제에 맞는 공식 정리 박스를 반드시 포함" (2026-12-03)
+   · 해시태그 줄("#a #b …")은 박스 뒤 맨 끝에 남긴다. */
+function hoistOfficialBox(body) {
+  const src = String(body == null ? '' : body);
+  if (!src) return src;
+  const lines = src.split('\n');
+  let start = -1, level = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^(#{2,4})\s+📌/.exec(lines[i].trim());
+    if (m) { start = i; level = m[1].length; break; }
+  }
+  if (start < 0) return src;
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    const m = /^(#{1,4})\s+/.exec(lines[i].trim());
+    if (m && m[1].length <= level) { end = i; break; }
+  }
+  const block = lines.slice(start, end).join('\n').trim();
+  const rest = lines.slice(0, start).concat(lines.slice(end)).join('\n');
+  const rl = rest.split('\n');
+  let tag = '', tagIdx = -1;
+  for (let i = rl.length - 1; i >= 0; i--) {
+    const t = rl[i].trim();
+    if (!t) continue;
+    if (/^#[^\s#]+(\s+#[^\s#]+)+$/.test(t)) { tagIdx = i; tag = t; }
+    break;
+  }
+  if (tagIdx >= 0) rl.splice(tagIdx, 1);
+  const head = rl.join('\n').replace(/^([\s\S]*?)\n+---\s*$/m, '$1').replace(/\n{3,}/g, '\n\n').trim();
+  return (head + '\n\n' + block + (tag ? '\n\n' + tag : '') + '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
 function scrubStockFooter(body){
   const src = String(body == null ? '' : body);
   if (!src) return { body: src, removed: 0 };
@@ -3145,7 +3177,7 @@ function lifeQualityBlock(b) {
 [✅ 발행 전 자가진단 80점 이상 — 아래 4개를 모두 채운다]
 ① 메인 키워드(seoKeywords 의 첫 번째)를 제목에 넣고 첫 200자 안에 1회, 본문 전체 3~6회(밀도 0.8~3.5%). 그 단어도 15회를 넘기지 않는다.
 ② 제목은 30자 이내 + 숫자 1개 + (질문 또는 대비 표현) 1개. 메인 키워드는 제목 앞 15자 안에 둔다. 제목 3종 모두 숫자를 1개 이상 넣는다(예: 12월, 60만 원, 3가지).
-③ 소제목("## ") 3개 이상 · 마크다운 표 1개 이상 · 목록("- " 또는 "1.") 3줄 이상 · 문단 평균 60~180자 · 첫 문단 220자 이내${prose ? '' : ' · "[📸 사진: 묘사 | search: 영문검색어]" 자리 1곳 이상(사진 DB에서 실제 검색되는 보편 명사만)'}.
+③ 소제목("## ") 3개 이상 · 마크다운 표 1개 이상 · 목록 3줄 이상(체크리스트는 "✔"가 아니라 "- " 줄로 쓴다 — 검수기가 "- " 목록을 센다) · 문단 평균 60~180자 · 첫 문단 220자 이내${prose ? '' : ' · "[📸 사진: 묘사 | search: 영문검색어]" 자리 1곳 이상(사진 DB에서 실제 검색되는 보편 명사만)'}.
 ④ 위 금지 표현 0건 · 같은 단어 15회 초과 0건.
 - 출력 직전에 본문 전체를 다시 훑어 위 금지 표현을 센다. 1개라도 있으면 그 문장을 사실·조건 문장으로 고쳐 쓴 뒤 출력한다(금지어를 남긴 채 내면 실패다).
 - 표를 넣은 소제목에도 체크리스트 목록("- " 3줄 이상)을 함께 넣는다. 표만 있고 목록이 0줄이면 80점이 나오지 않는다.${prose ? '\n- 이 글은 산문형 양식이다 — ③의 표·목록은 양식이 허용할 때만 넣는다(양식이 우선).' : ''}`;
@@ -13472,6 +13504,10 @@ module.exports = async function handler(req, res) {
     if (prompt.meta && prompt.meta.introStyle) result.introStyle = prompt.meta.introStyle;
     if (prompt.meta && prompt.meta.category) result.category = prompt.meta.category;
     if ((!result.seoKeywords || !result.seoKeywords.length) && result.tags && result.tags.length) result.seoKeywords = result.tags.slice(0, 7);
+    /* 📌 공식 참고처 박스는 모델이 어디에 두든 본문 맨 끝(해시태그 줄 앞)으로 옮긴다 */
+    if (result.body && result.body.indexOf('📌') > -1 && (isLifePost(body) || s(body.category, 12) === 'daily')) {
+      result.body = hoistOfficialBox(result.body);
+    }
   }
   else if (action === 'video_plan') result = normVideo(data, arr(body.clips, 6));
   else if (action === 'youtube_analyze') result = normYt(data);
