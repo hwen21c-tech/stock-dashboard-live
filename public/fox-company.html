@@ -115,9 +115,42 @@ textarea,input,button{font-family:inherit}
 .sbtn{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:9px;background:var(--panel2);border:1px solid var(--line2);font-size:11.5px;white-space:nowrap}
 .sbtn:hover{border-color:var(--fox)}
 .sbtn.gold{background:var(--goldSoft);border-color:color-mix(in srgb,var(--gold) 55%,var(--line));color:var(--gold2)}
-.cwrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line2);background:#0A0F1A;box-shadow:var(--shadow)}
-canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+.cwrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line2);background:#e8edf3;box-shadow:var(--shadow)}
+canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:default}
 .tip{position:absolute;left:10px;bottom:10px;max-width:min(86%,430px);background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line2);border-radius:12px;padding:8px 10px;box-shadow:0 10px 26px rgba(0,0,0,.4);backdrop-filter:blur(6px)}
+
+/* ── 평면도 줌·이동 ─────────────── */
+.zoomer{position:absolute;right:10px;bottom:10px;z-index:5;display:flex;flex-direction:column;gap:4px}
+.zoomer button{width:31px;height:31px;border-radius:9px;background:#fff;border:1px solid #c3ccd6;color:#334155;font-family:'Galmuri11',monospace;font-size:15px;font-weight:700;display:grid;place-items:center;line-height:1;box-shadow:0 2px 6px rgba(15,23,42,.16)}
+.zoomer button:hover{background:#f1f5f9;border-color:#94a3b8}
+.zoomer .lvl{font-size:9px;color:#475569;text-align:center;font-family:'Galmuri11',monospace;background:#fff;border:1px solid #c3ccd6;border-radius:7px;padding:1px 0}
+
+/* ── 직원 말풍선 창 ─────────────── */
+.bubbleWin{position:absolute;width:254px;background:#f8fcff;border:1.5px solid #7cc7ef;border-radius:9px;box-shadow:0 12px 28px rgba(12,40,70,.3);z-index:6}
+.bubbleWin.hidden{display:none}
+.bw-bar{display:flex;align-items:center;gap:5px;padding:5px 7px;background:linear-gradient(180deg,#e6f7ff,#c4e9fb);border-bottom:1px solid #a9d9f2;border-radius:7px 7px 0 0;font-family:'Galmuri11','DungGeunMo',monospace}
+.bw-who{font-size:10px;font-weight:700;color:#0c4a6e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bw-state{font-size:9px;color:#0369a1;white-space:nowrap;flex:0 0 auto}
+.bw-time{font-size:9px;color:#3c7ea3;margin-left:auto;white-space:nowrap;flex:0 0 auto}
+.bw-x{width:17px;height:17px;border-radius:4px;display:grid;place-items:center;font-size:12px;line-height:1;color:#0c4a6e;background:rgba(255,255,255,.6);border:1px solid #9ed0e8;flex:0 0 auto}
+.bw-x:hover{background:#fff}
+.bw-body{padding:6px 8px 7px;display:flex;flex-direction:column;gap:4px}
+.bw-row{display:flex;gap:5px;font-size:10.5px;line-height:1.45;color:#12293f}
+.bw-k{flex:0 0 auto;font-family:'Galmuri11',monospace;font-size:9px;color:#0284c7;background:#e0f2fe;border:1px solid #bae6fd;border-radius:4px;padding:0 4px;height:15px;line-height:14px}
+.bw-v{min-width:0;overflow-wrap:anywhere}
+.bw-mut{color:#64748b}.bw-bad{color:#b91c1c}.bw-warn{color:#b45309}
+.bw-go{margin-top:2px;padding:4px 6px;border-radius:6px;background:#e0f2fe;border:1px solid #7dd3fc;color:#075985;font-size:10px;font-weight:700;font-family:'Galmuri11',monospace;text-align:left}
+.bw-go:hover{background:#bae6fd}
+.bw-tail{position:absolute;left:110px;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:10px solid #7cc7ef}
+@media(max-width:520px){
+  .bubbleWin{width:216px}
+  .bw-bar{padding:4px 6px;gap:4px}
+  .bw-who{font-size:9px}
+  .bw-body{padding:5px 7px 6px;gap:3px}
+  .bw-row{font-size:10px}
+  .bw-go{font-size:9.5px}
+  .zoomer button{width:28px;height:28px;font-size:14px}
+}
 .tip .t1{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700}
 .tip .t1 i{font-style:normal;font-family:'Galmuri11',monospace;font-size:10px;color:var(--fox2);margin-left:auto}
 .tip .t2{font-size:11px;color:var(--ink2);margin-top:2px;overflow-wrap:anywhere}
@@ -311,7 +344,7 @@ textarea::placeholder{color:var(--muted)}
     <section class="left">
       <div class="floorbar">
         <span class="live-tag">LIVE FLOORPLAN</span>
-        <span class="hint">부서 방이나 직원을 <b>클릭</b>하면 그 직원의 말풍선과 전용 지시창이 열립니다.</span>
+        <span class="hint">직원을 <b>클릭</b>하면 머리 위 말풍선 창이 열리고, 회의 테이블은 일정·텔레그램을 엽니다. 우하단 <b>+ − ⛶</b>로 확대·이동.</span>
         <span class="sp">
           <button type="button" class="sbtn" id="btnRefresh" title="부서 실측 카드 다시 불러오기">↻ 실측 갱신</button>
           <button type="button" class="sbtn gold" id="btnReport">📑 통합 보고서</button>
@@ -319,11 +352,27 @@ textarea::placeholder{color:var(--muted)}
       </div>
 
       <div class="cwrap" id="cwrap">
-        <canvas id="office" role="img" aria-label="폭스 컴퍼니 픽셀 오피스 평면도 — 7개 부서 방과 중앙 복도, 회의실"></canvas>
+        <canvas id="office" role="img" aria-label="폭스 컴퍼니 오픈 오피스 평면도 — 라운지·키친·관리자 데스크·회의 테이블·탁구대·리셉션과 7개 부서 좌석"></canvas>
         <div class="tip hidden" id="tip" aria-hidden="true">
           <div class="t1"><span id="tipName">부서</span><i id="tipStatus">대기</i></div>
           <div class="t2" id="tipLine">—</div>
           <div class="t3"><span>실측 기준</span><b id="tipAsOf">—</b></div>
+        </div>
+        <div class="bubbleWin hidden" id="bubbleWin" role="dialog" aria-label="직원 말풍선">
+          <div class="bw-bar">
+            <span class="bw-who" id="bwWho">비서 · 연오랑</span>
+            <span class="bw-state" id="bwState">대기</span>
+            <span class="bw-time" id="bwTime">--:--</span>
+            <button type="button" class="bw-x" id="bwClose" aria-label="말풍선 닫기">×</button>
+          </div>
+          <div class="bw-body" id="bwBody"></div>
+          <i class="bw-tail" id="bwTail"></i>
+        </div>
+        <div class="zoomer" role="group" aria-label="평면도 확대·축소">
+          <button type="button" id="zoomIn" aria-label="확대">+</button>
+          <button type="button" id="zoomOut" aria-label="축소">−</button>
+          <button type="button" id="zoomFit" aria-label="중앙 맞춤">⛶</button>
+          <span class="lvl" id="zoomLevel">100%</span>
         </div>
       </div>
 
