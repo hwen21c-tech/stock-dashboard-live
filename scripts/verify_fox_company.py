@@ -143,6 +143,45 @@ def static_checks():
     check(os.path.exists(dep_html) and open(dep_html, encoding='utf-8').read() == h,
           'STATIC 두 사본 동일(fox-company.html)')
 
+    # 🚀 2026-12-04 통합 업그레이드 — 8부서 · 명령 빌더 · 후보 체크박스 · 체험단 토글 · 전광판 · 사용법
+    check("key: 'monetize'" in a and '수익화 PRO팀' in a and '수익화 여우' in a,
+          'STATIC 8번째 부서 수익화 PRO팀(프론트)')
+    check("key: 'monetize', cx: 1092" in a and "key: 'monetize', cx: 668" in a,
+          'STATIC 수익화 책상 배치(PC 1092/480 · 모바일 668/574)')
+    check('RUN_LABEL' in a and 'monetize:' in a and '수익 루틴' in a, 'STATIC 수익화 작업 중 문구(RUN_LABEL)')
+    check("'monetize'" in fc3 and "name: '수익화 PRO팀'" in fc3, 'STATIC 백엔드 DEPTS 수익화 PRO팀')
+    check("deptKey === 'monetize'" in fc3 and "dept.key === 'monetize'" in fc3,
+          'STATIC 수익화 수집·쓰기 경로(gather · write)')
+    check('aura:' in fc3 and "saju: 'https://hwen21c-tech.github.io/aura-studio-pro/'" not in fc3,
+          'STATIC AURA 키 saju→aura 정리(작곡)')
+    check('id="ticker"' in h and 'id="tkItems"' in h and 'id="tkPhase"' in h,
+          'STATIC 상단 증시 전광판 DOM(#ticker · #tkItems · #tkPhase)')
+    check("'/api/stock-live?light=1'" in a and '/api/macro-live?mode=breadth' in a and "'/api/tabs-live'" in a,
+          'STATIC 전광판은 기존 API 만 사용(새 함수 파일 없음)')
+    check('function tkPaint' in a and 'function tkRefresh' in a and '야간선물' in a and '상승/하락' in a and '주도 테마 Top3' in a,
+          'STATIC 전광판 실측 항목(야간선물·상승/하락·테마 Top3)')
+    check('id="builderPanel"' in h and 'data-btype="news"' in h and 'data-bout="report"' in h and 'id="bPrev"' in h,
+          'STATIC 단계별 명령 빌더 DOM(4단계)')
+    check('function bldTaskOf' in a and 'function builderPreview' in a and 'function builderRun' in a,
+          'STATIC 빌더 지시문 생성·미리보기·실행')
+    check('id="ideaSelRun"' in h and 'id="ideaSelCount"' in h and "'idcb'" in a,
+          'STATIC 후보 체크박스·선택 딥서치 버튼')
+    check('function ideaSelRun' in a and 'function ideaSelItems' in a and 'body.candidates' in a,
+          'STATIC 선택 후보 → candidates 전달')
+    check('function candidateResearch' in fc3 and 'selected_candidates' in fc3,
+          'STATIC 서버 · 선택 후보만 딥서치(candidateResearch)')
+    check('id="reviewOpts"' in h and 'data-rv="face"' in h and 'data-rv="area"' in h and 'data-rv="n"' in h,
+          'STATIC 체험단 빠른 조건 토글(배송형·얼굴·지역·개수)')
+    check('body.filters' in a and 'function reviewToStudio' in a and '이 캠페인으로 글 쓰기' in a,
+          'STATIC 체험단 구조화 filters + 캠페인별 스튜디오 넘기기')
+    check("typeof b.filters === 'object'" in fc3 and "area: s(rf.area, 6) === '동탄'" in fc3,
+          'STATIC 서버 · filters 우선 반영(이중 방어)')
+    check('id="helpBtn"' in h and 'function openHelp' in a and '폭스 컴퍼니 사용법' in a,
+          'STATIC 📖 사용법 버튼·모달')
+    check('aura-studio-pro' in a and 'emoticon-studio-pro' in a and 'shorts-studio-pro' in a,
+          'STATIC 콘텐츠·수익화팀 창작 앱 바로가기(AURA·이모티콘·쇼츠)')
+    check('8부서' in h and '7부서' not in h, 'STATIC 화면 문구 7부서→8부서')
+
 
 # ────────────────────────────── UNIT ──────────────────────────────
 def find_node():
@@ -269,7 +308,30 @@ def unit_candidate_directives(directives):
                   'product=%s' % (r.get('product'),))
         if mode == 'deep-news':
             q = r.get('query') or ''
-            check(len(q) >= 4 and '본문' in q, 'UNIT 후보 지시문 · 뉴스 검색어에 후보 제목이 살아 있음', q[:44])
+            check(len(q) >= 4 and '경제' in q, 'UNIT 후보 지시문 · 뉴스 검색어에 후보 제목이 살아 있음', q[:44])
+
+
+def unit_depts():
+    """8부서 — 수익화 PRO팀이 들어오고, 부서 순서·역할·산출물이 응답 스키마와 맞는지."""
+    node = find_node()
+    js = ("const m=require(%s);console.log(JSON.stringify({keys:m.DEPT_KEYS,mon:m.DEPTS.monetize||null,"
+          "content:m.DEPTS.content||null}));" % json.dumps(os.path.join(ROOT, 'lib', 'fox-company-v3.js')))
+    try:
+        out = subprocess.run([node, '-e', js], capture_output=True, text=True, timeout=60)
+    except Exception as e:  # noqa
+        bad('UNIT 8부서 실행', str(e))
+        return
+    if out.returncode != 0:
+        bad('UNIT 8부서 실행', (out.stderr or '')[-300:])
+        return
+    d = json.loads(out.stdout.strip().splitlines()[-1])
+    keys = d.get('keys') or []
+    check(len(keys) == 8 and 'monetize' in keys, 'UNIT 부서 8개 · monetize 포함', ','.join(keys))
+    mon = d.get('mon') or {}
+    check(mon.get('name') == '수익화 PRO팀' and mon.get('icon') == '💰', 'UNIT 수익화 PRO팀 이름·아이콘',
+          str({k: mon.get(k) for k in ('name', 'icon')}))
+    check(len(mon.get('sections') or []) == 4 and '수익' in (mon.get('deliverable') or ''),
+          'UNIT 수익화 4섹션·산출물', str(mon.get('sections')))
 
 
 def _run_unit_case(name, timeout=120):
@@ -398,6 +460,8 @@ class ApiMock:
         self.idea_log = []          # content-ai 호출 기록(news/blog/shop/news-rss)
         self.fail_news = False      # 기사 후보를 Gemini 실패로 응답해 RSS 폴백을 본다
         self.directives = []        # 🔎 후보 클릭으로 실제 실행된 지시문(task · q)
+        self.last_filters = None    # 🛍️ 체험단 구조화 filters(body.filters)
+        self.last_candidates = None # ☑ 후보 다중 선택(body.candidates)
 
     def handler(self, route):
         try:
@@ -412,11 +476,18 @@ class ApiMock:
             self.last_task = body.get('task') or ''
             self.last_dept = body.get('dept') or ''
             self.last_q = body.get('q') or ''
+            self.last_filters = body.get('filters')
+            self.last_candidates = body.get('candidates')
             if self.fail_write:
                 route.abort('failed')
                 return
             head = self.writes.pop(0) if self.writes else NEW_HEAD
-            payload = json.dumps(make_report(body.get('dept') or 'content', head), ensure_ascii=False)
+            rep = make_report(body.get('dept') or 'content', head)
+            if body.get('dept') == 'review':
+                rep['picks'] = [{'title': '테스트 캠페인 A', 'platform': '레뷰', 'deadline': '2026-12-10', 'dday': 'D-6',
+                                 'applyLine': '얼굴은 사진에 담지 않고, 직접 써 본 점만 솔직하게 쓰겠습니다.',
+                                 'url': 'https://example.com/c/1', 'offer': '제품 제공'}]
+            payload = json.dumps(rep, ensure_ascii=False)
             if self.hold_writes and self.held is None:
                 self.held = route
                 self.held_body = payload
@@ -483,13 +554,31 @@ BLOG_TITLE = '아기 치약 고르는 법 B (불소 함량)'
 SHOP_NAME = '테스트 아기 치약 C 1000ppm'
 RSS_TITLE = '구글뉴스 실측 기사 D — 연말정산 환급'
 
+NEWS_TITLE2 = '경제 후보 기사 E — 환율과 물가'
 CAND_NEWS = {
     'ok': True, 'action': 'topic_search', 'mode': 'news', 'source': 'google_news_rss', 'grounded': True,
     'date': '2026-12-04', 'category': 'econ', 'label': '폭스 경제·재테크',
     'items': [{'title': NEWS_TITLE, 'subtitle': '한 줄 각도', 'whyNow': '왜 지금인지 한두 문장',
-               'keywords': ['기준금리', '대출금리'], 'points': ['포인트'], 'sourceNo': 1}],
-    'news': [{'no': 1, 'title': NEWS_TITLE, 'media': '테스트일보', 'link': 'https://example.com/news-a', 'date': '12/04'}],
+               'keywords': ['기준금리', '대출금리'], 'points': ['포인트'], 'sourceNo': 1},
+              {'title': NEWS_TITLE2, 'subtitle': '두 번째 각도', 'whyNow': '왜 지금인지',
+               'keywords': ['환율'], 'points': ['포인트'], 'sourceNo': 2}],
+    'news': [{'no': 1, 'title': NEWS_TITLE, 'media': '테스트일보', 'link': 'https://example.com/news-a', 'date': '12/04'},
+             {'no': 2, 'title': NEWS_TITLE2, 'media': '테스트일보', 'link': 'https://example.com/news-e', 'date': '12/04'}],
 }
+
+TICKER_STOCK = {
+    'ok': True, 'generatedAtKst': '09:12:11', 'marketStatus': 'OPEN',
+    'indices': [{'key': 'KOSPI', 'name': '코스피', 'price': 5518.27, 'changePct': 3.17, 'value': 19261333000000, 'valueText': '19조 2,613억'},
+                {'key': 'KOSDAQ', 'name': '코스닥', 'price': 756.13, 'changePct': -3.27, 'value': 7334248000000, 'valueText': '7조 3,342억'}],
+    'fx': {'key': 'USDKRW', 'price': 1321.0, 'changePct': -0.49, 'tradedDate': '2026-12-03'},
+    'futures': [], 'macro': {},
+}
+TICKER_BREADTH = {'ok': True, 'markets': {'KOSPI': {'up': 1755, 'down': 581}, 'KOSDAQ': {'up': 1429, 'down': 265},
+                                          'ALL': {'up': 3184, 'down': 846}}}
+TICKER_TABS = {'ok': True, 'sessionPhase': '장중', 'generatedAtKst': '09:12:09',
+               'futuresKis': {'night': {'price': 868.85, 'changePct': 1.15, 'live': False, 'badge': '12/04 06:00 마감'}},
+               'themes': [{'name': '시스템반도체', 'avgPct': 5.6}, {'name': '양자암호/양자컴퓨팅', 'avgPct': 16.57},
+                          {'name': '보안주(정보)', 'avgPct': 10.24}]}
 CAND_NEWS_FAIL = {'ok': False, 'action': 'topic_search', 'reason': 'all_models_busy',
                   'message': 'Gemini가 지금 답하지 않았습니다 — 테스트용 실패 응답'}
 CAND_RSS = {
@@ -570,6 +659,11 @@ def e2e(url, shot):
         page.on('pageerror', lambda e: page_err.append(str(e)))
         page.route('**/api/company-task', mock.handler)
         page.route('**/api/content-ai*', mock.content_ai)
+        page.route('**/api/stock-live*', lambda r: mock._json(r, TICKER_STOCK))
+        page.route('**/api/macro-live*', lambda r: mock._json(r, TICKER_BREADTH))
+        page.route('**/api/tabs-live*', lambda r: mock._json(r, TICKER_TABS))
+        ctx.route('**/content-v2.html*', lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8',
+                                                             body='<html><body>studio mock</body></html>'))
         page.goto(url, wait_until='domcontentloaded', timeout=60000)
         page.wait_for_selector('#runBtn', timeout=30000)
         # 첫 화면(office·morning 성공) 상태
@@ -726,12 +820,134 @@ def e2e(url, shot):
         check(mock.write_count == w1, 'E2E 📋 지시창에는 실행하지 않음')
         mock.directives.append({'task': tfill, 'q': SHOP_NAME, 'mode': 'fill-shop'})
 
-        # ⑤ 스크린샷 — PC 1280 · 모바일 400
+        # ── 8) 🚀 통합 업그레이드 — 8부서 · 전광판 · 빌더 · 체크박스 · 체험단 토글 · 사용법 (2026-12-04) ──
+        page.set_viewport_size({'width': 1280, 'height': 1000})
+        page.click('#tab-ask')
+        check(page.locator('#pills .pill').count() == 8, 'E2E 부서 8개(수익화 PRO팀 포함)',
+              str(page.locator('#pills .pill').count()))
+        check(text(page, '#cIdle') == '8', 'E2E 상단 Idle 8', text(page, '#cIdle'))
+        page.click('#pills button:has-text("수익화")')
+        page.wait_for_timeout(250)
+        check('수익화' in text(page, '#selName'), 'E2E 수익화 PRO팀 선택', text(page, '#selName'))
+        check(page.locator('#chips a.chipLink').count() >= 3, 'E2E 수익화팀 스튜디오 바로가기 3개 이상',
+              str(page.locator('#chips a.chipLink').count()))
+        check(page.is_hidden('#builderPanel') and page.is_hidden('#reviewOpts') and page.is_hidden('#ideaPanel'),
+              'E2E 수익화팀은 빌더·체험단 조건·후보 패널 숨김')
+
+        # 8-1) 📊 상단 전시 전광판 — 실측 값 그대로
+        tk = text(page, '#tkItems')
+        check('5,518.27' in tk and '756.13' in tk, 'E2E 전광판 코스피·코스닥 실측', tk.replace('\n', ' | ')[:60])
+        check('야간선물' in tk and '868.85' in tk, 'E2E 전광판 야간선물 실측')
+        check('3,184 / 846' in tk, 'E2E 전광판 상승/하락 종목수', tk.replace('\n', ' | ')[:80])
+        check('시스템반도체' in tk and 'Top3' in tk, 'E2E 전광판 주도 테마 Top3')
+        check(text(page, '#tkConn') in ('실시간', '일부 지연'), 'E2E 전광판 연결 상태', text(page, '#tkConn'))
+        check(page.get_attribute('#tkPhase', 'class').find('live') >= 0, 'E2E 전광판 국면 표시(장중 클래스)',
+              str(page.get_attribute('#tkPhase', 'class')))
+
+        # 8-2) 🧱 단계별 명령 빌더
+        page.click('#pills button:has-text("리서치")')
+        page.wait_for_timeout(250)
+        check(page.is_visible('#builderPanel'), 'E2E 빌더 — 리서치팀에서 보임')
+        check(page.is_hidden('#builderBody'), 'E2E 빌더 기본 접힘')
+        page.click('#builderHead')
+        check(page.is_visible('#builderBody'), 'E2E 빌더 펼침')
+        page.fill('#bKw', '전고체 배터리')
+        page.click('#builderPanel [data-btype="blog"]')
+        page.select_option('#bPool', '10')
+        page.select_option('#bPick', '3')
+        pv = text(page, '#bPrev')
+        check('전고체 배터리' in pv and '블로그 10건 중 3건' in pv, 'E2E 빌더 미리보기 문장', pv.replace('\n', ' ')[:64])
+        page.click('#bFill')
+        page.wait_for_timeout(200)
+        check('전고체 배터리' in page.input_value('#taskInput'), 'E2E 빌더 [지시창에] → 지시문',
+              page.input_value('#taskInput')[:40])
+        w2 = mock.write_count
+        page.click('#bRun')
+        check(wait_pump(page, lambda: mock.write_count > w2 and '블로그 10건 중 3건' in (mock.last_task or ''), 15),
+              'E2E ★빌더 [바로 실행] → 리서치팀 정확한 지시', (mock.last_task or '')[:48])
+        check(mock.last_dept == 'research', 'E2E 빌더 실행 대상 = 리서치팀', mock.last_dept)
+        wait_for(lambda: not page.is_disabled('#runBtn'), 15)
+
+        # 8-3) ☑ 후보 체크박스 다중 선택 딥서치
+        if page.is_hidden('#ideaBody'):
+            page.click('#ideaHead')
+        page.fill('#ideaKw', '경제')
+        page.click('.idea-btns button[data-idea="news"]')
+        check(wait_for(lambda: page.locator('#ideaList .idcard').count() >= 2, 12), 'E2E 후보 2건 이상 표시')
+        check(page.locator('#ideaList .idcb').count() >= 2, 'E2E 카드마다 체크박스')
+        page.click('#ideaSelAll')
+        page.wait_for_timeout(150)
+        check('선택 2개' in text(page, '#ideaSelCount'), 'E2E [전체] → 선택 2개', text(page, '#ideaSelCount'))
+        check(page.is_enabled('#ideaSelRun') and '선택한 2개' in text(page, '#ideaSelRun'), 'E2E 선택 버튼 활성화',
+              text(page, '#ideaSelRun'))
+        w3 = mock.write_count
+        page.click('#ideaSelRun')
+        check(wait_pump(page, lambda: mock.write_count > w3 and mock.last_candidates, 15),
+              'E2E ★선택한 N개 딥서치 → 후보 목록 전달', str(mock.last_candidates)[:60])
+        check(len(mock.last_candidates or []) == 2 and any(NEWS_TITLE in (c.get('title') or '') for c in (mock.last_candidates or [])),
+              'E2E candidates 에 고른 제목·링크만', str(len(mock.last_candidates or [])))
+        check(mock.last_dept == 'research', 'E2E 다중 선택 대상 = 리서치팀', mock.last_dept)
+        wait_for(lambda: not page.is_disabled('#runBtn'), 15)
+
+        # 8-4) 🛍️ 체험단 조건 토글 + 캠페인별 스튜디오 넘기기
+        page.click('#pills button:has-text("체험단")')
+        page.wait_for_timeout(250)
+        check(page.is_visible('#reviewOpts'), 'E2E 체험단 빠른 조건 표시')
+        page.click('#reviewOpts [data-rv="type"][data-v="delivery"]')
+        page.click('#reviewOpts [data-rv="face"][data-v="off"]')
+        page.click('#reviewOpts [data-rv="area"][data-v="dongtan"]')
+        page.click('#reviewOpts [data-rv="n"][data-v="10"]')
+        rt = page.input_value('#taskInput')
+        check('체험단 10건' in rt and '배송형만' in rt and '얼굴노출' in rt and '동탄' in rt,
+              'E2E 조건 토글 → 지시문 자동 반영', rt[:60])
+        w4 = mock.write_count
+        page.click('#runBtn')
+        check(wait_pump(page, lambda: mock.write_count > w4 and mock.last_filters, 15),
+              'E2E 구조화 filters 전달', str(mock.last_filters))
+        f = mock.last_filters or {}
+        check(f.get('n') == 10 and f.get('faceFree') is True and f.get('area') == '동탄' and f.get('type') == '배송형',
+              'E2E filters 값 정확(10건·얼굴X·동탄·배송형)', json.dumps(f, ensure_ascii=False))
+        wait_for(lambda: not page.is_disabled('#runBtn'), 15)
+        page.wait_for_timeout(300)
+        btn = page.locator('#reportBox button:has-text("이 캠페인으로 글 쓰기")')
+        check(btn.count() >= 1, 'E2E 캠페인마다 [✍️ 이 캠페인으로 글 쓰기]', str(btn.count()))
+        with ctx.expect_page() as pi:
+            btn.first.click()
+        pop = pi.value
+        try:
+            pop.wait_for_timeout(400)
+        except Exception:
+            pass
+        hs = page.evaluate("() => localStorage.getItem('fox_studio_handoff')")
+        hs = hs or ''
+        check('테스트 캠페인 A' in hs and '신청 한마디' in hs and '"cat":"revu"' in hs.replace(' ', ''),
+              'E2E 스튜디오 핸드오프 payload(캠페인·신청 한마디·revu)', hs[:60])
+        try:
+            pop.close()
+        except Exception:
+            pass
+
+        # 8-5) 📖 사용법 모달
+        page.click('#helpBtn')
+        page.wait_for_timeout(250)
+        hb = text(page, '#modalBody')
+        check(page.is_visible('#modal') and '8개 부서' in hb and '수익화 PRO팀' in hb and '단계별 명령 빌더' in hb,
+              'E2E 📖 사용법 모달 — 8부서·빌더·체크박스 안내')
+        page.click('#modalClose')
+        page.set_viewport_size({'width': 400, 'height': 884})
+        page.wait_for_timeout(300)
+        ov2 = page.evaluate('() => ({sw: document.documentElement.scrollWidth, iw: window.innerWidth})')
+        check(ov2['sw'] <= ov2['iw'] + 2, 'E2E 400px 전광판·빌더 포함 가로 넘침 없음', str(ov2))
+
+        # ⑤ 스크린샷 — PC 1280 · 모바일 400 (후보 패널은 콘텐츠팀에서)
+        page.set_viewport_size({'width': 1280, 'height': 1000})
+        page.click('#pills button:has-text("콘텐츠")')
+        page.wait_for_timeout(300)
         page.screenshot(path=shot.replace('.png', '_idea_pc.png'))
         ok('E2E 후보 패널 PC(1280) 스크린샷', shot.replace('.png', '_idea_pc.png'))
         page.set_viewport_size({'width': 400, 'height': 884})
         page.wait_for_timeout(350)
-        if not page.is_visible('#ideaBody'):
+        if not page.is_visible('#ideaBody') and page.is_visible('#ideaHead'):
             page.click('#ideaHead')
         try:
             page.locator('#ideaPanel').scroll_into_view_if_needed()
@@ -803,6 +1019,7 @@ def main():
     print('== 폭스 컴퍼니 회귀 검증 ==', flush=True)
     static_checks()
     unit_content_plan()
+    unit_depts()
     unit_grammar()
     unit_research_product_blogs()
     unit_review_conditions()

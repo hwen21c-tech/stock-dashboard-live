@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>🦊 폭스 컴퍼니 · 7부서 AI 오피스</title>
+<title>🦊 폭스 컴퍼니 · 8부서 AI 오피스</title>
 <meta name="theme-color" content="#0A0F1A" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <link rel="apple-touch-icon" href="/fox-company-apple-180.png" />
 <link rel="manifest" href="/fox-company-manifest.json" />
-<meta name="description" content="폭스 컴퍼니 — 7개 부서가 실측 자료로 일하는 24시간 AI 오피스. 일정·증시·콘텐츠·체험단·리서치·게임·운영." />
+<meta name="description" content="폭스 컴퍼니 — 8개 부서가 실측 자료로 일하는 24시간 AI 오피스. 일정·증시·콘텐츠·체험단·리서치·게임·운영·수익화." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%8A%3C/text%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <style>
@@ -343,7 +343,81 @@ a.tag.linkTag{text-decoration:none;border-color:var(--fox);color:var(--fox2);fon
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .foot{padding:8px 0 22px;font-size:10.5px;color:var(--muted);line-height:1.7}
 .foot b{color:var(--ink2)}
+/* ── 📊 상단 증시 전광판 (HTS 스트립) ───────── */
+.ticker{margin:9px 0 0;border:1px solid #22304A;border-radius:12px;background:linear-gradient(180deg,#0A1526,#0D1B2E);box-shadow:var(--shadow);overflow:hidden}
+.tk-strip{display:flex;align-items:stretch;min-width:0}
+.tk-phase{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:8px 10px;font-family:'Galmuri11',monospace;font-size:10px;letter-spacing:.3px;color:#0A1526;background:var(--fox);white-space:nowrap;line-height:1.25;text-align:center;justify-content:center}
+.tk-phase.pre{background:#F3C77B;color:#2A1A06}.tk-phase.live{background:#FF6B2C;color:#fff}.tk-phase.closed{background:#475569;color:#E2E8F0}
+.tk-items{display:flex;align-items:stretch;overflow-x:auto;min-width:0;flex:1;scrollbar-width:thin}
+.tk-cell{flex:0 0 auto;display:flex;flex-direction:column;gap:1px;padding:6px 11px;border-left:1px solid rgba(148,163,184,.18);min-width:104px}
+.tk-cell:first-child{border-left:0}
+.tk-k{font-size:9.5px;color:#8DA2C0;font-family:'Galmuri11',monospace;letter-spacing:.2px;white-space:nowrap}
+.tk-v{font-family:'Galmuri11',monospace;font-size:13px;font-weight:700;color:#EDF2FA;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tk-v.up{color:#FF7070}.tk-v.down{color:#5CA8FF}.tk-v.flat{color:#C3CFE2}
+.tk-s{font-size:9.5px;color:#93A7C4;white-space:nowrap;font-family:'Galmuri11',monospace}
+.tk-s b{font-weight:700;color:#B9C8DE}
+.tk-cell.themes{min-width:190px;max-width:300px}
+.tk-cell.themes .tk-v{font-family:inherit;font-size:11px;font-weight:700;overflow-wrap:anywhere;white-space:normal;line-height:1.4}
+.tk-time{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:1px;padding:6px 10px;border-left:1px solid rgba(148,163,184,.18);font-family:'Galmuri11',monospace;font-size:9px;color:#8DA2C0;white-space:nowrap}
+.tk-time b{color:#C3CFE2;font-size:10.5px;display:flex;align-items:center;gap:4px}
+.tk-dot{width:6px;height:6px;border-radius:50%;background:#22C55E;box-shadow:0 0 6px #22C55E;display:inline-block}
+.tk-dot.err{background:#FB7185;box-shadow:0 0 6px #FB7185}
+.ticker.loading .tk-v,.ticker.loading .tk-s{color:#586A86}
+html.light .ticker{background:linear-gradient(180deg,#0F1A2B,#132238)}
+
+/* ── 🧱 단계별 명령 빌더 ───────────────── */
+.builder .b-step{display:flex;gap:6px;align-items:flex-start;margin-top:6px;flex-wrap:wrap}
+.builder .b-step>.b-lbl{flex:0 0 46px;padding-top:5px}
+.b-lbl{font-size:10px;color:var(--muted);font-family:'Galmuri11',monospace;white-space:nowrap}
+.b-opts{display:flex;gap:4px;flex-wrap:wrap;flex:1;min-width:0}
+.b-opts button{font-size:11px;padding:5px 9px;border-radius:9px;border:1px solid var(--line2);background:var(--panel);white-space:nowrap}
+.b-opts button:hover{border-color:var(--fox)}
+.b-opts button[aria-pressed="true"]{background:var(--foxSoft);border-color:var(--fox);color:var(--fox2);font-weight:700}
+.b-row{display:flex;gap:5px;flex:1;min-width:0;flex-wrap:wrap}
+.b-row input[type=text]{flex:1 1 130px;min-width:0;border-radius:9px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:6px 9px;font-size:11.5px}
+.b-row select{flex:0 0 auto;border-radius:9px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:5px 5px;font-size:11px}
+.b-prev{margin-top:7px;border:1px dashed var(--line2);border-radius:9px;background:var(--panel);padding:6px 8px;font-size:11px;color:var(--ink2);line-height:1.5;overflow-wrap:anywhere}
+.b-prev b{color:var(--gold);font-family:'Galmuri11',monospace;font-size:10px}
+.b-acts{display:flex;gap:5px;margin-top:6px;align-items:center}
+.b-acts .runbtn{flex:1;padding:7px 10px;font-size:12px;box-shadow:0 2px 0 #8E2C05}
+
+/* ── ☑ 후보 체크박스 · 선택 딥서치 ───────── */
+.idcard .idtop{display:flex;gap:6px;align-items:flex-start}
+.idcard .idcb{flex:0 0 auto;width:16px;height:16px;margin:1px 0 0;accent-color:var(--fox);cursor:pointer}
+.idcard .idmain{flex:1;min-width:0}
+.idcard.picked{border-color:var(--fox);background:color-mix(in srgb,var(--fox) 9%,var(--panel))}
+.idcard.picked .idtt{color:var(--fox2)}
+.idea-selbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;border:1px solid var(--line2);background:var(--panel3);border-radius:9px;padding:5px 7px}
+.idea-selbar .cnt{font-size:10.5px;color:var(--muted);font-family:'Galmuri11',monospace;margin-right:auto}
+.idea-selbar button{font-size:10.5px;padding:4px 8px;border-radius:7px;border:1px solid var(--line2);background:var(--panel);white-space:nowrap}
+.idea-selbar button.deep{color:var(--info);border-color:color-mix(in srgb,var(--info) 45%,var(--line));font-weight:700}
+.idea-selbar button.deep:hover{border-color:var(--info)}
+.idea-selbar button:disabled{opacity:.45;cursor:not-allowed}
+
+/* ── 🛍️ 체험단 빠른 조건 토글 ───────── */
+.revopt .rv-grp{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:5px}
+.revopt .rv-grp>.b-lbl{flex:0 0 52px;padding-top:4px}
+.revopt .rv-grp button{font-size:10.5px;padding:4px 8px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);white-space:nowrap}
+.revopt .rv-grp button:hover{border-color:var(--fox)}
+.revopt .rv-grp button[aria-pressed="true"]{background:var(--foxSoft);border-color:var(--fox);color:var(--fox2);font-weight:700}
+.revopt .rv-sum{margin-top:7px;font-size:10.5px;color:var(--info);background:var(--infoSoft);border:1px solid color-mix(in srgb,var(--info) 35%,var(--line));border-radius:8px;padding:4px 7px;overflow-wrap:anywhere}
+
+/* ── 📖 사용법 모달 내용 ───────── */
+.help .hsec{border:1px solid var(--line);border-radius:11px;background:var(--panel2);padding:9px 10px}
+.help .hsec h3{margin:0 0 4px;font-size:12.5px;color:var(--gold)}
+.help .hsec p,.help .hsec li{font-size:11.5px;color:var(--ink2);line-height:1.55;margin:0}
+.help .hsec ul{margin:4px 0 0;padding-left:15px}
+.help .htab{width:100%;border-collapse:collapse;font-size:11px}
+.help .htab th,.help .htab td{border-top:1px solid var(--line);padding:4px 5px;text-align:left;vertical-align:top;color:var(--ink2)}
+.help .htab th{color:var(--muted);font-family:'Galmuri11',monospace;font-size:9.5px;border-top:0}
+.help .htab td:first-child{white-space:nowrap;font-weight:700;color:var(--ink)}
+.help .kbd{display:inline-block;font-family:'Galmuri11',monospace;font-size:10px;border:1px solid var(--line2);border-radius:5px;padding:0 4px;background:var(--panel3);color:var(--fox2)}
 @media(max-width:720px){
+  .tk-cell{min-width:90px;padding:5px 8px}
+  .tk-v{font-size:12px}
+  .tk-phase{padding:6px 7px;font-size:9px}
+  .tk-cell.themes{min-width:150px;max-width:210px}
+  .builder .b-step>.b-lbl{flex-basis:100%;padding-top:0}
   .wrap{padding:0 8px}
   .mbar-h{flex-wrap:wrap;row-gap:4px}
   .mbar-h .ttl{white-space:nowrap}
@@ -371,13 +445,13 @@ a.tag.linkTag{text-decoration:none;border-color:var(--fox);color:var(--fox2);fon
       <span class="mark" aria-hidden="true">🦊</span>
       <div>
         <h1>FOX COMPANY <span style="color:var(--fox)">·</span> 폭스 컴퍼니</h1>
-        <div class="sub">7부서 · 24시간 365일 실전 자동화 오피스</div>
+        <div class="sub">8부서 · 24시간 365일 실전 자동화 오피스</div>
       </div>
     </div>
 
     <div class="hstat" aria-label="실시간 상태">
       <span class="chip-count work" title="지금 일하는 직원"><span aria-hidden="true">🟢</span> Working <b id="cWork">0</b></span>
-      <span class="chip-count idle" title="대기 중"><span aria-hidden="true">⚪</span> Idle <b id="cIdle">7</b></span>
+      <span class="chip-count idle" title="대기 중"><span aria-hidden="true">⚪</span> Idle <b id="cIdle">8</b></span>
       <span class="chip-count appr" title="결재 대기 산출물"><span aria-hidden="true">⏳</span> 결재 <b id="cAppr">0</b></span>
       <button type="button" class="chip-count err" id="cErrBox" title="지금 해소되지 않은 오류 — 누르면 활동 로그에서 내용을 봅니다" aria-label="오류 내용 보기"><span aria-hidden="true">⚠️</span> 오류 <b id="cErr">0</b></button>
     </div>
@@ -388,6 +462,7 @@ a.tag.linkTag{text-decoration:none;border-color:var(--fox);color:var(--fox2);fon
     </div>
 
     <div class="ctrls">
+      <button type="button" class="iconbtn" id="helpBtn" title="8부서 역할·명령 빌더·후보 체크박스·스튜디오 연동 사용법"><span aria-hidden="true">📖</span><span class="lab">사용법</span></button>
       <div class="spd" style="display:flex;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:2px" role="group" aria-label="연출 속도">
         <button type="button" data-speed="1" aria-pressed="true" style="padding:3px 7px;border-radius:7px;font-family:Galmuri11,monospace;font-size:10.5px">1x</button>
         <button type="button" data-speed="2" aria-pressed="false" style="padding:3px 7px;border-radius:7px;font-family:Galmuri11,monospace;font-size:10.5px">2x</button>
@@ -400,6 +475,23 @@ a.tag.linkTag{text-decoration:none;border-color:var(--fox);color:var(--fox2);fon
 </header>
 
 <div class="wrap">
+  <!-- 📊 상단 실시간 증시 전광판 — 증권사 HTS/MTS 스트립 (코스피·코스닥·야간선물·원/달러·상승/하락·거래대금·주도 테마) -->
+  <section class="ticker loading" id="ticker" aria-label="실시간 증시 전광판">
+    <div class="tk-strip">
+      <div class="tk-phase" id="tkPhase">장 상태</div>
+      <div class="tk-items" id="tkItems">
+        <div class="tk-cell"><span class="tk-k">코스피</span><span class="tk-v">—</span><span class="tk-s">불러오는 중</span></div>
+        <div class="tk-cell"><span class="tk-k">코스닥</span><span class="tk-v">—</span><span class="tk-s">불러오는 중</span></div>
+        <div class="tk-cell"><span class="tk-k">야간선물</span><span class="tk-v">—</span><span class="tk-s">불러오는 중</span></div>
+        <div class="tk-cell"><span class="tk-k">원/달러</span><span class="tk-v">—</span><span class="tk-s">불러오는 중</span></div>
+        <div class="tk-cell"><span class="tk-k">상승/하락</span><span class="tk-v">—</span><span class="tk-s">불러오는 중</span></div>
+        <div class="tk-cell"><span class="tk-k">거래대금</span><span class="tk-v">—</span><span class="tk-s">불러오는 중</span></div>
+        <div class="tk-cell themes"><span class="tk-k">주도 테마 Top3</span><span class="tk-v">불러오는 중…</span><span class="tk-s" id="tkThemeSrc">—</span></div>
+      </div>
+      <div class="tk-time"><b><i class="tk-dot" id="tkDot"></i><span id="tkConn">연결 중</span></b><span id="tkTime">--:--:--</span></div>
+    </div>
+  </section>
+
   <!-- 🌅 출근 1초 요약 -->
   <section class="mbar" id="mbar" aria-label="출근 1초 요약">
     <div class="mbar-h">
@@ -433,7 +525,7 @@ a.tag.linkTag{text-decoration:none;border-color:var(--fox);color:var(--fox2);fon
       </div>
 
       <div class="cwrap" id="cwrap">
-        <canvas id="office" role="img" aria-label="폭스 컴퍼니 오픈 오피스 평면도 — 라운지·키친·관리자 데스크·회의 테이블·탁구대·리셉션과 7개 부서 좌석"></canvas>
+        <canvas id="office" role="img" aria-label="폭스 컴퍼니 오픈 오피스 평면도 — 라운지·키친·관리자 데스크·회의 테이블·탁구대·리셉션과 8개 부서 좌석"></canvas>
         <div class="tip hidden" id="tip" aria-hidden="true">
           <div class="t1"><span id="tipName">부서</span><i id="tipStatus">대기</i></div>
           <div class="t2" id="tipLine">—</div>
@@ -489,6 +581,83 @@ a.tag.linkTag{text-decoration:none;border-color:var(--fox);color:var(--fox2);fon
           </div>
         </div>
 
+        <!-- 🛍️ 체험단·리뷰팀 — 프롬프트 없이 조건을 눌러 정확히 반영 -->
+        <div class="card revopt hidden" id="reviewOpts" data-open="1">
+          <div class="h-eyebrow">🛍️ 빠른 조건 <span class="badge" id="revBadge">동탄·4인 가족</span></div>
+          <div class="rv-grp" role="group" aria-label="배송·방문 유형">
+            <span class="b-lbl">유형</span>
+            <button type="button" data-rv="type" data-v="any" aria-pressed="true">방문형 포함</button>
+            <button type="button" data-rv="type" data-v="delivery" aria-pressed="false">배송형만</button>
+          </div>
+          <div class="rv-grp" role="group" aria-label="얼굴 노출">
+            <span class="b-lbl">얼굴노출</span>
+            <button type="button" data-rv="face" data-v="any" aria-pressed="true">무관</button>
+            <button type="button" data-rv="face" data-v="off" aria-pressed="false">얼굴노출 X</button>
+          </div>
+          <div class="rv-grp" role="group" aria-label="지역">
+            <span class="b-lbl">지역</span>
+            <button type="button" data-rv="area" data-v="all" aria-pressed="true">전체</button>
+            <button type="button" data-rv="area" data-v="dongtan" aria-pressed="false">동탄</button>
+          </div>
+          <div class="rv-grp" role="group" aria-label="개수">
+            <span class="b-lbl">개수</span>
+            <button type="button" data-rv="n" data-v="5" aria-pressed="true">5개</button>
+            <button type="button" data-rv="n" data-v="10" aria-pressed="false">10개</button>
+          </div>
+          <div class="rv-sum" id="revSum">체험단 5건 · 방문형 포함 · 얼굴노출 무관 · 지역 전체</div>
+          <div class="small" id="revNote" style="margin-top:5px">조건을 누르면 아래 지시문에 바로 반영됩니다. [🚀 지시 실행]만 누르면 됩니다.</div>
+        </div>
+
+        <!-- 🧱 단계별 명령 빌더 — 작업 유형 → 주제 → 개수(N건 중 M건) → 출력 방식 (리서치·콘텐츠팀) -->
+        <div class="card builder hidden" id="builderPanel" data-open="0">
+          <button type="button" class="idea-h" id="builderHead" aria-expanded="false" aria-controls="builderBody">
+            <span class="h-eyebrow" style="margin:0">🧱 단계별 명령 빌더</span>
+            <span class="badge" id="builderBadge">4단계</span>
+            <span class="caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="idea-b" id="builderBody" hidden>
+            <div class="b-step">
+              <span class="b-lbl">1 작업</span>
+              <div class="b-opts" role="group" aria-label="작업 유형">
+                <button type="button" data-btype="news" aria-pressed="true">📰 기사</button>
+                <button type="button" data-btype="blog" aria-pressed="false">🟢 블로그</button>
+                <button type="button" data-btype="shop" aria-pressed="false">🛍️ 쇼핑커넥트</button>
+                <button type="button" data-btype="topic" aria-pressed="false">🧠 주제탐색</button>
+              </div>
+            </div>
+            <div class="b-step">
+              <span class="b-lbl">2 주제</span>
+              <div class="b-row">
+                <input id="bKw" type="text" maxlength="40" placeholder="주제·키워드 (예: 전고체 배터리 / 아기 치약)" aria-label="빌더 주제·키워드" />
+              </div>
+            </div>
+            <div class="b-step">
+              <span class="b-lbl">3 개수</span>
+              <div class="b-row">
+                <select id="bPool" aria-label="찾을 후보 수">
+                  <option value="5">5건 찾기</option><option value="10" selected>10건 찾기</option><option value="20">20건 찾기</option>
+                </select>
+                <select id="bPick" aria-label="최종 선별 수">
+                  <option value="1">1건 선별</option><option value="3" selected>3건 선별</option><option value="5">5건 선별</option>
+                </select>
+              </div>
+            </div>
+            <div class="b-step">
+              <span class="b-lbl">4 출력</span>
+              <div class="b-opts" role="group" aria-label="출력 방식">
+                <button type="button" data-bout="report" aria-pressed="true">📄 보고서</button>
+                <button type="button" data-bout="blog" aria-pressed="false">✍️ 블로그 원고</button>
+                <button type="button" data-bout="shorts" aria-pressed="false">🎬 쇼츠 대본</button>
+              </div>
+            </div>
+            <div class="b-prev" id="bPrev"><b>지시 미리보기</b><br>—</div>
+            <div class="b-acts">
+              <button type="button" class="sbtn" id="bFill">📝 지시창에</button>
+              <button type="button" class="runbtn" id="bRun">🚀 바로 실행</button>
+            </div>
+          </div>
+        </div>
+
         <!-- 🔎 후보 탐색 — 기사·블로그·쇼핑 후보를 먼저 찾아 클릭 한 번으로 딥서치 (리서치·콘텐츠팀) -->
         <div class="card idea hidden" id="ideaPanel" data-open="0">
           <button type="button" class="idea-h" id="ideaHead" aria-expanded="false" aria-controls="ideaBody">
@@ -503,7 +672,13 @@ a.tag.linkTag{text-decoration:none;border-color:var(--fox);color:var(--fox2);fon
               <button type="button" data-idea="blog">🟢 블로그 후보</button>
               <button type="button" data-idea="shop">🛍️ 쇼핑 커넥트</button>
             </div>
-            <div class="idea-note" id="ideaNote">후보를 고르고 <b>🔍 바로 딥서치</b>를 누르면 리서치팀이 그 후보만 보고 일합니다.</div>
+            <div class="idea-selbar" id="ideaSelBar">
+              <span class="cnt" id="ideaSelCount">선택 0개</span>
+              <button type="button" id="ideaSelAll">☑ 전체</button>
+              <button type="button" id="ideaSelNone">지우기</button>
+              <button type="button" class="deep" id="ideaSelRun" disabled>🔍 선택한 0개 딥서치하기</button>
+            </div>
+            <div class="idea-note" id="ideaNote">후보를 고르고 <b>🔍 바로 딥서치</b>를 누르면 리서치팀이 그 후보만 보고 일합니다. 여러 개는 <b>체크박스</b>로 골라 한 번에 넘기세요.</div>
             <div class="idlist" id="ideaList"></div>
           </div>
         </div>
@@ -602,7 +777,7 @@ a.tag.linkTag{text-decoration:none;border-color:var(--fox);color:var(--fox2);fon
   </main>
 
   <p class="foot">
-    <b>폭스 컴퍼니 v4</b> — 7부서가 각자의 실측 자료(업무 대시보드 · 관제탑 · 체험단 수집 · 구글뉴스 RSS · 구글 브릿지)로 일합니다.
+    <b>폭스 컴퍼니 v5</b> — 8부서가 각자의 실측 자료(업무 대시보드 · 관제탑 · 체험단 수집 · 구글뉴스 RSS · 구글 브릿지)로 일합니다.
     밝은 오픈 오피스 평면도에서 직원을 누르면 말풍선 창이 열립니다.
     숫자는 자료에 있는 것만 쓰고, Gemini 가 응답하지 않으면 규칙 조립으로 사실만 적습니다.
   </p>
