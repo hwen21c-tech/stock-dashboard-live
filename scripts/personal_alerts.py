@@ -658,15 +658,17 @@ def build_preopen(tabs, idx, now):
         return None
     lines = []
     # 1) 전일 지수 · 간밤 선물
-    bits = []
+    bits, notes = [], []
     ib = idx_brief(idx)
     if ib:
         bits.append(ib)
+        notes.append("지수 전일 마감")
     nb = night_futures_brief(tabs)
     if nb:
         bits.append(nb)
+        notes.append("선물 간밤")
     if bits:
-        lines.append("· " + " · ".join(bits) + " (지수 전일 마감 · 선물 간밤)")
+        lines.append("· " + " · ".join(bits) + (f" ({' · '.join(notes)})" if notes else ""))
 
     def _pctv(it):
         v = num((it or {}).get("changePct"))
