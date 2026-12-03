@@ -16,6 +16,8 @@
   python3 sd_live/scripts/verify_studio_handoff.py --no-gen           # 로컬 · 생성 없이 화면/가드만
   python3 sd_live/scripts/verify_studio_handoff.py --url https://stock-dashboard-live-bice.vercel.app/content-v2.html
   python3 sd_live/scripts/verify_studio_handoff.py --url https://hwen21c-tech.github.io/stock-dashboard/preview-content-v2.html
+  python3 sd_live/scripts/verify_studio_handoff.py --url .../preview-content-v2.html --static-gen
+      · 정적(Pages) 버전은 Gemini 를 브라우저가 직접 부르므로, 키·응답을 목킹해 '프롬프트에 증시 값·양식 뼈대가 없는지'를 본다.
 """
 import json
 import os
@@ -143,6 +145,9 @@ def main():
     args = sys.argv[1:]
     url = args[args.index('--url') + 1] if '--url' in args else ''
     do_gen = '--no-gen' not in args
+    static_gen = '--static-gen' in args
+    if static_gen:
+        do_gen = True
     local = not url
     proc = None
     if local:
@@ -184,6 +189,35 @@ def main():
                     route.continue_()
 
             page.route('**/api/company-task*', on_route)
+
+            CAND_BODY = {
+                'titles': [{'type': '호기심형', 'text': '나눔접시 중·대, 무엇이 다를까'},
+                           {'type': 'SEO형', 'text': '빅토리아 나눔접시 중 대 비교 3가지'},
+                           {'type': '친근형', 'text': '반찬 담을 접시, 이거 하나만 보세요'}],
+                'tags': ['나눔접시', '빅토리아', '주방그릇', '반찬접시', '4인식기', '중대비교', '식세기', '국물접시', '살림템', '주방살림'],
+                'seoKeywords': ['빅토리아 나눔접시', '나눔접시 중 대', '반찬 접시 추천'],
+                'gaps': ['대부분 용량만 비교한다 — 국물 높이를 빠뜨린다', '식세기 사용 후 변색을 안 쓴다'],
+                'stickers': [{'id': 'cook_start', 'where': '도입부'}],
+                'body': ('## 왜 나눔접시인가\n나눔접시는 국물이 새지 않는 턱이 핵심입니다. 반찬을 덜어 담을 때 '
+                         '국물이 흘러 상이 젖는 일이 없습니다. 중과 대의 차이는 지름과 무게에서 갈립니다.\n\n'
+                         '## 중과 대, 무엇이 다른가\n| 구분 | 중 | 대 |\n|---|---|---|\n| 지름 | 21cm | 25cm |\n'
+                         '| 무게 | 480g | 640g |\n| 인원 | 2~3인 | 4인 |\n\n'
+                         '## 구매 전 확인\n식기세척기 대응 여부와 전자레인지 사용 가능 여부를 확인하세요. '
+                         '바닥면 미끄럼 방지 코팅이 있으면 상에서 밀리지 않습니다.\n\n'
+                         '## 정리\n반찬을 두 가지 이상 담는다면 대, 국물 요리를 자주 담는다면 중이 낫습니다. '
+                         '가격 차이는 세트 구성에 따라 달라지므로 결제 전 총액을 확인하세요.'),
+                'warnings': [],
+            }
+            gem_reqs = []
+
+            def on_gem(route_):
+                gem_reqs.append(route_.request.post_data or '')
+                payload = 'data: ' + json.dumps({'candidates': [{'content': {'parts': [{'text': json.dumps(CAND_BODY, ensure_ascii=False)}]}, 'finishReason': 'STOP'}]}, ensure_ascii=False) + '\n\n'
+                route_.fulfill(status=200, content_type='text/event-stream', body=payload)
+
+            if static_gen:
+                page.route('**generativelanguage.googleapis.com/**', on_gem)
+                ctx.add_init_script("try{localStorage.setItem('cs_gemini_api_key','test-key-000000');}catch(e){}")
             ctx.add_init_script("localStorage.setItem('fox_studio_handoff', %s);" % json.dumps(json.dumps(HANDOFF, ensure_ascii=False), ensure_ascii=False))
             if local or 'vercel.app' in url:
                 ctx.add_init_script("try{localStorage.removeItem('content_lc5_active_v1');}catch(e){}")
@@ -239,6 +273,17 @@ def main():
                         break
                     time.sleep(0.3)
                     waited += 0.3
+                if static_gen:
+                    prompt_txt = ' '.join(gem_reqs)
+                    check(bool(prompt_txt.strip()), '정적 생성 요청 캡처(Gemini)', '%d건' % len(gem_reqs))
+                    phr = [w for w in ['5,461', '야간선물', '야간 선물', '코스피', '코스닥'] if w in prompt_txt]
+                    check(not phr, '정적 프롬프트에 증시 값 0건', '0건' if not phr else '남음: ' + ', '.join(phr))
+                    check('말투·호흡·줄바꿈' in prompt_txt, '정적 프롬프트 · 양식은 말투·호흡만(rhythmOnly)', 'rhythmOnly 적용')
+                    struct_injected = ('구성 뼈대(위에서부터 이 순서대로' in prompt_txt
+                                       or '- 준비물 — ' in prompt_txt
+                                       or '반드시 넣는 블록' in prompt_txt)
+                    check(not struct_injected, '정적 프롬프트 · 양식 구성 뼈대(준비물·따라하기) 미주입',
+                          '구성 뼈대 미주입' if not struct_injected else '주입됨')
                 gen_pay = None
                 for r in reqs:
                     try:
@@ -248,7 +293,7 @@ def main():
                     if j.get('action') == 'blog':
                         gen_pay = j
                         break
-                if gen_pay:
+                if gen_pay and not static_gen:
                     check(gen_pay.get('theme') != 'stock', '생성 payload · theme 이 stock 이 아님', str(gen_pay.get('theme')))
                     check(gen_pay.get('category') == 'shopping', '생성 payload · category=shopping', str(gen_pay.get('category')))
                     check(not gen_pay.get('foxPunch'), '생성 payload · foxPunch 없음', repr(gen_pay.get('foxPunch')))
@@ -256,7 +301,7 @@ def main():
                     ph = [w for w in STOCK_WORDS if w in pj]
                     check(not ph, '생성 payload 에 증시 데이터 0건', '0건' if not ph else '남음: ' + ', '.join(ph))
                     check('stockGuard' in pj or gen_pay.get('theme') == 'life', '생성 payload · 생활 가드 표시', str(gen_pay.get('stockGuard') or gen_pay.get('theme')))
-                else:
+                elif not static_gen:
                     bad('생성 요청 payload 캡처', 'action=blog 요청을 못 잡음 (요청 %d건)' % len(reqs))
                 check(len(body_txt.strip()) > 400, 'AI 본문 생성 완료', '%d자 (%.1f초)' % (len(body_txt), waited))
                 bh = [w for w in ['야간선물', '야간 선물', '코스피', '코스닥', '5,461'] if w in body_txt]
