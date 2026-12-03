@@ -607,7 +607,8 @@ def theme_names(tabs):
 
 
 def supply_map(tabs):
-    """code → '외인 +82억 · 기관 +7억' (홍인기 D+0 리더의 가집계 수급) — 없으면 빠진다."""
+    """code → '외인 +82억 · 기관 +7억' — 만줬 4대 기준의 '수급' 간을 실데이터로만 채운다.
+    우선순위: 홍인기 D+0 리더의 가집계 라벨 → 종가배팅 수급주도주(장 마감 뒤에도 남는 값)."""
     out = {}
     ih = tabs.get("intradayHong") or {}
     for it in (ih.get("leader") or []):
@@ -618,6 +619,22 @@ def supply_map(tabs):
         label = str(sup.get("label") or "").strip() if isinstance(sup, dict) else ""
         if c and label and label not in ("-", "—"):
             out[c] = label
+    cp = tabs.get("closingPicks") or {}
+    for it in ((cp.get("supplyTrack") or []) if isinstance(cp, dict) else []):
+        if not isinstance(it, dict):
+            continue
+        c = str(it.get("code") or "").strip()
+        if not c or c in out:
+            continue
+        f, o = num(it.get("foreignEok")), num(it.get("organEok"))
+        if f is None and o is None:
+            continue
+        segs = []
+        if f is not None:
+            segs.append(f"외인 {f:+.0f}억")
+        if o is not None:
+            segs.append(f"기관 {o:+.0f}억")
+        out[c] = " · ".join(segs)
     return out
 
 
