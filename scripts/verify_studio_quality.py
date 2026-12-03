@@ -171,7 +171,8 @@ def main():
         proc, url = start_dev_server()
     base = url.split('/content-v2.html')[0]
     os.makedirs(SHOT_DIR, exist_ok=True)
-    check_api_params(base)
+    if local or 'vercel.app' in base:
+        check_api_params(base)   # 정적 Pages 는 서버 API 가 없다 — 브라우저 Gemini 로 돈다
 
     from playwright.sync_api import sync_playwright
 
