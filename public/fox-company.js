@@ -1543,10 +1543,15 @@
     var n = 0;
     DEPTS.forEach(function (d) {
       var e = state.lastError[d.key] || '';
-      if (e && isNetErr(e) && !((state.desks[d.key] || {}).error)) {
+      var deskErr = (state.desks[d.key] || {}).error || '';
+      if (e && isNetErr(e) && !deskErr) {
         state.lastError[d.key] = '';
         state.lastErrorAt[d.key] = 0;
         if (state.status[d.key] === 'bad') state.status[d.key] = 'idle';
+        n++;
+      } else if (!e && state.status[d.key] === 'bad' && !deskErr) {
+        // 원인(자료원 오류·연결 실패)이 사라졌으면 표시도 되돌린다
+        state.status[d.key] = 'idle';
         n++;
       }
     });
