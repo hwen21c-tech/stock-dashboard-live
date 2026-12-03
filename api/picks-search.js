@@ -31,6 +31,16 @@ const CATALOG_URL = (id) => `https://price.enuri.com/catalog/${encodeURIComponen
 
 const EXCLUDE_CONDI = /(중고|렌탈|임대|반납|해외구매|전시|리퍼)/;
 
+/** 에누리 상품 링크 — link 가 이미 절대주소인 경우 앞에 도메인을 또 붙이지 않는다(2026-12-03). */
+function absEnuriUrl(link, id) {
+  const t = String(link == null ? '' : link).trim();
+  if (/^https?:\/\//i.test(t)) return t;
+  if (/^\/\//.test(t)) return 'https:' + t;
+  if (/^\//.test(t)) return 'https://price.enuri.com' + t;
+  if (t) return 'https://price.enuri.com/' + t.replace(/^\/+/, '');
+  return 'https://price.enuri.com/catalog/' + encodeURIComponent(String(id || ''));
+}
+
 function cleanText(s) {
   return String(s || '')
     .replace(/\\u0026/g, '&')
@@ -121,7 +131,7 @@ function parseSearchList(html, limit) {
       condi: cleanText(it.condiName),
       listPrice: price,
       image: thumb.imageUrl || thumb.fallbackImageUrl || '',
-      url: 'https://price.enuri.com' + (it.link || `/catalog/${id}`),
+      url: absEnuriUrl(it.link, id),
       mallCount: Number(it.mallCount) || 0,
       rating: Number(rt.ratingValue) || null,
       reviewCount: Number(rt.reviewCount) || null,

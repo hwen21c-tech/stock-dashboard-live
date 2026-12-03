@@ -152,11 +152,103 @@ async function caseReview() {
   }));
 }
 
+/* ── 3) 리서치: '경제·재테크 아이템 3개, 각 블로그 5개' — 쇼핑 안 감 · 무관한 글 0 ── */
+async function caseTopics() {
+  const TOPIC_TASK = '경제, 재테크 아이템으로 쓸만한 아이템 3개, 그리고 각 아이템에 대해 블로그 5개 선정해줘';
+  const NEWS = [
+    '연말정산 환급 늘리는 절세 전략 - 한경',
+    '청약 통장 금리 비교 2026 - 매경',
+    'ETF 배당 투자 시작 방법 - 서울경제',
+  ];
+  const UNRELATED = ['필라테스 스트레칭 루틴 공유', '아기 카시트 설치 후기'];
+  const calls = { enuri: [], naver: [] };
+  global.fetch = async (url) => {
+    const u = String(url);
+    if (u.indexOf('news.google.com/rss') >= 0) {
+      const items = NEWS.map((t, i) => '<item><title>' + t + '</title><link>https://news.test/' + i +
+        '</link><pubDate>Wed, 03 Dec 2026 10:00:00 GMT</pubDate><source>테스트뉴스</source></item>').join('');
+      return htmlRes('<rss><channel>' + items + '</channel></rss>');
+    }
+    if (u.indexOf('price.enuri.com') >= 0) { calls.enuri.push(u); return htmlRes(''); }
+    if (u.indexOf('search.naver.com') >= 0) {
+      const q = decodeURIComponent((u.match(/query=([^&]*)/) || [])[1] || '');
+      calls.naver.push(q);
+      const tok = q.split(' ').filter(Boolean);
+      const tag = 'q' + Math.abs(Array.from(q).reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)) % 100000;
+      const rel = [0, 1, 2, 3, 4].map((i) => (tok[0] || q) + ' ' + (tok[1] || '') + ' 활용 후기 ' + (i + 1));
+      return htmlRes(rel.concat(UNRELATED).map((t, i) => naverItem(i, t, 'blog-' + tag + '-' + i)).join(''));
+    }
+    if (u.indexOf('blog.naver.com') >= 0) {
+      const long = '본문 내용입니다. '.repeat(60);
+      return htmlRes('<html><head><title>테스트 블로그 글 : 네이버 블로그</title></head><body><div class="se-main-container"><p>' + long + '</p></div></body></html>');
+    }
+    return notFound();
+  };
+  const mod = require(MOD);
+  const r = await runWrite(mod, { action: 'write', dept: 'research', task: TOPIC_TASK }, false);
+  /* 에누리 실측 URL — 목록 응답 link 가 이미 절대주소여도 접두어를 또 붙이지 않는다 */
+  const SHOP = require(path.join(__dirname, '..', 'lib', 'shop-search.js'));
+  global.fetch = async (url) => {
+    const u = String(url);
+    if (u.indexOf('price.enuri.com/search') >= 0) {
+      const body = 'self.__next_f.push([1,"' + JSON.stringify({
+        initProductList: {
+          items: [{ id: '123', name: '테스트 상품', priceInfo: { price: 9900 },
+            link: 'https://www.enuri.com/move/Redirect.jsp?type=ex&cmd=move_30757401164&pl_no=30757401164', mallCount: 3 }],
+          listCount: { total: 1 },
+        },
+      }).replace(/"/g, '\\"') + '"]);';
+      return htmlRes(body);
+    }
+    return notFound();
+  };
+  const en = await SHOP.searchEnuri('테스트 상품', 1, false);
+  const enUrl = ((en && en.items && en.items[0] && en.items[0].url) || '');
+  /* 같은 상품 블로그 필터 — '유튜브'·'된다' 같은 일반어 하나로는 통과하지 않는다 */
+  const dive = { items: [
+    { title: '한국경제신문사 친절한 성 기자의 유튜브 재테크 서평', snippet: '', blogName: 'a' },
+    { title: '필라테스 스트레칭 유튜브 추천', snippet: '된다 있다', blogName: 'b' },
+    { title: '아기 카시트 유튜브 후기', snippet: '', blogName: 'c' },
+    { title: '유튜브 재테크 채널 고르는 법', snippet: '', blogName: 'd' },
+  ] };
+  const kept = mod.sameProductBlogs(dive, '한국경제신문사 친절한 성 기자의 유튜브 재테크').map((x) => x.title);
+  /* 상품명 전체로 판정 — 스펙 말(무타공·클립형)만 겹치는 다른 제품은 빠진다 */
+  const leak = { items: [
+    { title: '책상 가방걸이, 무타공 클립형 설치 후기', snippet: '', blogName: 'x' },
+    { title: '홈캠 무타공 천장 설치 꿀팁(더블클릭 활용)', snippet: '', blogName: 'y' },
+    { title: '코지템 디베르 행주 거치대 실사용 후기', snippet: '키친타월 걸이', blogName: 'z' },
+  ] };
+  const kept2 = mod.sameProductBlogs(leak, '코지템 디베르 행주 키친타월 거치대 무타공 클립형').map((x) => x.title);
+  const rep = (r && r.report) || {};
+  const secs = rep.sections || [];
+  const topicSecs = secs.filter((s) => /소재 \d/.test(s.heading || ''));
+  const blogLines = (s) => (s.bullets || []).filter((b) => /^\d+\)/.test(b));
+  console.log(JSON.stringify({
+    ok: !!(r && r.ok),
+    wantsProduct: mod.wantsProductResearch(TOPIC_TASK),
+    plan: mod.topicBlogPlan(TOPIC_TASK),
+    enuriCalls: calls.enuri.length,
+    naverQueries: calls.naver,
+    title: rep.title, headline: rep.headline,
+    summary: rep.summary || [],
+    topicCount: topicSecs.length,
+    perTopic: topicSecs.map((s) => ({ heading: s.heading, n: blogLines(s).length, bullets: s.bullets })),
+    hasUnrelated: /필라테스|카시트/.test(JSON.stringify(rep)),
+    artText: (r && r.artifact) ? '' : '',
+    deliverable: (rep.deliverable && rep.deliverable.text) || '',
+    enUrl,
+    enDoublePrefix: /enuri\.comhttps?:\/\//i.test(enUrl),
+    kept,
+    kept2,
+  }));
+}
+
 (async () => {
   const which = process.argv[2] || 'research';
   try {
     if (which === 'research') await caseResearch();
     else if (which === 'review') await caseReview();
+    else if (which === 'topics') await caseTopics();
     else { console.error('unknown case: ' + which); process.exit(2); }
   } catch (e) {
     console.error('CASE_ERROR ' + (e && e.stack ? e.stack : e));
