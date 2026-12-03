@@ -3980,7 +3980,8 @@
       : (tl ? '테마 자료 없음' : '불러오는 중…');
     th.appendChild(tv);
     var src = el('span', 'tk-s');
-    src.textContent = tl ? (tl.generatedAtKst ? tl.generatedAtKst + ' KST 기준' : 'tabs-live') : '—';
+    /* 테마 셀에는 시각을 또 쓰지 않는다(오른쪽 시계와 중복) — 출처만 짧게 */
+    src.textContent = tl ? (themes.length ? '실시간 테마 랭킹' : '테마 자료 없음') : '—';
     th.appendChild(src);
     host.appendChild(th);
 
