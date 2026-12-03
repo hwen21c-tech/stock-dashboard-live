@@ -1541,8 +1541,9 @@ def build_idx_late(tabs, idx, now):
         lines.append(f"· 과대낙폭: 없음 (지수 대비 -{IDX_DROP_GAP}%p 이상 밀린 지수주 없음)")
     if best:
         extra = f" · 고가 대비 {(best['price'] / best['high'] - 1) * 100:+.2f}%" if best.get("high") else ""
+        rel = f" · 지수 대비 {best['gap']:+.2f}%p" if best.get("gap") is not None else ""
         lines.append(f"· 반등 탄력 1등: <b>{esc(best['name'])}</b> {pct(best['pct'])}"
-                     f" · 당일 저점 대비 +{best['rb']:.2f}%{extra}")
+                     f" · 당일 저점 대비 +{best['rb']:.2f}%{rel}{extra}")
     lines.append(f"· 확인 {len(rows)}종목 · 기준 {now:%H:%M} 실측 — 지수와 어긋난 지수주/막판 반등 탄력")
     return (f"🎯 <b>장 막판 지수주 체크</b> · {now:%H:%M}"
             + "\n" + "\n".join(lines) + f"\n\n관제탑 → {DASH}"), None
