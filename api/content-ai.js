@@ -22,9 +22,12 @@ const SHOP = require('../lib/shop-search');   /* 🛍️🖼️ 에누리 실상
 const API_ROOT = 'https://generativelanguage.googleapis.com/v1beta/models/';
 const PRIMARY_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 // 429/타임아웃/오류 시 자동 폴백 — 1순위 lite-latest(3초대 응답) → 3 Flash(더 좋은 문장)
-const FALLBACK_MODELS = ['gemini-flash-lite-latest', 'gemini-3-flash-preview'];
+// 2026-12-03: 3.8-flash 503 + lite-latest 503 + 3-flash-preview 429 가 겹쳐 '2차 검수'가 멈춘 사고 → 2.5 계열까지 내려간다.
+// 같은 날 실측: 3.8/3.7/3-flash-preview = 429 · 3.5-flash = 503 · **3.6-flash = 200 정상** · 2.5 계열 = 404(신규 사용자 불가)
+//   → 3.6 을 lite 보다 먼저 둔다(먼저 닿는 정상 모델이 문장 품질을 지킨다).
+const FALLBACK_MODELS = ['gemini-3.6-flash', 'gemini-flash-lite-latest', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 // thinkingConfig 를 400 INVALID_ARGUMENT 로 거절하는 모델 (실측 2026-11-17)
-const THINKING_UNSUPPORTED = ['gemini-flash-lite-latest'];
+const THINKING_UNSUPPORTED = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
 // 응답 속도를 3~5초대로 낮추기 위한 thinking 예산 (3.8 Flash 는 기본 thinking 때문에 첫 토큰이 10초+ 걸린다)
 const THINKING_OFF = { thinkingBudget: 0 };
 const DEADLINE_MS = 50000; // Vercel maxDuration 60s 안에서 안전하게(직렬화·네트워크 여유 10초)
