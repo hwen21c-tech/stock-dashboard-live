@@ -21,7 +21,12 @@
   if (window.EnvelopeTab && window.EnvelopeTab.version) return;
 
   var VERSION = '1.0.0';
-  var DATA_URL = '/data/envelope-latest.json';
+  /* 데이터 경로는 페이지 기준 상대 경로로 만든다 — GitHub Pages 는 /stock-dashboard/ 하위 경로에서 서빙되고,
+     Vercel 은 루트라 고정 '/data/...' 를 쓰면 Pages 에서 404 가 난다. */
+  var DATA_URL = (function () {
+    try { return new URL('data/envelope-latest.json', document.baseURI).toString(); }
+    catch (e) { return 'data/envelope-latest.json'; }
+  })();
   var LIVE_URL = '/api/stock-live';
   var CHART_URL = '/api/stock-chart';
   var LIVE_MS = 20000;
