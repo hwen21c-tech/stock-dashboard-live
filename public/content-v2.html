@@ -35172,6 +35172,11 @@ var CSVoice = (function () {
     }
     out.push({ label: '제목', path: 'bannerTitle', v: t.bannerTitle });
     out.push({ label: '요약 문장', path: 'bannerLine', v: t.bannerLine, area: true });
+    if (res.density === 'full') {
+      (t.flow || []).forEach(function (x, i) {
+        out.push({ label: '시간대 흐름 ' + (i + 1), path: 'flow.' + i, v: x, area: true });
+      });
+    }
     (t.themes || []).forEach(function (x, i) {
       out.push({ label: '테마 ' + (i + 1) + ' — ' + x.name, path: 'themes.' + i + '.line', v: x.line });
     });
