@@ -269,10 +269,30 @@ def scenario_thresholds():
     check("⑧ 하루 상한(6종목) 넘으면 보내지 않는다", ev == [] and "상한" in str(note), f"ev={ev} note={note}")
 
 
+def scenario_news_pick():
+    print("\n[4] 뉴스 선택 — 재료 말(수주·계약…) 기사 우선")
+    at = _dt.datetime(2026, 12, 3, 18, 30, tzinfo=KST)
+    mod, _holder = load(at)
+
+    def two_items(url, timeout=15):
+        return ("<rss><channel>"
+                "<item><title>선호종목 사장단 주식보상 이어져 - 테스트일보</title>"
+                "<pubDate>Thu, 03 Dec 2026 09:20:00 GMT</pubDate><link>https://n/1</link></item>"
+                "<item><title>선호종목, 1,200억 수주 계약 체결 - 테스트경제</title>"
+                "<pubDate>Thu, 03 Dec 2026 08:00:00 GMT</pubDate><link>https://n/2</link></item>"
+                "</channel></rss>")
+
+    mod.fetch_text = two_items
+    after = _dt.datetime(2026, 12, 3, 15, 30, tzinfo=KST)
+    got = mod.news_after("선호종목", after)
+    check("재료 말이 있는 기사를 먼저 고른다", bool(got) and "수주" in got["title"], f"got={(got or {}).get('title')}")
+
+
 def main():
     scenario_midday()
     scenario_nxt()
     scenario_thresholds()
+    scenario_news_pick()
     print()
     if FAILED:
         print(f"결과: 실패 {len(FAILED)}건 → {FAILED}")

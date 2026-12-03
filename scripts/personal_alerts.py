@@ -1302,6 +1302,9 @@ def msg_supply_move(events, now):
 
 
 GOOGLE_NEWS = "https://news.google.com/rss/search?q=%s&hl=ko&gl=KR&ceid=KR:ko"
+# 종목 기사 중 '재료' 성격을 가리키는 말 — 같은 종목 기사가 여러 개면 이 말이 있는 것을 먼저 고른다
+NEWS_MATERIAL = ("수주", "계약", "공급", "실적", "급등", "상한가", "인수", "합병", "투자",
+                 "승인", "특허", "출시", "공시", "유상증자", "자사주", "배당", "수혜", "선정", "진출")
 
 
 def fetch_text(url, timeout=15):
@@ -1351,7 +1354,8 @@ def news_after(name, after_dt):
                       "dt": dt.isoformat()})
     if not found:
         return None
-    found.sort(key=lambda h: h["dt"], reverse=True)
+    # 재료 말이 있는 기사 우선, 그 다음 최신
+    found.sort(key=lambda h: (any(k in h["title"] for k in NEWS_MATERIAL), h["dt"]), reverse=True)
     best = found[0]
     return {"title": best["title"], "at": best["at"], "url": best["url"]}
 
