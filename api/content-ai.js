@@ -1085,6 +1085,16 @@ function productNameFromUrl(u) {
   return '';
 }
 
+/* 같은 사이트인지(마지막 두 라벨) — 로그인·에러 페이지로 튕겼는지 판별 */
+function sameSiteHost(a, b) {
+  const base = (h) => String(h || '').toLowerCase().replace(/^www\./, '').split('.').slice(-2).join('.');
+  const x = base(a), y = base(b);
+  return !!x && !!y && x === y;
+}
+
+/* 상품명이 아니라 사이트 이름·로그인·차단 안내가 잡힌 경우 */
+const NOT_PRODUCT_NAME = /(로그인|login|sign\s*in|에러|error|접속\s*제한|차단|captcha|보안\s*확인|네이버\s*쇼핑|naver\s*shopping|스마트스토어|쇼핑\s*홈|^home$)/i;
+
 function enuriItemToProduct(x, i) {
   const img = String(x.image || '');
   return {
@@ -1149,12 +1159,20 @@ async function officialProductImages(raw, limit) {
     try {
       const safe = await inspectPublicUrl(u.toString());
       const page = await fetchHtmlSafe(safe.toString());
+      /* 로그인·에러 페이지로 튕기면(다른 사이트로 리다이렉트) 그 사진·이름은 상품 것이 아니다 — 쓰지 않는다. */
+      const pageHost = (() => { try { return new URL(page.finalUrl).hostname; } catch (_) { return ''; } })();
+      if (pageHost && !sameSiteHost(pageHost, u.hostname)) {
+        const e = new Error('상품 페이지 대신 ' + pageHost + ' 로 넘어갔습니다(로그인·차단).');
+        e.code = 'redirected';
+        throw e;
+      }
       const got = productImagesFromHtml(page.html, page.finalUrl);
+      const junkName = !got.name || NOT_PRODUCT_NAME.test(got.name);
       out.finalUrl = page.finalUrl;
       out.title = got.title;
-      out.name = got.name;
+      out.name = junkName ? '' : got.name;
       out.price = got.price;
-      if (got.photos.length) {
+      if (got.photos.length && !junkName) {
         out.ok = true;
         out.sources.push({ key: 'official', label: '공식 상품 페이지', count: got.photos.length, host: got.host });
         out.photos = got.photos.slice(0, n).map((p, i) => ({
@@ -1174,6 +1192,8 @@ async function officialProductImages(raw, limit) {
         }));
         out.items = out.photos.slice();
         out.notes.push('페이지에서 상품 대표 이미지 ' + got.photos.length + '장을 찾았습니다.');
+      } else if (got.photos.length && junkName) {
+        out.notes.push('페이지의 대표 이미지가 상품 사진이 아니어서(사이트 로고·로그인 화면) 쓰지 않고, 상품명으로 다시 찾았습니다.');
       }
     } catch (e) {
       pageError = e;
