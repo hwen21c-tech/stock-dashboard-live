@@ -14773,14 +14773,19 @@ var CSVoice = (function () {
       if (sst){ sst.hidden = false; sst.className = 'slotstate'; sst.textContent = def.icon + ' ' + def.name + ' 초안·실측 읽는 중…'; }
     }
     if (btn) spinner(btn, true, '관제탑 읽는 중…');
-    /* ① 그 슬롯의 '오늘자' 피클 초안이 있으면 그것을 먼저 불러온다 (없으면 실측 흐름) */
-    return feedSlotHit(slot, m).then(function(hit){
-      if (hit){
+    /* ① 그 슬롯의 '오늘자' 피클 초안이 있으면 그것을 먼저 불러온다 (없으면 실측 흐름)
+       ⏱️ 2026-12-03 — 쇼츠·영상 생성기 모드는 위·아래 버튼 구분 없이 '단일 공통 로더'만 탄다.
+       (블로그 모드는 블로그 본문이 있는 슬롯만 — 기존 규칙 그대로) */
+    var hitP = (m === 'blog') ? feedSlotHit(slot, m) : loadSlotDraftOrWait(slot);
+    return Promise.resolve(hitP).then(function(hit){
+      var hitOk = (hit === true) || !!(hit && hit.ok);
+      if (hitOk){
         if (st) st.textContent = def.icon + ' ' + def.name + ' 피클 초안';
         if (sst && m !== 'blog'){
           sst.hidden = false;
           sst.className = 'slotstate ok';
-          sst.innerHTML = def.icon + ' <b>' + esc(def.name + ' 시황') + '</b> — 📥 피클이 작성한 초안을 불러왔습니다';
+          var cutN = (hit && hit.cuts) ? hit.cuts : ((window.WVID && window.WVID.timeline) ? window.WVID.timeline().length : 0);
+          sst.innerHTML = def.icon + ' <b>' + esc(def.name + ' 시황') + '</b> — 📥 피클이 작성한 <b>오늘 초안 ' + cutN + '컷</b>을 불러왔습니다';
         }
         return true;
       }
@@ -15178,18 +15183,18 @@ var CSVoice = (function () {
     return Promise.resolve().then(function () {
       return runSlot(slot, 'wvid', null);
     }).then(function (ok) {
-      /* 어디서 왔는지 — 오늘자 피클 초안이면 'draft', 없으면 관제탑 실측·샘플 */
-      return feedFetch(false).catch(function () { return null; }).then(function (j) {
-        var node = j ? feedNode(j, slot) : null;
-        return { ok: ok !== false, from: (node && node.shorts && feedIsToday(node)) ? 'draft' : 'live' };
-      });
+      /* 어디서 왔는지 — 단일 공통 로더가 남긴 결과를 그대로 읽는다(다시 받아 오지 않는다) */
+      var ld = (window.CS2_SLOT_LOAD_INFO && window.CS2_SLOT_LOAD_INFO()) || null;
+      var mine = !!(ld && (ld.slot === slot || ld.slot === (slot === 'noon' ? 'lunch' : '')));
+      return { ok: ok !== false, from: (mine && ld.ok) ? 'draft' : 'live', load: mine ? ld : null };
     }).then(function (r) {
       var g = null;
       try { g = csGenReady(); } catch (e7) { g = null; }        /* 펼침 · 양식 · [▶ 생성] 자리 스크롤 */
       var tone = '';
       try { if (window.WVID && window.WVID.toneSet) tone = window.WVID.toneSet(key); } catch (e8) { tone = ''; }
       var inf = wvpInfo();
-      var from = (r.from === 'draft') ? '📥 피클 초안' : '🦊 관제탑 실측·샘플';
+      var load = r.load || null;
+      var from = (r.from === 'draft') ? '📥 피클 초안' : ((load && (load.why === 'no-draft' || load.why === 'stale')) ? '🦊 관제탑 실측 · ⏳ 오늘 대본 아직 없음' : (load && load.why === 'fetch-fail') ? '⚠ 서버 초안 확인 실패' : '🦊 관제탑 실측·샘플');
       var bits = [];
       if (inf.cuts) bits.push(inf.cuts + '컷');
       if (inf.formula && inf.formula.name) bits.push('공식 <b>' + esc(String(inf.formula.tag || '') + ' ' + String(inf.formula.name || '')) + '</b>');
@@ -15284,27 +15289,52 @@ var CSVoice = (function () {
     var d = new Date();
     return d.getFullYear() + '-' + pad2n(d.getMonth() + 1) + '-' + pad2n(d.getDate());
   }
+  /* 🥇 2026-12-03 — 사본 두 곳(Vercel 동적 · Pages 정적)을 함께 읽고 '더 새로운' 초안을 고른다.
+     · 정적(Pages) 사본이 낡아 오늘 점심·정규마감 대본이 빠져 있어도, 시간대 버튼이 곧바로 '대기 중'으로 떨어지지 않게 한다.
+     · 점수 = (오늘 날짜 + 대본이 있는 슬롯 수) → 그다음 updatedAt 최신. */
+  var FEED_SRC = '';
+  function feedScore(j){
+    if (!j || typeof j !== 'object') return -1;
+    var t = Date.parse(String(j.updatedAt || j.updated_at || j.date || '')) || 0;
+    var today0 = feedToday(), n = 0;
+    try {
+      var sl = j.slots || {};
+      for (var k in sl){
+        if (!Object.prototype.hasOwnProperty.call(sl, k)) continue;
+        var nd = sl[k];
+        if (nd && String(nd.date || '').indexOf(today0) === 0 && String(((nd.shorts || {}).script) || '').trim()) n++;
+      }
+      if (j.weekend_news && String(j.weekend_news.date || '').indexOf(today0) === 0) n++;
+    } catch (e) {}
+    return n * 1e13 + t;
+  }
   function feedFetch(force){
     if (!force && FEED.data && (Date.now() - FEED.at) < 60000) return Promise.resolve(FEED.data);
     var urls = [FEED_PATH, V2.ORIGIN + '/data/content_auto_latest.json'];
-    /* 강제 새로고침(force)일 때는 캐시 버스터를 붙인다 — GitHub Pages(max-age=600)·Vercel 엣지 캐시·브라우저 캐시를
-       모두 비껴가고 항상 최신 JSON을 받아온다. (?cb=타임스탬프 · 이미 쿼리가 있으면 &로 붙인다) */
     /* 🚫 캐시 — force 여부와 무관하게 항상 버스터를 붙인다(옛 슬롯이 남는 문제, 2026-12-03).
        fetchJsonT 가 cache:'no-store' 를 이미 보내므로 브라우저·CDN 양쪽을 비껴간다. */
-    var cb = 'cb=' + Date.now();
-    urls = urls.map(function (u) { return u + (u.indexOf('?') < 0 ? '?' : '&') + cb; });
-    function one(i){
-      return fetchJsonT(urls[i], 9000).then(function (j) {
-        if (!j || typeof j !== 'object') throw new Error('빈 초안');
-        FEED.data = j;
-        FEED.at = Date.now();
-        return j;
-      }, function (e) {
-        if (i + 1 < urls.length) return one(i + 1);
-        throw e;
-      });
-    }
-    return one(0);
+    var cb = 'cb=' + Date.now(), seen = {}, list = [];
+    urls.forEach(function (u) {
+      if (!u) return;
+      var full = u + (u.indexOf('?') < 0 ? '?' : '&') + cb;
+      if (seen[full]) return;
+      seen[full] = 1;
+      list.push(full);
+    });
+    return Promise.all(list.map(function (u) {
+      return fetchJsonT(u, 9000).then(function (j) {
+        if (!j || typeof j !== 'object') return null;
+        return { j: j, src: u };
+      }, function () { return null; });
+    })).then(function (rows) {
+      var ok = rows.filter(function (x) { return !!x; });
+      if (!ok.length) throw new Error('빈 초안');
+      ok.sort(function (a, b) { return feedScore(b.j) - feedScore(a.j); });
+      FEED.data = ok[0].j;
+      FEED.at = Date.now();
+      FEED_SRC = ok[0].src;
+      return FEED.data;
+    });
   }
   function feedSlotWord(slot){
     return ({ pre: '🌅 장전', lunch: '☀️ 점심', noon: '☀️ 점심', close: '🌆 정규마감', after: '🌙 통합 마감(정규+애프터)', weekend: '🗞️ 주말 뉴스' })[slot] || '📥 초안';
@@ -15446,6 +15476,10 @@ var CSVoice = (function () {
         slotLabel: String(node.slotLabel || '')
       });
     } catch (eSig) {}
+    /* ✅ 마지막으로 올린 피클 초안 기록 — 시간대 버튼이 같은 슬롯을 다시 눌러도 지우지 않게 한다(2026-12-03) */
+    try {
+      window.CS2_DRAFT_APPLIED = { slot: slotKey, date: String(node.date || ''), cuts: (wv && wv.cuts) || 0, at: Date.now() };
+    } catch (eDA) {}
     return { ok: true, slot: slotKey, title: title, cuts: (wv && wv.cuts) || 0, formula: (wv && wv.name) || '', voice: (wv && wv.voice) || '' };
   }
   function feedBanner(html){
@@ -15475,6 +15509,78 @@ var CSVoice = (function () {
       return true;
     }).catch(function () { return false; });
   }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     ⏱️ 2026-12-03 — 시간대 버튼 '단일 공통 로더' loadSlotDraftOrWait(slot)
+       · 위 🦊 시간대 1클릭 · 아래 ⏱️ 시간대 원클릭 템플릿 · ⚡ 생성 직전 세팅이 모두 이 함수 하나만 탄다.
+       · 오늘 그 슬롯(slots[slot], noon↔lunch 별칭)에 shorts.script 가 있으면 →
+         실제 N컷 대본 + 인포그래픽 모델 + 공식 배지(🌅 장전 / ☀️ 점심 / 🌆 정규마감 / 🌙 통합마감) + 캔버스를 올린다.
+       · 오늘 초안이 없을 때만 '⏳ 대기 중' — 옛 샘플(4,869.96 …)은 자동으로 채우지 않는다.
+       · 서버를 읽지 못했을 때는 화면에 이미 오늘 그 슬롯 초안이 있으면 지우지 않는다.
+     ══════════════════════════════════════════════════════════════════════ */
+  function slotAliasOf(slot){ return slot === 'noon' ? 'lunch' : (slot === 'lunch' ? 'noon' : String(slot || '')); }
+  function slotDraftApplied(slot){
+    var a = window.CS2_DRAFT_APPLIED;
+    if (!a || !a.slot) return false;
+    var d = new Date();
+    var todayS = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    if (String(a.date || '').indexOf(todayS) !== 0) return false;
+    return slotAliasOf(a.slot) === slotAliasOf(slot);
+  }
+  function slotDraftNode(j, slot){
+    var node = feedNode(j, slot);
+    if (!node || !feedIsToday(node)) return null;
+    var s = node.shorts || null;
+    if (!s || !String(s.script || '').trim()) return null;
+    return node;
+  }
+  function loadSlotDraftOrWait(slot){
+    var def = SLOT_DEF[slot] || {};
+    var word = def.icon ? (def.icon + ' ' + def.name) : feedSlotWord(slot);
+    window.CS2_LAST_SLOT_LOAD = { slot: slot, ok: false, cuts: 0, why: 'pending', at: Date.now() };
+    return feedFetch(true).then(function (j) {
+      var node = slotDraftNode(j, slot);
+      if (node){
+        var r = null;
+        try { r = feedApplyShorts(node, true, true); } catch (eAp) { r = { ok: false, why: 'apply-error' }; }
+        if (r && r.ok){
+          var ob = '';
+          try { ob = (window.WVID && window.WVID.badgeOf) ? window.WVID.badgeOf(node.slot || slot) : ''; } catch (eB) {}
+          window.CS2_LAST_SLOT_LOAD = { slot: slot, ok: true, cuts: r.cuts || 0, title: r.title || '', badge: ob,
+            from: 'draft', date: String(node.date || ''), src: FEED_SRC, at: Date.now() };
+          return { ok: true, node: node, cuts: r.cuts || 0, title: r.title || '', badge: ob, from: 'draft' };
+        }
+      }
+      /* ⏳ 오늘 초안이 없다 — 이때만 대기 안내. 옛 샘플은 채우지 않는다. */
+      var old = feedNode(j, slot);
+      var stale = !!(old && !feedIsToday(old));
+      try { if (window.WVID && window.WVID.waitClear) window.WVID.waitClear(); } catch (eC) {}
+      window.CS2_DRAFT_APPLIED = null;
+      try {
+        if (window.WVID && window.WVID.pasteSay) window.WVID.pasteSay(
+          '⏳ <b>오늘 ' + esc(word) + ' 대본 대기 중</b> — 피클이 이 시간대 초안을 만들면 <b>[📥 피클 최신 초안]</b>으로 들어옵니다.' +
+          ' 옛 샘플 수치는 자동으로 채우지 않습니다(예시는 <b>[🧪 샘플로 바로 만들기]</b>).' +
+          (stale ? ' 이 슬롯의 마지막 초안은 오늘 것이 아닙니다.' : ''), 'wait');
+      } catch (eP) {}
+      window.CS2_LAST_SLOT_LOAD = { slot: slot, ok: false, cuts: 0, why: stale ? 'stale' : 'no-draft',
+        date: stale ? String(old.date || '') : '', src: FEED_SRC, at: Date.now() };
+      return { ok: false, node: node, why: stale ? 'stale' : 'no-draft', kept: false };
+    }).catch(function (e) {
+      var keep = slotDraftApplied(slot);
+      if (!keep){ try { if (window.WVID && window.WVID.waitClear) window.WVID.waitClear(); } catch (eC2) {} window.CS2_DRAFT_APPLIED = null; }
+      var cuts = keep ? ((window.WVID && window.WVID.timeline) ? window.WVID.timeline().length : 0) : 0;
+      window.CS2_LAST_SLOT_LOAD = { slot: slot, ok: false, cuts: cuts, why: 'fetch-fail', kept: keep, error: String((e && e.message) || e), at: Date.now() };
+      try {
+        if (window.WVID && window.WVID.pasteSay) window.WVID.pasteSay(keep
+          ? '⚠ 서버 초안을 읽지 못했습니다 — 화면에 있던 오늘 ' + esc(word) + ' 초안(' + cuts + '컷)은 그대로 두었습니다. 잠시 뒤 다시 눌러 주세요.'
+          : '⚠ 서버 초안을 읽지 못했습니다 — 옛 샘플을 대신 채우지 않습니다. 잠시 뒤 다시 눌러 주세요.', 'bad');
+      } catch (eP2) {}
+      return { ok: false, why: 'fetch-fail', kept: keep };
+    });
+  }
+  /* 다른 블록(⏱️ 템플릿·⚡ 세팅)도 같은 로더만 부르게 통로를 연다 */
+  window.CS2_LOAD_SLOT = loadSlotDraftOrWait;
+  window.CS2_SLOT_LOAD_INFO = function () { return window.CS2_LAST_SLOT_LOAD || null; };
   var FEED_BUSY = false;
   /* [📥 피클 최신 초안 다시 불러오기] — 최신본으로 덮어쓴다 */
   function feedLatest(btn){
@@ -31420,8 +31526,23 @@ var CSVoice = (function () {
     var isMarket = (k === '1' || k === '2' || k === '3' || k === '4');
     var applied = null;
     if (isMarket) {
-      clearScriptForWait();
-      pasteSay('⏳ <b>오늘 ' + esc(formulaName() || '해당 시간대') + ' 대본 대기 중</b> — 피클이 이 시간대 초안을 만들면 <b>[📥 피클 최신 초안]</b>으로 들어옵니다. 옛 샘플 수치는 자동으로 채우지 않습니다(예시는 <b>[🧪 샘플로 바로 만들기]</b>).', 'wait');
+      /* ✅ 2026-12-03 — 여기서 무조건 지우지 않는다.
+         시간대 버튼은 단일 공통 로더(loadSlotDraftOrWait)가 '오늘 그 슬롯의 실제 6컷 대본'을 먼저 올린다.
+         · 이미 그 슬롯의 오늘 초안이 화면에 있으면 그대로 둔다(공식·배지·색만 맞춘다).
+         · 아직 없다고 확인됐을 때만 대기 안내를 남긴다 — 옛 샘플(4,869.96 …)은 자동으로 채우지 않는다. */
+      var dr = window.CS2_DRAFT_APPLIED || null;
+      var kk = (slot === 'noon') ? 'lunch' : (slot === 'lunch' ? 'noon' : String(slot || ''));
+      var dk = dr ? ((dr.slot === 'noon') ? 'lunch' : (dr.slot === 'lunch' ? 'noon' : String(dr.slot || ''))) : '';
+      var nowD = new Date();
+      var todayS = nowD.getFullYear() + '-' + ('0' + (nowD.getMonth() + 1)).slice(-2) + '-' + ('0' + nowD.getDate()).slice(-2);
+      var hasToday = !!(dr && String(dr.date || '').indexOf(todayS) === 0 && dk === kk && S.cuts && S.cuts.length);
+      if (hasToday) {
+        applied = { cuts: S.cuts.length, today: true };
+      } else {
+        clearScriptForWait();
+        window.CS2_DRAFT_APPLIED = null;
+        pasteSay('⏳ <b>오늘 ' + esc(formulaName() || '해당 시간대') + ' 대본 대기 중</b> — 피클이 이 시간대 초안을 만들면 <b>[📥 피클 최신 초안]</b>으로 들어옵니다. 옛 샘플 수치는 자동으로 채우지 않습니다(예시는 <b>[🧪 샘플로 바로 만들기]</b>).', 'wait');
+      }
     } else {
       applied = loadSample();   /* 📘 30초 사전·📊 주간 오답노트·🗞️ 주말 뉴스는 기록·용어 글이라 샘플(예시) 사용 */
     }
@@ -32180,6 +32301,10 @@ var CSVoice = (function () {
     setFormula: setFormula,
     slot: slotApply,
     feed: feedDraftWv,
+    /* 🧩 다른 <script> 블록(자동 초안 로더)이 대기·안내·공식 배지를 같은 규칙으로 쓰게 열어 둔다(2026-12-03) */
+    waitClear: clearScriptForWait,
+    pasteSay: pasteSay,
+    badgeOf: officialBadgeOf,
     loadScript: loadScript,
     formula: function () { return ROLE[designOf()] ? { design: designOf(), key: formulaKey(), name: formulaName(), tag: formulaTag() } : null; },
     designLabel: function () { return designName(); },
