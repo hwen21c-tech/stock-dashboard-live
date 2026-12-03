@@ -418,6 +418,13 @@
   .out-head{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px 11px;border-bottom:1px solid var(--line);background:rgba(56,189,248,.05)}
   .out-head h3{font-size:12.5px;font-weight:900}
   .out-head .spacer{flex:1}
+  /* ---------- 📋 결과 카드 제목 바 — 지금 글 제목만 원클릭 복사(2026-12-04) ---------- */
+  .out-titlebar{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);background:rgba(56,189,248,.09);min-width:0}
+  .out-titlebar[hidden]{display:none}
+  .out-titlebar .otl{flex:0 0 auto;font-size:10.5px;font-weight:900;color:#7dd3fc;letter-spacing:.02em}
+  .out-titlebar .ott{flex:1 1 auto;min-width:0;font-size:12.3px;font-weight:800;color:#e6edf8;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .out-titlebar #copyOutTitleBtn{flex:0 0 auto;white-space:nowrap}
+  .out-titlebar #copyOutTitleBtn.done{color:#86efac;border-color:rgba(34,197,94,.55);background:rgba(34,197,94,.12)}
   pre.out{
     margin:0;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;
     font-size:11.3px;line-height:1.62;color:#cbd5e1;white-space:pre-wrap;word-break:break-word;
@@ -1645,6 +1652,9 @@ html[data-theme="light"] .chipedit{display:inline-flex;align-items:center;justif
 html[data-theme="light"] .chipedit:hover{background:#fbfcfe}
 html[data-theme="light"] .sec-list li{display:flex;gap:8px;align-items:flex-start;font-size:11.8px;font-weight:700;color:#1b2534;background:rgba(255,255,255,.5);border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-width:0}
 html[data-theme="light"] .out-card{border:1px solid rgba(2,132,199,.26);border-radius:12px;background:#ffffff;overflow:hidden}
+  html[data-theme="light"] .out-titlebar{background:rgba(2,132,199,.07)}
+  html[data-theme="light"] .out-titlebar .otl{color:#0369a1}
+  html[data-theme="light"] .out-titlebar .ott{color:#0f172a}
 html[data-theme="light"] .out-foot{padding:8px 11px;border-top:1px solid var(--line);font-size:10.8px;font-weight:700;color:var(--faint);line-height:1.55;background:rgba(255,255,255,.6)}
 html[data-theme="light"] .overlay{position:fixed;inset:0;background:rgba(255,255,255,.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:14px;z-index:60}
 html[data-theme="light"] .modal{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:linear-gradient(160deg,#ffffff,#ffffff);border:1px solid rgba(2,132,199,.32);border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.6)}
@@ -3436,6 +3446,12 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
             <button class="btn small" id="editOutBtn">✎ 편집</button>
             <button class="btn small ghost" id="saveBlogBtn">보관함에 저장</button>
             <button class="btn small primary" id="copyBtn" title="서식 없는 평문(마크다운)으로 복사">평문 복사</button>
+          </div>
+          <!-- 📋 제목 바 — 결과 카드 안에서 지금 글 제목을 바로 확인·복사한다(2026-12-04) -->
+          <div class="out-titlebar" id="outTitleBar" hidden>
+            <span class="otl">제목</span>
+            <span class="ott" id="outTitleText"></span>
+            <button class="btn small" id="copyOutTitleBtn" type="button" title="이 글 제목만 클립보드에 복사합니다 — 네이버·티스토리 에디터의 제목 칸에 그대로 붙이세요">📋 제목 복사</button>
           </div>
           <div class="proofbadge" id="proofNote" hidden></div>
           <pre class="out" id="outText"></pre>
@@ -8796,6 +8812,58 @@ var CSVoice = (function () {
   }
 
   var outCard = $('#outCard'), outEmpty = $('#outEmpty'), outText = $('#outText'), outStat = $('#outStat');
+  /* ---------- 📋 결과 카드 제목 바 (2026-12-04) ----------
+     · [🟢 네이버 요약본]·[📥 피클 최신 초안]·[🤖 AI 본문 생성]·추천 제목 선택처럼 제목·본문이 새로 올라올 때마다
+       결과 카드 안(#outTitleBar)에 지금 글 제목을 띄운다 — 맨 위 입력칸까지 올라가지 않고 제목만 복사한다.
+     · 제목이 없거나 결과 카드가 숨겨져 있으면 바를 숨긴다(빈 줄을 남기지 않는다). */
+  var outTitleBar = $('#outTitleBar'), outTitleText = $('#outTitleText'), copyOutTitleBtn = $('#copyOutTitleBtn');
+  var outTitleDoneT = null;
+  function outTitleName(){
+    var t = '';
+    try { t = String(((state.titles || [])[state.titleIdx] || {}).text || ''); } catch (eOT0) { t = ''; }
+    if (!t.trim() && topicEl) t = String(topicEl.value || '');
+    return t.replace(/\s+/g, ' ').trim();
+  }
+  function outTitleBtnIdle(){
+    if (!copyOutTitleBtn) return;
+    copyOutTitleBtn.textContent = '📋 제목 복사';
+    try { copyOutTitleBtn.classList.remove('done'); } catch (eOT1) {}
+  }
+  function outTitleBtnDone(){
+    if (!copyOutTitleBtn) return;
+    copyOutTitleBtn.textContent = '복사됨 ✓';
+    try { copyOutTitleBtn.classList.add('done'); } catch (eOT2) {}
+    try { clearTimeout(outTitleDoneT); } catch (eOT3) {}
+    outTitleDoneT = setTimeout(outTitleBtnIdle, 1800);
+  }
+  function outTitleSync(){
+    if (!outTitleBar || !outTitleText) return '';
+    var t = outTitleName();
+    var show = !!(t && outCard && !outCard.hidden);
+    outTitleText.textContent = t;
+    outTitleBar.hidden = !show;
+    return t;
+  }
+  function outTitleCopy(){
+    var t = outTitleName();
+    if (!t){ toast('먼저 본문을 만들어 주세요.'); return; }
+    function ok(){ outTitleBtnDone(); toast('📋 제목만 복사했습니다 — 네이버·티스토리 제목 칸에 그대로 붙이세요.'); }
+    function fallback(){
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = t; ta.setAttribute('readonly', 'readonly');
+        ta.style.cssText = 'position:fixed;top:-1000px;left:0;opacity:0';
+        document.body.appendChild(ta); ta.select();
+        var good = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (good) ok(); else toast('복사가 차단되었습니다 — 제목을 직접 선택해 복사해 주세요.');
+      } catch (eOT4) { toast('복사가 차단되었습니다 — 제목을 직접 선택해 복사해 주세요.'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok).catch(fallback);
+    else fallback();
+  }
+  if (copyOutTitleBtn) copyOutTitleBtn.addEventListener('click', outTitleCopy);
+  try { window.CS2_OUT_TITLE = outTitleSync; } catch (eOT5) {}
 
   function expNoteText(){
     var el = $('#expNote');
@@ -8974,6 +9042,7 @@ var CSVoice = (function () {
     outCard.hidden = false;
     outEmpty.hidden = true;
     outStat.textContent = badge;
+    try { outTitleSync(); } catch (eOTf) {}   /* 📋 제목 바 — 새 본문이 올라올 때마다 제목도 함께 */
     state.archiveId = null;
     state.lastDraft = { topic: topic, formId: f.id, text: text };
     resetChecks();
@@ -13327,6 +13396,7 @@ var CSVoice = (function () {
     } catch (eSeo) {}
     renderNaver();
     drawThumb();
+    try { outTitleSync(); } catch (eOTr) {}   /* 📋 제목 바 — 추천 제목 3안을 고르면 그 제목으로 */
     try { if (typeof t11Draw === 'function') t11Draw(); } catch(e){}
   }
   function draftFirstLine(){
