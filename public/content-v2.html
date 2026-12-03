@@ -36263,18 +36263,92 @@ var CSVoice = (function () {
 })();
 /* ==== NAFER_FMT END ==== */
 </script>
-<!-- 📲 단독 PWA — 관제탑(sw.js · scope '/')과 분리된 스튜디오 전용 서비스 워커 (2026-12-03) -->
+<!-- 📲 단독 PWA · v2 즉시 갱신 — 관제탑(sw.js)과 분리된 스튜디오 전용 서비스 워커 (2026-12-03) -->
 <script>
 (function () {
   if (!('serviceWorker' in navigator)) return;
   var SW = '/content-v2-sw.js';
   var SCOPE = '/content-v2.html';
+  var hadController = !!navigator.serviceWorker.controller;
+  var reloading = false;
+
+  /* 새 서비스워커가 이 화면을 넘겨받으면(업데이트 완료) 딱 한 번 새 화면으로 다시 연다.
+     — 설치형 앱이 예전 워커에 묶여 옛 화면을 붙잡는 것을 막는다. */
+  try {
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (reloading || !hadController) return;
+      reloading = true;
+      try { console.log('[studio-pwa] 새 워커가 화면을 넘겨받음 → 새로고침'); } catch (e) {}
+      location.reload();
+    });
+  } catch (e) {}
+
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register(SW, { scope: SCOPE }).then(function (reg) {
-      try { console.log('[studio-pwa] sw ready · scope=' + (reg && reg.scope)); } catch (e) {}
+    navigator.serviceWorker.register(SW, { scope: SCOPE, updateViaCache: 'none' }).then(function (reg) {
+      try { console.log('[studio-pwa] sw ready v2 · scope=' + (reg && reg.scope)); } catch (e) {}
+      /* 앱을 열 때마다 서버의 새 서비스워커를 바로 확인한다(브라우저 HTTP 캐시를 비껴간다) */
+      try {
+        var p = reg.update();
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
     }).catch(function (err) {
       try { console.warn('[studio-pwa] sw 등록 실패', err); } catch (e) {}
     });
+  });
+
+  /* ── 화면을 살아 있는 채로 오래 두었다가 다시 열었을 때 ──
+     서버 화면(HTML)이 새로 올라왔는지 지문(ETag·Last-Modified·길이)으로 확인해서
+     작은 배너만 띄운다. 자동 새로고침은 쓰던 글을 지울 수 있어 하지 않는다. */
+  var seen = '';
+  var stampEl = null;
+  var hiddenAt = 0;
+
+  function docFingerprint(res) {
+    if (!res || !res.ok) return '';
+    return [res.headers.get('etag') || '', res.headers.get('last-modified') || '', res.headers.get('content-length') || ''].join('|');
+  }
+
+  function showReloadBanner() {
+    if (stampEl || !document.body) return;
+    stampEl = document.createElement('div');
+    stampEl.id = 'studio-newver';
+    stampEl.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));' +
+      'z-index:2147483000;display:flex;align-items:center;gap:8px;max-width:min(92vw,430px);' +
+      'background:#0b1524;color:#e5edf7;border:1px solid #2563eb;border-radius:12px;' +
+      'box-shadow:0 10px 30px rgba(0,0,0,.55);padding:9px 10px 9px 13px;' +
+      'font:700 12.5px/1.4 system-ui,-apple-system,"Malgun Gothic",sans-serif';
+    stampEl.innerHTML = '<span>🔄 새 버전이 올라왔어요</span>' +
+      '<button type="button" id="studio-newver-go" style="border:0;border-radius:8px;background:#2563eb;color:#fff;font:800 12.5px system-ui;padding:7px 11px;cursor:pointer">새로고침</button>' +
+      '<button type="button" id="studio-newver-x" aria-label="닫기" style="border:0;background:transparent;color:#93a4b8;font:700 16px/1 system-ui;padding:4px 6px;cursor:pointer">×</button>';
+    document.body.appendChild(stampEl);
+    var go = document.getElementById('studio-newver-go');
+    if (go) go.addEventListener('click', function () { location.reload(); });
+    var x = document.getElementById('studio-newver-x');
+    if (x) x.addEventListener('click', function () {
+      try { stampEl.parentNode.removeChild(stampEl); } catch (e) {}
+      stampEl = null;
+    });
+  }
+
+  function checkDoc() {
+    if (!window.fetch) return;
+    fetch(location.pathname + location.search, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin' })
+      .then(docFingerprint)
+      .catch(function () { return ''; })
+      .then(function (fp) {
+        if (!fp) return;
+        if (!seen) { seen = fp; return; }
+        if (fp !== seen) showReloadBanner();
+      });
+  }
+
+  setTimeout(checkDoc, 4000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (hiddenAt && (Date.now() - hiddenAt) > 120000) setTimeout(checkDoc, 800);
+  });
+  window.addEventListener('pageshow', function (e) {
+    if (e && e.persisted) setTimeout(checkDoc, 800);
   });
 })();
 </script>
