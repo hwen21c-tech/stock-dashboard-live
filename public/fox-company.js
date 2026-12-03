@@ -1618,7 +1618,8 @@
     $('cErr').textContent = errs.length;
     $('cErrBox').classList.toggle('on', errs.length > 0);
     $('cErrBox').title = errs.length ? ('오류 ' + errs.length + '건 — 누르면 내용을 봅니다: ' + errs[0].text) : '해소되지 않은 오류 없음 — 누르면 활동 로그를 엽니다';
-    if (!$('errFocus').classList.contains('hidden')) renderErrFocus();
+    var errFocusBox = $('errFocus');
+    if (errFocusBox && !errFocusBox.classList.contains('hidden')) renderErrFocus();
     renderConnState();
     $('tabBoxCnt').textContent = appr;
     $('tabBoxCnt').classList.toggle('hidden', appr === 0);
