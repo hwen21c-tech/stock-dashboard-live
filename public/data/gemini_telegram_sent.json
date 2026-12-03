@@ -177,6 +177,43 @@
       "score": 5
      }
     ]
+   },
+   "17:30": {
+    "mode": "after1",
+    "at": "17:31",
+    "measured": "17:30",
+    "message_id": 116,
+    "generator": "gemini",
+    "chars": 1660,
+    "candidates": [
+     {
+      "code": "005930",
+      "name": "삼성전자",
+      "am_pct": 2.56,
+      "am_price": 200500.0,
+      "am_value_eok": 15100.84,
+      "total_value_eok": 41682.0,
+      "score": 8
+     },
+     {
+      "code": "017670",
+      "name": "SK텔레콤",
+      "am_pct": 2.89,
+      "am_price": 71300.0,
+      "am_value_eok": 549.43,
+      "total_value_eok": 1418.75,
+      "score": 8
+     },
+     {
+      "code": "000660",
+      "name": "SK하이닉스",
+      "am_pct": 3.64,
+      "am_price": 1338000.0,
+      "am_value_eok": 21865.68,
+      "total_value_eok": 65134.69,
+      "score": 7
+     }
+    ]
    }
   }
  }
