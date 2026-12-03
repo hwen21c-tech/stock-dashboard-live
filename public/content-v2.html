@@ -2840,6 +2840,76 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
     background:rgba(56,189,248,.08);font-size:11.6px;color:#cbd5e1}
   .sumtip b{color:#7dd3fc}
 </style>
+<style id="quickThemeCSS">
+/* ===== ☀️ 흰배경/🌙 다크 원클릭 토글 + 📊 요약 표·그림 PNG (2026-12-03) ===== */
+.btn-quick-theme{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;
+  color:#fbbf24;background:linear-gradient(135deg,rgba(245,158,11,.20),rgba(249,115,22,.12));border:1px solid rgba(245,158,11,.46);
+  border-radius:9px;padding:6px 11px;transition:filter .15s,background .15s,color .15s}
+.btn-quick-theme:hover{filter:brightness(1.12)}
+.btn-quick-theme:active{transform:translateY(1px)}
+.btn-quick-theme[aria-pressed="true"]{color:#e0f2fe;background:linear-gradient(135deg,rgba(14,165,233,.30),rgba(124,58,237,.26));border-color:rgba(56,189,248,.62)}
+.btn-quick-theme .tico{font-size:12.5px;line-height:1}
+html[data-theme="light"] .btn-quick-theme{color:#b45309;background:#fffbeb;border-color:rgba(180,83,9,.42)}
+html[data-theme="light"] .btn-quick-theme[aria-pressed="true"]{color:#0c4a6e;background:linear-gradient(135deg,#e0f2fe,#f5f3ff);border-color:#0284c7}
+@media (max-width:639px){ .btn-quick-theme{padding:5px 8px;font-size:11px;gap:4px} .btn-quick-theme .tico{font-size:11.5px} }
+
+/* ---------- 📊 본문 요약 표 · 흐름도 PNG ---------- */
+.sumpng{margin-top:0}
+.sumpng-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 9px}
+.sumpng-bar .hint{flex:1 1 150px;min-width:0;margin:0;line-height:1.5}
+.sumpng-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:2px}
+@media (max-width:900px){ .sumpng-grid{grid-template-columns:1fr} }
+.sumpng-cell{border:1px solid var(--line);border-radius:13px;padding:9px;background:rgba(148,163,184,.06);min-width:0}
+html[data-theme="light"] .sumpng-cell{background:#f8fafc;border-color:#dfe6ef}
+.sumpng-h{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-bottom:7px}
+.sumpng-h b{font-size:12.3px;font-weight:900;letter-spacing:-.02em;line-height:1.35}
+.sumpng-h span{font-size:10.3px;font-weight:700;color:var(--faint);letter-spacing:0}
+html[data-theme="light"] .sumpng-h span{color:#64748b}
+.sumpng-prev{background:#e9eef6;border-radius:10px;padding:6px;overflow:hidden}
+html[data-theme="light"] .sumpng-prev{background:#e4ebf4}
+.sumpng-prev canvas{display:block;width:100%;height:auto;border-radius:7px;background:#ffffff;box-shadow:0 3px 12px rgba(15,23,42,.16)}
+.sumpng-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.sumpng-acts .btn{flex:1 1 96px;min-width:0}
+.sumpng-tip{font-size:10.6px;font-weight:700;color:var(--faint);letter-spacing:0;margin-top:6px;line-height:1.5}
+html[data-theme="light"] .sumpng-tip{color:#64748b}
+/* 흰 종이 미리보기 버튼이 결과 영역에도 보이게 — 라이트에서도 동일 */
+#whitePrevBtn2[aria-pressed="true"]{border-color:#38bdf8;color:#7dd3fc}
+html[data-theme="light"] #whitePrevBtn2[aria-pressed="true"]{border-color:#0284c7;color:#0369a1}
+/* ☀️ 라이트 모드 — 흰 종이 미리보기 본문은 반드시 검은 글씨(예전 규칙이 #fff 로 덮고 있었다) */
+html[data-theme="light"] .outwhite{color:#1f2937}
+html[data-theme="light"] .advset>summary{color:#334155}
+html[data-theme="light"] .advset[open]>summary{color:#0369a1}
+html[data-theme="light"] .fxslots>summary{color:#334155}
+
+/* 미리보기를 눌러 크게 보기 */
+.sumpng-prev canvas{cursor:zoom-in}
+.sumpng-ovl{position:fixed;inset:0;z-index:9999;background:rgba(3,7,18,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
+.sumpng-ovl img{max-width:100%;max-height:86vh;width:auto;border-radius:10px;background:#ffffff;box-shadow:0 24px 70px rgba(0,0,0,.62)}
+.sumpng-ovl .x{font-size:12px;font-weight:900;color:#e2e8f0;background:rgba(148,163,184,.22);border:1px solid rgba(148,163,184,.42);border-radius:999px;padding:7px 16px;cursor:pointer}
+
+/* ☀️ 라이트 모드 — 흰 배경에 묻히던 글자 보정 (2026-12-03 대비 점검) */
+html[data-theme="light"] .outmore>summary{color:#334155;background:#f8fafc}
+html[data-theme="light"] .outmore[open]>summary{color:#0369a1}
+html[data-theme="light"] .outmore>summary::after{color:#0284c7}
+html[data-theme="light"] .numgate{background:#f8fafc}
+html[data-theme="light"] .numgate h4{color:#0369a1}
+html[data-theme="light"] .lc5foxcell{background:#f8fafc;border-color:#dfe6ef}
+html[data-theme="light"] .lc5foxcell .fxacts a,html[data-theme="light"] .lc5foxcell .fxacts button{color:#334155;background:#ffffff;border-color:#dbe3ee}
+html[data-theme="light"] .scorepin{background:rgba(34,197,94,.12)}
+html[data-theme="light"] .scorepin .n{color:#15803d}
+html[data-theme="light"] .scorepin.warn{background:rgba(245,158,11,.16)}
+html[data-theme="light"] .scorepin.warn .n{color:#b45309}
+html[data-theme="light"] .scorepin.bad{background:rgba(244,63,94,.12)}
+html[data-theme="light"] .scorepin.bad .n{color:#be123c}
+html[data-theme="light"] #lc5 .hint,html[data-theme="light"] #shopConn .hint,html[data-theme="light"] #imgFind .hint,html[data-theme="light"] #step2Hint,html[data-theme="light"] #lc5State,html[data-theme="light"] .lc5sublbl{color:#54637a}
+html[data-theme="light"] .numgate th{color:#475569}
+html[data-theme="light"] .numgate tr.ok td.v{color:#15803d}
+html[data-theme="light"] .numgate tr.miss td.v{color:#b45309}
+html[data-theme="light"] .numgate tr.diff td.v{color:#be123c}
+html[data-theme="light"] .numgate .sum .c{color:#334155}
+html[data-theme="light"] .numgate .empty{color:#64748b}
+html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-theme="light"] .cnt,html[data-theme="light"] .lds{color:#5c6b80}
+</style>
 </head>
 <body>
 
@@ -2864,13 +2934,13 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
   <div class="top-actions">
     <span class="status-badge" id="statusBadge"><span class="dot"></span>동적 스튜디오 · Gemini 3.8 Flash 연동</span>
     <a class="btn-guide" id="shortsEditorLink" href="https://hwen21c-tech.github.io/shorts-studio-pro/" target="_blank" rel="noopener noreferrer" style="text-decoration:none" title="ShortsAI Studio Pro — GitHub Pages (클립 5개 · 9:16 캔버스 · 단어별 자막 하이라이트 · BGM 더킹 · WebM 내보내기 · 가족 PIN 0623)">🎬 쇼츠 전용 편집기 ↗</a>
+    <button class="btn-quick-theme" id="studioThemeBtn" type="button" aria-pressed="false" title="☀️ 흰배경으로 보기 (이 브라우저에 저장)"><span class="tico" id="studioThemeIco">☀️</span><span id="studioThemeTxt">흰배경</span></button>
     <details class="tb-more" open>
       <summary title="도구 더보기" aria-label="도구 더보기">⋯</summary>
       <div class="tb-panel">
     <button class="btn-guide" id="apiGuideBtn" aria-expanded="false" aria-controls="apiGuide">Gemini 연결 안내 <span class="cv">▼</span></button>
     <button class="btn-guide" id="shelfOpenBtn" type="button" title="보관함 · 설정 — 주간 루틴표 · 작업 보관함 · 제휴 · 워터마크">🧰 보관함 · 설정</button>
     <button class="btn-install" id="pwaInstallBtn" type="button" title="AI 스튜디오를 홈 화면에 앱으로 설치" hidden>📲 앱 설치</button>
-    <button class="btn-guide" id="studioThemeBtn" type="button" aria-pressed="false" title="🌒 라이트 모드로 (이 브라우저에 저장)"><span class="tico" id="studioThemeIco">☀️</span><span id="studioThemeTxt">라이트</span></button>
       </div>
     </details>
   </div>
@@ -3349,6 +3419,8 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
           <div class="outcore" id="outCore">
             <button class="btn small tistory" id="copyTistoryBtn" type="button" title="티스토리 글쓰기(HTML 모드·기본 모드)에 붙여넣어도 색·형광펜·표·인용구가 깨지지 않도록 인라인 스타일을 맞춘 HTML로 복사합니다">📋 티스토리 서식 복사</button>
             <button class="btn small" id="copyFoxBtn" type="button" title="본문 서식 + 본문에 배치된 여우 스티커 이미지까지 한 번에 복사합니다(네이버 에디터용)">📋 글+이모티콘 복사</button>
+            <button class="btn small primary" id="naverFmtBtn" type="button" title="마크다운 기호 없이 소제목(h2·h3)·굵게·표·구분선이 살아 있는 HTML로 복사하고, 붙여넣을 곳이 서식을 못 받으면 깨끗한 텍스트로 떨어집니다">📋 네이버 서식 복사</button>
+            <button class="btn small ghost" id="whitePrevBtn2" type="button" aria-pressed="false" title="흰 종이(네이버 블로그) 배경에서 본문이 어떻게 보이는지 바로 확인합니다">📄 흰종이 미리보기</button>
             <button class="btn small primary" id="blogToShortsBtn" type="button" title="이 글을 50초 5컷 쇼츠 대본으로 바꿔 복사하고, 📱 쇼츠 탭 대본 칸과 🎬 웹 영상 생성기에 바로 넣습니다">📱 쇼츠로</button>
             <button class="btn small" id="tagCopyBtn" type="button" title="검색 태그 10개를 만들어 한 번에 복사합니다(SEO 태그가 있으면 그 값을 씁니다)">🏷️ 태그 10개</button>
             <button class="btn small primary" id="reviewBtn" type="button" title="발행 전 검수 — 형식 100점과 AI 편집장 두 탭">✅ 검수</button>
@@ -3378,6 +3450,35 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
           <div class="tagstrip" id="tagStrip" hidden></div>
           <div class="outwhite" id="outWhite" hidden></div>
           <div class="out-foot"><b>[AI 본문 생성]은 Gemini가 쓴 완성 본문입니다.</b> 값·날짜·업체명은 [확인 필요]로 남아 있을 수 있으니 발행 전에 직접 확인하세요. 여기서 고쳐 쓰면 그대로 보관함에 저장됩니다.</div>
+        </div>
+      </div>
+      <!-- ===== 📊 본문 요약 표 · 흐름도 PNG (2026-12-03) — 네이버 블로그에 그대로 넣는 740px(2배 1480px) 이미지 ===== -->
+      <div class="card sumpng life-only" id="sumPngCard">
+        <div class="card-head"><h2>📊 본문 요약 표 · 그림 PNG</h2><span class="spacer"></span><span class="bdg real" id="sumPngBadge">Canvas · 크레딧 0</span></div>
+        <p class="hint" style="margin:0 0 8px">본문에서 <b>표·핵심 항목·단계</b>를 뽑아 <b>740px(2배 = 1480px)</b> 흰 배경 PNG 두 장을 만듭니다. 고른 카테고리(도서·경제·특가·리뷰·생활정보·여행·쇼핑)에 맞춰 배지·라벨·색이 바뀝니다.</p>
+        <div class="sumpng-bar">
+          <button class="btn primary" id="sumPngMake" type="button" title="지금 본문으로 요약표·흐름도 PNG를 다시 그립니다">📊 요약 표·그림 만들기</button>
+          <span class="hint" id="sumPngState">본문을 만든 뒤 눌러 주세요 — 표가 없으면 본문의 소제목·불릿에서 핵심 4~6행을 자동으로 뽑습니다.</span>
+        </div>
+        <div class="sumpng-grid" id="sumPngGrid" hidden>
+          <div class="sumpng-cell">
+            <div class="sumpng-h"><b id="sumPngATitle">📋 핵심 요약표</b><span id="sumPngAMeta">—</span></div>
+            <div class="sumpng-prev"><canvas id="sumPngACanvas" width="1480" height="1000" role="img" aria-label="본문 요약표 PNG 미리보기"></canvas></div>
+            <div class="sumpng-acts">
+              <button class="btn small primary" id="sumPngADl" type="button" title="1480px PNG 파일로 저장 — 네이버·티스토리 에디터에 그대로 올리세요">💾 PNG 저장</button>
+              <button class="btn small ghost" id="sumPngAShare" type="button" title="모바일이면 사진 앱·카톡으로 바로 보냅니다">📤 사진 저장·공유</button>
+            </div>
+            <p class="sumpng-tip">권장 위치: 글 도입부 첫 문단 아래 — 표를 먼저 보여 주면 이탈이 줄어듭니다.</p>
+          </div>
+          <div class="sumpng-cell">
+            <div class="sumpng-h"><b id="sumPngBTitle">🧭 핵심 흐름도</b><span id="sumPngBMeta">—</span></div>
+            <div class="sumpng-prev"><canvas id="sumPngBCanvas" width="1480" height="760" role="img" aria-label="본문 핵심 흐름도 PNG 미리보기"></canvas></div>
+            <div class="sumpng-acts">
+              <button class="btn small primary" id="sumPngBDl" type="button" title="1480px PNG 파일로 저장 — 신청 절차·비교 순서를 도식으로 보여 줍니다">💾 PNG 저장</button>
+              <button class="btn small ghost" id="sumPngBShare" type="button" title="모바일이면 사진 앱·카톡으로 바로 보냅니다">📤 사진 저장·공유</button>
+            </div>
+            <p class="sumpng-tip">권장 위치: 신청·비교 방법을 설명하는 소제목 바로 아래.</p>
+          </div>
         </div>
       </div>
       <div class="card" id="titleCard" hidden>
@@ -32534,8 +32635,8 @@ var CSVoice = (function () {
     var txt = document.getElementById('studioThemeTxt');
     var btn = document.getElementById('studioThemeBtn');
     if (ico) ico.textContent = (t === 'light') ? '🌙' : '☀️';
-    if (txt) txt.textContent = (t === 'light') ? '다크' : '라이트';
-    if (btn) { btn.setAttribute('aria-pressed', t === 'light' ? 'true' : 'false'); btn.title = (t === 'light' ? '🌙 다크 모드로' : '☀️ 라이트 모드로') + ' (이 브라우저에 저장)'; }
+    if (txt) txt.textContent = (t === 'light') ? '다크' : '흰배경';
+    if (btn) { btn.setAttribute('aria-pressed', t === 'light' ? 'true' : 'false'); btn.title = (t === 'light' ? '🌙 다크(검정) 배경으로' : '☀️ 흰배경으로') + ' (이 브라우저에 저장)'; }
     var m = document.getElementById('themeColorMeta');
     if (m) m.setAttribute('content', META[t] || META.dark);
     if (save) { try { localStorage.setItem(KEY, t); } catch (e) {} }
@@ -35012,6 +35113,657 @@ var CSVoice = (function () {
   else boot();
   window.CS2_SHOP = { search: shopSearch, draft: shopDraft, img: imgSearch };
 })();
+</script>
+<script>
+
+</script>
+<script>
+
+</script>
+<script>
+
+</script>
+<script>
+
+</script>
+<script>
+
+</script>
+<script>
+
+</script>
+<script>
+
+</script>
+<script>
+
+</script>
+<script>
+/* ==== SUMPNG MODULE START ==== */
+/* 📊 본문 요약 표 · 흐름도 PNG (2026-12-03)
+   · 본문의 마크다운 표를 그대로 쓰고, 표가 없으면 소제목·불릿에서 핵심 행을 뽑는다.
+   · 카테고리(도서·경제·특가·리뷰·생활정보·여행·쇼핑·일상)에 맞춰 배지·라벨·강조색이 자동으로 바뀐다.
+   · 740px 폭 × 2배 = 1480px PNG. 브라우저 Canvas 로 그리므로 서버·크레딧 0. */
+(function () {
+  var cA = document.getElementById('sumPngACanvas');
+  var cB = document.getElementById('sumPngBCanvas');
+  if (!cA || !cB) return;
+  var W = 740, S = 2;
+  var FF = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif';
+  function $(s) { return document.querySelector(s); }
+  function say(m) { try { if (window.csToast) window.csToast(m); } catch (e) {} }
+
+  /* ---------- 카테고리 프로필 — 배지·라벨·강조색 ---------- */
+  var P = {
+    book: { emoji: '📚', name: '도서', accent: '#7c3aed', dark: '#4c1d95', soft: '#f5f3ff', line: '#ddd6fe',
+      cols: ['구분', '내용'], rows: ['책·저자', '출판사·출간', '핵심 메시지', '이 책이 맞는 사람'],
+      flow: ['핵심 메시지', '내 삶에 적용', '맞는 독자'] },
+    econ: { emoji: '💰', name: '경제·재테크', accent: '#0284c7', dark: '#0c4a6e', soft: '#eff6ff', line: '#bfdbfe',
+      cols: ['구분', '내용'], rows: ['무슨 일이 있었나', '내 지갑에 미치는 영향', '지금 확인할 것', '기준일·출처'],
+      flow: ['무슨 일', '내 지갑 영향', '지금 할 일'] },
+    deals: { emoji: '🏷️', name: '특가', accent: '#ea580c', dark: '#7c2d12', soft: '#fff7ed', line: '#fed7aa',
+      cols: ['항목', '내용'], rows: ['상품', '할인가', '실제 결제 총액', '조건·유의사항'],
+      flow: ['조건 확인', '실부담 계산', '구매 판단'] },
+    revu: { emoji: '🎁', name: '리뷰', accent: '#db2777', dark: '#831843', soft: '#fdf2f8', line: '#fbcfe8',
+      cols: ['항목', '내용'], rows: ['무엇인가', '좋았던 점', '아쉬운 점', '추천 대상'],
+      flow: ['무엇인가', '좋았던 점', '아쉬운 점', '추천 대상'] },
+    life: { emoji: '📰', name: '생활정보', accent: '#059669', dark: '#064e3b', soft: '#ecfdf5', line: '#a7f3d0',
+      cols: ['항목', '내용'], rows: ['지원 대상', '지원 금액·혜택', '신청 기간', '신청 방법'],
+      flow: ['자격 확인', '서류 준비', '신청하기', '지급 확인'] },
+    travel: { emoji: '✈️', name: '여행·라이프', accent: '#0369a1', dark: '#082f49', soft: '#f0f9ff', line: '#bae6fd',
+      cols: ['항목', '내용'], rows: ['장소·주소', '운영 시간·기간', '입장료·예약', '주차·준비물'],
+      flow: ['일정·예약', '준비물', '동선', '현장 체크'] },
+    shopping: { emoji: '🛍️', name: '쇼핑', accent: '#0d9488', dark: '#134e4a', soft: '#f0fdfa', line: '#99f6e4',
+      cols: ['항목', '내용'], rows: ['상품', '가격', '판매처', '특징·배송'],
+      flow: ['고민 상황', '스펙·가격 비교', '구매 판단'] },
+    daily: { emoji: '☕', name: '일상·에세이', accent: '#a16207', dark: '#713f12', soft: '#fefce8', line: '#fde68a',
+      cols: ['장면', '내용'], rows: ['오늘의 장면', '마음에 남은 것', '작은 실천'],
+      flow: ['오늘의 장면', '마음에 남은 것', '작은 실천'] },
+    def: { emoji: '📄', name: '블로그', accent: '#1d4ed8', dark: '#1e3a8a', soft: '#eff6ff', line: '#bfdbfe',
+      cols: ['항목', '내용'], rows: ['핵심 포인트', '확인할 것', '주의사항', '바로 할 일'],
+      flow: ['핵심', '확인', '실행'] }
+  };
+  /* 📰 생활정보 세부 성격 4종 — 같은 카테고리라도 라벨·흐름이 다르다 */
+  var SUBS = {
+    grant: { name: '지원금·혜택', rows: ['지원 대상', '지원 금액·혜택', '신청 기간', '신청 방법'], flow: ['자격 확인', '서류 준비', '신청하기', '지급 확인'] },
+    calendar: { name: '일정·행사', rows: ['일정', '장소', '요금·예약', '주차·참고'], flow: ['일정 확인', '예매·예약', '방문 준비', '현장 체크'] },
+    compare: { name: '육아·살림 비교', rows: ['비교 기준', '후보 A', '후보 B', '우리 집 기준'], flow: ['기준 정하기', '후보 비교', '우리 집 대입', '구매 결정'] },
+    tip: { name: '생활 꿀팁', rows: ['준비물', '1단계', '2단계', '주의할 점'], flow: ['준비물', '1단계', '2단계', '마무리 점검'] }
+  };
+  function catKey() {
+    try { if (window.CS2_LC5 && window.CS2_LC5.current) return window.CS2_LC5.current() || ''; } catch (e) {}
+    return '';
+  }
+  function subKey() {
+    var el = document.querySelector('#lc5SubChips .lc5subchip.on');
+    return el ? (el.getAttribute('data-lc5sub') || '') : '';
+  }
+  function prof() {
+    var k = catKey(), p = P[k] || P.def, out = {};
+    Object.keys(p).forEach(function (x) { out[x] = p[x]; });
+    if (k === 'life') {
+      var sb = SUBS[subKey()];
+      if (sb) { out.name = '생활정보 · ' + sb.name; out.rows = sb.rows; out.flow = sb.flow; }
+    }
+    out.key = k || 'def';
+    return out;
+  }
+
+  /* ---------- 본문 읽기 ---------- */
+  function draft() {
+    try { if (window.CS2_DRAFT && window.CS2_DRAFT.get) return String(window.CS2_DRAFT.get() || ''); } catch (e) {}
+    var t = document.getElementById('outText');
+    return t ? String(t.textContent || '') : '';
+  }
+  function stripMd(s) {
+    return String(s == null ? '' : s)
+      .replace(/\[FOX_STICKER:[a-z0-9_]+\]/g, ' ')
+      .replace(/\[📸[^\]]*\]/g, ' ')
+      .replace(/\*\*([^*]+)\*\*/g, '$1').replace(/==([^=\n]+)==/g, '$1')
+      .replace(/`([^`]+)`/g, '$1').replace(/~~([^~]+)~~/g, '$1')
+      .replace(/<[^>]{0,80}>/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function firstSent(text, max) {
+    var t = stripMd(text).replace(/^[-*·•]\s*/, '').replace(/^\d+[.)]\s*/, '');
+    if (!t) return '';
+    var end = -1;
+    for (var i = 3; i < t.length; i++) {
+      if ('.!?。'.indexOf(t.charAt(i)) >= 0 && (i + 1 >= t.length || t.charAt(i + 1) === ' ')) { end = i + 1; break; }
+    }
+    var cut = end > 0 ? t.slice(0, end) : t;
+    max = max || 72;
+    if (cut.length > max) cut = cut.slice(0, max).replace(/\s+\S{0,4}$/, '') + '…';
+    return cut;
+  }
+  function today() {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  /* ---------- 마크다운 표 파싱 ---------- */
+  function pickTable(txt) {
+    var lines = String(txt).split(/\r?\n/), groups = [], cur = [];
+    for (var i = 0; i < lines.length; i++) {
+      var t = lines[i].trim();
+      if (t.charAt(0) === '|' && t.lastIndexOf('|') > 0) cur.push(t);
+      else if (cur.length) { groups.push(cur); cur = []; }
+    }
+    if (cur.length) groups.push(cur);
+    var best = null;
+    groups.forEach(function (g) {
+      var rows = g.map(function (r) {
+        return r.replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return stripMd(c); });
+      }).filter(function (cells) {
+        return !cells.every(function (c) { return !c || /^:?-{2,}:?$/.test(c); });
+      });
+      if (rows.length >= 2 && (!best || rows.length > best.length)) best = rows;
+    });
+    return best;
+  }
+
+  /* ---------- 소제목·불릿에서 핵심 행 추출 (표가 없을 때) ---------- */
+  function sections(txt) {
+    var lines = String(txt).split(/\r?\n/), out = [], cur = { h: '', body: [] };
+    lines.forEach(function (raw) {
+      var t = raw.trim();
+      var m = /^#{2,4}\s+(.+)$/.exec(t);
+      if (m) { if (cur.h || cur.body.length) out.push(cur); cur = { h: stripMd(m[1]).replace(/^\s*(?:\d+[.)]|[①-⑩])\s*/, ''), body: [] }; return; }
+      if (!t) return;
+      if (/^\|/.test(t)) return;
+      cur.body.push(t);
+    });
+    if (cur.h || cur.body.length) out.push(cur);
+    return out;
+  }
+  function bullets(txt) {
+    var out = [];
+    String(txt).split(/\r?\n/).forEach(function (raw) {
+      var t = raw.trim();
+      var m = /^(?:[-*·•]|\d+[.)])\s+(.+)$/.exec(t);
+      if (m) {
+        var v = stripMd(m[1]);
+        if (v.length >= 4 && v.length <= 120) out.push(v);
+      }
+    });
+    return out;
+  }
+  function pickValue(label, secs, used) {
+    var toks = String(label).split(/[^가-힣A-Za-z0-9]+/).filter(function (x) { return x.length >= 2; });
+    var best = -1, bs = 0;
+    secs.forEach(function (sc, i) {
+      if (used[i]) return;
+      var h = sc.h, b = sc.body.join(' ');
+      var score = 0;
+      toks.forEach(function (t) {
+        if (h.indexOf(t) >= 0) score += 3;
+        score += Math.min(b.split(t).length - 1, 3);
+      });
+      if (score > bs) { bs = score; best = i; }
+    });
+    if (best >= 0) { used[best] = 1; return firstSent(secs[best].body.join(' '), 74); }
+    return '';
+  }
+  function buildRows(txt, p) {
+    var tbl = pickTable(txt);
+    if (tbl && tbl.length >= 2) {
+      var maxc = Math.min(4, tbl.reduce(function (a, r) { return Math.max(a, r.length); }, 0));
+      var head = tbl[0].slice(0, maxc);
+      var rows = [];
+      for (var i = 1; i < tbl.length && rows.length < 6; i++) {
+        var r = tbl[i].slice(0, maxc);
+        if (!r[0] && !r[1]) continue;
+        rows.push({ k: r[0] || '—', v: r.slice(1).filter(function (x) { return x; }).join(' · ') || '—', cells: r });
+      }
+      if (rows.length >= 2) {
+        head = head.map(function (h, j) { return h || (p.cols[j] || '내용'); });
+        return { head: head, rows: rows, src: '표' };
+      }
+    }
+    var secs = sections(txt), used = {};
+    var bl = bullets(txt), bi = 0;
+    var rows2 = [];
+    /* 첫 문단은 언제나 '한 줄 요약' — 표가 없어도 카드가 비지 않는다 */
+    if (secs.length && secs[0].body.length) {
+      var lead = firstSent(secs[0].body.join(' '), 70);
+      if (lead) { rows2.push({ k: '한 줄 요약', v: lead }); used[0] = 1; }
+    }
+    (p.rows || P.def.rows).slice(0, 4).forEach(function (lb) {
+      var v = pickValue(lb, secs, used);
+      if (!v && bi < bl.length) v = firstSent(bl[bi++], 74);
+      if (v) rows2.push({ k: lb, v: v });
+    });
+    while (rows2.length < 4 && rows2.length < 5) {
+      if (bi < bl.length) rows2.push({ k: '포인트 ' + (rows2.length + 1), v: firstSent(bl[bi++], 74) });
+      else {
+        var un = null, ui = -1;
+        /* 본문 첫 소제목은 제목·도입이라 행 라벨로 쓰지 않는다 — 뒤쪽 소제목부터 */
+        secs.forEach(function (sc, i) { if (ui < 0 && i > 0 && !used[i] && sc.body.length) { un = sc; ui = i; } });
+        if (ui < 0) secs.forEach(function (sc, i) { if (ui < 0 && !used[i] && sc.body.length) { un = sc; ui = i; } });
+        if (!un) break;
+        used[ui] = 1;
+        var lb = String(un.h || ('포인트 ' + (rows2.length + 1))).replace(/[,.;·]\s*$/, '');
+        if (lb.length > 15) lb = lb.slice(0, 15).replace(/\s+\S{0,3}$/, '') + '…';
+        rows2.push({ k: lb, v: firstSent(un.body.join(' '), 74) });
+      }
+    }
+    return { head: p.cols.slice(0, 2), rows: rows2, src: '본문' };
+  }
+
+  /* ---------- 흐름도 단계 추출 ---------- */
+  function splitTitle(t, max) {
+    max = max || 18;
+    t = String(t).replace(/^\s*(?:\d+[.)]|[①-⑩])\s*/, '').trim();
+    var dash = /^(.{4,30}?)\s*[—–]\s*(.+)$/.exec(t) || /^(.{4,30}?)\s*:\s*(.+)$/.exec(t);
+    if (dash && dash[1].length <= max + 8) return { title: dash[1].trim(), desc: dash[2].trim() };
+    if (t.length <= max) return { title: t, desc: '' };
+    var sp = -1;
+    for (var i = 5; i <= max && i < t.length; i++) if (t.charAt(i) === ' ') sp = i;
+    var cut = sp > 0 ? sp : max;
+    return { title: t.slice(0, cut).trim(), desc: t.slice(cut).trim() };
+  }
+  function buildSteps(txt, p) {
+    var lines = String(txt).split(/\r?\n/), nums = [], heads = [];
+    lines.forEach(function (raw) {
+      var t = raw.trim();
+      if (!t || /^\|/.test(t) || /^\[📸/.test(t) || /^#\s/.test(t)) return;
+      var m = /^(?:STEP\s*\d+|(\d+)[.)]|([①②③④⑤⑥⑦⑧⑨]))\s*(.+)$/i.exec(t);
+      if (m) { var v = stripMd(m[3]); if (v.length >= 3) nums.push(v); return; }
+      var h = /^#{2,4}\s+(.+)$/.exec(t);
+      if (h) { var hv = stripMd(h[1]); if (hv.length >= 2) heads.push(hv); }
+    });
+    var secs = sections(txt);
+    function descOf(title) {
+      var hit = null;
+      var b0 = String(title).replace(/^\s*(?:\d+[.)]|[①-⑩])\s*/, '');
+      secs.forEach(function (sc) {
+        if (hit) return;
+        var a = String(sc.h).replace(/^\s*(?:\d+[.)]|[①-⑩])\s*/, '');
+        if (a && (a === b0 || a.indexOf(b0) >= 0 || b0.indexOf(a) >= 0)) hit = sc;
+      });
+      return hit ? firstSent(hit.body.join(' '), 46) : '';
+    }
+    var src = nums.length >= 3 ? nums : (heads.length >= 3 ? heads : []);
+    if (!src.length) {
+      var bl = bullets(txt);
+      src = bl.length >= 3 ? bl.slice(0, 4) : [];
+    }
+    if (!src.length) src = p.flow.slice();
+    return src.slice(0, 4).map(function (t, i) {
+      var st = splitTitle(t, 20);
+      if (!st.desc) st.desc = descOf(st.title) || descOf(t);
+      return { n: i + 1, title: st.title, desc: firstSent(st.desc, 50) };
+    });
+  }
+
+  /* ---------- Canvas 그리기 ---------- */
+  function surface(c, h) {
+    c.width = W * S; c.height = Math.round(h * S);
+    var x = c.getContext('2d');
+    x.setTransform(S, 0, 0, S, 0, 0);
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, h);
+    x.textBaseline = 'top'; x.lineJoin = 'round';
+    return x;
+  }
+  function round(x, px, py, pw, ph, r) {
+    x.beginPath();
+    x.moveTo(px + r, py);
+    x.lineTo(px + pw - r, py); x.quadraticCurveTo(px + pw, py, px + pw, py + r);
+    x.lineTo(px + pw, py + ph - r); x.quadraticCurveTo(px + pw, py + ph, px + pw - r, py + ph);
+    x.lineTo(px + r, py + ph); x.quadraticCurveTo(px, py + ph, px, py + ph - r);
+    x.lineTo(px, py + r); x.quadraticCurveTo(px, py, px + r, py);
+    x.closePath();
+  }
+  function wrap(x, text, maxW, font, maxLines) {
+    x.font = font;
+    var s = String(text == null ? '' : text), lines = [], cur = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (ch === '\n') { lines.push(cur); cur = ''; continue; }
+      if (x.measureText(cur + ch).width > maxW && cur) {
+        var brk = cur.lastIndexOf(' ');
+        if (brk > 0 && ch !== ' ') { lines.push(cur.slice(0, brk)); cur = cur.slice(brk + 1); }
+        else { lines.push(cur); cur = ''; }
+      }
+      cur += ch;
+    }
+    if (cur.trim()) lines.push(cur);
+    if (maxLines && lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      lines[maxLines - 1] = lines[maxLines - 1].replace(/\s+\S{0,4}$/, '') + '…';
+    }
+    return lines.length ? lines : [''];
+  }
+  function pill(x, px, py, text, bg, fg, font) {
+    x.font = font || ('700 12px ' + FF);
+    var w = x.measureText(text).width + 20, h = 24;
+    round(x, px, py, w, h, 12); x.fillStyle = bg; x.fill();
+    x.fillStyle = fg; x.textAlign = 'left'; x.fillText(text, px + 10, py + 6);
+    return w;
+  }
+  function headHeight(x, title) {
+    var l = wrap(x, title, W - 60, '800 21px ' + FF, 2);
+    return 20 + 24 + 12 + l.length * 28 + 12;
+  }
+  function header(x, h, p, title, dateStr, mode) {
+    var g = x.createLinearGradient(0, 0, W, h);
+    g.addColorStop(0, p.accent); g.addColorStop(1, p.dark);
+    x.save();
+    x.beginPath();
+    x.moveTo(0, h); x.lineTo(0, 22);
+    x.quadraticCurveTo(0, 0, 22, 0);
+    x.lineTo(W - 22, 0); x.quadraticCurveTo(W, 0, W, 22);
+    x.lineTo(W, h); x.closePath();
+    x.fillStyle = g; x.fill();
+    x.restore();
+    var pad = 30;
+    var bt = p.name + (mode === 'flow' ? ' 흐름' : ' 요약');
+    pill(x, pad, 18, bt, 'rgba(255,255,255,.22)', '#ffffff', '700 12px ' + FF);
+    x.font = '600 11.5px ' + FF; x.fillStyle = 'rgba(255,255,255,.82)'; x.textAlign = 'right';
+    x.fillText(dateStr + ' 기준', W - pad, 22);
+    x.textAlign = 'left';
+    x.fillStyle = '#ffffff';
+    var tl = wrap(x, title, W - pad * 2, '800 21px ' + FF, 2);
+    var ty = 20 + 24 + 12;
+    tl.forEach(function (l, i) {
+      x.font = '800 21px ' + FF; x.fillText(l, pad, ty + i * 28);
+    });
+    return ty + tl.length * 28;
+  }
+  function footer(x, h, p, extra) {
+    x.font = '600 11px ' + FF; x.fillStyle = '#94a3b8'; x.textAlign = 'left';
+    x.fillText('폭스로그 · ' + p.name + ' · ' + today() + ' 기준', 30, h - 26);
+    x.textAlign = 'right';
+    x.fillText(extra || '발행 전 값·날짜 한 번 더 확인', W - 30, h - 26);
+    x.textAlign = 'left';
+    x.strokeStyle = '#eef2f7'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(30, h - 36); x.lineTo(W - 30, h - 36); x.stroke();
+  }
+  function frame(x, h) {
+    x.save();
+    round(x, 0.5, 0.5, W - 1, h - 1, 22);
+    x.strokeStyle = '#e3e9f2'; x.lineWidth = 1.4; x.stroke();
+    x.restore();
+  }
+
+  /* 카드 A — 요약표 */
+  function drawA(p, title, tbl, dateStr) {
+    var probe = surface(cA, 10);
+    var pad = 30, cw = W - pad * 2;
+    var cols = tbl.head.length, widths = [];
+    if (cols <= 1) widths = [cw];
+    else if (cols === 2) widths = [196, cw - 196];
+    else {
+      var first = cols === 3 ? 176 : 150;
+      widths.push(first);
+      for (var i = 1; i < cols; i++) widths.push((cw - first) / (cols - 1));
+    }
+    var hdrBottom = headHeight(probe, title);
+    var headH = 36, rowH = [];
+    tbl.rows.forEach(function (r) {
+      var need = 1;
+      for (var j = 1; j < cols; j++) {
+        var txt = (r.cells && r.cells[j] != null) ? r.cells[j] : (j === 1 ? r.v : '');
+        need = Math.max(need, wrap(probe, txt, widths[j] - 24, '600 15px ' + FF, 3).length);
+      }
+      var kl = wrap(probe, r.k, widths[0] - 22, '800 14.5px ' + FF, 2).length;
+      rowH.push(Math.max(40, Math.max(need, kl) * 23 + 18));
+    });
+    var tableH = headH + rowH.reduce(function (a, b) { return a + b; }, 0);
+    var totalH = hdrBottom + 10 + tableH + 46;
+    var x = surface(cA, totalH);
+    header(x, hdrBottom, p, title, dateStr, 'table');
+    var y = hdrBottom + 10;
+
+    var hy = y;
+    round(x, pad, hy, cw, tableH, 12);
+    x.save(); x.clip();
+    x.fillStyle = p.soft; x.fillRect(pad, hy, cw, headH);
+    x.fillStyle = p.dark;
+    var cx = pad;
+    tbl.head.forEach(function (h, j) {
+      var hl = wrap(x, h, widths[j] - 20, '800 13.5px ' + FF, 1);
+      x.font = '800 13.5px ' + FF;
+      x.fillText(hl[0], cx + 12, hy + 11);
+      cx += widths[j];
+    });
+    var ry = hy + headH;
+    tbl.rows.forEach(function (r, i) {
+      if (i % 2 === 1) { x.fillStyle = '#f8fafc'; x.fillRect(pad, ry, cw, rowH[i]); }
+      x.fillStyle = p.soft;
+      x.fillRect(pad, ry, widths[0], rowH[i]);
+      var kl = wrap(x, r.k, widths[0] - 22, '800 14.5px ' + FF, 2);
+      kl.forEach(function (l, k) {
+        x.font = '800 14.5px ' + FF; x.fillStyle = '#0f172a';
+        x.fillText(l, pad + 12, ry + 12 + k * 22);
+      });
+      var vx = pad + widths[0];
+      for (var j = 1; j < cols; j++) {
+        var txt = (r.cells && r.cells[j] != null) ? r.cells[j] : (j === 1 ? r.v : '');
+        var vl = wrap(x, txt, widths[j] - 24, '600 15px ' + FF, 3);
+        vl.forEach(function (l, k) {
+          x.font = '600 15px ' + FF; x.fillStyle = '#334155';
+          x.fillText(l, vx + 12, ry + 11 + k * 23);
+        });
+        vx += widths[j];
+      }
+      x.strokeStyle = '#eef2f7'; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(pad, ry + rowH[i]); x.lineTo(pad + cw, ry + rowH[i]); x.stroke();
+      ry += rowH[i];
+    });
+    x.restore();
+    round(x, pad, hy, cw, tableH, 12);
+    x.strokeStyle = p.line; x.lineWidth = 1.2; x.stroke();
+
+    footer(x, totalH, p, tbl.src === '표' ? '표는 본문 그대로 · 값·날짜 확인' : '본문 핵심 발췌 · 세부는 원문 확인');
+    frame(x, totalH);
+    return totalH;
+  }
+
+  /* 카드 B — 흐름도 */
+  function drawB(p, title, steps, dateStr) {
+    var probe = surface(cB, 10);
+    var hdrBottom = headHeight(probe, title);
+    var pad = 30, cw = W - pad * 2;
+    var n = steps.length;
+    var totalH, x, hb, ty;
+    if (n <= 3) {
+      var gap = 22, cardW = (cw - gap * (n - 1)) / n, cardH = 134;
+      totalH = hdrBottom + 14 + 28 + cardH + 50;
+      x = surface(cB, totalH);
+      hb = header(x, hdrBottom, p, title, dateStr, 'flow');
+      ty = Math.max(hb + 14, hdrBottom + 14);
+      x.font = '800 13px ' + FF; x.fillStyle = p.accent;
+      x.fillText('핵심 ' + n + '단계', pad, ty + 3);
+      ty += 28;
+      steps.forEach(function (st, i) {
+        var cx2 = pad + i * (cardW + gap);
+        round(x, cx2, ty, cardW, cardH, 16);
+        x.fillStyle = p.soft; x.fill();
+        x.strokeStyle = p.line; x.lineWidth = 1.5; x.stroke();
+        x.beginPath(); x.arc(cx2 + 26, ty + 28, 15, 0, Math.PI * 2); x.fillStyle = p.accent; x.fill();
+        x.font = '800 14px ' + FF; x.fillStyle = '#ffffff'; x.textAlign = 'center';
+        x.fillText(String(st.n), cx2 + 26, ty + 21);
+        x.textAlign = 'left';
+        x.font = '700 10.5px ' + FF; x.fillStyle = p.dark; x.fillText('STEP ' + st.n, cx2 + 48, ty + 22);
+        var tl = wrap(x, st.title, cardW - 30, '800 16px ' + FF, 2);
+        tl.forEach(function (l, k) { x.font = '800 16px ' + FF; x.fillStyle = '#0f172a'; x.fillText(l, cx2 + 16, ty + 52 + k * 23); });
+        var dy = ty + 56 + tl.length * 23;
+        var dl = wrap(x, st.desc || '—', cardW - 32, '600 12.5px ' + FF, 3);
+        dl.forEach(function (l, k) { x.font = '600 12.5px ' + FF; x.fillStyle = '#475569'; x.fillText(l, cx2 + 16, dy + k * 19); });
+        if (i < n - 1) {
+          var ax = cx2 + cardW + 4, ay = ty + cardH / 2;
+          x.beginPath(); x.moveTo(ax, ay - 7); x.lineTo(ax + 12, ay); x.lineTo(ax, ay + 7); x.closePath();
+          x.globalAlpha = 0.55; x.fillStyle = p.accent; x.fill(); x.globalAlpha = 1;
+        }
+      });
+    } else {
+      var rowH = 76;
+      totalH = hdrBottom + 14 + 28 + n * rowH + 46;
+      x = surface(cB, totalH);
+      hb = header(x, hdrBottom, p, title, dateStr, 'flow');
+      ty = Math.max(hb + 14, hdrBottom + 14);
+      x.font = '800 13px ' + FF; x.fillStyle = p.accent;
+      x.fillText('핵심 ' + n + '단계', pad, ty + 3);
+      ty += 28;
+      x.strokeStyle = p.line; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(pad + 20, ty + 26); x.lineTo(pad + 20, ty + rowH * (n - 1) + 26); x.stroke();
+      steps.forEach(function (st, i) {
+        var ry = ty + i * rowH;
+        round(x, pad + 48, ry + 2, cw - 48, rowH - 12, 12);
+        x.fillStyle = p.soft; x.fill();
+        x.strokeStyle = p.line; x.lineWidth = 1.2; x.stroke();
+        x.beginPath(); x.arc(pad + 20, ry + 24, 17, 0, Math.PI * 2); x.fillStyle = p.accent; x.fill();
+        x.font = '800 15px ' + FF; x.fillStyle = '#ffffff'; x.textAlign = 'center';
+        x.fillText(String(st.n), pad + 20, ry + 16);
+        x.textAlign = 'left';
+        var tl2 = wrap(x, st.title, cw - 48 - 34, '800 16px ' + FF, 1);
+        x.font = '800 16px ' + FF; x.fillStyle = '#0f172a';
+        x.fillText(tl2[0], pad + 64, ry + 11);
+        var dl2 = wrap(x, (st.desc || '—'), cw - 48 - 34, '600 12.5px ' + FF, 2);
+        dl2.forEach(function (l, k) { x.font = '600 12.5px ' + FF; x.fillStyle = '#475569'; x.fillText(l, pad + 64, ry + 34 + k * 18); });
+      });
+    }
+    footer(x, totalH, p, '단계 순서는 본문 기준');
+    frame(x, totalH);
+    return totalH;
+  }
+
+  /* ---------- 저장·공유 ---------- */
+  function fileName(kind) {
+    return '폭스' + (kind === 'a' ? '요약표' : '흐름도') + '_' + today().replace(/-/g, '') + '.png';
+  }
+  function save(c, kind) {
+    try {
+      c.toBlob(function (b) {
+        if (!b) { say('PNG를 만들지 못했습니다. 다시 시도해 주세요.'); return; }
+        var u = URL.createObjectURL(b), a = document.createElement('a');
+        a.href = u; a.download = fileName(kind); document.body.appendChild(a); a.click();
+        setTimeout(function () { try { a.remove(); URL.revokeObjectURL(u); } catch (e) {} }, 5000);
+        say('💾 ' + fileName(kind) + ' 저장을 시작했습니다.');
+      }, 'image/png');
+    } catch (e) { say('저장이 차단되었습니다 — 미리보기를 길게 눌러 사진으로 저장해 주세요.'); }
+  }
+  function share(c, kind) {
+    try {
+      c.toBlob(function (b) {
+        if (!b) return;
+        var f = null;
+        try { f = new File([b], fileName(kind), { type: 'image/png' }); } catch (e) { f = null; }
+        if (f && navigator.canShare && navigator.canShare({ files: [f] }) && navigator.share) {
+          navigator.share({ files: [f], title: '폭스로그 ' + (kind === 'a' ? '요약표' : '흐름도') }).catch(function () {});
+        } else save(c, kind);
+      }, 'image/png');
+    } catch (e) { save(c, kind); }
+  }
+
+  /* ---------- 패널 동작 ---------- */
+  function titleOf(txt, p) {
+    var t = '';
+    /* 본문 첫 소제목이 이 글의 제목에 가장 가깝다 — #topic 은 다른 탭에서 쓰던 값이 남아 있을 수 있다 */
+    var hs = sections(txt);
+    if (hs.length && hs[0].h && hs[0].h.length >= 6) t = hs[0].h;
+    if (!t) {
+      var el = document.getElementById('topic');
+      if (el) t = String(el.value || '').trim();
+    }
+    if (!t) {
+      var first = String(txt).split(/\r?\n/).filter(function (l) { return l.trim(); })[0] || '';
+      t = stripMd(first).replace(/^#+\s*/, '');
+    }
+    return firstSent(t, 46) || ('오늘의 ' + p.name);
+  }
+  function make() {
+    var txt = draft();
+    if (!txt || !txt.trim()) { say('먼저 본문을 만들거나 [📥 피클 초안]을 불러와 주세요.'); return; }
+    var p = prof(), d = today(), t = titleOf(txt, p);
+    var tbl = buildRows(txt, p);
+    var steps = buildSteps(txt, p);
+    var ha = drawA(p, t, tbl, d);
+    var hb = drawB(p, t, steps, d);
+    var grid = document.getElementById('sumPngGrid');
+    if (grid) grid.hidden = false;
+    var at = document.getElementById('sumPngATitle'), am = document.getElementById('sumPngAMeta');
+    var bt = document.getElementById('sumPngBTitle'), bm = document.getElementById('sumPngBMeta');
+    if (at) at.textContent = '📋 ' + p.name + ' 요약표';
+    if (am) am.textContent = '1480×' + Math.round(ha * 2) + 'px · ' + tbl.rows.length + '행 · 2배';
+    if (bt) bt.textContent = '🧭 ' + p.name + ' 흐름도';
+    if (bm) bm.textContent = '1480×' + Math.round(hb * 2) + 'px · ' + steps.length + '단계 · 2배';
+    var st = document.getElementById('sumPngState');
+    if (st) st.textContent = '✅ ' + p.name + ' 기준으로 그렸습니다 — ' + (tbl.src === '표' ? '본문 표를 그대로 썼습니다.' : '표가 없어 소제목·불릿에서 핵심을 뽑았습니다.') + ' 아래 [💾 PNG 저장]으로 내려받으세요.';
+    try { cA.setAttribute('aria-label', '본문 요약표 PNG 미리보기 — ' + p.name); cB.setAttribute('aria-label', '본문 흐름도 PNG 미리보기 — ' + p.name); } catch (e) {}
+    say('📊 요약표·흐름도 PNG를 만들었습니다.');
+  }
+  var mk = document.getElementById('sumPngMake');
+  if (mk) mk.addEventListener('click', make);
+  var ad = document.getElementById('sumPngADl'), bd = document.getElementById('sumPngBDl');
+  if (ad) ad.addEventListener('click', function () { save(cA, 'a'); });
+  if (bd) bd.addEventListener('click', function () { save(cB, 'b'); });
+  var as = document.getElementById('sumPngAShare'), bs = document.getElementById('sumPngBShare');
+  if (as) as.addEventListener('click', function () { share(cA, 'a'); });
+  if (bs) bs.addEventListener('click', function () { share(cB, 'b'); });
+  /* ---------- 눌러서 크게 보기 ---------- */
+  var ovl = document.createElement('div');
+  ovl.className = 'sumpng-ovl'; ovl.hidden = true;
+  ovl.innerHTML = '<img alt="만든 PNG 크게 보기"><span class="x">✕ 닫기</span>';
+  document.body.appendChild(ovl);
+  var ovlUrl = '';
+  function zoom(c) {
+    try {
+      c.toBlob(function (b) {
+        if (!b) return;
+        if (ovlUrl) { try { URL.revokeObjectURL(ovlUrl); } catch (e) {} }
+        ovlUrl = URL.createObjectURL(b);
+        var img = ovl.querySelector('img');
+        if (img) img.src = ovlUrl;
+        ovl.hidden = false;
+      }, 'image/png');
+    } catch (e) {}
+  }
+  ovl.addEventListener('click', function () {
+    ovl.hidden = true;
+    if (ovlUrl) { try { URL.revokeObjectURL(ovlUrl); } catch (e) {} ovlUrl = ''; }
+  });
+  cA.addEventListener('click', function () { zoom(cA); });
+  cB.addEventListener('click', function () { zoom(cB); });
+  window.CS2_SUMPNG = { make: make, profiles: P, subs: SUBS, rows: buildRows, steps: buildSteps, draft: draft };
+})();
+/* ==== SUMPNG MODULE END ==== */
+
+/* ==== NAFER_FMT START ==== */
+/* 📋 네이버 서식 복사 · 📄 흰종이 미리보기(결과 영역) — 2026-12-03 */
+(function () {
+  function say(m) { try { if (window.csToast) window.csToast(m); } catch (e) {} }
+  function draftText() {
+    try { if (window.CS2_DRAFT && window.CS2_DRAFT.get) return String(window.CS2_DRAFT.get() || ''); } catch (e) {}
+    var t = document.getElementById('outText');
+    return t ? String(t.textContent || '') : '';
+  }
+  var nb = document.getElementById('naverFmtBtn');
+  if (nb) nb.addEventListener('click', function () {
+    var txt = draftText();
+    if (!txt || !txt.trim()) { say('먼저 본문을 만들어 주세요.'); return; }
+    /* 사진 자리 태그는 네이버 서식 복사에서 뺀다 — 사진은 직접 올린다 */
+    var clean = txt.replace(/^[ \t]*\[📸[^\]]*\][ \t]*$/gm, '').replace(/[ \t]*\[📸[^\]]*\][ \t]*/g, ' ');
+    if (window.CS_RICH && window.CS_RICH.copyRich) {
+      window.CS_RICH.copyRich(clean, '📋 네이버 서식으로 복사했습니다 — 소제목·굵게·표·구분선이 살아 있습니다. 스마트에디터에 붙여넣으세요(서식이 막히면 깨끗한 텍스트로 복사됩니다).', 'naver');
+      say('📋 네이버 서식(HTML + 깨끗한 텍스트)으로 복사했습니다.');
+    } else {
+      say('서식 복사 도구를 찾지 못했습니다 — [평문 복사]를 써 주세요.');
+    }
+  });
+  var w2 = document.getElementById('whitePrevBtn2');
+  var w1 = document.getElementById('whitePrevBtn');
+  var box = document.getElementById('outWhite');
+  if (w2 && w1) w2.addEventListener('click', function () {
+    w1.click();
+    var on = !!(box && !box.hidden);
+    w2.setAttribute('aria-pressed', on ? 'true' : 'false');
+    w2.textContent = on ? '📄 흰종이 미리보기 닫기' : '📄 흰종이 미리보기';
+    if (on) { try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+  });
+})();
+/* ==== NAFER_FMT END ==== */
 </script>
 <!-- 📲 단독 PWA — 관제탑(sw.js · scope '/')과 분리된 스튜디오 전용 서비스 워커 (2026-12-03) -->
 <script>
