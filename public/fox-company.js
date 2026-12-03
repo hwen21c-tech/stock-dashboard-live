@@ -2508,7 +2508,7 @@
         (m.google.mails || []).slice(0, 5).forEach(function (x) {
           g.appendChild(el('div', 'dayev')).appendChild(el('span', 'tx', '✉️ ' + x.subject + ' — ' + x.from));
         });
-        var IMP = /(당첨|선정|결제|결재|청구|납부|예약|배송|출고|도착|승인|반려|서류|제출|마감|만료|갱신|확인\s*요청|안내)/;
+        var IMP = /(당첨|선정|결제|결재|청구|납부|예약|배송|출고|도착|승인|반려|서류|제출|마감|만료|갱신|환불|취소\s*확정)/;
         var todos = (m.google.mails || []).filter(function (x) { return IMP.test(String(x.subject || '') + ' ' + String(x.snippet || '')); })
           .map(function (x) { return { subject: x.subject, from: x.from, date: x.date, todo: x.subject }; });
         mailTodoButtons(todos, g);
