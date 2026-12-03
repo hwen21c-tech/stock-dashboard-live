@@ -1729,7 +1729,7 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
       var on = list.indexOf(b.getAttribute("data-favkey")) !== -1;
       b.setAttribute("aria-pressed", on ? "true" : "false");
       b.textContent = on ? "★" : "☆";
-      var card = b.closest(".card");
+      var card = b.closest(".sit, .script, .card");
       if (card) card.setAttribute("data-fav", on ? "1" : "0");
     });
   }
@@ -1749,7 +1749,7 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
     var on = b.getAttribute("aria-pressed") !== "true";
     b.setAttribute("aria-pressed", on ? "true" : "false");
     b.textContent = on ? "★" : "☆";
-    var card = b.closest(".card");
+    var card = b.closest(".sit, .script, .card");
     if (card) card.setAttribute("data-fav", on ? "1" : "0");
     var n = saveFav();
     apply();
@@ -2351,7 +2351,7 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
 
   /* ⭐ 즐겨찾기 모아 듣기 */
   function startFav() {
-    var cards = Array.prototype.slice.call(document.querySelectorAll('.card[data-fav="1"]'));
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.sit[data-fav="1"], .script[data-fav="1"]'));
     if (!cards.length) { flash("즐겨찾기가 없습니다 — 카드 오른쪽 ☆를 눌러 담아 두세요"); return; }
     var q = [];
     cards.forEach(function (c) {
