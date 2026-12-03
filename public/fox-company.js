@@ -3886,7 +3886,7 @@
    *   · 못 받은 값은 '—' 로 두고 지어내지 않는다. 직전 실측값은 지우지 않는다.
    *   · 45초마다, 탭이 보일 때만 갱신한다(숨김 탭에서 대역폭을 쓰지 않는다).
    * ══════════════════════════════════════════════════════════════════════ */
-  var TK = { timer: null, tabAt: 0, phase: '', okAt: 0, last: null, busy: false };
+  var TK = { timer: null, tabAt: 0, phase: '', okAt: 0, busy: false, last: { sl: null, br: null, tl: null } };
 
   function tkJson(url, ms) {
     var ctrl = new AbortController();
@@ -3923,7 +3923,7 @@
     if (m < 20 * 60) return { label: '애프터', cls: 'live' };
     return { label: '마감', cls: 'closed' };
   }
-  function tkPaint(sl, br, tl) {
+  function tkPaint(sl, br, tl, fresh) {
     var host = $('tkItems');
     if (!host) return;
     var ph = tkLocalPhase();
@@ -3948,7 +3948,7 @@
       host.appendChild(tkCellNode('야간선물', tkFmt(fut.price), fp,
         tkPct(fp) + ' · ' + (fut.live ? '실시간' : (String(fut.badge || '').replace(/[()]/g, '') || '마감'))));
     } else {
-      host.appendChild(tkCellNode('야간선물', '—', null, tl ? '시세 없음' : '불러오는 중'));
+      host.appendChild(tkCellNode('야간선물', '—', null, '시세 없음'));
     }
 
     var fx = sl && sl.fx;
@@ -3977,7 +3977,7 @@
     var tv = el('span', 'tk-v');
     tv.textContent = themes.length
       ? themes.slice(0, 3).map(function (t) { var p = Number(t.avgPct); return String(t.name || '').slice(0, 14) + (isFinite(p) ? ' ' + tkPct(p) : ''); }).join(' · ')
-      : (tl ? '테마 자료 없음' : '불러오는 중…');
+      : '테마 자료 없음';
     th.appendChild(tv);
     var src = el('span', 'tk-s');
     /* 테마 셀에는 시각을 또 쓰지 않는다(오른쪽 시계와 중복) — 출처만 짧게 */
@@ -3987,10 +3987,11 @@
 
     var at = (tl && tl.generatedAtKst) || (sl && sl.generatedAtKst) || '';
     if ($('tkTime')) $('tkTime').textContent = at ? at + ' KST' : '--:--:--';
-    var okN = (sl ? 1 : 0) + (br ? 1 : 0) + (tl ? 1 : 0);
+    /* 이번 회차에 실제로 받은 응답 수 — 0이면 직전 실측값을 '마지막 값'으로 남긴다(지어내지 않음) */
+    var okN = (fresh == null) ? ((sl ? 1 : 0) + (br ? 1 : 0) + (tl ? 1 : 0)) : fresh;
     var dot = $('tkDot');
-    if (dot) dot.className = 'tk-dot' + (okN ? '' : ' err');
-    if ($('tkConn')) $('tkConn').textContent = okN >= 2 ? '실시간' : okN ? '일부 지연' : '연결 실패';
+    if (dot) dot.className = 'tk-dot' + (okN >= 2 ? '' : ' err');
+    if ($('tkConn')) $('tkConn').textContent = okN >= 2 ? '실시간' : okN === 1 ? '일부 지연' : '마지막 값';
     var tk = $('ticker');
     if (tk) tk.classList.remove('loading');
   }
@@ -4011,9 +4012,13 @@
     Promise.all(jobs).then(function (rs) {
       TK.busy = false;
       var sl = rs[0], br = rs[1], tl = wantTab ? rs[2] : null;
-      if (tl) TK.tabAt = now;
-      if (!sl && !br && !tl) { tkFail(); return; }
-      tkPaint(sl, br, tl);
+      if (tl) { TK.tabAt = now; TK.last.tl = tl; }
+      if (sl) TK.last.sl = sl;
+      if (br) TK.last.br = br;
+      var fresh = (sl ? 1 : 0) + (br ? 1 : 0) + (tl ? 1 : 0);
+      if (fresh === 0 && !TK.last.sl && !TK.last.tl) { tkFail(); return; }
+      /* 받은 것 + 직전 실측을 합쳐 그린다 — 한 소스가 늦어도 숫자를 지우지 않는다 */
+      tkPaint(sl || TK.last.sl, br || TK.last.br, tl || TK.last.tl, fresh);
     }).catch(function () { TK.busy = false; tkFail(); });
   }
 
