@@ -258,6 +258,31 @@ textarea::placeholder{color:var(--muted)}
 .saju li{font-size:11px;color:var(--ink2);margin-bottom:2px}
 .saju .note{font-size:10px;color:var(--muted);margin-top:5px}
 
+/* ── v5: 필터·피드백·넘기기·루틴·배치 ── */
+.boxbar{margin-top:6px}
+.boxbar input{width:100%;border-radius:9px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:6px 9px;font-size:11.5px}
+.boxbar input::placeholder{color:var(--muted)}
+.chips2{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.fchip{font-family:'Galmuri11',monospace;font-size:9.5px;padding:3px 7px;border-radius:999px;border:1px solid var(--line2);background:var(--panel);color:var(--muted);white-space:nowrap}
+.fchip:hover{border-color:var(--fox)}
+.fchip[aria-pressed="true"]{background:var(--foxSoft);border-color:var(--fox);color:var(--fox2);font-weight:700}
+.tag.cat{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 45%,var(--line));background:color-mix(in srgb,var(--gold) 10%,var(--panel3))}
+.fbrow{display:flex;gap:5px;margin-top:6px;align-items:center}
+.fb{font-family:'Galmuri11',monospace;font-size:10px;padding:3px 8px;border-radius:8px;border:1px solid var(--line2);background:var(--panel)}
+.fb.up{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+.fb.down{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+.fb:hover{filter:brightness(1.15)}
+.pickrow{border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:6px 8px;margin-top:5px}
+.pickrow .pt{font-size:11px;color:var(--ink2);line-height:1.45;overflow-wrap:anywhere}
+.pickrow .acts{margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.relayline{font-family:'Galmuri11',monospace;font-size:9.5px;color:var(--info);background:var(--infoSoft);border:1px solid color-mix(in srgb,var(--info) 35%,var(--line));border-radius:8px;padding:4px 7px;margin-top:6px;overflow-wrap:anywhere}
+.rtrow{display:flex;gap:4px;align-items:center}
+.rtrow select{flex:0 0 104px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:5px 4px;font-size:11px}
+.rtrow input{flex:1;min-width:0;border-radius:8px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:5px 7px;font-size:11px}
+.pbar{height:4px;border-radius:3px;background:var(--panel3);margin-top:5px;overflow:hidden}
+.pbar i{display:block;height:4px;background:linear-gradient(90deg,var(--fox2),var(--fox));transition:width .3s}
+@media(max-width:520px){.rtrow select{flex-basis:86px}.rtrow input{font-size:10.5px}}
+
 /* ── 모달 · 토스트 ───────────────────── */
 .modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:12px;background:rgba(4,8,16,.72);backdrop-filter:blur(4px)}
 .sheet{width:min(980px,100%);max-height:92vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line2);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
@@ -352,6 +377,7 @@ textarea::placeholder{color:var(--muted)}
         <span class="hint">직원을 <b>클릭</b>하면 머리 위 말풍선 창이 열리고, 회의 테이블은 일정·텔레그램을 엽니다. 우하단 <b>+ − ⛶</b>로 확대·이동.</span>
         <span class="sp">
           <button type="button" class="sbtn" id="btnRefresh" title="부서 실측 카드 다시 불러오기">↻ 실측 갱신</button>
+          <button type="button" class="sbtn gold" id="btnRoutine" title="자주 쓰는 복합 작업을 1클릭으로 순서 실행">🚀 일일 루틴</button>
           <button type="button" class="sbtn gold" id="btnReport">📑 통합 보고서</button>
         </span>
       </div>
@@ -449,6 +475,8 @@ textarea::placeholder{color:var(--muted)}
           <span class="tag" id="boxCount">0건</span>
           <button type="button" class="sbtn grow" id="boxRefresh" style="margin-left:auto">↻ 새로고침</button>
         </div>
+        <div class="boxbar"><input id="boxSearch" type="search" placeholder="🔎 키워드 검색 — 제목·본문·지시문" aria-label="산출물 검색" /></div>
+        <div class="chips2" id="boxFilters" role="group" aria-label="카테고리 필터"></div>
         <div id="boxList" style="display:flex;flex-direction:column;gap:7px"></div>
       </div>
 
