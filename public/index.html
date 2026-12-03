@@ -5511,6 +5511,7 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
       <button class="btn-action" data-quick="manju" style="background:#2a1030; color:#f9a8d4; border-color:#ec4899; font-weight:800; cursor:pointer;" onclick="switchView('manju', null)" title="만쥬 매매법">🎯 만쥬</button>
       <button class="btn-action" data-quick="jongbe" style="background:#2a2113; color:#fbbf24; border-color:#f59e0b; font-weight:800; cursor:pointer;" onclick="switchView('jongbe', null)" title="신정재 종가매매 4패턴·6대 팁">🏆 신정재</button>
       <button class="btn-action" data-quick="rnzone" style="background:#0e2638; color:#38bdf8; border-color:#38bdf8; font-weight:800; cursor:pointer;" onclick="switchView('rnzone', null)" title="RN존(차트박사 21선)">🎯 RN</button>
+      <button class="btn-action" data-quick="envelope" style="background:#0b1f2a; color:#7dd3fc; border-color:#0ea5e9; font-weight:800; cursor:pointer;" onclick="switchView('envelope', null)" title="성경호 엔벨로프(20,20) 하단선 스윙">📉 엔벨로프</button>
       <button class="btn-action" style="color:#34d399; border-color:#059669;" onclick="saveTodayToStorage()">💾 오늘 저장</button>
       <button class="btn-action" style="color:#fbbf24; border-color:#b45309;" onclick="openHistoryModal()">📁 보관함</button>
     </div>
@@ -5594,6 +5595,7 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
     <button class="tab-btn" data-view="analysis" onclick="switchView('analysis', this)">📊 시장 & 수급 심층 분석 (07:30~23:59)</button>
     <button class="tab-btn" data-view="news" onclick="switchView('news', this)">📰 시간별 뉴스 (기사 원문)</button>
     <button class="tab-btn" data-view="rnzone" onclick="switchView('rnzone', this)" style="border-color:#38bdf8; color:#38bdf8;">🎯 RN존 실전 차트 (21개선·평단)</button>
+    <button class="tab-btn" data-view="envelope" onclick="switchView('envelope', this)" style="border-color:#0ea5e9; color:#7dd3fc;">📉 엔벨로프 (20,20 하단선·3분할)</button>
     <button class="tab-btn" data-view="manju" onclick="switchView('manju', this)" style="border-color:#10b981; color:#34d399;">🎯 만쥬 종가베팅 (4대기준·타임라인)</button>
     <button class="tab-btn" data-view="jongbe" onclick="switchView('jongbe', this)" style="border-color:#f59e0b; color:#fbbf24;">🏆 신정재 종가베팅 4패턴 (도해·6대 팁)</button>
     <button class="tab-btn" data-view="calendar" onclick="switchView('calendar', this)">📅 증시 일정 (월간 달력 & 주간 확대)</button>
@@ -11349,6 +11351,10 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
 
   </div>
 
+  <!-- TAB: 📉 ENVELOPE(20,20) LOWER-BAND SWING — 성경호 기법 · RN존 바로 옆 (2026-12-04)
+       내용은 live-envelope.js 가 그린다(정적 GitHub Pages 미러도 같은 파일을 쓴다). -->
+  <div id="tabEnvelope" style="display: none; padding-top: 10px;"></div>
+
   <!-- TAB: CLOSING BET MASTERS (KANG CHANG-KWON & SHIN JEONG-JAE) -->
     <div id="tabJongbe" style="display: none; padding-top: 10px;">
     <div class="sec-head" style="border-bottom-color:#f59e0b; color:#fbbf24;">
@@ -12992,6 +12998,7 @@ function bindTouchGestures(cv, opts) {
         var tKk = document.getElementById('tabKkangto');
         var tIp = document.getElementById('tabIpo');
         var tWl = document.getElementById('tabWatchlist');
+        var tEnv = document.getElementById('tabEnvelope');
 
         if (tO) tO.style.display = (view === 'overview') ? 'block' : 'none';
         if (tS) tS.style.display = (view === 'supply') ? 'block' : 'none';
@@ -13007,7 +13014,16 @@ function bindTouchGestures(cv, opts) {
         if (tKk) tKk.style.display = (view === 'kkangto') ? 'block' : 'none';
         if (tIp) tIp.style.display = (view === 'ipo') ? 'block' : 'none';
         if (tWl) tWl.style.display = (view === 'watchlist') ? 'block' : 'none';
+        if (tEnv) tEnv.style.display = (view === 'envelope') ? 'block' : 'none';
         if (view === 'ipo' && window.IpoTab) { try { window.IpoTab.onShow(); } catch(e){} }
+
+        /* 📉 엔벨로프 탭 — 열 때 렌더 + /api/stock-live 실시간 폴링 시작, 닫으면 중지 (2026-12-04) */
+        if (window.EnvelopeTab) {
+          try {
+            if (view === 'envelope') window.EnvelopeTab.onShow();
+            else window.EnvelopeTab.onHide();
+          } catch(e) { console.error('EnvelopeTab hook error:', e); }
+        }
         if (view === 'analysis' && window.__renderGemSlots) { try { window.__renderGemSlots(); } catch(e){} }
 
         if (view === 'rnzone' && window.RnZone) {
@@ -22707,6 +22723,8 @@ window.BijoongTab = {
   <script defer src="live-briefjump.js"></script>
   <!-- 🎯 RN존 카드 — 가장 가까운 지지−X%·저항+Y% 한 줄 -->
   <script defer src="live-rn-gap.js"></script>
+  <!-- 📉 엔벨로프(20,20) 하단선 스윙 탭 — 성경호 기법 · RN존 바로 옆 (2026-12-04) -->
+  <script defer src="live-envelope.js"></script>
 
   <!-- 📅 종가베팅 하루 경과 가드 — 만쥬·신정재는 기준일이 지나면 핀 고정만 남긴다 (11/27) -->
   <script defer src="strategy-day-guard.js"></script>

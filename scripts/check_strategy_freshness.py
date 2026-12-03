@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """🗓️ 전략 기준일 신선도 점검 (check_strategy_freshness.py)
 
-왜: 전략 5탭(비중법사·홍인기·깡토·종가베팅·RN존)의 기준일은 장 마감 뒤
+왜: 전략 탭(비중법사·홍인기·깡토·종가베팅·RN존·엔벨로프)의 기준일은 장 마감 뒤
     `rescan_strategies.py` 가 일봉 확정 종가로 다시 써 넣는 JSON 의 `basisDate` 다.
     그 재스캔을 돌리던 '정적 자동동기화'(paused: true, 11/25)가 12/03 에 돌지 않아
     기준일이 12/02 에 멈춘 채 장 마감 뒤에도 그대로였다(2026-12-03 사용자 지적).
@@ -36,6 +36,7 @@ FILES = (
     ("kkangto-latest", "깡토"),
     ("jongbe-latest", "종가배팅"),
     ("rnzone-latest", "RN존"),
+    ("envelope-latest", "엔벨로프"),   # 2026-12-04 · 성경호 엔벨로프(20,20) 하단선 탭
 )
 DEFAULT_API = "https://stock-dashboard-live-bice.vercel.app/api/tabs-live"
 

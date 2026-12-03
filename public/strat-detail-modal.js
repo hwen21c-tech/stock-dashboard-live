@@ -20,7 +20,7 @@
     rn: '#tabRnzone .chart-section',
     jb: '#tabJongbe main.chart-panel'
   };
-  var TAB_SEL = { rn: '#tabRnzone', jb: '#tabJongbe' };
+  var TAB_SEL = { rn: '#tabRnzone', jb: '#tabJongbe', env: '#tabEnvelope' };
   var LAYOUT_SEL = { rn: '#tabRnzone .dashboard-grid', jb: '#tabJongbe .main-layout' };
 
   var box = null, els = {}, cur = { kind: null, code: null }, seq = 0, suppress = false;
@@ -245,7 +245,7 @@
     var el = panelOf(kind);
     if (!el) return false;
     holdOf(kind).appendChild(el);
-    var lay = document.querySelector(LAYOUT_SEL[kind]);
+    var lay = LAYOUT_SEL[kind] ? document.querySelector(LAYOUT_SEL[kind]) : null;
     if (lay) lay.classList.add('sdm-solo');
     return true;
   }
@@ -289,6 +289,7 @@
     try {
       if (kind === 'rn' && window.RnZone && window.RnZone.getStocks) list = window.RnZone.getStocks();
       if (kind === 'jb' && window.Jongbe && window.Jongbe.getStocks) list = window.Jongbe.getStocks();
+      if (kind === 'env' && window.EnvelopeTab && window.EnvelopeTab.getStocks) list = window.EnvelopeTab.getStocks();
     } catch (e) { list = null; }
     var arr = list || [];
     for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].code === code) return arr[i];
@@ -372,6 +373,62 @@
           '<div class="sdm-t" style="color:#94a3b8;">뉴스 조회 실패 — <b style="color:#fbbf24;">미확인</b>' +
           ' (서버 응답 없음 · 차트·수급만으로 판단)</div>' + (mat ? rowcard(mat) : '');
       });
+  }
+
+  /* --------------------------------------------------------- 📉 엔벨로프 본문 */
+  function renderEnv(s) {
+    var p = envPlan(s);
+    var price = num(s.price);
+    var band = num(s.band), ma = num(s.ma20);
+    var g = num(s.gapPct);
+    var state = g === null ? '—' : (g <= 0 ? '🟢 하단선 이탈 (진입 후보)' : (g <= 3 ? '🟢 +3% 이내 근접 (진입 후보)' : '⚪ 하단선 위 — 대기'));
+    var idx = null;
+    try { if (window.EnvelopeTab && window.EnvelopeTab.indexInfo) idx = window.EnvelopeTab.indexInfo(); } catch (e) { idx = null; }
+
+    var f = '';
+    f += row('현재가', '<b style="color:' + colorOf(s.changePct) + ';">' + won(price) + ' ' + pct(s.changePct) + '</b>');
+    f += row('상태', '<b>' + state + '</b>');
+    f += row('20일선 (MA20)', '<b style="color:' + (ma ? '#f59e0b' : '#94a3b8') + ';">' + won(ma) + '</b>');
+    f += row('엔벨로프 하단 (MA20 × 0.8)', '<b style="color:#38bdf8;">' + won(band) + '</b>');
+    f += row('하단선 대비 이격', '<b style="color:' + (g === null ? '#94a3b8' : (g <= 0 ? '#4ade80' : (g <= 3 ? '#facc15' : '#cbd5e1'))) + ';">' + pct(g) + '</b>' +
+      (price && band ? ' <span style="color:#94a3b8;">(' + nf(price - band) + '원)</span>' : ''));
+    f += row('당일 거래대금', eok(s.valueEok));
+    if (num(s.marketCapEok) !== null) f += row('시가총액', eok(s.marketCapEok));
+    f += row('20일선 산출', esc(s.basisDate || '—') + ' <span style="color:#94a3b8;">확정 종가 20개</span>');
+    if (idx && num(idx.close) !== null) {
+      f += row('지수 필터', '<b style="color:' + (idx.above60 ? '#6ee7b7' : '#fbbf24') + ';">코스피 ' + nf(idx.close) + 'pt · 60일선 ' + (idx.above60 ? '위' : '아래') + '</b>' +
+        ' <span style="color:#94a3b8;">' + pct(idx.gapTo60Pct) + '</span>');
+    }
+    els.facts.innerHTML = sec('②', '핵심 지표 · 엔벨로프 상태', rowcard(f), '하단선 = MA20 × 0.80');
+
+    var t = '';
+    if (p) {
+      t += row('1차 매수 (40%)', '<b style="color:#22c55e;">' + won(p.b1) + '</b> <span style="color:#94a3b8;">엔벨로프 하단선</span>');
+      t += row('2차 매수 (30%)', '<b style="color:#16a34a;">' + won(p.b2) + '</b> <span style="color:#94a3b8;">1차 대비 ' + p.step + '% (원칙 −7~−10%)</span>');
+      t += row('3차 매수 (30%)', '<b style="color:#0d9488;">' + won(p.b3) + '</b> <span style="color:#94a3b8;">2차 대비 ' + p.step + '%</span>');
+      t += row('손절', '<b style="color:#ef4444;">' + won(p.stop) + '</b> <span style="color:#94a3b8;">3차 −5%</span>');
+      t += row('익절 1 (절반)', '<b style="color:#a855f7;">' + won(p.tp1) + '</b> <span style="color:#94a3b8;">1차 +7%</span>');
+      t += row('익절 2 (잔여)', '<b style="color:#c4b5fd;">' + won(p.ma20) + '</b> <span style="color:#94a3b8;">20일선 도달/돌파</span>');
+      t += row('계획 평단 (40/30/30)', '<b style="color:#7dd3fc;">' + won(p.avg) + '</b>');
+    }
+    var r = '<div class="sdm-t">' +
+      '① 코스피200 우량주를 20일선 기준 <b>하단선(−20%)</b>까지 기다립니다. 현재 이 종목은 하단선 ' + pct(g) + ' 지점입니다.<br>' +
+      '② <b style="color:#22c55e;">하단선 +3% 이내 또는 이탈</b>일 때만 진입 후보 — 1차 40%를 하단선에 넣고, 2·3차는 −7~−10%씩 아래에 둡니다.<br>' +
+      '③ 손절은 <b style="color:#ef4444;">3차 −5%</b>, 익절은 <b style="color:#a855f7;">+7%에서 절반</b> · 잔여는 20일선 돌파까지.<br>' +
+      '④ 코스피가 60일선 아래인 약세/급락장에서는 <b>유증·적자·어닝쇼크</b> 공시를 먼저 확인하세요(이 화면은 개별 악재를 판정하지 않습니다).' +
+      '</div>' +
+      '<div class="sdm-t" style="margin-top:6px;color:#64748b;font-size:9.8px;">※ 20일선은 직전 확정 종가 20개로 계산하며 장중에는 오늘 봉을 빼고, 현재가·등락률·거래대금만 실시간입니다. ' +
+      '2·3차 비중(각 30%)과 기본 간격(−8%)은 원전에 숫자가 없어 화면에서 조정 가능하게 둔 값입니다.</div>';
+    els.rule.innerHTML = sec('④', '추가 상세 — 엔벨로프 3분할 타점', t + r, '성경호 엔벨로프(20, 20)');
+
+    var foot = els.foot;
+    foot.innerHTML = '<button type="button" class="sdm-btn pri" id="sdmFootClose">닫기</button>' +
+      '<button type="button" class="sdm-btn" id="sdmFootTab">📉 엔벨로프 탭에서 보기</button>';
+    var ft = foot.querySelector('#sdmFootTab');
+    if (ft) ft.addEventListener('click', function () {
+      try { if (window.EnvelopeTab && window.EnvelopeTab.selectStock) window.EnvelopeTab.selectStock(s.code); } catch (e) { /* */ }
+      close();
+    });
   }
 
   /* --------------------------------------------------------- RN존 본문 */
@@ -577,6 +634,35 @@
     ]);
   }
 
+  /* 📉 엔벨로프(20,20) — 1·2·3차 · 손절 · 익절선 (live-envelope.js 의 planOf 와 같은 계산) */
+  function envPlan(s) {
+    if (!s) return null;
+    try {
+      if (window.EnvelopeTab && typeof window.EnvelopeTab.planOf === 'function') {
+        var p = window.EnvelopeTab.planOf(s.code);
+        if (p && num(p.b1)) return p;
+      }
+    } catch (e) { /* 아래 자체 계산으로 */ }
+    var b1 = num(s.band);
+    if (!b1) return null;
+    var s2 = -0.08;
+    var b2 = b1 * (1 + s2), b3 = b2 * (1 + s2);
+    return { b1: b1, b2: b2, b3: b3, stop: b3 * 0.95, tp1: b1 * 1.07, ma20: num(s.ma20), step: -8 };
+  }
+
+  function envLevels(s) {
+    var p = envPlan(s);
+    if (!p) return [];
+    return compact([
+      lv(num(p.ma20), '20일선', 'MA20', '#f59e0b', { line: false }),
+      lv(num(p.b1), '1차 하단선(40%)', '1차', '#22c55e'),
+      lv(num(p.b2), '2차', '2차', '#16a34a', { dash: [4, 3] }),
+      lv(num(p.b3), '3차', '3차', '#0d9488', { dash: [3, 3], alpha: 0.8 }),
+      lv(num(p.stop), '손절(3차 −5%)', '손절', '#ef4444', { dash: [2, 2] }),
+      lv(num(p.tp1), '익절 +7%', '+7%', '#a855f7', { dash: [5, 3] })
+    ]);
+  }
+
   function paintUcx(kind, s, code) {
     ucx = null;
     if (!els.ucx) return;
@@ -584,14 +670,15 @@
     if (!window.UCX || typeof window.UCX.mount !== 'function') { els.ucx.style.display = 'none'; return; }
     els.ucx.style.display = '';
     var embedded = normCandles(s && s.candles);
-    var levels = kind === 'rn' ? rnLevels(s) : jbLevels(s, embedded);
+    var levels = kind === 'rn' ? rnLevels(s) : (kind === 'env' ? envLevels(s) : jbLevels(s, embedded));
     var cfg = {
-      id: kind === 'rn' ? 'sdmrn' : 'sdmjb',
+      id: kind === 'rn' ? 'sdmrn' : (kind === 'env' ? 'sdmenv' : 'sdmjb'),
       title: '📊 실시간 캔들 & 추세선 차트',
-      sub: kind === 'rn' ? '(RN존 타점선 · 21선 기준)' : '(5/20/60선 · 엔벨로프 ±10%)',
+      sub: kind === 'rn' ? '(RN존 타점선 · 21선 기준)'
+        : (kind === 'env' ? '(MA20 · 엔벨로프 하단 −20% · 1·2·3차)' : '(5/20/60선 · 엔벨로프 ±10%)'),
       height: 300,
       def: 120,
-      mas: kind === 'rn' ? [20] : [5, 20, 60],   /* RN존은 20선만(토글과 연동), 신정재는 5·20·60 */
+      mas: kind === 'rn' ? [20] : (kind === 'env' ? [20] : [5, 20, 60]),   /* RN존·엔벨로프는 20선만 */
       fibSide: 'left',      /* 피보 라벨은 왼쪽, 전략선 라벨은 오른쪽 여백 — 서로 겹치지 않는다 */
       hideHandles: true,
       levels: function () { return levels; },
@@ -599,6 +686,14 @@
       getCandles: function () { return embedded; }
     };
     if (kind === 'jb') cfg.band = { period: 20, pct: 0.1 };
+    if (kind === 'env') cfg.band = { period: 20, pct: 0.2 };
+    if (kind === 'env') {
+      cfg.shade = function () {
+        var p = envPlan(s);
+        if (!p || !num(p.b1)) return null;
+        return { lo: p.b1, hi: p.b1 * 1.03, color: 'rgba(34,197,94,0.10)' };
+      };
+    }
     if (kind === 'rn') {
       cfg.shade = function () {
         var lo = num(s && s.lowerRN), hi = num(s && s.upperRN);
@@ -616,6 +711,7 @@
         try {
           ucx.setData(arr);
           if (kind === 'jb') ucx.setLevels(function () { return jbLevels(s, arr); });
+          if (kind === 'env') { ucx.setLevels(function () { return envLevels(s); }); try { ucx.setPeriod(120); } catch (eP) { /* */ } }
         } catch (eSd) { /* 폴백 유지 */ }
       });
     }
@@ -655,7 +751,7 @@
     var ucxOn = !!(window.UCX && typeof window.UCX.mount === 'function');
     if (els.host) els.host.style.display = ucxOn ? 'none' : '';
     if (!ucxOn && panel && panel.parentNode !== els.host) els.host.appendChild(panel);
-    var lay = document.querySelector(LAYOUT_SEL[kind]);
+    var lay = LAYOUT_SEL[kind] ? document.querySelector(LAYOUT_SEL[kind]) : null;
     if (lay) lay.classList.add('sdm-solo');
     /* 다른 탭의 가 상세는 원래 자리로 되돌리고, 이번 종목의 ④를 준비한다 */
     Object.keys(extras).forEach(function (k) { if (k !== kind) restoreExtra(k); });
@@ -673,6 +769,12 @@
       els.sub.textContent = 'RN존 · 확대 차트 + 판정 근거' +
         (s && s.valueText ? ' · 당일 대금 ' + s.valueText : '') +
         ' · 카드/미니차트를 누르면 이 화면이 열립니다';
+    } else if (kind === 'env') {
+      var gapTxt = s && num(s.gapPct) !== null ? ' · 하단선 ' + pct(s.gapPct) : '';
+      els.title.innerHTML = '<span>' + esc(name) + '</span> <span style="font-size:11px;color:#94a3b8;font-weight:700;">' + esc(code) + '</span>' +
+        (price !== null ? ' <span style="font-size:12px;font-weight:800;color:' + colorOf(s.changePct) + ';">' + won(price) + ' ' + pct(s.changePct) + '</span>' : '');
+      els.sub.textContent = '📉 엔벨로프(20,20) 하단선 스윙 · 확대 차트 + 3분할 타점' + gapTxt +
+        (s && s.basisDate ? ' · 20일선 기준 ' + s.basisDate : '');
     } else {
       els.title.innerHTML = '<span>' + esc(name) + '</span> <span style="font-size:11px;color:#94a3b8;font-weight:700;">' + esc(code) + '</span>' +
         (price !== null ? ' <span style="font-size:12px;font-weight:800;color:' + colorOf(s.changeRatio) + ';">' + won(price) + ' ' + pct(s.changeRatio) + '</span>' : '');
@@ -694,6 +796,9 @@
     } else if (kind === 'rn') {
       renderRn(s);
       renderNews(kind, code, s);
+    } else if (kind === 'env') {
+      renderEnv(s);
+      renderNews(kind, code, s);
     } else {
       renderJb(s);
       renderNews(kind, code, s);
@@ -703,7 +808,9 @@
     if (els.chartNote) {
       els.chartNote.textContent = kind === 'rn'
         ? '상단·하단 RN / 중간 보조 / 1차+4% / 2차-20% / 목표선'
-        : '5·20·60일선 + 엔벨로프(±10%) + 120일 전고점 · 손절·목표선';
+        : (kind === 'env'
+          ? 'MA20 · 엔벨로프 하단(−20%) · 1·2·3차 매수선 · 손절 · +7% 익절 · 20일선'
+          : '5·20·60일선 + 엔벨로프(±10%) + 120일 전고점 · 손절·목표선');
     }
     var fc = els.foot.querySelector('#sdmFootClose');
     if (fc) fc.addEventListener('click', close);
@@ -753,6 +860,7 @@
     suppress = true;
     try {
       if (kind === 'rn' && window.RnZone && window.RnZone.selectStockByCode) window.RnZone.selectStockByCode(code);
+      if (kind === 'env' && window.EnvelopeTab && window.EnvelopeTab.selectStock) window.EnvelopeTab.selectStock(code);
       if (kind === 'jb' && window.Jongbe && window.Jongbe.selectStock) {
         var idx = idxOfJb(code);
         if (idx >= 0) window.Jongbe.selectStock(idx);
@@ -766,11 +874,11 @@
     var t = e.target;
     if (!t || !t.closest) return;
     if (t.closest('.sp-tools, .sp-pin, .sp-xcard, .sp-mini, button, a, input, select, textarea, label')) return;
-    var card = t.closest('#tabRnzone .stock-card[data-code], #tabJongbe .stock-card[data-code]');
+    var card = t.closest('#tabRnzone .stock-card[data-code], #tabJongbe .stock-card[data-code], #tabEnvelope .stock-card[data-code]');
     if (!card) return;
     var code = card.getAttribute('data-code');
     if (!code) return;
-    var kind = card.closest('#tabRnzone') ? 'rn' : 'jb';
+    var kind = card.closest('#tabEnvelope') ? 'env' : (card.closest('#tabRnzone') ? 'rn' : 'jb');
     e.preventDefault();
     e.stopPropagation();
     select(kind, code);

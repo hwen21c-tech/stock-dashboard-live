@@ -17,7 +17,7 @@
     tabWatchlist: 'watchlist',
     tabOverview: 'overview', tabSupply: 'supply', tabAftermarket: 'aftermarket',
     tabAnalysis: 'analysis', tabNews: 'news', tabManju: 'manju', tabCalendar: 'calendar',
-    tabRnzone: 'rnzone', tabJongbe: 'jongbe', tabHonginki: 'honginki',
+    tabRnzone: 'rnzone', tabEnvelope: 'envelope', tabJongbe: 'jongbe', tabHonginki: 'honginki',
     tabBijoong: 'bijoong', tabKkangto: 'kkangto', tabIpo: 'ipo'
   };
 
