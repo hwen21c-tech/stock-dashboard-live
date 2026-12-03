@@ -1,0 +1,41 @@
+name: personal-alerts
+
+on:
+  workflow_dispatch:
+    inputs:
+      chat_id:
+        description: '개인 텔레그램 chat_id'
+        required: false
+        default: ''
+      mode:
+        description: 'run | dry-run | seed'
+        required: false
+        default: 'run'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-alerts
+  cancel-in-progress: false
+
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      TZ: Asia/Seoul
+      PA_CHAT_ID: ${{ inputs.chat_id }}
+      PA_MODE: ${{ inputs.mode }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 문법 검사
+        run: python3 -m py_compile scripts/personal_alerts.py && echo "syntax OK"
+      - name: 알람 감지·발송
+        run: python3 scripts/personal_alerts.py
