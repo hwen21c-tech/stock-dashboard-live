@@ -722,8 +722,8 @@
    "expected": "20:05",
    "date": "2026-12-03",
    "dateLabel": "2026-12-03(목)",
-   "measuredAt": "19:01",
-   "measuredIso": "2026-12-03T19:01:13+09:00",
+   "measuredAt": "20:17",
+   "measuredIso": "2026-12-03T20:17:09+09:00",
    "sessionLabel": "정규장 마감 (15:30 이후 · 시간외 반영)",
    "indices": [
     {
@@ -736,7 +736,7 @@
      "open": 5355.54,
      "high": 5548.02,
      "low": 5351.82,
-     "valueText": "17,897,000백만",
+     "valueText": "19,261,333백만",
      "breadth": {
       "up": 732.0,
       "down": 147.0,
@@ -755,7 +755,7 @@
      "open": 735.07,
      "high": 756.19,
      "low": 734.28,
-     "valueText": "6,713,122백만",
+     "valueText": "7,334,248백만",
      "breadth": {
       "up": 1407.0,
       "down": 275.0,
@@ -766,74 +766,43 @@
     }
    ],
    "futures": {
-    "value": 846.85,
-    "pct": -1.41,
+    "value": 852.55,
+    "pct": -0.75,
     "label": "코스피200 선물",
     "session": "18:00~06:00 실시간",
     "basis": 0.0,
-    "asOf": "19:00:43"
+    "asOf": "20:15:37"
    },
    "supply": {
-    "foreign": 6736,
-    "organ": 6882,
-    "personal": -22964,
+    "foreign": 6572,
+    "organ": 6814,
+    "personal": -22751,
     "etc": null,
     "futForeign": 2090,
-    "basis": "시간외 집계 19:01",
+    "basis": "시간외 집계 20:17",
     "from": "시간별 흐름",
     "bizdate": "20261203",
     "verdict": {
      "label": "쌍매수",
-     "spot": 8646.0,
+     "spot": 8462.0,
      "fut": 2090.0,
-     "text": "쌍매수 — 현물 +8,646억 / 선물 +2,090억"
+     "text": "쌍매수 — 현물 +8,462억 / 선물 +2,090억"
     }
    },
    "kosdaqSupply": {
-    "foreign": 1910,
-    "organ": 1572,
-    "personal": -3646,
-    "at": "19:01"
+    "foreign": 1890,
+    "organ": 1569,
+    "personal": -3619,
+    "at": "20:17"
    },
    "themes": [
     {
-     "name": "삼성페이",
-     "pct": 6.04,
-     "pctBasis": "대금 300억↑ 1종목 평균",
-     "valueEok": 1878,
-     "rise": 20,
-     "fall": 5,
-     "count": 26,
-     "leader": "드림시큐리티",
-     "leaderPct": 29.96,
-     "stocks": [
-      {
-       "name": "드림시큐리티",
-       "pct": 29.96,
-       "eok": 1878,
-       "price": 3600
-      },
-      {
-       "name": "코나아이",
-       "pct": 29.91,
-       "eok": 267,
-       "price": 25150
-      },
-      {
-       "name": "케이사인",
-       "pct": 29.92,
-       "eok": 159,
-       "price": 11420
-      }
-     ]
-    },
-    {
      "name": "화폐/금융자동화기기(디지털화폐 등)",
-     "pct": 6.65,
+     "pct": 6.56,
      "pctBasis": "대금 300억↑ 1종목 평균",
-     "valueEok": 508,
-     "rise": 10,
-     "fall": 0,
+     "valueEok": 509,
+     "rise": 9,
+     "fall": 1,
      "count": 10,
      "leader": "케이씨에스",
      "leaderPct": 29.96,
@@ -841,30 +810,30 @@
       {
        "name": "케이씨에스",
        "pct": 29.96,
-       "eok": 508,
+       "eok": 509,
        "price": 13880
       },
       {
        "name": "푸른로보틱스",
-       "pct": 9.36,
+       "pct": 9.93,
        "eok": 98,
-       "price": 5840
+       "price": 5870
       },
       {
        "name": "풍산",
-       "pct": 6.56,
-       "eok": 88,
-       "price": 53600
+       "pct": 6.96,
+       "eok": 89,
+       "price": 53800
       }
      ]
     },
     {
      "name": "양자암호/양자컴퓨팅",
-     "pct": 15.15,
-     "pctBasis": "대금 300억↑ 4종목 평균",
-     "valueEok": 5888,
-     "rise": 23,
-     "fall": 3,
+     "pct": 15.8,
+     "pctBasis": "대금 300억↑ 3종목 평균",
+     "valueEok": 7818,
+     "rise": 24,
+     "fall": 1,
      "count": 26,
      "leader": "엑스게이트",
      "leaderPct": 29.9,
@@ -872,14 +841,51 @@
       {
        "name": "엑스게이트",
        "pct": 29.9,
-       "eok": 3328,
+       "eok": 3330,
        "price": 25850
       },
       {
        "name": "아이씨티케이",
        "pct": 29.96,
-       "eok": 2560,
+       "eok": 2585,
        "price": 36000
+      },
+      {
+       "name": "드림시큐리티",
+       "pct": 29.96,
+       "eok": 1903,
+       "price": 3600
+      }
+     ]
+    },
+    {
+     "name": "핀테크(FinTech)",
+     "pct": 7.6,
+     "pctBasis": "대금 300억↑ 2종목 평균",
+     "valueEok": 1609,
+     "rise": 31,
+     "fall": 0,
+     "count": 33,
+     "leader": "아톤",
+     "leaderPct": 29.14,
+     "stocks": [
+      {
+       "name": "아톤",
+       "pct": 29.14,
+       "eok": 1171,
+       "price": 7400
+      },
+      {
+       "name": "한컴위드",
+       "pct": 29.88,
+       "eok": 438,
+       "price": 5390
+      },
+      {
+       "name": "코나아이",
+       "pct": 29.91,
+       "eok": 268,
+       "price": 25150
       }
      ]
     }
@@ -917,25 +923,25 @@
     }
    ],
    "after": {
-    "label": "12/3(목) 19:00",
-    "sessionLabel": "시간외 세션 진행 중 (NXT 애프터마켓 15:30~20:00 · 시간외 단일가 16:00~18:00)",
+    "label": "12/3(목) 20:00",
+    "sessionLabel": "시간외 세션 아님 — 직전 거래일 시간외 체결 마감값",
     "withAfter": 48,
     "universe": 71,
     "top": [
      {
       "name": "SK하이닉스",
-      "overPct": 2.17,
-      "overValueText": "23,367억"
+      "overPct": 3.18,
+      "overValueText": "25,147억"
      },
      {
       "name": "두산에너빌리티",
-      "overPct": 11.5,
-      "overValueText": "2,695억"
+      "overPct": 12.94,
+      "overValueText": "2,829억"
      },
      {
       "name": "LS ELECTRIC",
-      "overPct": 12.0,
-      "overValueText": "2,004억"
+      "overPct": 14.17,
+      "overValueText": "2,103억"
      }
     ],
     "nxtTop": [
@@ -946,13 +952,13 @@
      },
      {
       "name": "HD현대일렉트릭",
-      "pct": 20.28,
-      "valueText": "1,466억"
+      "pct": 22.11,
+      "valueText": "1,560억"
      },
      {
       "name": "쿠콘",
-      "pct": 19.04,
-      "valueText": "385억"
+      "pct": 19.52,
+      "valueText": "391억"
      }
     ]
    },
@@ -962,29 +968,29 @@
     "down": 147.0
    },
    "dartAsOf": "",
-   "briefSummary": "코스피 5,518.27 (+3.17%) · 외인 6,736억 · 대금 1위 삼성페이 +6.04%",
+   "briefSummary": "코스피 5,518.27 (+3.17%) · 외인 6,572억 · 대금 1위 화폐/금융자동화기기(디지털화폐 등) +6.56%",
    "sources": [
     {
      "label": "네이버 지수 실측",
-     "asOf": "19:01"
+     "asOf": "20:17"
     },
     {
      "label": "관제탑 테마 실측",
-     "asOf": "19:00:56"
+     "asOf": "20:16:06"
     },
     {
      "label": "투자자별 수급",
-     "asOf": "19:01"
+     "asOf": "20:17"
     },
     {
      "label": "DART 공시",
-     "asOf": "19:01"
+     "asOf": "20:17"
     }
    ],
    "errors": [],
    "savedBy": "intraday_gemini_telegram"
   }
  },
- "updatedAt": "19:01",
+ "updatedAt": "20:17",
  "note": "정시(장전·점심·장마감·통합마감) 실측 스냅샷 — 스튜디오 인포그램이 이 값을 우선 쓴다"
 }
