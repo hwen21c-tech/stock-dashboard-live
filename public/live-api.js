@@ -2657,7 +2657,7 @@
     } else {
       html += flowHtml;
     }
-    html += '<div style="font-size:10.5px; color:#94a3b8; margin:0 0 6px 2px; line-height:1.5;">' + +
+    html += '<div style="font-size:10.5px; color:#94a3b8; margin:0 0 6px 2px; line-height:1.5;">' +
       (grows
         ? '<strong style="color:#34d399;">' + esc(isPre ? 'NXT 프리마켓 진행 중' : isNxtReg ? 'NXT 정규장 체결 중' : '시간외 세션 진행 중') + '</strong> — ' +
           esc(sesWord) + ' 체결 대금이 계속 늘어납니다 · '
