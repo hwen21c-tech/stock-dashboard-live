@@ -562,8 +562,10 @@ textarea::placeholder{color:var(--muted)}
 <script>
 (function () {
   if (!('serviceWorker' in navigator)) return;
-  var SW = '/fox-company-sw.js';
-  var SCOPE = '/fox-company.html';
+  /* GitHub Pages(하위 경로)와 Vercel(루트) 둘 다에서 같은 파일을 찾도록 페이지 기준 상대 주소로 만든다 */
+  var SWURL = new URL('fox-company-sw.js', location.href);
+  var SCOPE = SWURL.pathname.replace(/fox-company-sw\.js$/, 'fox-company.html');
+  var SW = SWURL.pathname;
   var hadController = !!navigator.serviceWorker.controller;
   var reloading = false;
 
