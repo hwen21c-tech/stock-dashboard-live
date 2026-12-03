@@ -252,6 +252,17 @@
      }
     ]
    }
+  },
+  "2026-12-04": {
+   "08:50": {
+    "mode": "preopen",
+    "at": "08:50",
+    "measured": "08:50",
+    "message_id": 123,
+    "generator": "gemini",
+    "chars": 1770,
+    "candidates": []
+   }
   }
  }
 }
