@@ -1,6 +1,6 @@
 {
  "schema": "fox-stock-snapshot/v1",
- "updatedAt": "2026-12-04T07:12:47+09:00",
+ "updatedAt": "2026-12-04T07:48:49+09:00",
  "basis": "네이버 일봉 마지막 거래일 종가(장 마감 후 스냅샷) · 실시간은 /api/stock-live",
  "tradeDate": "2026-12-03",
  "indices": [
@@ -25,26 +25,48 @@
  ],
  "stocks": [
   {
-   "code": "402340",
-   "name": "SK스퀘어",
+   "code": "356680",
+   "name": "엑스게이트",
    "tradeDate": "2026-12-03",
-   "open": 826000.0,
-   "high": 868000.0,
-   "low": 825000.0,
-   "close": 854000.0,
-   "changePct": 4.53,
-   "valueEok": 8545.0
+   "open": 21300.0,
+   "high": 25850.0,
+   "low": 20750.0,
+   "close": 25850.0,
+   "changePct": 29.9,
+   "valueEok": 3330.0
   },
   {
-   "code": "034020",
-   "name": "두산에너빌리티",
+   "code": "456010",
+   "name": "아이씨티케이",
    "tradeDate": "2026-12-03",
-   "open": 48750.0,
-   "high": 56000.0,
-   "low": 48500.0,
-   "close": 55100.0,
-   "changePct": 14.91,
-   "valueEok": 5399.0
+   "open": 31000.0,
+   "high": 36000.0,
+   "low": 29100.0,
+   "close": 36000.0,
+   "changePct": 29.96,
+   "valueEok": 2585.0
+  },
+  {
+   "code": "203650",
+   "name": "드림시큐리티",
+   "tradeDate": "2026-12-03",
+   "open": 2845.0,
+   "high": 3600.0,
+   "low": 2840.0,
+   "close": 3600.0,
+   "changePct": 29.96,
+   "valueEok": 1903.0
+  },
+  {
+   "code": "000500",
+   "name": "가온전선",
+   "tradeDate": "2026-12-03",
+   "open": 279500.0,
+   "high": 282000.0,
+   "low": 271000.0,
+   "close": 279000.0,
+   "changePct": 3.91,
+   "valueEok": 1120.0
   },
   {
    "code": "298040",
@@ -54,19 +76,30 @@
    "high": 2448000.0,
    "low": 2135000.0,
    "close": 2434000.0,
-   "changePct": 16.91,
-   "valueEok": 4974.0
+   "changePct": 15.03,
+   "valueEok": 1933.0
   },
   {
-   "code": "267260",
-   "name": "HD현대일렉트릭",
+   "code": "356680",
+   "name": "엑스게이트",
    "tradeDate": "2026-12-03",
-   "open": 495500.0,
-   "high": 619000.0,
-   "low": 492000.0,
-   "close": 603000.0,
-   "changePct": 24.07,
-   "valueEok": 4755.0
+   "open": 21300.0,
+   "high": 25850.0,
+   "low": 20750.0,
+   "close": 25850.0,
+   "changePct": 29.9,
+   "valueEok": 3330.0
+  },
+  {
+   "code": "456010",
+   "name": "아이씨티케이",
+   "tradeDate": "2026-12-03",
+   "open": 31000.0,
+   "high": 36000.0,
+   "low": 29100.0,
+   "close": 36000.0,
+   "changePct": 29.96,
+   "valueEok": 2585.0
   },
   {
    "code": "006400",
@@ -76,8 +109,8 @@
    "high": 484000.0,
    "low": 468250.0,
    "close": 477000.0,
-   "changePct": 3.7,
-   "valueEok": 4170.0
+   "changePct": 2.69,
+   "valueEok": 2004.0
   },
   {
    "code": "298040",
@@ -87,62 +120,7 @@
    "high": 2448000.0,
    "low": 2135000.0,
    "close": 2434000.0,
-   "changePct": 16.91,
-   "valueEok": 2786.0
-  },
-  {
-   "code": "222800",
-   "name": "심텍",
-   "tradeDate": "2026-12-03",
-   "open": 115600.0,
-   "high": 126200.0,
-   "low": 115300.0,
-   "close": 124400.0,
-   "changePct": 8.74,
-   "valueEok": 2680.0
-  },
-  {
-   "code": "000500",
-   "name": "가온전선",
-   "tradeDate": "2026-12-03",
-   "open": 279500.0,
-   "high": 282000.0,
-   "low": 271000.0,
-   "close": 279000.0,
-   "changePct": 5.48,
-   "valueEok": 2526.0
-  },
-  {
-   "code": "000500",
-   "name": "가온전선",
-   "tradeDate": "2026-12-03",
-   "open": 279500.0,
-   "high": 282000.0,
-   "low": 271000.0,
-   "close": 279000.0,
-   "changePct": 5.48,
-   "valueEok": 1120.0
-  },
-  {
-   "code": "042370",
-   "name": "비츠로테크",
-   "tradeDate": "2026-12-03",
-   "open": 9730.0,
-   "high": 10230.0,
-   "low": 9500.0,
-   "close": 10060.0,
-   "changePct": 1.82,
-   "valueEok": 811.0
-  },
-  {
-   "code": "298040",
-   "name": "효성중공업",
-   "tradeDate": "2026-12-03",
-   "open": 2148000.0,
-   "high": 2448000.0,
-   "low": 2135000.0,
-   "close": 2434000.0,
-   "changePct": 16.91,
+   "changePct": 15.03,
    "valueEok": 1933.0
   },
   {
@@ -153,8 +131,30 @@
    "high": 484000.0,
    "low": 468250.0,
    "close": 477000.0,
-   "changePct": 3.7,
+   "changePct": 2.69,
    "valueEok": 2004.0
+  },
+  {
+   "code": "034020",
+   "name": "두산에너빌리티",
+   "tradeDate": "2026-12-03",
+   "open": 48750.0,
+   "high": 56000.0,
+   "low": 48500.0,
+   "close": 55100.0,
+   "changePct": 13.14,
+   "valueEok": 5399.0
+  },
+  {
+   "code": "267260",
+   "name": "HD현대일렉트릭",
+   "tradeDate": "2026-12-03",
+   "open": 495500.0,
+   "high": 619000.0,
+   "low": 492000.0,
+   "close": 603000.0,
+   "changePct": 22.31,
+   "valueEok": 4755.0
   }
  ]
 }

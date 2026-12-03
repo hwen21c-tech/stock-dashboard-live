@@ -276,19 +276,113 @@ def load_theme_groups():
         return []
 
 
-def _naver_official_pct(code, target_yyyymmdd):
-    """KRX 기준가와 일봉 캐시 괴리(±30% 초과) 시 네이버 공식 등락률(fluctuationsRatio)을 조회한다."""
+LEGAL_BAND_PCT = 30.0   # KRX·NXT 정규장 법정 상하한(호가단위 반올림으로 +30.0~+30.9%까지는 정상 상한가)
+_OFFICIAL_ROWS = {}     # code -> {"YYYY-MM-DD": {pct, close, base}}  (네이버 공식, 폴백용)
+_KRX_CLOSES = {}        # basDd -> {code: close}
+
+
+def load_krx_closes(bas_dd):
+    """KRX 일별매매정보 확정 종가 — {code: close}. **다음 세션의 기준가**가 이 값이다.
+
+    왜 이 값이 기준가인가 (2026-12-04 수리 — 12/3 ±30% 초과 버그)
+      NXT(넥스트레이드) 애프터마켓이 생긴 뒤로 그날의 종가는 정규장(15:30) 종가가 아니라
+      **애프터마켓(20:00)까지 포함한 최종 체결가**이고, 다음 세션의 가격제한폭 기준가도 이 값이다.
+      네이버 일봉(siseJson)의 종가는 정규장 종가라서, 일봉 종가끼리 나누면 기준가를 빗나간다.
+        · 12/3 아이씨티케이: 36,000 / 26,950(12/2 정규 종가) = +33.58%  ← 화면에 나간 값
+          실제는 36,000 / 27,700(12/2 KRX 확정 종가) = +29.96% 상한가
+        · 12/3 한컴위드: 5,390 / 4,075 = +32.27%  vs 실제 5,390 / 4,150 = +29.88%
+      KRX 확정치를 못 받으면 네이버 공식 등락률로, 그것도 안 되면 ±30% 안쪽 값만 쓴다.
+    """
+    if bas_dd in _KRX_CLOSES:
+        return _KRX_CLOSES[bas_dd]
+    cache_path = os.path.join(CACHE_DIR, f"krx_daily_{bas_dd}.json")
+    out = {}
     try:
-        ymd = f"{target_yyyymmdd[:4]}-{target_yyyymmdd[4:6]}-{target_yyyymmdd[6:8]}"
-        url = f"https://m.stock.naver.com/api/stock/{code}/price?pageSize=10&page=1"
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        rows = json.loads(urllib.request.urlopen(req, timeout=4).read().decode("utf-8"))
-        for r in rows:
-            if r.get("localTradedAt") == ymd and r.get("fluctuationsRatio") is not None:
-                return round(float(str(r["fluctuationsRatio"]).replace(",", "")), 2)
+        with open(cache_path, encoding="utf-8") as f:
+            cached = json.load(f)
+        out = {str(k): float(v) for k, v in (cached.get("closes") or {}).items() if v}
     except Exception:  # noqa: BLE001
-        pass
-    return None
+        out = {}
+    if out:
+        _KRX_CLOSES[bas_dd] = out
+        return out
+    key = os.environ.get("KRX_API_KEY", "").strip()
+    if not key:
+        for path in (os.path.join(os.path.dirname(ROOT), ".krx_api_key"), os.path.join(ROOT, ".krx_api_key")):
+            try:
+                key = open(path, encoding="utf-8").read().strip()
+                break
+            except Exception:  # noqa: BLE001
+                key = ""
+    if not key:
+        _KRX_CLOSES[bas_dd] = {}
+        return {}
+    for ep in ("stk_bydd_trd", "ksq_bydd_trd"):
+        url = f"https://data-dbg.krx.co.kr/svc/apis/sto/{ep}?basDd={bas_dd}"
+        try:
+            req = urllib.request.Request(url, headers={"AUTH_KEY": key, "User-Agent": UA["User-Agent"]})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                data = json.loads(r.read().decode("utf-8", "ignore"))
+        except Exception as e:  # noqa: BLE001
+            log(f"[WARN] KRX {ep} {bas_dd} 실패 — {e}")
+            continue
+        for x in data.get("OutBlock_1") or []:
+            code = str(x.get("ISU_CD") or "").strip()
+            try:
+                close = float(str(x.get("TDD_CLSPRC") or "").replace(",", ""))
+            except (TypeError, ValueError):
+                continue
+            if re.fullmatch(r"\d{6}", code) and close > 0:
+                out[code] = close
+    if out:
+        try:
+            os.makedirs(CACHE_DIR, exist_ok=True)
+            with open(cache_path, "w", encoding="utf-8") as f:
+                json.dump({"basDd": bas_dd, "source": "KRX 일별매매정보 확정 종가(기준가)",
+                           "fetchedAt": now_kst().strftime("%Y-%m-%d %H:%M:%S"), "closes": out}, f)
+        except Exception:  # noqa: BLE001
+            pass
+    _KRX_CLOSES[bas_dd] = out
+    return out
+
+
+def _official_rows(code):
+    """네이버 공식 일별 시세 — {YYYY-MM-DD: {pct, close, base}}. KRX를 못 받을 때의 폴백.
+
+    네이버가 주는 fluctuationsRatio·compareToPreviousClosePrice 는 위의 기준가(전일 최종 체결가)로
+    계산된 값이라, 일봉 종가끼리 나눈 값과 다르다(12/3 아이씨티케이 +33.58% vs +29.96%).
+    실패는 캐시하지 않는다 — 일시적 차단·타임아웃이면 다음 시도에서 받는다.
+    """
+    if code in _OFFICIAL_ROWS:
+        return _OFFICIAL_ROWS[code]
+    out = {}
+    for attempt in range(2):
+        try:
+            url = f"https://m.stock.naver.com/api/stock/{code}/price?pageSize=10&page=1"
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            rows = json.loads(urllib.request.urlopen(req, timeout=8).read().decode("utf-8"))
+            for r in rows:
+                d = str(r.get("localTradedAt") or "")[:10]
+                if not d:
+                    continue
+                try:
+                    close = float(str(r.get("closePrice")).replace(",", ""))
+                    diff = float(str(r.get("compareToPreviousClosePrice")).replace(",", ""))
+                except Exception:  # noqa: BLE001
+                    close, diff = None, None
+                try:
+                    pct = round(float(str(r.get("fluctuationsRatio")).replace(",", "")), 2)
+                except Exception:  # noqa: BLE001
+                    pct = None
+                out[d] = {"pct": pct, "close": close,
+                          "base": (close - diff) if (close is not None and diff is not None) else None}
+            if out:
+                break
+        except Exception:  # noqa: BLE001
+            time.sleep(0.4 * (attempt + 1))
+    if out:
+        _OFFICIAL_ROWS[code] = out
+    return out
 
 
 def build_from_cache(basis=None, groups=None, cache=None, write=True):
@@ -308,6 +402,12 @@ def build_from_cache(basis=None, groups=None, cache=None, write=True):
     if not latest:
         return {"ok": False, "reason": "기준일 미확인"}
 
+    # 기준가 = 직전 세션의 KRX 확정 종가(그 세션 최종 체결가). 일봉 캐시의 직전 종가는 정규장
+    # 종가라서 기준가와 다를 수 있다 — 그 값으로 나누면 ±30%를 넘는 가짜 상승률이 나온다.
+    sessions = sorted({r["date"] for arr in cache.values() for r in arr
+                       if isinstance(r, dict) and r.get("date") and r["date"] < latest})
+    base_map = load_krx_closes(sessions[-1]) if sessions else {}
+
     def quote(code):
         arr = cache.get(code) or []
         idx = None
@@ -320,20 +420,29 @@ def build_from_cache(basis=None, groups=None, cache=None, write=True):
         cur, prev = arr[idx], arr[idx - 1]
         if not prev.get("c"):
             return None
-        chg_pct = round((cur["c"] / prev["c"] - 1) * 100, 2)
-        if abs(chg_pct) > 30.0:
-            off_pct = _naver_official_pct(code, latest)
-            if off_pct is not None:
-                chg_pct = off_pct
+        price = cur["c"]
+        base = base_map.get(code)
+        if base:
+            # 기준가(직전 세션 최종 체결가)로 나눈다 — KRX·KIS·네이버 화면과 같은 등락률.
+            chg_pct = round((cur["c"] / base - 1) * 100, 2)
+        else:
+            chg_pct = round((cur["c"] / prev["c"] - 1) * 100, 2)
+            off = _official_rows(code).get(f"{latest[:4]}-{latest[4:6]}-{latest[6:]}") or {}
+            if off.get("pct") is not None:
+                chg_pct = round(float(off["pct"]), 2)
+                if off.get("close"):
+                    price = float(off["close"])
+            elif abs(chg_pct) > LEGAL_BAND_PCT + 0.5:
+                return None      # 기준가를 확인할 수 없는 ±30% 초과 값 — 만들지 않는다
         return {
             "code": code,
-            "price": cur["c"],
+            "price": price,
             "changePct": chg_pct,
             "open": cur.get("o"),
             "high": cur.get("h"),
             "low": cur.get("l"),
             "volume": cur.get("v"),
-            "value": (cur.get("c") or 0) * (cur.get("v") or 0),
+            "value": (price or 0) * (cur.get("v") or 0),
         }
 
     themes = []

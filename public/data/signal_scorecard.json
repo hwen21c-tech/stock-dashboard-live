@@ -1,82 +1,85 @@
 {
  "schema": "fox-signal-scorecard/v1",
- "updatedAt": "2026-12-04T07:12:47+09:00",
+ "updatedAt": "2026-12-04T07:48:49+09:00",
  "asOfTradingDay": "2026-12-03",
  "basis": "네이버 일봉(OHLC) 실측 · 브리핑·초안에 적힌 종목·기준선만 채점(해석 없음)",
- "headline": "SK스퀘어 8545억 +4.53% · 두산에너빌리티 5399억 +14.91% · 효성중공업 4974억 +16.91%",
+ "headline": "엑스게이트 3330억 +29.90% · 아이씨티케이 2585억 +29.96% · 드림시큐리티 1903억 +29.96%",
  "summary": {
-  "measured": 10,
-  "up": 10,
-  "down": 0,
+  "measured": 5,
+  "up": 4,
+  "down": 1,
   "held": 0,
   "broken": 0,
-  "pending": 4,
-  "items": 14
+  "pending": 10,
+  "items": 15
  },
  "items": [
   {
-   "id": "stock:298040:2026-12-03:피클 초안(after)",
+   "id": "stock:356680:2026-12-03:피클 초안(pre)",
    "kind": "stock",
-   "name": "효성중공업",
-   "code": "298040",
+   "name": "엑스게이트",
+   "code": "356680",
    "source": "data/content_auto_latest.json",
-   "sourceLabel": "피클 초안(after)",
+   "sourceLabel": "피클 초안(pre)",
    "signalAt": "2026-12-03T20:10:00+09:00",
    "targetTradeDate": "2026-12-03",
-   "valueEok": 4974.0,
+   "valueEok": 3330.0,
    "verdict": "상승",
    "result": {
     "tradeDate": "2026-12-03",
-    "prevClose": 2082000.0,
-    "open": 2148000.0,
-    "high": 2448000.0,
-    "low": 2135000.0,
-    "close": 2434000.0,
-    "changePct": 16.91,
+    "prevClose": 19900.0,
+    "open": 21300.0,
+    "high": 25850.0,
+    "low": 20750.0,
+    "close": 25850.0,
+    "changePct": 29.9,
+    "changeBasis": "naver-official",
     "verdict": "상승"
    }
   },
   {
-   "id": "stock:034020:2026-12-03:피클 초안(after)",
+   "id": "stock:456010:2026-12-03:피클 초안(pre)",
    "kind": "stock",
-   "name": "두산에너빌리티",
-   "code": "034020",
+   "name": "아이씨티케이",
+   "code": "456010",
    "source": "data/content_auto_latest.json",
-   "sourceLabel": "피클 초안(after)",
+   "sourceLabel": "피클 초안(pre)",
    "signalAt": "2026-12-03T20:10:00+09:00",
    "targetTradeDate": "2026-12-03",
-   "valueEok": 5399.0,
+   "valueEok": 2585.0,
    "verdict": "상승",
    "result": {
     "tradeDate": "2026-12-03",
-    "prevClose": 47950.0,
-    "open": 48750.0,
-    "high": 56000.0,
-    "low": 48500.0,
-    "close": 55100.0,
-    "changePct": 14.91,
+    "prevClose": 27700.0,
+    "open": 31000.0,
+    "high": 36000.0,
+    "low": 29100.0,
+    "close": 36000.0,
+    "changePct": 29.96,
+    "changeBasis": "naver-official",
     "verdict": "상승"
    }
   },
   {
-   "id": "stock:267260:2026-12-03:피클 초안(after)",
+   "id": "stock:203650:2026-12-03:피클 초안(pre)",
    "kind": "stock",
-   "name": "HD현대일렉트릭",
-   "code": "267260",
+   "name": "드림시큐리티",
+   "code": "203650",
    "source": "data/content_auto_latest.json",
-   "sourceLabel": "피클 초안(after)",
+   "sourceLabel": "피클 초안(pre)",
    "signalAt": "2026-12-03T20:10:00+09:00",
    "targetTradeDate": "2026-12-03",
-   "valueEok": 4755.0,
+   "valueEok": 1903.0,
    "verdict": "상승",
    "result": {
     "tradeDate": "2026-12-03",
-    "prevClose": 486000.0,
-    "open": 495500.0,
-    "high": 619000.0,
-    "low": 492000.0,
-    "close": 603000.0,
-    "changePct": 24.07,
+    "prevClose": 2770.0,
+    "open": 2845.0,
+    "high": 3600.0,
+    "low": 2840.0,
+    "close": 3600.0,
+    "changePct": 29.96,
+    "changeBasis": "naver-official",
     "verdict": "상승"
    }
   },
@@ -90,16 +93,17 @@
    "signalAt": "2026-12-03T07:30:00+09:00",
    "targetTradeDate": "2026-12-03",
    "valueEok": 811.0,
-   "verdict": "상승",
+   "verdict": "하락",
    "result": {
     "tradeDate": "2026-12-03",
-    "prevClose": 9880.0,
+    "prevClose": 10080.0,
     "open": 9730.0,
     "high": 10230.0,
     "low": 9500.0,
     "close": 10060.0,
-    "changePct": 1.82,
-    "verdict": "상승"
+    "changePct": -0.2,
+    "changeBasis": "naver-official",
+    "verdict": "하락"
    }
   },
   {
@@ -115,127 +119,116 @@
    "verdict": "상승",
    "result": {
     "tradeDate": "2026-12-03",
-    "prevClose": 264500.0,
+    "prevClose": 268500.0,
     "open": 279500.0,
     "high": 282000.0,
     "low": 271000.0,
     "close": 279000.0,
-    "changePct": 5.48,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "stock:298040:2026-12-02:20:00 애프터장 최종 마감 · 12/2 하루 완전 결산",
-   "kind": "stock",
-   "name": "효성중공업",
-   "code": "298040",
-   "source": "briefings/2026-12-02_2000.md",
-   "sourceLabel": "20:00 애프터장 최종 마감 · 12/2 하루 완전 결산",
-   "signalAt": "2026-12-02T20:00:00+09:00",
-   "targetTradeDate": "2026-12-03",
-   "valueEok": 2786.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-12-03",
-    "prevClose": 2082000.0,
-    "open": 2148000.0,
-    "high": 2448000.0,
-    "low": 2135000.0,
-    "close": 2434000.0,
-    "changePct": 16.91,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "stock:222800:2026-12-02:20:00 애프터장 최종 마감 · 12/2 하루 완전 결산",
-   "kind": "stock",
-   "name": "심텍",
-   "code": "222800",
-   "source": "briefings/2026-12-02_2000.md",
-   "sourceLabel": "20:00 애프터장 최종 마감 · 12/2 하루 완전 결산",
-   "signalAt": "2026-12-02T20:00:00+09:00",
-   "targetTradeDate": "2026-12-03",
-   "valueEok": 2680.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-12-03",
-    "prevClose": 114400.0,
-    "open": 115600.0,
-    "high": 126200.0,
-    "low": 115300.0,
-    "close": 124400.0,
-    "changePct": 8.74,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "stock:006400:2026-12-02:20:00 애프터장 최종 마감 · 12/2 하루 완전 결산",
-   "kind": "stock",
-   "name": "삼성SDI",
-   "code": "006400",
-   "source": "briefings/2026-12-02_2000.md",
-   "sourceLabel": "20:00 애프터장 최종 마감 · 12/2 하루 완전 결산",
-   "signalAt": "2026-12-02T20:00:00+09:00",
-   "targetTradeDate": "2026-12-03",
-   "valueEok": 4170.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-12-03",
-    "prevClose": 460000.0,
-    "open": 474500.0,
-    "high": 484000.0,
-    "low": 468250.0,
-    "close": 477000.0,
-    "changePct": 3.7,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "stock:000500:2026-12-02:20:00 애프터장 최종 마감 · 12/2 하루 완전 결산",
-   "kind": "stock",
-   "name": "가온전선",
-   "code": "000500",
-   "source": "briefings/2026-12-02_2000.md",
-   "sourceLabel": "20:00 애프터장 최종 마감 · 12/2 하루 완전 결산",
-   "signalAt": "2026-12-02T20:00:00+09:00",
-   "targetTradeDate": "2026-12-03",
-   "valueEok": 2526.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-12-03",
-    "prevClose": 264500.0,
-    "open": 279500.0,
-    "high": 282000.0,
-    "low": 271000.0,
-    "close": 279000.0,
-    "changePct": 5.48,
-    "verdict": "상승"
-   }
-  },
-  {
-   "id": "stock:402340:2026-12-02:20:00 애프터장 최종 마감 · 12/2 하루 완전 결산",
-   "kind": "stock",
-   "name": "SK스퀘어",
-   "code": "402340",
-   "source": "briefings/2026-12-02_2000.md",
-   "sourceLabel": "20:00 애프터장 최종 마감 · 12/2 하루 완전 결산",
-   "signalAt": "2026-12-02T20:00:00+09:00",
-   "targetTradeDate": "2026-12-03",
-   "valueEok": 8545.0,
-   "verdict": "상승",
-   "result": {
-    "tradeDate": "2026-12-03",
-    "prevClose": 817000.0,
-    "open": 826000.0,
-    "high": 868000.0,
-    "low": 825000.0,
-    "close": 854000.0,
-    "changePct": 4.53,
+    "changePct": 3.91,
+    "changeBasis": "naver-official",
     "verdict": "상승"
    }
   }
  ],
  "pending": [
+  {
+   "id": "stock:298040:2026-12-04:07:30 장전 시황 브리핑",
+   "kind": "stock",
+   "name": "효성중공업",
+   "code": "298040",
+   "source": "briefings/2026-12-04_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-04T07:30:00+09:00",
+   "targetTradeDate": "2026-12-04",
+   "valueEok": 1933.0,
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "대상 거래일 2026-12-04 시세가 아직 없습니다(개장 전)"
+   }
+  },
+  {
+   "id": "level:코스피:5548.02:지지:2026-12-04",
+   "kind": "index",
+   "market": "코스피",
+   "name": "코스피",
+   "source": "briefings/2026-12-04_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-04T07:30:00+09:00",
+   "targetTradeDate": "2026-12-04",
+   "level": 5548.02,
+   "levelKind": "지지",
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "대상 거래일 2026-12-04 장이 아직 열리지 않았습니다(대기)"
+   }
+  },
+  {
+   "id": "level:코스피:5600.0:지지:2026-12-04",
+   "kind": "index",
+   "market": "코스피",
+   "name": "코스피",
+   "source": "briefings/2026-12-04_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-04T07:30:00+09:00",
+   "targetTradeDate": "2026-12-04",
+   "level": 5600.0,
+   "levelKind": "지지",
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "대상 거래일 2026-12-04 장이 아직 열리지 않았습니다(대기)"
+   }
+  },
+  {
+   "id": "stock:356680:2026-12-04:07:30 장전 시황 브리핑",
+   "kind": "stock",
+   "name": "엑스게이트",
+   "code": "356680",
+   "source": "briefings/2026-12-04_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-04T07:30:00+09:00",
+   "targetTradeDate": "2026-12-04",
+   "valueEok": 3330.0,
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "대상 거래일 2026-12-04 시세가 아직 없습니다(개장 전)"
+   }
+  },
+  {
+   "id": "stock:456010:2026-12-04:07:30 장전 시황 브리핑",
+   "kind": "stock",
+   "name": "아이씨티케이",
+   "code": "456010",
+   "source": "briefings/2026-12-04_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-04T07:30:00+09:00",
+   "targetTradeDate": "2026-12-04",
+   "valueEok": 2585.0,
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "대상 거래일 2026-12-04 시세가 아직 없습니다(개장 전)"
+   }
+  },
+  {
+   "id": "stock:006400:2026-12-04:07:30 장전 시황 브리핑",
+   "kind": "stock",
+   "name": "삼성SDI",
+   "code": "006400",
+   "source": "briefings/2026-12-04_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-04T07:30:00+09:00",
+   "targetTradeDate": "2026-12-04",
+   "valueEok": 2004.0,
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "대상 거래일 2026-12-04 시세가 아직 없습니다(개장 전)"
+   }
+  },
   {
    "id": "stock:298040:2026-12-03:20:00 애프터장 최종 마감 · 12/3 하루 완전 결산",
    "kind": "stock",
@@ -396,11 +389,11 @@
  },
  "leaders": [
   {
-   "name": "SK스퀘어",
-   "code": "402340",
-   "valueEok": 8545.0,
-   "changePct": 4.53,
-   "close": 854000.0,
+   "name": "엑스게이트",
+   "code": "356680",
+   "valueEok": 3330.0,
+   "changePct": 29.9,
+   "close": 25850.0,
    "tradeDate": "2026-12-03",
    "theme": null,
    "themePct": null,
@@ -409,11 +402,11 @@
    "valueBasis": "KRX 일별매매정보 확정"
   },
   {
-   "name": "두산에너빌리티",
-   "code": "034020",
-   "valueEok": 5399.0,
-   "changePct": 14.91,
-   "close": 55100.0,
+   "name": "아이씨티케이",
+   "code": "456010",
+   "valueEok": 2585.0,
+   "changePct": 29.96,
+   "close": 36000.0,
    "tradeDate": "2026-12-03",
    "theme": null,
    "themePct": null,
@@ -422,11 +415,11 @@
    "valueBasis": "KRX 일별매매정보 확정"
   },
   {
-   "name": "효성중공업",
-   "code": "298040",
-   "valueEok": 4974.0,
-   "changePct": 16.91,
-   "close": 2434000.0,
+   "name": "드림시큐리티",
+   "code": "203650",
+   "valueEok": 1903.0,
+   "changePct": 29.96,
+   "close": 3600.0,
    "tradeDate": "2026-12-03",
    "theme": null,
    "themePct": null,
@@ -435,24 +428,11 @@
    "valueBasis": "KRX 일별매매정보 확정"
   },
   {
-   "name": "HD현대일렉트릭",
-   "code": "267260",
-   "valueEok": 4755.0,
-   "changePct": 24.07,
-   "close": 603000.0,
-   "tradeDate": "2026-12-03",
-   "theme": null,
-   "themePct": null,
-   "themeRank": null,
-   "lowLiquidity": false,
-   "valueBasis": "KRX 일별매매정보 확정"
-  },
-  {
-   "name": "삼성SDI",
-   "code": "006400",
-   "valueEok": 4170.0,
-   "changePct": 3.7,
-   "close": 477000.0,
+   "name": "가온전선",
+   "code": "000500",
+   "valueEok": 1120.0,
+   "changePct": 3.91,
+   "close": 279000.0,
    "tradeDate": "2026-12-03",
    "theme": null,
    "themePct": null,
@@ -474,13 +454,14 @@
    "장전(~08:59) 브리핑은 당일, 그 뒤 브리핑·초안은 다음 거래일을 채점한다.",
    "대상 거래일 봉이 실제로 있을 때만 채점한다 — 장전 기준선을 직전일 종가로 채점하지 않고 '검증 대기'로 남긴다.",
    "테마 등락률은 구성종목 평균(±100% 이상 이상치 제외)이고, 상승<하락 테마는 주도 테마로 올리지 않는다.",
+   "종목 등락률은 네이버 공식 등락률(기준가 = 전일 최종 체결가, NXT 애프터마켓 포함)을 쓴다 — 일봉 종가끼리 나누면 ±30%를 넘는 가짜 상승률이 나온다.",
    "leaders(증거카드 ①·1초 체커 상위)는 관제탑 실측 주도 테마의 대장주를 테마 강도순으로 쓰고, 대금은 KRX 일별매매정보 확정(ACC_TRDVAL)만 쓴다. 300억 미만은 '저유동성' 표기."
   ],
   "briefings": [
+   "briefings/2026-12-04_0730.md",
    "briefings/2026-12-03_0730.md",
    "briefings/2026-12-03_2000.md",
-   "briefings/2026-12-02_0730.md",
-   "briefings/2026-12-02_2000.md"
+   "briefings/2026-12-02_0730.md"
   ]
  }
 }
