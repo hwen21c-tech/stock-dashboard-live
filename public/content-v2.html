@@ -10264,7 +10264,9 @@ var CSVoice = (function () {
     if (stat) stat.textContent = '사진 ' + PHOTO.slots.length + '곳';
     var none = $('#photoNone');
     if (none) none.hidden = true;
-    searchPhotoSlot(i);
+    /* 쇼핑·리뷰 카테고리면 처음부터 실제 제품 공식사진을 찾는다 */
+    if (photoShopMode()) photoSlotFindProduct(i);
+    else searchPhotoSlot(i);
   }
 
   /* ================================================================
