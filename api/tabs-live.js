@@ -2654,7 +2654,7 @@ function afComment(flow, gate) {
     const price = numOrNull(n.price);
     const dirWord = nightPct >= 0.5 ? '강세' : nightPct <= -0.5 ? '약세' : '보합';
     out.push(
-      `야간선물 ${nightPct >= 0 ? '+' : ''}${nightPct.toFixed(2)}%${price !== null ? `(${Math.round(price).toLocaleString('ko-KR')})` : ''} ${dirWord}`,
+      `야간선물 ${nightPct >= 0 ? '+' : ''}${nightPct.toFixed(2)}%${price !== null ? `(${price.toFixed(2)})` : ''} ${dirWord}`,
     );
   }
   const ff = gate ? numOrNull(gate.foreignFut) : null;
@@ -2666,16 +2666,16 @@ function afComment(flow, gate) {
   const head = out.length ? out.join(' · ') + '.' : '';
   const tips = [];
   if (nightPct !== null && nightPct >= 0.5) {
-    tips.push('내일 시초는 갭업 우위 — 시초 추격보다 첫 30분 눌림에서 대금 실린 쪽을 봅니다');
+    tips.push('내일 시초는 갭업 우위 — 시초 추격보다 첫 30분 눌림에서 대금 실린 쪽을 봅니다.');
   } else if (nightPct !== null && nightPct <= -0.5) {
-    tips.push('내일 시초 갭다운 경계 — 반도체 대형주 지지와 야간선물 반등을 확인한 뒤 대응합니다');
+    tips.push('내일 시초 갭다운 경계 — 반도체 대형주 지지와 야간선물 반등을 확인한 뒤 대응합니다.');
   } else if (nightPct !== null) {
-    tips.push('선물이 보합이라 시초 방향은 밤사이 미장·재료가 결정합니다');
+    tips.push('선물이 보합이라 시초 방향은 밤사이 미장·재료가 결정합니다.');
   }
   if (typeof b.up === 'number' && typeof b.down === 'number' && b.up + b.down > 0) {
     const ratio = b.up / (b.up + b.down);
-    if (ratio >= 0.7) tips.push('애프터에서 오른 종목이 많아도 대금 상위가 밀리면 단발 급등으로 봅니다');
-    else if (ratio <= 0.3) tips.push('애프터 하락 우위 — 정규장 강세주가 종가를 내주면 내일 시초 반등은 제한적입니다');
+    if (ratio >= 0.7) tips.push('애프터에서 오른 종목이 많아도 대금 상위가 밀리면 단발 급등으로 봅니다.');
+    else if (ratio <= 0.3) tips.push('애프터 하락 우위 — 정규장 강세주가 종가를 내주면 내일 시초 반등은 제한적입니다.');
   }
   return [head, tips.join(' ')].filter(Boolean).join(' ');
 }
