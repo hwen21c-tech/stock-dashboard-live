@@ -103,7 +103,13 @@ ONE_SHOTS = (
 ONE_SHOT_KEYS = tuple(k for k, _ in ONE_SHOTS)
 
 # ── 📅 주요 증시 일정 블록(2026-12-03) — 08:50·19:30 정시 요약에 붙인다
-IPO_LOCAL = "/workspace/sd_live/public/data/ipo-latest.json"
+#  공모주 일정 파일은 실행 위치에 따라 다르다(워크스페이스=/workspace/sd_live, GitHub Actions=체크아웃 루트).
+_HERE = os.path.dirname(os.path.abspath(__file__))
+IPO_CANDIDATES = (
+    os.path.join(os.path.dirname(_HERE), "public", "data", "ipo-latest.json"),
+    "/workspace/sd_live/public/data/ipo-latest.json",
+)
+IPO_LOCAL = next((p for p in IPO_CANDIDATES if os.path.exists(p)), IPO_CANDIDATES[0])
 CAL_NEWS_QUERIES = ('"증시 일정" 금통위', '"FOMC" "CPI" 일정')
 CAL_HINT_WORDS = ("FOMC", "CPI", "PPI", "금통위", "만기", "실적", "청문회", "연설",
                   "비농업", "고용보고서", "금리 결정", "물가", "소비자물가", "청약", "상장")
@@ -2041,6 +2047,12 @@ def main():
             report["errors"].append(f"{mode} 문구 생성 실패: {e}")
             continue
         if not text:
+            # 본문(시초가 후보·애프터 요약)이 없어도 일정만은 매일 보낸다 — '오늘·내일 일정'은 날마다 의미가 있다
+            if mode in ("preopen", "after1930"):
+                _cal = get_cal()
+                if _cal:
+                    one_jobs.append((mode, _cal))
+                    continue
             report["skipped"].append(f"{mode}_no_data")
             continue
         # 📅 08:50 시초가 후보 · 19:30 애프터장 요약 뒤에 '주요 증시 일정 + 시장 영향' 블록을 붙인다
