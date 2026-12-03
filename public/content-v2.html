@@ -11370,8 +11370,8 @@ var CSVoice = (function () {
     if (!txt || !txt.trim()){ toast('복사할 내용이 없습니다. 먼저 본문을 생성해 주세요.'); return; }
     if (!PHOTO.includeInRich) txt = stripPhotoSlots(txt);
     var msg = flavor === 'tistory'
-      ? '티스토리용 서식을 복사했습니다 — 티스토리 글쓰기에서 [HTML] 모드에 붙여넣으세요(기본 모드도 서식 유지).'
-      : '네이버 서식(HTML)으로 복사했습니다. 스마트에디터에 바로 붙여넣으세요.';
+      ? '📋 티스토리 서식으로 복사했습니다 — 여우·사진은 [자리] 글로만 들어갑니다. 파일은 미리보기에서 저장해 직접 올리세요.'
+      : '📋 네이버 복사 완료 — 이미지는 빠지고 [🦊 여우 이미지 자리]·[📷 사진 자리] 글로만 들어갑니다. 붙여넣은 뒤 사진은 직접 올리세요.';
     RICH.copyRich(txt, msg, flavor);
     outStat.textContent = flavor === 'tistory' ? '티스토리 복사됨' : '네이버 복사됨';
     renderWhitePreview();
