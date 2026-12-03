@@ -11,45 +11,45 @@
    "expected": "07:05",
    "date": "2026-12-04",
    "dateLabel": "2026-12-04(금)",
-   "measuredAt": "07:17",
-   "measuredIso": "2026-12-04T07:17:57+09:00",
+   "measuredAt": "08:50",
+   "measuredIso": "2026-12-04T08:50:39+09:00",
    "sessionLabel": "장전 (08:50 프리마켓 종료 · 09:00 정규장 시작 전)",
    "indices": [
     {
      "name": "코스피",
-     "value": "5,518.27",
+     "value": "5,666.70",
      "change": "",
      "pct": null,
      "stale": false,
-     "prevClose": 5348.86,
-     "open": 5355.54,
-     "high": 5548.02,
-     "low": 5351.82,
-     "valueText": "19,261,333백만",
+     "prevClose": 5518.27,
+     "open": null,
+     "high": null,
+     "low": null,
+     "valueText": "-",
      "breadth": {
-      "up": 732.0,
-      "down": 147.0,
-      "flat": 30.0,
+      "up": 0.0,
+      "down": 0.0,
+      "flat": 0.0,
       "upper": 0.0,
       "lower": 0.0
      }
     },
     {
      "name": "코스닥",
-     "value": "756.13",
+     "value": "761.57",
      "change": "",
      "pct": null,
      "stale": false,
-     "prevClose": 732.2,
-     "open": 735.07,
-     "high": 756.19,
-     "low": 734.28,
-     "valueText": "7,334,248백만",
+     "prevClose": 756.13,
+     "open": null,
+     "high": null,
+     "low": null,
+     "valueText": "-",
      "breadth": {
-      "up": 1407.0,
-      "down": 275.0,
-      "flat": 67.0,
-      "upper": 16.0,
+      "up": 0.0,
+      "down": 0.0,
+      "flat": 0.0,
+      "upper": 0.0,
       "lower": 0.0
      }
     }
@@ -60,153 +60,183 @@
     "label": "코스피200 선물",
     "session": "06:00 마감",
     "basis": 0.0,
-    "asOf": "07:17:47"
+    "asOf": "08:50:14"
    },
    "supply": {
-    "foreign": 6572,
-    "organ": 6814,
-    "personal": -22751,
+    "foreign": null,
+    "organ": null,
+    "personal": null,
     "etc": null,
-    "futForeign": 2090,
+    "futForeign": null,
     "basis": "전일 확정",
-    "from": "시간별 흐름",
-    "bizdate": "20261203",
-    "verdict": {
-     "label": "쌍매수",
-     "spot": 8462.0,
-     "fut": 2090.0,
-     "text": "쌍매수 — 현물 +8,462억 / 선물 +2,090억"
-    }
+    "from": "없음",
+    "bizdate": "",
+    "verdict": ""
    },
-   "kosdaqSupply": {
-    "foreign": 1890,
-    "organ": 1569,
-    "personal": -3619,
-    "at": "07:17"
-   },
+   "kosdaqSupply": null,
    "themes": [
     {
-     "name": "화폐/금융자동화기기(디지털화폐 등)",
-     "pct": 6.56,
-     "pctBasis": "대금 300억↑ 1종목 평균",
-     "valueEok": 509,
-     "rise": 9,
-     "fall": 1,
-     "count": 10,
-     "leader": "케이씨에스",
-     "leaderPct": 29.96,
-     "stocks": [
-      {
-       "name": "케이씨에스",
-       "pct": 29.96,
-       "eok": 509,
-       "price": 13880
-      },
-      {
-       "name": "푸른로보틱스",
-       "pct": 9.93,
-       "eok": 98,
-       "price": 5870
-      },
-      {
-       "name": "풍산",
-       "pct": 6.96,
-       "eok": 56,
-       "price": 53800
-      }
-     ]
-    },
-    {
-     "name": "양자암호/양자컴퓨팅",
-     "pct": 15.8,
-     "pctBasis": "대금 300억↑ 3종목 평균",
-     "valueEok": 7818,
-     "rise": 24,
-     "fall": 1,
-     "count": 26,
-     "leader": "엑스게이트",
-     "leaderPct": 29.9,
-     "stocks": [
-      {
-       "name": "엑스게이트",
-       "pct": 29.9,
-       "eok": 3330,
-       "price": 25850
-      },
-      {
-       "name": "아이씨티케이",
-       "pct": 29.96,
-       "eok": 2585,
-       "price": 36000
-      },
-      {
-       "name": "드림시큐리티",
-       "pct": 29.96,
-       "eok": 1903,
-       "price": 3600
-      }
-     ]
-    },
-    {
-     "name": "핀테크(FinTech)",
-     "pct": 7.6,
-     "pctBasis": "대금 300억↑ 2종목 평균",
-     "valueEok": 1609,
-     "rise": 31,
+     "name": "초전도체",
+     "pct": 15.5,
+     "pctBasis": "NXT 프리마켓 상위 5종목 평균",
+     "valueEok": 1414,
+     "rise": 3,
      "fall": 0,
-     "count": 33,
-     "leader": "아톤",
-     "leaderPct": 29.14,
+     "count": 15,
+     "leader": "LS ELECTRIC",
+     "leaderPct": 1.8,
      "stocks": [
       {
-       "name": "아톤",
-       "pct": 29.14,
-       "eok": 1171,
-       "price": 7400
+       "name": "LS ELECTRIC",
+       "pct": 1.8,
+       "eok": 920,
+       "price": 175100
       },
       {
-       "name": "한컴위드",
-       "pct": 29.88,
-       "eok": 438,
-       "price": 5390
+       "name": "신성델타테크",
+       "pct": 29.97,
+       "eok": 494,
+       "price": 42500
+      },
+      {
+       "name": "고려제강",
+       "pct": 14.73,
+       "eok": 207,
+       "price": 17370
+      }
+     ]
+    },
+    {
+     "name": "핵융합에너지",
+     "pct": 11.46,
+     "pctBasis": "NXT 프리마켓 상위 5종목 평균",
+     "valueEok": 1225,
+     "rise": 3,
+     "fall": 0,
+     "count": 8,
+     "leader": "두산에너빌리티",
+     "leaderPct": 2.19,
+     "stocks": [
+      {
+       "name": "두산에너빌리티",
+       "pct": 2.19,
+       "eok": 1225,
+       "price": 55900
+      },
+      {
+       "name": "고려제강",
+       "pct": 14.73,
+       "eok": 207,
+       "price": 17370
+      },
+      {
+       "name": "비츠로넥스텍",
+       "pct": 17.47,
+       "eok": 180,
+       "price": 10960
+      }
+     ]
+    },
+    {
+     "name": "전기차",
+     "pct": 7.88,
+     "pctBasis": "NXT 프리마켓 상위 5종목 평균",
+     "valueEok": 2263,
+     "rise": 9,
+     "fall": 3,
+     "count": 97,
+     "leader": "현대차",
+     "leaderPct": 4.46,
+     "stocks": [
+      {
+       "name": "현대차",
+       "pct": 4.46,
+       "eok": 1227,
+       "price": 292500
+      },
+      {
+       "name": "삼성SDI",
+       "pct": 0.42,
+       "eok": 580,
+       "price": 480500
+      },
+      {
+       "name": "현대모비스",
+       "pct": 2.67,
+       "eok": 456,
+       "price": 365000
+      },
+      {
+       "name": "기아",
+       "pct": 2.02,
+       "eok": 158,
+       "price": 101000
       }
      ]
     }
    ],
    "timeline": [],
    "after": {
-    "label": "",
+    "label": "12/4(금) 08:50",
     "sessionLabel": "시간외 세션 아님 — 직전 거래일 시간외 체결 마감값",
-    "withAfter": 0,
-    "universe": 41,
-    "top": [],
-    "nxtTop": []
+    "withAfter": 48,
+    "universe": 71,
+    "top": [
+     {
+      "name": "SK하이닉스",
+      "overPct": 3.81,
+      "overValueText": "7,534억"
+     },
+     {
+      "name": "삼성전기",
+      "overPct": 3.68,
+      "overValueText": "2,832억"
+     },
+     {
+      "name": "현대차",
+      "overPct": 4.46,
+      "overValueText": "1,227억"
+     }
+    ],
+    "nxtTop": [
+     {
+      "name": "신성델타테크",
+      "pct": 29.97,
+      "valueText": "494억"
+     },
+     {
+      "name": "신성에스티",
+      "pct": 25.24,
+      "valueText": "96억"
+     },
+     {
+      "name": "비츠로넥스텍",
+      "pct": 17.47,
+      "valueText": "180억"
+     }
+    ]
    },
    "disclosures": [],
    "breadth": {
-    "up": 732.0,
-    "down": 147.0
+    "up": 0.0,
+    "down": 0.0
    },
    "dartAsOf": "",
-   "briefSummary": "코스피 5,518.27 · 외인 6,572억 · 대금 1위 화폐/금융자동화기기(디지털화폐 등) +6.56%",
+   "briefSummary": "코스피 5,666.70 · 대금 1위 초전도체 +15.50%",
    "sources": [
     {
      "label": "네이버 지수 실측",
-     "asOf": "07:17"
+     "asOf": "08:50"
     },
     {
      "label": "관제탑 테마 실측",
-     "asOf": "07:17:47"
-    },
-    {
-     "label": "투자자별 수급",
-     "asOf": "07:17"
+     "asOf": "08:50:14"
     }
    ],
    "errors": [],
    "savedBy": "intraday_gemini_telegram"
   }
  },
- "updatedAt": "07:17",
+ "updatedAt": "08:50",
  "note": "정시(장전·점심·장마감·통합마감) 실측 스냅샷 — 스튜디오 인포그램이 이 값을 우선 쓴다"
 }
