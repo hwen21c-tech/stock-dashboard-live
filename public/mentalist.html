@@ -2650,8 +2650,10 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
       });
       if (!best) return;
       var near = bestScore < 5;
-      var lvName = (best.card || "").match(/^(elev|intro|smallgroup|reunion|meeting2|hoesik2|moderator2)$/) ? "초급·중급" :
-                   (/^(negotiation2|boss2|blame2|bait2)$/.test(best.card || "") ? "고급" : "중급");
+      var LV = { elev: "초급", intro: "초급", smallgroup: "초급", reunion: "초급",
+                 meeting2: "중급", hoesik2: "중급", moderator2: "중급",
+                 negotiation2: "고급", boss2: "고급", blame2: "고급", bait2: "고급" };
+      var lvName = LV[best.card] || "중급";
       out.innerHTML =
         '<article class="rx-res">' +
           '<div class="rx-h"><span class="rx-lv">' + esc(lvName) + '</span><h3>' + esc(best.title) + '</h3></div>' +
