@@ -5563,7 +5563,8 @@ def build_infogram_snapshot(facts, tabs, slot_key, now=None, dart=None):
                          "personal": _ig_eok(q.get("personal")), "at": measured}
 
     themes = []
-    for t in (facts.get("themes") or [])[:4]:
+    # 상세형(📐 full)이 테마 3~5개를 그릴 수 있게 5개까지 남긴다(간단형은 앞 4개만 쓴다).
+    for t in (facts.get("themes") or [])[:5]:
         leaders = t.get("leaders") or []
         co = t.get("co_movers") or []
         stocks = []
