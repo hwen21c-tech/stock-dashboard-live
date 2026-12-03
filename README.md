@@ -262,6 +262,21 @@ python3 scripts/check_api_count.py  # api/ 함수 12개 한도 + rewrite 목적�
 python3 scripts/dev_server.py # node 없이 로컬 미리보기(정적 + /api/* 는 라이브 Vercel 프록시)
 ```
 
+### ⏱️ 스튜디오 시간대 버튼 회귀 검증 — **스튜디오(`content-v2.html`)를 고치면 배포 전에 반드시**
+
+```bash
+npm run check:slots                      # 라이브(Vercel 동적 + GitHub Pages 정적) 4버튼 × 위·아래 = 16체크
+python3 scripts/verify_studio_slots.py --url https://.../content-v2.html   # 주소 지정
+python3 scripts/verify_studio_slots.py --quick                            # 위 🦊 1클릭 버튼만(빠른 반복)
+```
+
+- `data/content_auto_latest.json` 의 **오늘** 슬롯(pre·lunch·close·after)에 `shorts.script` 가 있으면,
+  `🌅 장전·☀️ 점심·🌆 정규마감·🌙 통합마감` 버튼(위 🦊 1클릭 + 아래 ⏱️ 원클릭 템플릿)을 **실제로 클릭**해
+  컷 수(= `infographicModel.cuts` 개수)·공식 배지·제목이 화면에 올라오는지 확인한다.
+- `대기 중` 이 뜨거나 옛 샘플(`4,869.96`)이 남으면 **즉시 FAIL(exit 1)**, 콘솔 오류 0 이어야 PASS.
+- 원칙: 시간대 버튼은 **`loadSlotDraftOrWait(slot)` 한 함수만** 탄다 — 새 버튼을 만들 때도 `data-cs-slot` 만 붙이면 같은 길로 들어온다.
+  `slotApply()` 가 시장 슬롯에서 무조건 `clearScriptForWait()` 하던 동작은 2026-12-03 제거됐다(오늘 초안이 있으면 그대로 둔다).
+
 ## Vercel 배포
 
 1. Vercel → **Add New Project** → 이 저장소 Import (Framework Preset: **Other**, Root Directory: 그대로)
