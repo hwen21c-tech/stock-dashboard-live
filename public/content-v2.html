@@ -3209,10 +3209,10 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
     <div class="shophead"><b>🛍️ 쇼핑 커넥트</b><span class="shopnow" id="shopNow">실제 판매 상품 4~6개를 골라 비교 글을 씁니다</span></div>
     <div class="shoppop" id="shopPopular" role="group" aria-label="인기 쇼핑 카테고리"></div>
     <div class="shopsearch">
-      <input type="text" id="shopQ" maxlength="40" placeholder="예) 아기 치약, 반찬 배달, 아기 바디워시, 가습기" aria-label="쇼핑 상품 검색어">
+      <input type="text" id="shopQ" maxlength="300" placeholder="상품명 또는 네이버 쇼핑 URL (예) 아기 바디워시)" aria-label="쇼핑 상품 검색어">
       <button class="btn primary" id="shopGo" type="button">🛍️ 인기 상품 찾기</button>
     </div>
-    <div class="shopstate" id="shopState">에누리 가격비교 실측에서 실제 판매 중인 상품을 가져옵니다 — 가짜 상품·가격은 만들지 않습니다.</div>
+    <div class="shopstate" id="shopState">에누리 가격비교 실측에서 실제 판매 중인 상품을 가져옵니다 — 가짜 상품·가격은 만들지 않습니다. 네이버 쇼핑·스마트스토어 상품 URL을 붙여넣어도 됩니다.</div>
     <div class="shoplist" id="shopList" hidden></div>
     <div class="shopfoot" id="shopFoot" hidden>
       <button class="btn primary" id="shopDraft" type="button" disabled>🤖 고른 상품으로 원고 쓰기</button>
@@ -3230,7 +3230,7 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
       <button class="imgtab" type="button" data-imgkind="product" aria-pressed="false">🛍️ 상품 썸네일</button>
     </div>
     <div class="shopsearch">
-      <input type="text" id="imgQ" maxlength="40" placeholder="예) 미움받을 용기, 연말정산" aria-label="이미지 검색어">
+      <input type="text" id="imgQ" maxlength="300" placeholder="책 제목, 상품명, 또는 네이버 쇼핑 URL 붙여넣기" aria-label="이미지 검색어">
       <button class="btn primary" id="imgGo" type="button">🖼️ 이미지 찾기</button>
     </div>
     <div class="shopstate" id="imgState">책 제목을 넣으면 알라딘의 실제 표지를 찾습니다(실패 시 Open Library).</div>
@@ -9302,10 +9302,11 @@ var CSVoice = (function () {
           : '<span class="pdesc dim">' + (slot.manual ? '직접 검색' : '본문에 묘사 없음 — 검색어로 찾습니다') + '</span>') +
       '</div>' +
       '<div class="prow">' +
-        '<input type="text" class="pquery" value="' + esc(q) + '" placeholder="영문 검색어 (예: hanok village autumn)" maxlength="60" aria-label="사진 ' + (i + 1) + ' 검색어">' +
+        '<input type="text" class="pquery" value="' + esc(q) + '" placeholder="' + (photoShopMode() ? '제품명 또는 쇼핑 URL (예: 아기 바디워시)' : '영문 검색어 (예: hanok village autumn)') + '" maxlength="' + (photoShopMode() ? '300' : '60') + '" aria-label="사진 ' + (i + 1) + ' 검색어">' +
         '<button type="button" class="btn small" data-act="find">🔍 찾기</button>' +
       '</div>' +
-      '<div class="quick"><button type="button" class="btn small primary" data-act="findfree">🔍 무료 사진 찾기</button>' +
+      '<div class="quick"><button type="button" class="btn small primary" data-act="findfree">' + (photoShopMode() ? '🔍 제품 공식사진 찾기' : '🔍 무료 사진 찾기') + '</button>' +
+        (photoShopMode() ? '<button type="button" class="btn small ghost" data-act="findstock">🖼️ 무료 사진</button>' : '') +
         '<button type="button" class="btn small" data-act="card">🎨 그림 카드 만들기</button></div>' +
       '<div class="presult" data-role="result"><div class="pwait">사진을 찾는 중…</div></div>' +
     '</div>';
@@ -9329,6 +9330,108 @@ var CSVoice = (function () {
       '<a href="https://www.google.com/search?tbm=isch&q=' + e + '" target="_blank" rel="noopener noreferrer">구글 이미지</a>' +
       '<br><span style="opacity:.75">새 탭에서 사진을 길게 눌러 저장한 뒤 이 자리에 올리세요.</span></div>';
   }
+  /* ───────── 🛍️ 제품 공식사진 (쇼핑 커넥트 · 리뷰·체험단) — 2026-12-03 ─────────
+     · 쇼핑·리뷰 카테고리에서는 [🔍 제품 공식사진 찾기] 가 Openverse 스톡 대신
+       실제 판매 제품의 공식 썸네일(에누리 실측 최대 8개)을 부른다.
+     · 저장은 서버 프록시(?mode=img-proxy) → photo-dl → 브라우저 직접 순 — 모바일에서 새 탭으로 튕기지 않는다.
+     ================================================================ */
+  function photoShopMode(){
+    try {
+      var c = (window.CS2_LC5 && window.CS2_LC5.current) ? (window.CS2_LC5.current() || '') : '';
+      return c === 'shopping' || c === 'revu';
+    } catch(e){ return false; }
+  }
+  function productPhotoList(j){
+    if (!j) return [];
+    if (j.photos && j.photos.length) return j.photos;
+    if (j.items && j.items.length) return j.items;
+    return [];
+  }
+  async function productPhotoSearch(q, n){
+    var key = 'prod:' + String(q || '').toLowerCase();
+    if (PHOTO.cache[key]) return PHOTO.cache[key];
+    var j = null;
+    try {
+      var r = await fetch(AI.url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'official-image', q: q, limit: n || 6 })
+      });
+      var t = await r.text();
+      j = t ? JSON.parse(t) : null;
+    } catch(e){ j = null; }
+    if (!j){
+      j = { ok: false, photos: [], items: [], message: '제품 사진 서버에 연결하지 못했습니다 — 잠시 뒤 다시 눌러 주세요.' };
+    }
+    PHOTO.cache[key] = j;
+    return j;
+  }
+  async function saveProductPhoto(p, name){
+    var src = (p && (p.save || p.image || p.imageBig || p.full || p.thumb)) || '';
+    if (!src){ toast('저장할 이미지 주소가 없습니다.'); return false; }
+    var nm = name || 'product.jpg';
+    try {
+      var r = await fetch(AI.url + '?mode=img-proxy&url=' + encodeURIComponent(src) + '&name=' + encodeURIComponent(nm), { cache: 'no-store' });
+      var ct = String(r.headers.get('content-type') || '').toLowerCase();
+      if (r.ok && ct.indexOf('image/') === 0){
+        var b = await r.blob();
+        if (photoBlobSave(b, nm)){ toast('제품 사진을 저장했습니다 · ' + nm); return true; }
+      }
+    } catch(e){}
+    return savePhotoItem(p, nm);
+  }
+  function productPhotoResultHtml(j, q){
+    var photos = productPhotoList(j);
+    var notes = (j && j.notes && j.notes.length)
+      ? '<div class="pwait" style="margin-top:6px;font-size:10.5px;opacity:.8">' + j.notes.map(function(n){ return esc(n); }).join('<br>') + '</div>'
+      : '';
+    if (!photos.length){
+      return '<div class="pwait">' + esc((j && j.message) || '제품 사진을 찾지 못했습니다 — 상품명을 바꿔 다시 찾아보세요.') + '</div>' + notes +
+        '<div class="pwait" style="margin-top:7px"><button type="button" class="btn small ghost" data-act="findstock">🖼️ 무료 스톡 사진으로 찾기</button></div>';
+    }
+    var srcName = (j && j.sources && j.sources[0] && j.sources[0].label) || '제품 공식사진';
+    var h = '<div class="psrc">🛍️ ' + esc(srcName) + ' · ' + photos.length + '장' +
+      (j && j.name ? ' · ' + esc(String(j.name).slice(0, 40)) : '') + '</div><div class="pgrid">';
+    photos.forEach(function(p, k){
+      var price = [p.priceText, p.seller].filter(Boolean).join(' · ');
+      h += '<div class="pcell">' +
+        '<button type="button" class="pthumb" data-pp="' + k + '" title="눌러서 바로 저장">' +
+          '<img src="' + esc(p.image || p.thumb || p.preview) + '" alt="' + esc(p.name || p.title || '제품 사진') + '" loading="lazy" referrerpolicy="no-referrer">' +
+          '<span class="pdl">⬇ 저장</span>' +
+        '</button>' +
+        '<div class="pmeta"><b>' + esc(trunc(p.name || p.title || '제품', 44)) + '</b>' +
+          '<span>' + esc(price || p.sourceName || '') + '</span>' +
+          ((p.page || p.url) ? ' <a href="' + esc(p.page || p.url) + '" target="_blank" rel="noopener noreferrer">상품</a>' : '') +
+        '</div>' +
+      '</div>';
+    });
+    h += '</div>' + notes +
+      '<div class="pwait" style="margin-top:6px"><button type="button" class="btn small ghost" data-act="findstock">🖼️ 무료 스톡 사진으로</button> ' +
+      '<span style="opacity:.8">제품 이미지 저장 시 출처(판매처)를 남겨 주세요.</span></div>';
+    return h;
+  }
+  /* 🔍 제품 공식사진 찾기 — 상품명이면 에누리 실측, URL 이면 그 상품 페이지의 대표 이미지 */
+  async function photoSlotFindProduct(i){
+    var slot = PHOTO.slots[i];
+    if (!slot){ toast('사진 자리를 찾지 못했습니다.'); return; }
+    var card = $('.pslot[data-i="' + i + '"]');
+    if (!card) return;
+    var iv = card.querySelector('.pquery');
+    /* 입력칸 → 자리 검색어 → 자리 묘사 → 주제 순 — 생성된 글이면 묘사에 제품명이 들어 있다 */
+    var q = String((iv && iv.value) || '').trim() || slot.q || slot.desc || photoDefaultQuery(slot);
+    if (!q){ toast('상품명을 넣고 다시 눌러 주세요.'); if (iv) iv.focus(); return; }
+    var res = card.querySelector('[data-role="result"]');
+    if (res) res.innerHTML = '<div class="pwait">🛍️ 「' + esc(q) + '」 실제 제품 공식사진을 찾는 중… (에누리 실측 · 최대 6장)</div>';
+    slot.query = q;
+    var j = await productPhotoSearch(q, 6);
+    slot.result = { photos: productPhotoList(j), source: 'product',
+      sourceName: (j && j.sources && j.sources[0] && j.sources[0].label) || '제품 공식사진', note: '' };
+    var card2 = $('.pslot[data-i="' + i + '"]');
+    var res2 = card2 && card2.querySelector('[data-role="result"]');
+    if (res2) res2.innerHTML = productPhotoResultHtml(j, q);
+    var n = productPhotoList(j).length;
+    toast(n ? '🛍️ 제품 공식사진 ' + n + '장 — 사진을 누르면 바로 저장됩니다.' : '제품 사진을 찾지 못했습니다 — 상품명을 바꿔 다시 눌러 주세요.');
+  }
+
   function photoResultHtml(j, q){
     var photos = (j && j.photos) || [];
     if (!photos.length){
@@ -9441,6 +9544,11 @@ var CSVoice = (function () {
   /* 🔍 무료 사진 찾기 — 사진 자리 카드의 원클릭 버튼.
      한글 검색어는 서버(photo_search)가 영어로 바꿔 Pixabay(키 있으면)→Wikimedia→Openverse 순으로 찾는다. */
   async function photoSlotFindFree(i){
+    /* 쇼핑 커넥트·리뷰 카테고리에서는 실제 제품 공식사진을 먼저 찾는다(원하면 [🖼️ 무료 사진]으로 전환) */
+    if (photoShopMode()) return photoSlotFindProduct(i);
+    return photoSlotFindStock(i);
+  }
+  async function photoSlotFindStock(i){
     var slot = PHOTO.slots[i];
     if (!slot){ toast('사진 자리를 찾지 못했습니다.'); return; }
     var card = $('.pslot[data-i="' + i + '"]');
@@ -10721,6 +10829,25 @@ var CSVoice = (function () {
     t11Draw();
   })();
 
+  /* 카테고리(쇼핑·리뷰)가 바뀌면 사진 자리 버튼만 제품 공식사진 모드로 맞춘다 — 결과·입력값은 그대로 둔다. */
+  function photoModeApply(){
+    var shop = photoShopMode();
+    Array.prototype.forEach.call(document.querySelectorAll('#photoSlots .pslot'), function(card){
+      var main = card.querySelector('[data-act="findfree"]');
+      if (main) main.textContent = shop ? '🔍 제품 공식사진 찾기' : '🔍 무료 사진 찾기';
+      var stock = card.querySelector('[data-act="findstock"]');
+      if (shop && !stock && main){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn small ghost'; b.setAttribute('data-act', 'findstock'); b.textContent = '🖼️ 무료 사진';
+        main.parentNode.insertBefore(b, main.nextSibling);
+      } else if (!shop && stock && stock.parentNode){
+        stock.parentNode.removeChild(stock);
+      }
+      var inp = card.querySelector('.pquery');
+      if (inp) inp.placeholder = shop ? '제품명 또는 쇼핑 URL (예: 아기 바디워시)' : '영문 검색어 (예: hanok village autumn)';
+    });
+  }
+
   /* ---------- 사진 UI 이벤트 ---------- */
   (function bindPhotoUI(){
     var host = $('#photoSlots');
@@ -10756,10 +10883,21 @@ var CSVoice = (function () {
         var iv = card.querySelector('.pquery');
         var q = String((iv && iv.value) || '').trim();
         if (!q){ toast('검색어를 입력해 주세요.'); if (iv) iv.focus(); return; }
-        searchPhotoSlot(i);
+        if (photoShopMode()) photoSlotFindProduct(i);
+        else searchPhotoSlot(i);
         return;
       }
       if (btn.getAttribute('data-act') === 'findfree'){ photoSlotFindFree(i); return; }
+      if (btn.getAttribute('data-act') === 'findstock'){ photoSlotFindStock(i); return; }
+      if (btn.hasAttribute('data-pp')){
+        var plist = productPhotoList(slot.result);
+        var pk = Number(btn.getAttribute('data-pp')) || 0;
+        var pp = plist[pk];
+        if (!pp) return;
+        btn.disabled = true;
+        saveProductPhoto(pp, 'product-' + (pk + 1) + '.jpg').then(function(){ btn.disabled = false; });
+        return;
+      }
       if (btn.getAttribute('data-act') === 'card'){ photoSlotCardSave({ desc: slot.desc || '', q: slot.query || slot.q || '' }, i); return; }
       if (btn.classList.contains('pthumb')){
         var slot = PHOTO.slots[i];
@@ -10777,7 +10915,8 @@ var CSVoice = (function () {
       e.preventDefault();
       var card = e.target.closest('.pslot');
       var i = card ? (Number(card.getAttribute('data-i')) || 0) : 0;
-      searchPhotoSlot(i);
+      if (photoShopMode()) photoSlotFindProduct(i);
+      else searchPhotoSlot(i);
     });
 
     var fa = $('#photoFindAll');
@@ -10815,7 +10954,7 @@ var CSVoice = (function () {
     window.CS2_PHOTO = {
       refresh: refreshPhotoSlots, parse: parsePhotoTag, list: photoSlotList,
       strip: stripPhotoSlots, draw: drawThumb, state: PHOTO, thumbTitle: thumbTitleText,
-      findFree: photoSlotFindFree, card: photoSlotCardSave, cardCanvas: photoCardCanvas
+      findFree: photoSlotFindFree, findProduct: photoSlotFindProduct, modeApply: photoModeApply, card: photoSlotCardSave, cardCanvas: photoCardCanvas
     };
   } catch(e){}
 
@@ -35656,6 +35795,9 @@ var CSVoice = (function () {
   function dlUrl(u, name) {
     return apiBase() + '/api/content-ai?action=photo-dl&u=' + encodeURIComponent(u) + (name ? '&name=' + encodeURIComponent(name) : '');
   }
+  function imgProxyDl(u, name) {
+    return apiBase() + '/api/content-ai?mode=img-proxy&url=' + encodeURIComponent(u) + (name ? '&name=' + encodeURIComponent(name) : '');
+  }
   function copy(t, msg) {
     var done = function (ok) { toast(ok ? (msg || '복사했습니다.') : '복사하지 못했습니다 — 길게 눌러 직접 복사해 주세요.'); };
     try {
@@ -35815,7 +35957,7 @@ var CSVoice = (function () {
           '<div class="shopm">' + [esc(x.priceText), esc(x.seller), (x.rating ? '⭐' + esc(x.rating) + (x.reviewCount ? '(' + esc(x.reviewCount) + ')' : '') : ''), esc(x.delivery || '')].filter(Boolean).join(' · ') + '</div>' +
           '<div class="shopacts">' +
           (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">🔗 상품 페이지</a>' : '') +
-          (x.image ? '<a href="' + esc(dlUrl(x.image, 'product_' + (i + 1) + '.jpg')) + '">⬇ 이미지</a>' : '') +
+          (x.image ? '<a href="' + esc(imgProxyDl(x.image, 'product_' + (i + 1) + '.jpg')) + '">⬇ 이미지</a>' : '') +
           '</div></div></div>';
       }).join('');
     shopCount();
@@ -35890,7 +36032,7 @@ var CSVoice = (function () {
       var big = x.imageBig || x.image;
       return '<div class="imgcell"><div class="imgbox"><img src="' + esc(big) + '" alt="' + esc(x.title) + '" loading="lazy" referrerpolicy="no-referrer" data-imgsmall="' + esc(x.image || '') + '" onerror="if(this.dataset.imgsmall&&this.src!==this.dataset.imgsmall){this.src=this.dataset.imgsmall;}"></div>' +
         '<div class="imgt2">' + esc(x.title) + '</div><div class="imgm">' + esc(x.meta || '') + '</div>' +
-        '<div class="imgb"><a href="' + esc(dlUrl(big, (IMG.kind === 'book' ? 'cover_' : 'product_') + (i + 1) + '.jpg')) + '">⬇ 저장</a>' +
+        '<div class="imgb"><a href="' + esc((x.proxy ? imgProxyDl(big, 'product_' + (i + 1) + '.jpg') : dlUrl(big, (IMG.kind === 'book' ? 'cover_' : 'product_') + (i + 1) + '.jpg'))) + '">⬇ 저장</a>' +
         '<button type="button" data-imgcopy="' + i + '">🔗 URL 복사</button>' +
         (x.page ? '<a href="' + esc(x.page) + '" target="_blank" rel="noopener noreferrer">↗ 원본</a>' : '') +
         '</div></div>';
@@ -35900,10 +36042,35 @@ var CSVoice = (function () {
     if (IMG.busy) return;
     var qv = String((($('#imgQ') || {}).value || '')).trim();
     if (!qv) { toast(IMG.kind === 'book' ? '책 제목을 넣어 주세요.' : '상품명을 넣어 주세요.'); var i0 = $('#imgQ'); if (i0) i0.focus(); return; }
+    var isUrl = /^(https?:\/\/|www\.)/i.test(qv);
+    var useProduct = IMG.kind === 'product' || isUrl;
     IMG.busy = true;
     var btn = $('#imgGo'); if (btn) { btn.disabled = true; btn.textContent = '⏳ 찾는 중…'; }
-    imgState('⏳ ' + (IMG.kind === 'book' ? '알라딘에서' : '에누리에서') + ' 「' + esc(qv) + '」 이미지를 찾는 중…');
-    apiPost({ action: 'image-search', kind: IMG.kind, q: qv, limit: IMG.kind === 'book' ? 8 : 6 }, 50000).then(function (j) {
+    imgState('⏳ ' + (isUrl ? '상품 페이지에서' : (useProduct ? '에누리에서' : '알라딘에서')) + ' 「' + esc(qv) + '」 ' + (useProduct ? '공식 제품사진을' : '이미지를') + ' 찾는 중…');
+    var req = useProduct
+      ? apiPost({ action: 'official-image', q: qv, limit: 8 }, 60000)
+      : apiPost({ action: 'image-search', kind: 'book', q: qv, limit: 8 }, 50000);
+    req.then(function (j) {
+      if (useProduct) {
+        /* 공식 제품사진 — 상품명·가격·판매처까지 함께 보여 준다 */
+        IMG.items = ((j && (j.items || j.photos)) || []).map(function (x) {
+          return {
+            title: x.name || x.title || '',
+            meta: x.priceText ? (x.priceText + (x.seller ? ' · ' + x.seller : '')) : (x.meta || x.seller || ''),
+            image: x.image, imageBig: x.imageBig || x.image,
+            page: x.page || x.url || '', source: x.source || 'official', proxy: true
+          };
+        });
+        if (IMG.items.length) {
+          imgState('✅ <b>' + esc(qv) + '</b> — ' + esc(((j && j.sources && j.sources[0] && j.sources[0].label) || '제품 공식사진')) +
+            ' <b>' + IMG.items.length + '</b>장' + (j && j.name && j.name !== qv ? ' · ' + esc(String(j.name).slice(0, 40)) : '') +
+            (j && j.note ? '<br><span class="dim">' + esc(j.note) + '</span>' : ''), 'ok');
+        } else {
+          imgState('⚠️ ' + esc((j && j.message) || '제품 사진을 찾지 못했습니다.'), 'bad');
+        }
+        imgRender();
+        return;
+      }
       IMG.items = (j && j.items) || [];
       if (IMG.items.length) {
         imgState('✅ <b>' + esc(qv) + '</b> — ' + esc((j && j.sourceName) || '') + ' 이미지 <b>' + IMG.items.length + '</b>장' +
@@ -35964,10 +36131,10 @@ var CSVoice = (function () {
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
       var qi2 = $('#imgQ');
-      if (qi2) qi2.placeholder = IMG.kind === 'book' ? '예) 미움받을 용기, 연말정산' : '예) 아기 치약, 가습기';
+      if (qi2) qi2.placeholder = '책 제목, 상품명, 또는 네이버 쇼핑 URL 붙여넣기';
       imgState(IMG.kind === 'book'
-        ? '책 제목을 넣으면 알라딘의 실제 표지를 찾습니다(실패 시 Open Library).'
-        : '상품명을 넣으면 판매처 썸네일을 찾습니다(에누리 실측).');
+        ? '책 제목을 넣으면 알라딘의 실제 표지를 찾습니다(실패 시 Open Library). 상품명·URL 은 자동으로 공식 제품사진으로 찾습니다.'
+        : '상품명이나 네이버 쇼핑 URL을 넣으면 실제 판매 제품의 공식 사진과 가격을 찾습니다(에누리 실측).');
       return;
     }
     if (t.closest('#imgGo')) { ev.preventDefault(); imgSearch(); return; }
@@ -35993,6 +36160,7 @@ var CSVoice = (function () {
     if (subBox) subBox.hidden = (key !== 'life');
     if (key === 'life') { subRender(); subApply(subGet(), true); }
     foxRender(key);
+    try { if (window.CS2_PHOTO && window.CS2_PHOTO.modeApply) window.CS2_PHOTO.modeApply(); } catch (eP) {}
     if (shopBox) shopBox.classList.toggle('focus', key === 'shopping');
   }
   function boot() {

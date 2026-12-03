@@ -927,6 +927,412 @@ async function searchTourApi(q, n) {
   return { ok: photos.length > 0, photos, count: photos.length };
 }
 
+
+/* ---------------------------------------------- 🛍️ 공식 제품 사진 (2026-12-03)
+   · 상품명 → 에누리 가격비교 실측 상품(판매처 공식 썸네일·상품명·가격·몰 수) 최대 8개.
+   · 쇼핑 URL → 그 페이지의 og:image · twitter:image · JSON-LD(Product.image) · 본문 사진.
+   · 네이버 쇼핑·스마트스토어는 서버 접속을 차단(HTTP 418/429)한다 → 주소의 검색어(query)나
+     이미 읽은 상품명으로 에누리·공식 카탈로그를 다시 찾고, 그것도 안 되면 '상품명을 함께 넣어 달라'고 사실대로 알린다.
+   · 저장: GET ?mode=img-proxy&url=…&name=… — 쇼핑·도서 이미지 도메인 화이트리스트 + 사설망 차단(SSRF).
+   새 서버리스 파일을 만들지 않는다(Vercel 12개 한도). */
+const PRODUCT_IMG_MAX = 8;
+const PRODUCT_URL_RE = /^(https?:\/\/|www\.)/i;
+
+/* 저장 프록시가 열어 주는 쇼핑·도서 이미지 호스트(접미사 일치) */
+const IMG_PROXY_HOSTS = [
+  'danuri.io', 'enuri.com', 'enuricms.com',
+  'pstatic.net', 'phinf.naver.net', 'pstatic.naver.net', 'naver.net',
+  'aladin.co.kr', 'yes24.com', 'kyobobook.co.kr', 'bookcube.com',
+  'coupangcdn.com', 'gscdn.net', 'gmarket.co.kr', 'auction.co.kr',
+  '11st.co.kr', '11st-cdn.com', 'lottecdn.com', 'lotteon.com',
+  'ssgcdn.com', 'ssg.com', 'oliveyoung.co.kr', 'musinsa.com',
+  'googleusercontent.com', 'wikimedia.org', 'openverse.org',
+];
+
+function hostAllowedForImg(host) {
+  const h = String(host || '').toLowerCase().replace(/\.$/, '');
+  if (!h) return false;
+  return IMG_PROXY_HOSTS.some((d) => h === d || h.endsWith('.' + d));
+}
+
+/** 이미지 CDN 별 Referer(핫링크 차단 우회) */
+function refererForImg(host) {
+  const h = String(host || '').toLowerCase();
+  if (/danuri\.io$|enuri\.com$/.test(h)) return 'https://price.enuri.com/';
+  if (/pstatic\.net$|phinf\.naver\.net$/.test(h)) return 'https://shopping.naver.com/';
+  if (/aladin\.co\.kr$/.test(h)) return 'https://www.aladin.co.kr/';
+  if (/yes24\.com$/.test(h)) return 'https://www.yes24.com/';
+  if (/kyobobook\.co\.kr$/.test(h)) return 'https://www.kyobobook.co.kr/';
+  if (/coupangcdn\.com$/.test(h)) return 'https://www.coupang.com/';
+  if (/gmarket\.co\.kr$|gscdn\.net$/.test(h)) return 'https://www.gmarket.co.kr/';
+  if (/11st/.test(h)) return 'https://www.11st.co.kr/';
+  return 'https://' + h + '/';
+}
+
+/** 주소 입력 → { url } (www. 는 https 로) */
+function parseProductUrl(raw) {
+  let t = String(raw == null ? '' : raw).trim();
+  if (/^www\./i.test(t)) t = 'https://' + t;
+  try {
+    const u = new URL(t);
+    if (!/^https?:$/.test(u.protocol)) return null;
+    return u;
+  } catch (_) {
+    return null;
+  }
+}
+
+/* 페이지 안의 JSON-LD(application/ld+json) 를 읽는다 — 쇼핑몰 상품 대표 이미지가 여기 있다. */
+function jsonLdBlocks(html) {
+  const out = [];
+  const re = /<script[^>]+type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let m;
+  while ((m = re.exec(html)) && out.length < 12) {
+    let raw = String(m[1] || '').replace(/^\s*<!--/, '').replace(/-->\s*$/, '').trim();
+    if (!raw) continue;
+    try {
+      out.push(JSON.parse(raw));
+    } catch (_) {
+      /* 여러 객체가 줄줄이 붙은 경우 */
+      const parts = raw.split(/\}\s*\{/);
+      if (parts.length > 1) {
+        for (let i = 0; i < parts.length && i < 6; i++) {
+          const seg = (i ? '{' : '') + parts[i] + (i < parts.length - 1 ? '}' : '');
+          try { out.push(JSON.parse(seg)); } catch (_e) {}
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function walkJsonLd(node, visit, depth) {
+  if (!node || depth > 6) return;
+  if (Array.isArray(node)) { node.forEach((x) => walkJsonLd(x, visit, depth + 1)); return; }
+  if (typeof node !== 'object') return;
+  visit(node);
+  Object.keys(node).forEach((k) => {
+    const v = node[k];
+    if (v && typeof v === 'object') walkJsonLd(v, visit, depth + 1);
+  });
+}
+
+/** JSON-LD Product → { name, brand, price, images[] } */
+function jsonLdProductInfo(html) {
+  const info = { name: '', brand: '', price: 0, images: [] };
+  const push = (raw) => {
+    const u = String(raw || '').trim();
+    if (!u || !/^(https?:)?\/\//i.test(u)) return;
+    const abs = u.indexOf('//') === 0 ? 'https:' + u : u.replace(/^http:/i, 'https:');
+    if (!/\{\{/.test(abs) && info.images.indexOf(abs) < 0) info.images.push(abs);
+  };
+  jsonLdBlocks(html).forEach((blk) => {
+    walkJsonLd(blk, (o) => {
+      const t = String(o['@type'] || '').toLowerCase();
+      if (t.indexOf('product') < 0) return;
+      if (!info.name && o.name) info.name = String(o.name);
+      if (!info.brand && o.brand) info.brand = typeof o.brand === 'string' ? o.brand : String((o.brand && o.brand.name) || '');
+      const img = o.image;
+      if (typeof img === 'string') push(img);
+      else if (Array.isArray(img)) img.forEach((x) => push(typeof x === 'string' ? x : (x && (x.url || x.contentUrl))));
+      else if (img && typeof img === 'object') push(img.url || img.contentUrl);
+      const offers = Array.isArray(o.offers) ? o.offers[0] : o.offers;
+      const p = offers && (offers.price || offers.lowPrice);
+      if (!info.price && p) info.price = Number(String(p).replace(/[^\d.]/g, '')) || 0;
+    }, 0);
+  });
+  return info;
+}
+
+/** 상품 페이지 HTML → 대표 이미지 목록(JSON-LD → og/twitter → 본문) */
+function productImagesFromHtml(html, finalUrl) {
+  const got = officialPagePhotos(html, finalUrl);
+  const ld = jsonLdProductInfo(html);
+  const photos = [];
+  const push = (url, via, label) => {
+    const u = String(url || '').trim();
+    if (!/^https?:/i.test(u)) return;
+    if (photos.some((p) => p.image === u)) return;
+    photos.push({ image: u, via, label });
+  };
+  ld.images.forEach((u, i) => push(u, 'json-ld', '상품 이미지(JSON-LD)' + (i ? ' ' + (i + 1) : '')));
+  (got.photos || []).forEach((p) => push(p.save || p.full || p.thumb, p.via || 'body', p.license || ''));
+  const name = String(ld.name || got.title || '')
+    .replace(/\s*[|｜:]\s*(네이버\s*쇼핑|스마트스토어|브랜드스토어|G마켓|쿠팡|11번가|에누리).*$/, '')
+    .trim();
+  return { name: name.slice(0, 120), brand: ld.brand || '', price: ld.price || 0, photos, title: got.title || '', host: got.host || '' };
+}
+
+/* 주소에서 상품명 후보 — ?query= 검색어가 가장 정확하고, 그다음 경로의 마지막 낱말. */
+const SHOP_PATH_WORDS = /^(catalog|products?|goods|item|items|detail|view|shop|store|main|index|category|search|all|list|goodsno|productno)$/i;
+
+function productNameFromUrl(u) {
+  const qp = u.searchParams;
+  for (const k of ['query', 'q', 'keyword', 'search_query', 'kwd', 'searchKeyword', 'keywordText']) {
+    const v = String(qp.get(k) || '').replace(/\+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (v && v.length >= 2) return v.slice(0, 60);
+  }
+  const segs = String(u.pathname || '').split('/').filter(Boolean).map((x) => {
+    try { return decodeURIComponent(x); } catch (_) { return x; }
+  });
+  for (let i = segs.length - 1; i >= 0 && i >= segs.length - 3; i--) {
+    const seg = segs[i];
+    if (!seg || /^\d+$/.test(seg) || seg.length < 2) continue;
+    if (SHOP_PATH_WORDS.test(seg)) continue;
+    const clean = seg.replace(/\.(html?|php|aspx?)$/i, '').replace(/[-_+]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (clean.length >= 2 && /[A-Za-z가-힣]/.test(clean)) return clean.slice(0, 60);
+  }
+  return '';
+}
+
+function enuriItemToProduct(x, i) {
+  const img = String(x.image || '');
+  return {
+    id: 'pd' + (i + 1),
+    name: x.name || '',
+    title: x.name || '',
+    image: img,
+    imageBig: img,
+    thumb: img,
+    preview: img,
+    save: img,
+    full: img,
+    price: x.price || 0,
+    priceText: x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : '',
+    listPrice: x.listPrice || null,
+    seller: x.seller || '',
+    delivery: x.delivery || '',
+    rating: x.rating == null ? null : x.rating,
+    reviewCount: x.reviewCount == null ? null : x.reviewCount,
+    mallCount: x.mallCount || 0,
+    page: x.url || '',
+    url: x.url || '',
+    source: 'enuri',
+    sourceName: '에누리 가격비교',
+    license: '출처: 에누리 가격비교 · 판매처 제공 상품 이미지',
+    via: 'enuri',
+  };
+}
+
+/** 상품명 → 에누리 실측 상품(공식 썸네일·가격·판매처) */
+async function enuriProducts(q, limit) {
+  const n = Math.min(PRODUCT_IMG_MAX, Math.max(4, Number(limit) || 6));
+  let out = null;
+  try {
+    out = await SHOP.searchEnuri(q, Math.min(10, n), false);
+  } catch (e) {
+    return { ok: false, items: [], total: 0, message: '에누리 가격비교에 연결하지 못했습니다: ' + String((e && e.message) || e).slice(0, 100) };
+  }
+  const items = ((out && out.items) || []).map(enuriItemToProduct);
+  return { ok: items.length > 0, items, total: (out && out.total) || 0, message: (out && out.message) || '' };
+}
+
+/**
+ * 상품명 또는 쇼핑 URL → { ok, mode, photos[], items[], notes[], sources[] }
+ *  photos 와 items 는 같은 항목(사진 렌더러·상품 카드 양쪽에서 쓰도록 필드를 맞춰 둔다).
+ */
+async function officialProductImages(raw, limit) {
+  const q = s(raw, 600).replace(/\s+/g, ' ').trim();
+  const n = Math.min(PRODUCT_IMG_MAX, Math.max(4, Number(limit) || 6));
+  const out = {
+    ok: false, action: 'official-image', q, mode: 'search', url: '', name: '', title: '',
+    photos: [], items: [], notes: [], sources: [], popular: SHOP_POPULAR,
+  };
+  if (!q) { out.reason = 'missing_query'; return out; }
+
+  if (PRODUCT_URL_RE.test(q)) {
+    out.mode = 'url';
+    const u = parseProductUrl(q);
+    if (!u) { out.reason = 'bad_url'; out.message = '주소 형식이 올바르지 않습니다. https://… 로 시작하는 전체 주소를 넣어 주세요.'; return out; }
+    out.url = u.toString();
+    let pageError = null;
+    try {
+      const safe = await inspectPublicUrl(u.toString());
+      const page = await fetchHtmlSafe(safe.toString());
+      const got = productImagesFromHtml(page.html, page.finalUrl);
+      out.finalUrl = page.finalUrl;
+      out.title = got.title;
+      out.name = got.name;
+      out.price = got.price;
+      if (got.photos.length) {
+        out.ok = true;
+        out.sources.push({ key: 'official', label: '공식 상품 페이지', count: got.photos.length, host: got.host });
+        out.photos = got.photos.slice(0, n).map((p, i) => ({
+          id: 'of' + (i + 1),
+          name: got.name || got.title || (got.host || '상품 페이지') + ' 대표 이미지',
+          title: got.name || got.title || (got.host || '상품 페이지') + ' · 대표 이미지',
+          image: p.image, imageBig: p.image, thumb: p.image, preview: p.image, save: p.image, full: p.image,
+          price: got.price || 0,
+          priceText: got.price ? Number(got.price).toLocaleString('ko-KR') + '원' : '',
+          seller: got.host || '',
+          page: page.finalUrl,
+          url: page.finalUrl,
+          source: 'official',
+          sourceName: '공식 상품 페이지',
+          via: p.via,
+          license: '출처: ' + (got.host || '상품 페이지') + ' (' + (p.label || '대표 이미지') + ') — 사용 권한은 판매처 정책을 확인하세요.',
+        }));
+        out.items = out.photos.slice();
+        out.notes.push('페이지에서 상품 대표 이미지 ' + got.photos.length + '장을 찾았습니다.');
+      }
+    } catch (e) {
+      pageError = e;
+    }
+    /* 페이지를 못 열었거나 사진이 없으면 — 주소에서 상품명을 뽑아 에누리에서 다시 찾는다 */
+    if (!out.ok) {
+      const guess = out.name || productNameFromUrl(u) || '';
+      if (pageError) out.notes.push('페이지를 열지 못했습니다: ' + String((pageError && pageError.message) || pageError).slice(0, 120));
+      if (guess) {
+        out.fallbackQuery = guess;
+        const en = await enuriProducts(guess, n);
+        out.notes.push('「' + guess + '」 이름으로 실제 판매 상품을 다시 찾았습니다.');
+        if (en.ok) {
+          out.ok = true;
+          out.name = out.name || guess;
+          out.items = en.items.slice(0, n);
+          out.photos = en.items.slice(0, n);
+          out.sources.push({ key: 'enuri', label: '에누리 가격비교', count: out.items.length });
+          out.notes.push('이 사진들은 그 페이지의 사진이 아니라 같은 이름으로 판매 중인 상품의 공식 썸네일입니다 — 다른 제품일 수 있습니다.');
+        } else if (en.message) {
+          out.notes.push(en.message);
+        }
+      }
+    }
+    if (!out.ok) {
+      const naverish = /(^|\.)naver\.com$/i.test(u.hostname);
+      out.reason = pageError ? (pageError.code || 'fetch_failed') : 'no_photo';
+      out.naverBlocked = naverish;
+      out.message = naverish
+        ? '네이버 쇼핑·스마트스토어는 서버 접속을 차단합니다(HTTP 418). 주소만으로는 어떤 상품인지 알 수 없습니다 — 상품명을 함께 넣어 주세요(예: 아기 바디워시).'
+        : '이 주소에서 상품 사진을 찾지 못했습니다. 상품명을 함께 넣어 주세요(예: 아기 바디워시).';
+    }
+    return out;
+  }
+
+  const en = await enuriProducts(q, n);
+  out.items = en.items.slice(0, n);
+  out.photos = en.items.slice(0, n);
+  out.ok = out.items.length > 0;
+  out.name = q;
+  if (out.ok) out.sources.push({ key: 'enuri', label: '에누리 가격비교', count: out.items.length });
+  else {
+    out.reason = 'no_result';
+    out.message = en.message || '실제 판매 중인 상품을 찾지 못했습니다. 상품명을 조금 바꿔 보세요.';
+  }
+  return out;
+}
+
+/** POST { action:'official-image', q:'상품명 또는 쇼핑 URL', limit? } */
+async function handleOfficialProductImages(res, body) {
+  const started = Date.now();
+  const q = s(body && (body.q || body.url || body.query || body.keyword), 600).replace(/\s+/g, ' ').trim();
+  if (!q) {
+    return send(res, 400, {
+      ok: false, action: 'official-image', reason: 'missing_query',
+      message: '상품명이나 네이버 쇼핑 URL을 넣어 주세요(예: 아기 바디워시).',
+      popular: SHOP_POPULAR,
+    });
+  }
+  const limit = Math.min(PRODUCT_IMG_MAX, Math.max(4, Math.trunc(num(body && body.limit, 6))));
+  const out = await officialProductImages(q, limit).catch((e) => ({
+    ok: false, action: 'official-image', q, reason: 'internal_error',
+    message: '상품 사진을 찾지 못했습니다: ' + String((e && e.message) || e).slice(0, 140),
+    items: [], photos: [], notes: [], sources: [], popular: SHOP_POPULAR,
+  }));
+  out.count = (out.items || out.photos || []).length;
+  if (out.ok) {
+    out.note = '상품 이미지는 판매처가 제공한 공식 썸네일입니다. 블로그에 쓸 때 출처(판매처)를 밝히고, 가격은 옵션·배송비·쿠폰에 따라 달라질 수 있습니다.';
+  }
+  out.fetchedAt = new Date().toISOString();
+  out.elapsedMs = Date.now() - started;
+  return send(res, 200, out);
+}
+
+/**
+ * GET ?mode=img-proxy&url=…&name=… — 쇼핑·도서 이미지 원클릭 저장(CORS 무관).
+ *  · 화이트리스트(IMG_PROXY_HOSTS) 안의 호스트만. 사설 IP·내부망·비http 는 거절(SSRF 차단).
+ */
+async function handleImageProxy(res, u) {
+  const raw = String(u.searchParams.get('url') || u.searchParams.get('u') || '').trim();
+  let target;
+  try {
+    target = new URL(raw);
+  } catch (_) {
+    return send(res, 400, { ok: false, reason: 'bad_url', message: '이미지 주소(url)가 올바르지 않습니다.' });
+  }
+  if (!/^https?:$/.test(target.protocol)) {
+    return send(res, 400, { ok: false, reason: 'bad_protocol', message: 'http(s) 주소만 받습니다.' });
+  }
+  const host = target.hostname.toLowerCase();
+  if (target.username || target.password) {
+    return send(res, 403, { ok: false, reason: 'blocked_url', message: '아이디·비밀번호가 들어간 주소는 열지 않습니다.' });
+  }
+  if (/^[\d.]+$/.test(host) || host.indexOf(':') > -1) {
+    return send(res, 403, { ok: false, reason: 'blocked_url', message: 'IP 주소로 된 이미지 주소는 열지 않습니다.' });
+  }
+  if (!hostAllowedForImg(host)) {
+    return send(res, 403, {
+      ok: false, reason: 'host_not_allowed',
+      message: '쇼핑·도서 이미지 도메인만 저장 프록시로 열 수 있습니다(' + host + '). 다른 사진은 ?action=photo-dl 을 쓰세요.',
+    });
+  }
+  try {
+    const addrs = await require('dns').promises.lookup(host, { all: true });
+    if (!addrs.length || addrs.some((a) => ipIsPrivate(a && a.address))) {
+      return send(res, 403, { ok: false, reason: 'blocked_url', message: '사설망으로 연결되는 주소는 열지 않습니다.' });
+    }
+  } catch (_) {
+    return send(res, 502, { ok: false, reason: 'dns_failed', message: '이미지 서버 주소를 찾지 못했습니다: ' + host });
+  }
+  const name = safePhotoName(u.searchParams.get('name'));
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const r = await fetch(target.toString(), {
+      signal: ctrl.signal,
+      headers: {
+        'User-Agent': PAGE_UA,
+        Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+        'Accept-Language': 'ko-KR,ko;q=0.9',
+        Referer: refererForImg(host),
+      },
+    });
+    if (!r.ok) {
+      return send(res, 502, { ok: false, reason: 'upstream_error', message: '이미지 서버가 사진을 주지 않았습니다(HTTP ' + r.status + ').' });
+    }
+    const ct = String(r.headers.get('content-type') || '').toLowerCase();
+    const declared = Number(r.headers.get('content-length') || 0);
+    if (declared && declared > PHOTO_DL_MAX_BYTES) {
+      return send(res, 413, { ok: false, reason: 'too_large', message: '이미지가 너무 큽니다(15MB 초과).' });
+    }
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (!buf.length) return send(res, 502, { ok: false, reason: 'empty_image', message: '이미지가 비어 있습니다.' });
+    if (buf.length > PHOTO_DL_MAX_BYTES) {
+      return send(res, 413, { ok: false, reason: 'too_large', message: '이미지가 너무 큽니다(15MB 초과).' });
+    }
+    const isImg = /^image\//.test(ct) || /^\xff\xd8|^\x89PNG|^RIFF|^GIF8/.test(buf.slice(0, 4).toString('latin1'));
+    if (!isImg) {
+      return send(res, 415, { ok: false, reason: 'not_image', message: '이미지가 아닌 응답입니다(' + (ct || 'unknown') + ').' });
+    }
+    res.statusCode = 200;
+    res.setHeader('Content-Type', /^image\//.test(ct) ? ct : 'image/jpeg');
+    res.setHeader('Content-Disposition', 'attachment; filename="' + name + '"');
+    res.setHeader('Content-Length', String(buf.length));
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return res.end(buf);
+  } catch (e) {
+    const aborted = e && e.name === 'AbortError';
+    return send(res, aborted ? 504 : 502, {
+      ok: false,
+      reason: aborted ? 'timeout' : 'proxy_failed',
+      message: aborted ? '이미지를 20초 안에 받지 못했습니다.' : '이미지를 받지 못했습니다: ' + String((e && e.message) || '').slice(0, 120),
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function handleOfficialPhotos(res, u) {
   const rawUrl = s(u.searchParams.get('url'), 600);
   const place = s(u.searchParams.get('place') || u.searchParams.get('q'), 80).replace(/[<>"\\]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -5169,7 +5575,8 @@ const SHOP_POPULAR = [
  *  · Gemini 키와 무관하게 동작한다(키 없어도 200).
  */
 async function handleShoppingSearch(res, body){
-  const q = s(body && (body.q || body.query || body.keyword), 60).replace(/\s+/g, ' ').trim();
+  const qRaw = body && (body.q || body.query || body.keyword);
+  const q = s(qRaw, PRODUCT_URL_RE.test(String(qRaw || '').trim()) ? 600 : 60).replace(/\s+/g, ' ').trim();
   if (!q) {
     return send(res, 400, {
       ok: false, action: 'shopping-search', reason: 'missing_query',
@@ -5177,8 +5584,45 @@ async function handleShoppingSearch(res, body){
       popular: SHOP_POPULAR,
     });
   }
-  const limit = Math.min(6, Math.max(4, Math.trunc(num(body && body.limit, 6))));
+  const limit = Math.min(PRODUCT_IMG_MAX, Math.max(4, Math.trunc(num(body && body.limit, 6))));
   const started = Date.now();
+  /* URL 을 넣으면 그 상품 페이지의 공식 대표 사진을 먼저 본다(네이버 차단 시 상품명 폴백). */
+  if (PRODUCT_URL_RE.test(q)) {
+    const pu = await officialProductImages(q, limit);
+    const pitems = (pu.items || pu.photos || []).slice(0, limit).map((x) => ({
+      name: x.name || x.title || '',
+      price: x.price || null,
+      priceText: x.priceText || '',
+      listPrice: x.listPrice || null,
+      seller: x.seller || '',
+      delivery: x.delivery || '',
+      image: x.image || '',
+      url: x.page || x.url || '',
+      buyUrl: '',
+      mallCount: x.mallCount || 0,
+      rating: x.rating == null ? null : x.rating,
+      reviewCount: x.reviewCount == null ? null : x.reviewCount,
+      priceVerified: false,
+    }));
+    return send(res, 200, {
+      ok: !!pitems.length,
+      action: 'shopping-search',
+      q,
+      url: pu.url || q,
+      mode: 'url',
+      items: pitems,
+      count: pitems.length,
+      total: pitems.length,
+      source: (pu.sources && pu.sources[0] && pu.sources[0].key) || 'official',
+      sourceName: (pu.sources && pu.sources[0] && pu.sources[0].label) || '공식 상품 페이지',
+      popular: SHOP_POPULAR,
+      message: pu.message || '',
+      notes: pu.notes || [],
+      note: pu.ok ? '페이지의 상품 대표 이미지입니다. 저장해 쓸 때 출처(판매처)를 밝혀 주세요.' : '',
+      fetchedAt: new Date().toISOString(),
+      elapsedMs: Date.now() - started,
+    });
+  }
   let out;
   try {
     out = await SHOP.searchEnuri(q, limit, true);
@@ -5224,7 +5668,8 @@ async function handleShoppingSearch(res, body){
  */
 async function handleImageSearch(res, body){
   const kind = s(body && body.kind, 12) === 'product' ? 'product' : 'book';
-  const q = s(body && (body.q || body.query || body.keyword), 60).replace(/\s+/g, ' ').trim();
+  const qRaw = body && (body.q || body.query || body.keyword);
+  const q = s(qRaw, PRODUCT_URL_RE.test(String(qRaw || '').trim()) ? 600 : 60).replace(/\s+/g, ' ').trim();
   if (!q) {
     return send(res, 400, {
       ok: false, action: 'image-search', kind, reason: 'missing_query',
@@ -5244,11 +5689,12 @@ async function handleImageSearch(res, body){
       source: 'enuri',
       sourceName: '에누리 가격비교',
       items: (out.items || []).map((x) => ({
-        title: x.name, meta: [x.priceText, x.seller].filter(Boolean).join(' · '),
-        image: x.image, imageBig: x.image, page: x.url, price: x.price, seller: x.seller,
+        title: x.name, name: x.name, meta: [x.priceText, x.seller].filter(Boolean).join(' · '),
+        image: x.image, imageBig: x.image, page: x.url, price: x.price, priceText: x.priceText || '', seller: x.seller,
+        source: 'enuri',
       })),
       message: (out.items || []).length ? '' : (out.message || '상품 이미지를 찾지 못했습니다.'),
-      note: '상품 이미지는 판매처가 제공한 썸네일입니다. 저장해 블로그에 쓰면 출처(판매처)를 밝혀 주세요.',
+      note: '상품 이미지는 판매처가 제공한 공식 썸네일입니다. 저장해 블로그에 쓰면 출처(판매처)를 밝혀 주세요.',
       elapsedMs: Date.now() - started,
     });
   }
@@ -5299,7 +5745,21 @@ async function handleImageSearch(res, body){
 
 /** 쇼핑 검색 결과만 뽑는 내부 함수(이미지 검색이 재사용). */
 async function handleShoppingSearchItems(q, limit){
-  const out = await SHOP.searchEnuri(q, Math.min(6, Math.max(4, limit || 6)), true);
+  const n = Math.min(PRODUCT_IMG_MAX, Math.max(4, limit || 6));
+  /* URL 이면 페이지의 공식 대표 이미지(차단 시 상품명 폴백) */
+  if (PRODUCT_URL_RE.test(String(q || ''))) {
+    const pu = await officialProductImages(q, n);
+    const list = (pu.items || pu.photos || []).slice(0, n).map((x) => ({
+      name: x.name || x.title || '',
+      price: x.price || 0,
+      priceText: x.priceText || '',
+      seller: x.seller || '',
+      image: x.image || '',
+      url: x.page || x.url || '',
+    }));
+    return { ok: !!list.length, items: list, message: pu.message || '', sourceName: '공식 상품 페이지', notes: pu.notes || [] };
+  }
+  const out = await SHOP.searchEnuri(q, n, true);
   return {
     ok: !!out.ok,
     items: (out.items || []).map((x) => ({
@@ -13013,6 +13473,11 @@ module.exports = async function handler(req, res) {
       return handleImageSearch(res, { kind: u.searchParams.get('kind') || 'book', q: u.searchParams.get('q') || '', limit: u.searchParams.get('limit') || '' });
     }
     if (act === 'photo-dl') return handlePhotoDownload(res, u);
+    /* 🛍️ 공식 제품 사진 — URL/상품명 · 원클릭 저장 프록시(화이트리스트) */
+    if (u.searchParams.get('mode') === 'img-proxy' || u.searchParams.get('mode') === 'img_proxy' || act === 'img-proxy' || act === 'img_proxy' || act === 'image-proxy') return handleImageProxy(res, u);
+    if (act === 'official-image' || act === 'official_image' || u.searchParams.get('mode') === 'official-image') {
+      return handleOfficialProductImages(res, { q: u.searchParams.get('q') || u.searchParams.get('url') || '', limit: u.searchParams.get('limit') || '' });
+    }
     if (act === 'fetch_official_photos' || act === 'official_photos') return handleOfficialPhotos(res, u);
     // 원클릭 다운로드 프록시 별칭: /api/content-ai?img_proxy=<이미지주소>
     if (u.searchParams.get('img_proxy')) return handlePhotoDownload(res, u);
@@ -13177,6 +13642,9 @@ module.exports = async function handler(req, res) {
   // 🔍 생활·수익 5개 카테고리 — 오늘의 추천 후보(Google Search 그라운딩, 실패는 정직하게 알림)
   // 📄 원문 딥 리서치 — 후보 카드의 글 주소를 서버가 읽어 실제 본문을 참고 자료로 넘긴다
   /* 🛍️ 쇼핑 커넥트 실측 검색 · 🖼️ 도서 표지/상품 썸네일 검색 — Gemini 키와 무관(Gemini 0회)이라 키 검사보다 먼저 */
+  if (action === 'official-image' || action === 'official_image' || reqMode === 'official-image' || reqMode === 'official_image') {
+    return handleOfficialProductImages(res, body);
+  }
   if (action === 'shopping-search' || action === 'shopping_search' || reqMode === 'shopping-search' || reqMode === 'shopping_search') {
     return handleShoppingSearch(res, body);
   }
