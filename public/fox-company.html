@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>🦊 폭스 컴퍼니 · 7부서 AI 오피스</title>
 <meta name="theme-color" content="#0A0F1A" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="apple-touch-icon" href="/fox-company-apple-180.png" />
+<link rel="manifest" href="/fox-company-manifest.json" />
 <meta name="description" content="폭스 컴퍼니 — 7개 부서가 실측 자료로 일하는 24시간 AI 오피스. 일정·증시·콘텐츠·체험단·리서치·게임·운영." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%8A%3C/text%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -525,5 +530,39 @@ textarea::placeholder{color:var(--muted)}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="fox-company.js"></script>
+<!-- 📲 단독 PWA · 즉시 갱신 — 관제탑(sw.js·scope '/')과 분리된 폭스 컴퍼니 전용 서비스 워커 (2026-12-03) -->
+<script>
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var SW = '/fox-company-sw.js';
+  var SCOPE = '/fox-company.html';
+  var hadController = !!navigator.serviceWorker.controller;
+  var reloading = false;
+
+  /* 새 서비스워커가 이 화면을 넘겨받으면(업데이트 완료) 딱 한 번 새 화면으로 다시 연다.
+     — 설치형 앱이 예전 워커에 묶여 옛 화면을 붙잡는 것을 막는다. */
+  try {
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (reloading || !hadController) return;
+      reloading = true;
+      try { console.log('[fox-company-pwa] 새 워커가 화면을 넘겨받음 → 새로고침'); } catch (e) {}
+      location.reload();
+    });
+  } catch (e) {}
+
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register(SW, { scope: SCOPE, updateViaCache: 'none' }).then(function (reg) {
+      try { console.log('[fox-company-pwa] sw ready · scope=' + (reg && reg.scope)); } catch (e) {}
+      /* 앱을 열 때마다 서버의 새 서비스워커를 바로 확인한다(브라우저 HTTP 캐시를 비껴간다) */
+      try {
+        var p = reg.update();
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
+    }).catch(function (err) {
+      try { console.warn('[fox-company-pwa] sw 등록 실패', err); } catch (e) {}
+    });
+  });
+})();
+</script>
 </body>
 </html>
