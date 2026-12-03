@@ -279,6 +279,7 @@ def load_theme_groups():
 LEGAL_BAND_PCT = 30.0   # KRX·NXT 정규장 법정 상하한(호가단위 반올림으로 +30.0~+30.9%까지는 정상 상한가)
 _OFFICIAL_ROWS = {}     # code -> {"YYYY-MM-DD": {pct, close, base}}  (네이버 공식, 폴백용)
 _KRX_CLOSES = {}        # basDd -> {code: close}
+_OFFICIAL_DEADLINE = None   # 폴백 조회 시간 예산(초 단위 시각) — 넘으면 일봉 값으로 내려간다
 
 
 def load_krx_closes(bas_dd):
@@ -346,6 +347,17 @@ def load_krx_closes(bas_dd):
     return out
 
 
+def _prefetch_official(codes, workers=8, budget_s=120):
+    """KRX 확정치를 못 받을 때만 — 네이버 공식 등락률을 병렬로 미리 받아 둔다(시간 예산 안에서)."""
+    global _OFFICIAL_DEADLINE
+    todo = [c for c in dict.fromkeys(codes) if c and c not in _OFFICIAL_ROWS]
+    if not todo:
+        return
+    _OFFICIAL_DEADLINE = time.time() + budget_s
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        list(ex.map(_official_rows, todo))
+
+
 def _official_rows(code):
     """네이버 공식 일별 시세 — {YYYY-MM-DD: {pct, close, base}}. KRX를 못 받을 때의 폴백.
 
@@ -355,11 +367,13 @@ def _official_rows(code):
     """
     if code in _OFFICIAL_ROWS:
         return _OFFICIAL_ROWS[code]
+    if _OFFICIAL_DEADLINE and time.time() > _OFFICIAL_DEADLINE:
+        return {}     # 예산 초과 — 종목마다 조회하면 장 마감 배치가 끝나지 않는다
     out = {}
     for attempt in range(2):
         try:
             url = f"https://m.stock.naver.com/api/stock/{code}/price?pageSize=10&page=1"
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            req = urllib.request.Request(url, headers={"User-Agent": UA["User-Agent"]})
             rows = json.loads(urllib.request.urlopen(req, timeout=8).read().decode("utf-8"))
             for r in rows:
                 d = str(r.get("localTradedAt") or "")[:10]
@@ -407,6 +421,10 @@ def build_from_cache(basis=None, groups=None, cache=None, write=True):
     sessions = sorted({r["date"] for arr in cache.values() for r in arr
                        if isinstance(r, dict) and r.get("date") and r["date"] < latest})
     base_map = load_krx_closes(sessions[-1]) if sessions else {}
+    if not base_map:
+        log("[WARN] KRX 확정 종가를 못 받아 네이버 공식 등락률로 폴백합니다")
+        _prefetch_official([str(m.get("code") or "")
+                            for g in groups for m in (g.get("members") or [])])
 
     def quote(code):
         arr = cache.get(code) or []
