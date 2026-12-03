@@ -25,9 +25,21 @@
      — 관심종목 목록은 관제탑 ★ 관심종목과 같은 곳(family_sync code='stock_0623')에서 읽는다.
        등록된 ★ 종목이 없으면 조용히 건너뛴다.
 
+추가된 실시간 알람 4종(2026-12-03 · 모두 개인 텔레그램, 티켓 0)
+  ⑥ theme     09:05~15:20 · 실시간 테마 Top3 에 **새로** 올라온 테마 중 300억↑ 대장주가 동반된 것만
+               (테마명 · 표시 등락률(구성 상위5 평균) · 대장주/거래대금). 당일 같은 테마는 1회.
+               '새로' 판단은 직전 회차(30분 안)의 Top3 기록과 비교한다 — 기록이 없으면 기준만 잡는다.
+  ⑦ supply    09:05~15:20 · 외인·기관 현물/선물(네이버 투자자별 억원)이 직전 기록 대비 ±1,500억 이상
+               움직였거나(매수/매도 전환 포함), 주도 섹터(1위 테마)가 바뀌었을 때. 지표·방향별 30분 쿨다운.
+  ⑧ nxtnews   15:40~20:00 · NXT/시간외 +3%↑ & 대금 50억↑ 종목 중, 15:30 이후 실제 뉴스(구글 뉴스 RSS)
+               또는 오늘 DART 공시가 붙은 것만. 단순 호가 급등 제외 · 종목별 당일 1회 · 헤드라인 1줄 포함.
+  ⑨ idxlate   15:00~15:25 · 장 막판 지수주(삼성전자·SK하이닉스·삼성전기 등) 과대낙폭과
+               당일 저점 대비 반등 탄력 1등 — 하루 1회(one{idxlate}).
+
 사용 예
   python3 scripts/personal_alerts.py --mode dry-run           # 문구만 확인(발송·기록 없음)
   python3 scripts/personal_alerts.py --mode dry-run --force --only close1500,watchlist  # 특정 알람만 검사
+  python3 scripts/personal_alerts.py --mode dry-run --force --only theme,supply,nxtnews,idxlate  # 실시간 4종
   python3 scripts/personal_alerts.py --mode seed              # 지금 상태를 '이미 알림'으로만 기록(발송 없음)
   python3 scripts/personal_alerts.py --mode run --chat 12345  # 실제 발송
   --channel @fox_signal_stock | --no-channel : 돌발악재 공개 채널 발송 여부(기본 @fox_signal_stock)
@@ -43,8 +55,11 @@ import json
 import os
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 
 KST = timezone(timedelta(hours=9))
 DASH = "https://stock-dashboard-live-bice.vercel.app/"
@@ -71,11 +86,17 @@ WIN_CL1500 = (14 * 60 + 58, 15 * 60 + 8)     # ② 15:00 종배 2트랙
 WIN_CL1525 = (15 * 60 + 23, 15 * 60 + 32)    # ③ 15:25 마감 전 최종 체크
 WIN_AFTER = (19 * 60 + 28, 19 * 60 + 38)     # ④ 19:30 애프터장·만쥬 관점
 WIN_WL = (9 * 60 + 5, 15 * 60 + 30)          # ⑤ 관심종목 장중 타점
+# ── 실시간 알람 4종 창(2026-12-03 추가)
+WIN_THEME = (9 * 60 + 5, 15 * 60 + 20)       # ⑥ 장중 급등 테마
+WIN_SUPPLY = (9 * 60 + 5, 15 * 60 + 20)      # ⑦ 장중 수급 급변
+WIN_NXTNEWS = (15 * 60 + 40, 20 * 60)        # ⑧ 애프터장(NXT) 수급+뉴스
+WIN_IDXLATE = (15 * 60, 15 * 60 + 25)        # ⑨ 장 막판 지수주
 ONE_SHOTS = (
     ("preopen", WIN_PREOPEN),
     ("close1500", WIN_CL1500),
     ("close1525", WIN_CL1525),
     ("after1930", WIN_AFTER),
+    ("idxlate", WIN_IDXLATE),
 )
 ONE_SHOT_KEYS = tuple(k for k, _ in ONE_SHOTS)
 
@@ -84,6 +105,34 @@ WL_UP_PCT = 5.0            # +5% 이상 급등
 WL_DOWN_PCT = -3.0         # -3% 이하 급락
 WL_ZONE_PULLBACK = 0.92    # 당일 고가 대비 -8% 이상 눌린 종목만 F존 후보(1분봉 조회를 아낀다)
 WL_MAX_MINUTE = 4          # 한 회차에 1분봉을 받는 종목 상한(회차 시간이 늘지 않게)
+
+# ── ⑥ 급등 테마 알람 임계치
+THEME_TOP3 = 3             # 'Top3 새 진입' 판정 범위
+THEME_LEADER_EOK = 300.0   # 대장주 동반으로 보는 거래대금 하한(억)
+THEME_MIN_PCT = 3.0        # 급등 테마로 보는 표시 등락률 하한(%)
+THEME_PREV_FRESH_MIN = 30  # 직전 Top3 기록이 이만큼 안이어야 '단시간에 새로'라고 말한다
+
+# ── ⑦ 수급 급변 알람 임계치
+SUP_JUMP_EOK = 1500.0      # 직전 기록 대비 급반전 기준(억)
+SUP_COOLDOWN_MIN = 30      # 같은 지표·방향 재알림 금지(분) = '구간별 중복 차단'
+SUP_BASE_FRESH_MIN = 30    # 직전 기록이 이만큼 안이어야 비교한다
+SUP_SECTOR_MIN_PCT = 5.0   # 주도 섹터 교체로 볼 새 1위 테마 등락 하한(%)
+
+# ── ⑧ 애프터장(NXT) 수급+뉴스 알람 임계치
+NXT_ALERT_MIN_PCT = 3.0        # 최소 등락률(%)
+NXT_ALERT_MIN_EOK = 50.0       # 최소 거래대금(억)
+NXT_NEWS_AFTER = 15 * 60 + 30  # 당일 이 시각(KST) 이후 뉴스만 근거로 인정
+NXT_NEWS_MAX = 4               # 한 회차에 뉴스 RSS 를 조회할 종목 상한
+NXT_CHK_HOLD_MIN = 30          # 같은 종목 뉴스 재조회 간격(분)
+
+# ── ⑨ 장 막판 지수주 체크
+IDX_LATE_STOCKS = (
+    ("005930", "삼성전자"), ("000660", "SK하이닉스"), ("009150", "삼성전기"),
+    ("005380", "현대차"), ("000270", "기아"), ("373220", "LG에너지솔루션"),
+    ("105560", "KB금융"), ("035420", "NAVER"), ("207940", "삼성바이오로직스"),
+)
+IDX_DROP_GAP = 1.5         # 지수 대비 이만큼 더 빠지면 '과대낙폭'(%p)
+IDX_DROP_MIN = -1.0        # 과대낙폭 최소 하락률(%)
 
 # ── 만쥬 4대 기준(개인 방 전용 표기)
 MJ_VALUE_EOK = 300.0       # 거래대금 300억
@@ -215,7 +264,8 @@ def state_save(doc):
 def today_state(prev, today_str):
     """날짜가 바뀌면 알림 기록만 초기화(다른 날 값이 오늘을 막지 않게)."""
     st = {"date": today_str, "fk": {}, "hb": [], "mt": [], "mt_pub": [], "err": {}, "errCount": {},
-          "one": {}, "wl": {}, "snap1500": None}
+          "one": {}, "wl": {}, "snap1500": None,
+          "th": {}, "sup": {}, "nxt": {}}
     if isinstance(prev, dict) and prev.get("date") == today_str:
         if isinstance(prev.get("fk"), dict):
             st["fk"] = {str(k): str(v) for k, v in prev["fk"].items()}
@@ -234,6 +284,11 @@ def today_state(prev, today_str):
             st["wl"] = {str(kk): (dict(vv) if isinstance(vv, dict) else {}) for kk, vv in prev["wl"].items()}
         if isinstance(prev.get("snap1500"), dict):
             st["snap1500"] = prev["snap1500"]
+        # 실시간 알람 4종 상태 — Top3 기록·수급 기준값·NXT 조회 기록
+        for k in ("th", "sup", "nxt"):
+            if isinstance(prev.get(k), dict):
+                st[k] = {str(kk): (dict(vv) if isinstance(vv, dict) else (list(vv) if isinstance(vv, list) else vv))
+                         for kk, vv in prev[k].items()}
     return st
 
 
@@ -1002,6 +1057,492 @@ def msg_watchlist(events, now):
     return head + "\n\n" + "\n\n".join(blocks) + f"\n\n관제탑 → {DASH}"
 
 
+# ────────────────────────────────────────────── ⑥⑦⑧⑨ 실시간 알람 4종 (2026-12-03)
+def _hhmm_min(s):
+    try:
+        h, m = str(s).split(":")[:2]
+        return int(h) * 60 + int(m)
+    except (TypeError, ValueError):
+        return None
+
+
+def _age_min(stamp, now):
+    """'HH:MM' 기록이 몇 분 전인지 — 같은 날 기록만 인정(깨지거나 앞서면 None)."""
+    m = _hhmm_min(stamp)
+    if m is None:
+        return None
+    d = hhmm(now) - m
+    return d if 0 <= d <= 12 * 60 else None
+
+
+def theme_pct(t):
+    """테마 표시 등락률 — 관제탑 화면과 같은 '구성 상위5 평균'(top5Avg), 없으면 순위 기준."""
+    p = num((t or {}).get("top5Avg"))
+    if p is None:
+        p = num((t or {}).get("basisPct"))
+    return p
+
+
+def theme_hero(t):
+    """(종목, 대금억) — 테마 안 '대장' 역할이면서 거래대금 300억↑ 인 가장 큰 종목. 없으면 (None, 0.0)."""
+    best, best_eok = None, 0.0
+    for s in ((t or {}).get("stocks") or []):
+        if not isinstance(s, dict):
+            continue
+        if "대장" not in str(s.get("role") or ""):
+            continue
+        v = num(s.get("valueTotal"))
+        if v is None:
+            v = num(s.get("value"))
+        if v is None:
+            continue
+        eok = v / 1e8
+        if eok >= THEME_LEADER_EOK and eok > best_eok:
+            best, best_eok = s, eok
+    return best, best_eok
+
+
+def sorted_themes(tabs):
+    """관제탑 rank 순 테마 목록(이름이 있는 것만)."""
+    themes = [t for t in ((tabs or {}).get("themes") or [])
+              if isinstance(t, dict) and str(t.get("name") or "").strip()]
+    themes.sort(key=lambda t: num(t.get("rank")) or 99)
+    return themes
+
+
+def detect_theme_surge(tabs, state, now):
+    """⑥ 실시간 테마 Top3 에 새로 올라온 테마 중, 300억↑ 대장주가 동반된 것만.
+
+    '새로'는 직전 회차의 Top3 기록과 비교해 정한다(기록이 없거나 30분 넘게 비면 기준만 잡고 보내지 않는다).
+    같은 테마는 당일 1회만 — '당일 동일 테마 중복 발송 차단'.
+    """
+    st = state.get("th") if isinstance(state.get("th"), dict) else {}
+    state["th"] = st
+    prev = st.get("prev") if isinstance(st.get("prev"), dict) else {}
+    sent = [str(x) for x in (st.get("sent") or [])] if isinstance(st.get("sent"), list) else []
+    themes = sorted_themes(tabs)
+    top = themes[:THEME_TOP3]
+    prev_names = [str(x) for x in (prev.get("top") or [])] if isinstance(prev.get("top"), list) else []
+    age = _age_min(prev.get("at"), now)
+    fresh = age is not None and age <= THEME_PREV_FRESH_MIN
+    out = []
+    for i, t in enumerate(top):
+        name = str(t.get("name")).strip()
+        if name in sent:
+            continue
+        p = theme_pct(t)
+        if p is None or p < THEME_MIN_PCT:
+            continue
+        hero, hero_eok = theme_hero(t)
+        if not hero or not fresh or name in prev_names:
+            continue
+        out.append({
+            "name": name, "rank": i + 1, "pct": p,
+            "hero": str(hero.get("name") or ""), "heroCode": str(hero.get("code") or ""),
+            "heroPct": hero.get("changePct"), "heroEok": hero_eok,
+            "heroRole": str(hero.get("role") or ""), "prevTop": prev_names,
+        })
+    st["prev"] = {"at": now.strftime("%H:%M"),
+                  "top": [str(t.get("name")).strip() for t in top]}
+    return out
+
+
+def msg_theme_surge(events, now):
+    head = f"🔥 <b>장중 급등 테마</b> · {now:%H:%M}"
+    prev_once = [list(e.get("prevTop") or []) for e in events]
+    shared = prev_once[0] if prev_once and all(p == prev_once[0] for p in prev_once) else None
+    if shared:
+        head += "\n직전 Top3: " + " · ".join(esc(x) for x in shared)
+    blocks = []
+    for e, pv in zip(events, prev_once):
+        line = [f"<b>{esc(e['name'])}</b> — 테마 Top {e['rank']} 새 진입 · 등락 {pct(e['pct'])}"]
+        line.append(f"· 대장 {esc(e['hero'])} ({esc(e['heroCode'])}) {pct(e['heroPct'])}"
+                    f" · 거래대금 {e['heroEok']:,.0f}억" + (f" · {esc(e['heroRole'])}" if e.get("heroRole") else ""))
+        if pv and not shared:
+            line.append("· 직전 Top3: " + " · ".join(esc(x) for x in pv))
+        blocks.append("\n".join(line))
+    tail = ("\n\n※ 테마 등락 = 구성 상위5 평균 · 대장주 = 대장 역할 & 통합 거래대금 300억↑"
+            f"\n관제탑 → {DASH}")
+    return head + "\n\n" + "\n\n".join(blocks) + tail
+
+
+SUP_METRICS = (
+    ("spot_foreign", "현물 외인(코스피+코스닥)", (("kospi", "foreign"), ("kosdaq", "foreign"))),
+    ("spot_organ", "현물 기관(코스피+코스닥)", (("kospi", "organ"), ("kosdaq", "organ"))),
+    ("fut_foreign", "선물 외인", (("fut", "foreign"),)),
+    ("fut_organ", "선물 기관", (("fut", "organ"),)),
+)
+SUP_LABEL = {k: label for k, label, _parts in SUP_METRICS}
+
+
+def market_flow(tabs):
+    """외인·기관 현물/선물(억원) — 관제탑 응답(closingPicks.chimchakhae.marketFlow)을 먼저 쓰고,
+    없을 때만 네이버 투자자별 trend 를 직접 조회한다(관제탑이 같은 값을 60초 캐시로 본다)."""
+    chim = (tabs or {}).get("closingPicks") or {}
+    flow = (chim.get("chimchakhae") or {}).get("marketFlow") if isinstance(chim, dict) else None
+    if isinstance(flow, dict) and flow.get("ok"):
+        return flow, None
+    out = {"ok": True, "kospi": {}, "kosdaq": {}, "fut": {}}
+    errs = []
+    for key, market in (("kospi", "KOSPI"), ("kosdaq", "KOSDAQ"), ("fut", "FUT")):
+        try:
+            d = fetch_json(f"https://m.stock.naver.com/api/index/{market}/trend", timeout=10,
+                           headers={"Accept": "*/*", "User-Agent": "Mozilla/5.0"})
+        except Exception as e:
+            errs.append(f"{market}: {type(e).__name__}")
+            continue
+        if isinstance(d, dict):
+            out[key] = {"foreign": num(d.get("foreignValue")), "organ": num(d.get("institutionalValue"))}
+    if not any(isinstance(v, dict) and num(v.get("foreign")) is not None for v in out.values()):
+        out["ok"] = False
+        return out, (", ".join(errs) or "네이버 수급 값 없음")
+    return out, None
+
+
+def supply_values(flow):
+    """{지표키: 억원} — 한쪽이라도 없으면 그 지표는 넣지 않는다(0 으로 만들지 않음)."""
+    out = {}
+    for key, _label, parts in SUP_METRICS:
+        vals = []
+        for blk, field in parts:
+            v = num(((flow.get(blk) or {}) if isinstance(flow, dict) else {}).get(field))
+            if v is None:
+                vals = []
+                break
+            vals.append(v)
+        if vals:
+            out[key] = sum(vals)
+    return out
+
+
+def detect_supply_move(tabs, state, now):
+    """⑦ 외인·기관 현물/선물이 직전 기록 대비 ±1,500억 이상 움직였거나 주도 섹터가 바뀌었을 때.
+
+    수급은 누적값이므로 '지금 값 − 직전 기록 값'이 그 사이 구간의 움직임이다.
+    같은 지표·방향은 30분 쿨다운(구간별 중복 차단).
+    """
+    st = state.get("sup") if isinstance(state.get("sup"), dict) else {}
+    state["sup"] = st
+    flow, flow_err = market_flow(tabs)
+    if not flow.get("ok"):
+        return [], f"수급 미수신({flow_err or 'marketFlow 없음'})"
+    cur = supply_values(flow)
+    if not cur:
+        return [], "수급 값 없음"
+    base = st.get("base") if isinstance(st.get("base"), dict) else {}
+    base_v = base.get("v") if isinstance(base.get("v"), dict) else {}
+    base_at = base.get("at")
+    age = _age_min(base_at, now)
+    fresh = age is not None and age <= SUP_BASE_FRESH_MIN
+    sent = st.get("sent") if isinstance(st.get("sent"), list) else []
+    st["sent"] = sent
+
+    def _recent(key, sign):
+        for rec in sent:
+            if not isinstance(rec, dict) or rec.get("k") != key or rec.get("s") != sign:
+                continue
+            a = _age_min(rec.get("at"), now)
+            if a is not None and a < SUP_COOLDOWN_MIN:
+                return True
+        return False
+
+    out = []
+    if fresh:
+        for key, label in SUP_LABEL.items():
+            nv, was = cur.get(key), num(base_v.get(key))
+            if nv is None or was is None:
+                continue
+            delta = nv - was
+            if abs(delta) < SUP_JUMP_EOK:
+                continue
+            sign = "+" if delta > 0 else "-"
+            if _recent(key, sign):
+                continue
+            if was <= 0 < nv:
+                sign_label = "매수 전환"
+            elif was >= 0 > nv:
+                sign_label = "매도 전환"
+            else:
+                sign_label = "순매수 확대" if delta > 0 else "순매도 확대"
+            out.append({"type": "flow", "key": key, "sign": sign, "label": label,
+                        "now": nv, "base": was, "delta": delta, "baseAt": base_at,
+                        "signLabel": sign_label})
+
+    themes = sorted_themes(tabs)
+    top1 = str(themes[0].get("name")).strip() if themes else ""
+    base_top = str(base.get("top") or "").strip()
+    if fresh and top1 and base_top and top1 != base_top:
+        p = theme_pct(themes[0])
+        if p is not None and p >= SUP_SECTOR_MIN_PCT and not _recent("sector:" + top1, "+"):
+            hero, hero_eok = theme_hero(themes[0])
+            out.append({"type": "sector", "key": "sector:" + top1, "sign": "+",
+                        "from": base_top, "to": top1, "pct": p,
+                        "hero": str((hero or {}).get("name") or ""), "heroEok": hero_eok})
+
+    st["base"] = {"at": now.strftime("%H:%M"),
+                  "v": {k: round(v, 1) for k, v in cur.items()}, "top": top1}
+    return out, None
+
+
+def msg_supply_move(events, now):
+    head = f"⚡ <b>장중 수급 급변</b> · {now:%H:%M}"
+    lines = []
+    for e in events:
+        if e["type"] == "flow":
+            lines.append(f"· <b>{esc(e['label'])} {e['now']:+,.0f}억</b> — 직전 {esc(e['baseAt'])} "
+                         f"{e['base']:+,.0f}억 → {e['delta']:+,.0f}억 ({esc(e['signLabel'])})")
+        else:
+            lines.append(f"· 주도 섹터 이동: {esc(e['from'])} → <b>{esc(e['to'])}</b> "
+                         f"(등락 {pct(e['pct'])}" + (f" · {esc(e['hero'])} {e['heroEok']:,.0f}억" if e.get("hero") else "") + ")")
+    tail = ("\n\n※ 네이버 투자자별 수급(억원, 누적) · 직전 5분 기록과 비교 · 기준 ±1,500억"
+            f"\n관제탑 → {DASH}")
+    return head + "\n" + "\n".join(lines) + tail
+
+
+GOOGLE_NEWS = "https://news.google.com/rss/search?q=%s&hl=ko&gl=KR&ceid=KR:ko"
+
+
+def fetch_text(url, timeout=15):
+    req = urllib.request.Request(url, headers={
+        "Accept": "application/rss+xml,application/xml,text/xml,*/*",
+        "User-Agent": "Mozilla/5.0 (compatible; PersonalAlerts/1.0)",
+        "Accept-Encoding": "identity",
+    })
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read(500_000)
+    return raw.decode("utf-8", "replace")
+
+
+def news_after(name, after_dt):
+    """⑧ 구글 뉴스 RSS 에서 '이 시각 이후' + 제목에 그 종목명이 있는 기사 1건(가장 최근).
+    종목명이 제목에 없으면 버린다 — 다른 종목 기사를 붙이지 않기 위해서다."""
+    url = GOOGLE_NEWS % urllib.parse.quote('"%s"' % name)
+    try:
+        xml_text = fetch_text(url, timeout=12)
+    except Exception as e:
+        print(f"[warn] 뉴스 조회 실패({name}): {e}", file=sys.stderr)
+        return None
+    try:
+        root = ET.fromstring(xml_text)
+    except Exception as e:
+        print(f"[warn] 뉴스 파싱 실패({name}): {e}", file=sys.stderr)
+        return None
+    found = []
+    for item in root.iter("item"):
+        title = (item.findtext("title") or "").strip()
+        pub = (item.findtext("pubDate") or "").strip()
+        if not title or name not in title:
+            continue
+        try:
+            dt = parsedate_to_datetime(pub)
+        except (TypeError, ValueError):
+            continue
+        if dt is None:
+            continue
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.astimezone(KST)
+        if dt < after_dt:
+            continue
+        found.append({"title": title, "at": dt.strftime("%H:%M"),
+                      "url": (item.findtext("link") or "").strip(),
+                      "dt": dt.isoformat()})
+    if not found:
+        return None
+    found.sort(key=lambda h: h["dt"], reverse=True)
+    best = found[0]
+    return {"title": best["title"], "at": best["at"], "url": best["url"]}
+
+
+_DART_CACHE = {"done": False, "items": [], "error": None}
+
+
+DART_ROUTINE = ("소유상황보고서", "소유주식변동", "분기보고서", "반기보고서", "사업보고서",
+                "감사보고서", "기업설명회", "IR개최", "증권발행실적")
+
+
+def dart_items_today(now):
+    """오늘 공시(/api/dart-live) — 한 회차에 한 번만 조회한다. 실패는 알람을 막지 않는다.
+
+    '일반 공시' 중 소유상황보고서 같은 정형 보고는 종목 재료가 아니므로 뺀다(위험·주목 공시는 남긴다).
+    """
+    if _DART_CACHE["done"]:
+        return _DART_CACHE["items"], _DART_CACHE["error"]
+    _DART_CACHE["done"] = True
+    today = now.strftime("%Y-%m-%d")
+    try:
+        d = fetch_json(DART_URL, timeout=20)
+        items = d.get("items") if isinstance(d, dict) else None
+        if not isinstance(items, list):
+            raise ValueError("items 목록 없음(응답 형태 변경 의심)")
+        keep = []
+        for r in items:
+            if not isinstance(r, dict) or not str(r.get("stockCode") or "").strip():
+                continue
+            if str(r.get("rceptDate") or "").replace(".", "-")[:10] != today:
+                continue
+            nm = str(r.get("reportNm") or "")
+            if str(r.get("kind") or "") == "info" and any(k in nm for k in DART_ROUTINE):
+                continue
+            keep.append(r)
+        _DART_CACHE["items"] = keep
+    except Exception as e:
+        _DART_CACHE["error"] = f"{type(e).__name__}: {e}"[:120]
+        _DART_CACHE["items"] = []
+    return _DART_CACHE["items"], _DART_CACHE["error"]
+
+
+def nxt_watch_candidates(tabs, now):
+    """⑧ 애프터장(NXT·시간외) 후보 — 등락률 +3%↑ & 대금 50억↑, 대금 큰 순."""
+    today = now.strftime("%Y-%m-%d")
+    pool = {}
+
+    def _put(code, name, pct_v, value_v, traded):
+        code = str(code or "").strip()
+        nm = str(name or "").strip()
+        if not code or not nm:
+            return
+        if any(x in nm for x in ("ETF", "ETN", "레버리지", "인버스")):
+            return
+        p, v = num(pct_v), num(value_v)
+        if p is None or v is None:
+            return
+        if traded and not str(traded).startswith(today):
+            return   # 휴장일 전일 체결값으로 오늘 알람을 만들지 않는다
+        eok = v / 1e8
+        cur = pool.get(code)
+        if cur is None or eok > cur["eok"]:
+            pool[code] = {"code": code, "name": nm, "pct": p, "eok": eok}
+
+    am = tabs.get("aftermarket") or {}
+    if isinstance(am, dict):
+        for it in (am.get("byPctTop") or []) + (am.get("byValue") or []):
+            if isinstance(it, dict):
+                _put(it.get("code"), it.get("name"),
+                     it.get("overPct") if num(it.get("overPct")) is not None else it.get("changePct"),
+                     it.get("overValue"), it.get("overTradedAt"))
+    nl = tabs.get("nxtLeaders") or {}
+    if isinstance(nl, dict):
+        for it in (nl.get("byPct") or []) + (nl.get("byValue") or []):
+            if isinstance(it, dict):
+                _put(it.get("code"), it.get("name"), it.get("changePct"), it.get("value"), it.get("tradedAt"))
+    rows = [r for r in pool.values()
+            if r["pct"] >= NXT_ALERT_MIN_PCT and r["eok"] >= NXT_ALERT_MIN_EOK]
+    rows.sort(key=lambda r: -r["eok"])
+    return rows
+
+
+def detect_nxt_news(tabs, state, now):
+    """⑧ 애프터장 상승 + 대금 급증 종목 중 15:30 이후 뉴스나 오늘 공시가 붙은 것만.
+
+    뉴스 조회는 회차당 NXT_NEWS_MAX 종목까지, 같은 종목은 30분 간격으로만 다시 본다(회차 시간 보호).
+    """
+    st = state.get("nxt") if isinstance(state.get("nxt"), dict) else {}
+    state["nxt"] = st
+    sent = [str(x) for x in (st.get("sent") or [])] if isinstance(st.get("sent"), list) else []
+    chk = st.get("chk") if isinstance(st.get("chk"), dict) else {}
+    st["sent"], st["chk"] = sent, chk
+    rows = nxt_watch_candidates(tabs, now)
+    if not rows:
+        return [], None
+    after_dt = now.replace(hour=NXT_NEWS_AFTER // 60, minute=NXT_NEWS_AFTER % 60,
+                           second=0, microsecond=0)
+    dart_rows, dart_err = dart_items_today(now)
+    dart_by_code = {}
+    for r in dart_rows:
+        c = str(r.get("stockCode") or "").strip()
+        if c and c not in dart_by_code:
+            dart_by_code[c] = r
+    out = []
+    lookups = 0
+    for r in rows:
+        code = r["code"]
+        if code in sent:
+            continue
+        age = _age_min(chk.get(code), now)
+        if age is not None and age < NXT_CHK_HOLD_MIN:
+            continue
+        news = None
+        if lookups < NXT_NEWS_MAX:
+            lookups += 1
+            news = news_after(r["name"], after_dt)
+            chk[code] = now.strftime("%H:%M")
+        dart = dart_by_code.get(code)
+        if not news and not dart:
+            continue
+        out.append(dict(r, news=news,
+                        dart=(str(dart.get("reportNm") or "") if dart else None),
+                        dartAt=(str(dart.get("kindLabel") or "공시") if dart else None),
+                        dartUrl=(dart.get("url") if dart else None)))
+        if len(out) >= 3:
+            break
+    st["chk"] = {k: v for k, v in chk.items() if _age_min(v, now) is not None}
+    return out, dart_err
+
+
+def msg_nxt_news(events, now):
+    head = f"🌙 <b>애프터장 수급+뉴스</b> · {now:%H:%M}"
+    blocks = []
+    for e in events:
+        line = [f"<b>{esc(e['name'])}</b> ({esc(e['code'])}) {pct(e['pct'])} · NXT {e['eok']:,.0f}억"]
+        if e.get("news"):
+            n = e["news"]
+            line.append(f"  📰 {esc(n.get('at'))} {esc(n.get('title'))}")
+        if e.get("dart"):
+            line.append(f"  📄 {esc(e.get('dartAt') or '공시')} — {esc(e['dart'])}")
+        blocks.append("\n".join(line))
+    tail = ("\n\n※ 15:30 이후 실제 뉴스(구글 뉴스) 또는 오늘 공시가 붙은 종목만 — 단순 호가 급등은 뺐습니다."
+            f"\n관제탑 → {DASH}")
+    return head + "\n\n" + "\n\n".join(blocks) + tail
+
+
+def build_idx_late(tabs, idx, now):
+    """⑨ 장 막판 지수주 점검 — (문구, 실패사유). 과대낙폭과 당일 저점 대비 반등 탄력 1등."""
+    codes = [c for c, _n in IDX_LATE_STOCKS]
+    quotes, idx2, q_err = watch_quotes(codes)
+    if q_err:
+        return None, q_err
+    idx = idx or idx2
+    kpct = num(((idx or {}).get("KOSPI") or {}).get("changePct")) if isinstance(idx, dict) else None
+    rows = []
+    for code, label in IDX_LATE_STOCKS:
+        q = quotes.get(code) or {}
+        p = num(q.get("changePct"))
+        if p is None:
+            continue
+        low, high, price = num(q.get("low")), num(q.get("high")), num(q.get("price"))
+        rb = ((price - low) / low * 100) if (price is not None and low) else None
+        rows.append({"code": code, "name": str(q.get("name") or label), "pct": p,
+                     "price": price, "low": low, "high": high, "rb": rb,
+                     "gap": (p - kpct) if kpct is not None else None})
+    if not rows:
+        return None, "지수주 시세 없음"
+    drops = sorted([r for r in rows if r["pct"] <= IDX_DROP_MIN
+                    and r["gap"] is not None and r["gap"] <= -IDX_DROP_GAP],
+                   key=lambda r: r["gap"])
+    rebound = [r for r in rows if r["rb"] is not None]
+    best = max(rebound, key=lambda r: r["rb"]) if rebound else None
+    lines = []
+    ib = idx_brief(idx)
+    if ib:
+        lines.append(f"· 지수: {ib}" + (f" ({mood_label(idx)})" if mood_label(idx) else ""))
+    nb = night_futures_brief(tabs)
+    if nb:
+        lines.append(f"· {nb} (야간/선물 흐름)")
+    if drops:
+        segs = [f"{esc(r['name'])} {pct(r['pct'])} (지수 대비 {r['gap']:+.2f}%p)" for r in drops[:3]]
+        lines.append("· 과대낙폭: " + " · ".join(segs))
+    else:
+        lines.append(f"· 과대낙폭: 없음 (지수 대비 -{IDX_DROP_GAP}%p 이상 밀린 지수주 없음)")
+    if best:
+        extra = f" · 고가 대비 {(best['price'] / best['high'] - 1) * 100:+.2f}%" if best.get("high") else ""
+        lines.append(f"· 반등 탄력 1등: <b>{esc(best['name'])}</b> {pct(best['pct'])}"
+                     f" · 당일 저점 대비 +{best['rb']:.2f}%{extra}")
+    lines.append(f"· 확인 {len(rows)}종목 · 기준 {now:%H:%M} 실측 — 지수와 어긋난 지수주/막판 반등 탄력")
+    return (f"🎯 <b>장 막판 지수주 체크</b> · {now:%H:%M}"
+            + "\n" + "\n".join(lines) + f"\n\n관제탑 → {DASH}"), None
+
+
 # ────────────────────────────────────────────── 장애 경고(1안)
 def msg_health(entries, now):
     """entries: [(소스키, 연속 실패 횟수, 사유)] — 한 통으로 묶어 보낸다."""
@@ -1111,7 +1652,7 @@ def main():
     ap.add_argument("--no-channel", action="store_true")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--only", default="",
-                    help="검사할 모드만 콤마로 지정(예: preopen,close1500,watchlist) — 점검·드라이런용")
+                    help="검사할 모드만 콤마로 지정(예: preopen,theme,supply,nxtnews,idxlate,watchlist) — 점검·드라이런용")
     args = ap.parse_args()
     only = {x.strip() for x in str(args.only or "").split(",") if x.strip()}
 
@@ -1137,9 +1678,14 @@ def main():
         mt_reg = mt_reg and enabled("mt")
         mt_after = mt_after and enabled("mt")
     wl_on = (WIN_WL[0] <= t <= WIN_WL[1]) and enabled("watchlist")
+    # 실시간 알람 4종 — ⑥⑦ 장중, ⑧ 애프터장, ⑨ 장 막판(ONE_SHOTS 의 idxlate)
+    theme_on = (WIN_THEME[0] <= t <= WIN_THEME[1]) and enabled("theme")
+    sup_on = (WIN_SUPPLY[0] <= t <= WIN_SUPPLY[1]) and enabled("supply")
+    nxt_on = (WIN_NXTNEWS[0] <= t <= WIN_NXTNEWS[1]) and enabled("nxtnews")
 
     if not args.force and (not weekday or not (fk_on or hb_on or mt_reg or mt_after
-                                               or any(one_on.values()) or wl_on)):
+                                               or any(one_on.values()) or wl_on
+                                               or theme_on or sup_on or nxt_on)):
         report["skipped"].append("off_hours")
         print(json.dumps(report, ensure_ascii=False))
         return 0
@@ -1235,16 +1781,17 @@ def main():
         if state["one"].get(mode):
             report["skipped"].append(f"{mode}_already")
             continue
-        if mode in ("close1500", "close1525"):
+        if mode in ("close1500", "close1525", "idxlate"):
             if not market_open and not args.force:
                 # 휴장일엔 종가배팅이 직전 거래일 값으로 계산된다 → 보내지 않는다
                 report["skipped"].append(f"{mode}_market_closed")
                 continue
-            cp = (tabs or {}).get("closingPicks") or {}
-            if not isinstance(cp, dict) or not cp.get("ok"):
-                src["close_picks"] = "closingPicks 응답 없음"
-                report["errors"].append(f"{mode}: 종가배팅 데이터 없음")
-                continue
+            if mode in ("close1500", "close1525"):
+                cp = (tabs or {}).get("closingPicks") or {}
+                if not isinstance(cp, dict) or not cp.get("ok"):
+                    src["close_picks"] = "closingPicks 응답 없음"
+                    report["errors"].append(f"{mode}: 종가배팅 데이터 없음")
+                    continue
         try:
             if mode == "preopen":
                 if tabs is None:
@@ -1255,6 +1802,14 @@ def main():
                 text = build_close1500(cp, now)
             elif mode == "close1525":
                 text = build_close1525(cp, state.get("snap1500"), get_idx(), now)
+            elif mode == "idxlate":
+                if tabs is None:
+                    report["errors"].append("idxlate: tabs-live 없음")
+                    continue
+                text, late_err = build_idx_late(tabs, get_idx(), now)
+                if late_err:
+                    report["skipped"].append("idxlate_" + str(late_err)[:60])
+                    continue
             else:
                 if tabs is None:
                     report["errors"].append("after1930: tabs-live 없음")
@@ -1304,8 +1859,36 @@ def main():
                     report["errors"].append(f"관심종목 감지 실패: {e}")
                 report["watchlist"] = {"items": len(items), "events": len(wl_ev)}
 
+    # ── ⑥⑦⑧ 실시간 알람 (2026-12-03) — ⑨ idxlate 는 위 정시 알람 루프에서
+    th_ev, sup_ev, nx_ev = [], [], []
+    if tabs is not None:
+        if (theme_on or (args.force and enabled("theme"))) and (market_open or args.force):
+            try:
+                th_ev = detect_theme_surge(tabs, state, now)
+            except Exception as e:
+                report["errors"].append(f"급등 테마 감지 실패: {e}")
+        elif theme_on:
+            report["skipped"].append("theme_market_closed")
+        if (sup_on or (args.force and enabled("supply"))) and (market_open or args.force):
+            try:
+                sup_ev, sup_note = detect_supply_move(tabs, state, now)
+                if sup_note:
+                    report["skipped"].append("supply_" + str(sup_note)[:60])
+            except Exception as e:
+                report["errors"].append(f"수급 이동 감지 실패: {e}")
+        elif sup_on:
+            report["skipped"].append("supply_market_closed")
+        if nxt_on or (args.force and enabled("nxtnews")):
+            try:
+                nx_ev, nx_err = detect_nxt_news(tabs, state, now)
+                if nx_err:
+                    report["skipped"].append("nxtnews_dart_" + str(nx_err)[:50])
+            except Exception as e:
+                report["errors"].append(f"애프터장 알람 감지 실패: {e}")
+
     report["events"] = {"fk": len(fk_ev), "hb": len(hb_ev), "mt": len(mt_ev),
-                         "one": [m for m, _ in one_jobs], "wl": len(wl_ev)}
+                         "one": [m for m, _ in one_jobs], "wl": len(wl_ev),
+                         "theme": len(th_ev), "supply": len(sup_ev), "nxtnews": len(nx_ev)}
 
     # ── 장애 카운터·경고 문구
     plan = health_update(state, src, now)
@@ -1333,6 +1916,13 @@ def main():
         evs = [e for e in wl_ev if e["type"] == _kind]
         for part in chunked(evs, MAX_ITEMS_PER_MSG):
             jobs.append(("wl", "personal", part, msg_watchlist(part, now)))
+    # ⑥⑦⑧ 실시간 알람 — 개인 전용
+    if th_ev:
+        jobs.append(("theme", "personal", th_ev, msg_theme_surge(th_ev, now)))
+    if sup_ev:
+        jobs.append(("supply", "personal", sup_ev, msg_supply_move(sup_ev, now)))
+    if nx_ev:
+        jobs.append(("nxtnews", "personal", nx_ev, msg_nxt_news(nx_ev, now)))
 
     if args.mode == "dry-run":
         for keys, text in plan["alerts"]:
@@ -1397,6 +1987,19 @@ def main():
             state["hb"].extend(x["code"] for x in items)
         elif kind in ONE_SHOT_KEYS:
             state["one"][kind] = {"at": now.strftime("%H:%M")}
+        elif kind == "theme":
+            st_th = state.get("th") if isinstance(state.get("th"), dict) else {}
+            state["th"] = st_th
+            st_th["sent"] = list(st_th.get("sent") or []) + [e["name"] for e in items]
+        elif kind == "supply":
+            st_sup = state.get("sup") if isinstance(state.get("sup"), dict) else {}
+            state["sup"] = st_sup
+            st_sup["sent"] = list(st_sup.get("sent") or []) + [
+                {"k": e["key"], "s": e["sign"], "at": now.strftime("%H:%M")} for e in items]
+        elif kind == "nxtnews":
+            st_nx = state.get("nxt") if isinstance(state.get("nxt"), dict) else {}
+            state["nxt"] = st_nx
+            st_nx["sent"] = list(st_nx.get("sent") or []) + [e["code"] for e in items]
         elif kind == "wl":
             for e in items:
                 rec = state["wl"].get(e["code"]) if isinstance(state["wl"].get(e["code"]), dict) else {}
@@ -1415,6 +2018,17 @@ def main():
     state["hb"] = sorted(set(state["hb"]))
     state["mt"] = sorted(set(state["mt"]))
     state["mt_pub"] = sorted(set(state["mt_pub"]))
+    # 실시간 알람 기록도 중복 없이 정리(수급 기록은 최근 60건만 — 행 크기 보호)
+    for _key in ("th", "sup", "nxt"):
+        _st = state.get(_key)
+        if not isinstance(_st, dict):
+            continue
+        if _key == "th":
+            _st["sent"] = sorted({str(x) for x in (_st.get("sent") or [])})
+        elif _key == "sup":
+            _st["sent"] = [r for r in (_st.get("sent") or []) if isinstance(r, dict)][-60:]
+        else:
+            _st["sent"] = sorted({str(x) for x in (_st.get("sent") or [])})
     state["updatedAt"] = datetime.now(timezone.utc).isoformat()
     try:
         state_save(state)
