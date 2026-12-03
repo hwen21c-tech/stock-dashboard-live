@@ -35139,6 +35139,9 @@ var CSVoice = (function () {
 
 </script>
 <script>
+
+</script>
+<script>
 /* ==== SUMPNG MODULE START ==== */
 /* 📊 본문 요약 표 · 흐름도 PNG (2026-12-03)
    · 본문의 마크다운 표를 그대로 쓰고, 표가 없으면 소제목·불릿에서 핵심 행을 뽑는다.
@@ -35243,21 +35246,29 @@ var CSVoice = (function () {
 
   /* ---------- 마크다운 표 파싱 ---------- */
   function pickTable(txt) {
-    var lines = String(txt).split(/\r?\n/), groups = [], cur = [];
+    var lines = String(txt).split(/\r?\n/), groups = [], cur = [], inBox = false, lastH = '';
     for (var i = 0; i < lines.length; i++) {
       var t = lines[i].trim();
-      if (t.charAt(0) === '|' && t.lastIndexOf('|') > 0) cur.push(t);
+      var h = /^#{2,4}\s+(.+)$/.exec(t);
+      if (h) { lastH = t; inBox = /📌|공식\s*(신청처|확인처)|핵심\s*정보|확인처|문의/.test(t); }
+      if (t.charAt(0) === '|' && t.lastIndexOf('|') > 0) { cur.push(t); cur.inBox = inBox; }
       else if (cur.length) { groups.push(cur); cur = []; }
     }
     if (cur.length) groups.push(cur);
-    var best = null;
+    var best = null, bestScore = -1;
     groups.forEach(function (g) {
       var rows = g.map(function (r) {
         return r.replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return stripMd(c); });
       }).filter(function (cells) {
         return !cells.every(function (c) { return !c || /^:?-{2,}:?$/.test(c); });
       });
-      if (rows.length >= 2 && (!best || rows.length > best.length)) best = rows;
+      if (rows.length < 2) return;
+      var txtAll = rows.map(function (r) { return r.join(' '); }).join(' ');
+      var digits = (txtAll.match(/\d/g) || []).length;
+      var unknown = (txtAll.match(/\[확인 필요\]/g) || []).length;
+      /* 표 점수: 행 수 + 숫자 밀도 − '확인 필요' 감점, 공식 박스 표는 크게 감점 */
+      var score = rows.length * 2 + Math.min(digits, 24) * 0.4 - unknown * 2 - (g.inBox ? 8 : 0);
+      if (score > bestScore) { bestScore = score; best = rows; }
     });
     return best;
   }
@@ -35661,8 +35672,9 @@ var CSVoice = (function () {
   function titleOf(txt, p) {
     var t = '';
     /* 본문 첫 소제목이 이 글의 제목에 가장 가깝다 — #topic 은 다른 탭에서 쓰던 값이 남아 있을 수 있다 */
-    var hs = sections(txt);
-    if (hs.length && hs[0].h && hs[0].h.length >= 6) t = hs[0].h;
+    var hs = sections(txt), h0 = '';
+    for (var i = 0; i < hs.length; i++) { if (hs[i].h && hs[i].h.length >= 6) { h0 = hs[i].h; break; } }
+    if (h0) t = h0;
     if (!t) {
       var el = document.getElementById('topic');
       if (el) t = String(el.value || '').trim();
