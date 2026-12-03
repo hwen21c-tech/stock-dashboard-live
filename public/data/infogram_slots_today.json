@@ -167,8 +167,290 @@
    ],
    "errors": [],
    "savedBy": "intraday_gemini_telegram"
+  },
+  "lunch": {
+   "slot": "lunch",
+   "type": "B",
+   "label": "점심",
+   "kicker": "LUNCH",
+   "expected": "12:20",
+   "date": "2026-12-03",
+   "dateLabel": "2026-12-03(목)",
+   "measuredAt": "12:20",
+   "measuredIso": "2026-12-03T12:20:53+09:00",
+   "sessionLabel": "정규장 진행 중 (09:00~15:30)",
+   "indices": [
+    {
+     "name": "코스피",
+     "value": "5,489.18",
+     "change": "+140.32p",
+     "pct": 2.62,
+     "stale": false,
+     "prevClose": 5348.86,
+     "open": 5355.54,
+     "high": 5497.88,
+     "low": 5351.82,
+     "valueText": "8,992,869백만",
+     "breadth": {
+      "up": 669.0,
+      "down": 199.0,
+      "flat": 40.0,
+      "upper": 0.0,
+      "lower": 0.0
+     }
+    },
+    {
+     "name": "코스닥",
+     "value": "750.17",
+     "change": "+17.97p",
+     "pct": 2.45,
+     "stale": false,
+     "prevClose": 732.2,
+     "open": 735.07,
+     "high": 750.82,
+     "low": 734.28,
+     "valueText": "3,942,555백만",
+     "breadth": {
+      "up": 1293.0,
+      "down": 400.0,
+      "flat": 55.0,
+      "upper": 8.0,
+      "lower": 0.0
+     }
+    }
+   ],
+   "futures": {
+    "value": 854.25,
+    "pct": 2.82,
+    "label": "코스피200 선물",
+    "session": "09:00~15:45 실시간",
+    "basis": 0.61,
+    "asOf": "12:20:31"
+   },
+   "supply": {
+    "foreign": 188,
+    "organ": 8564,
+    "personal": -11087,
+    "etc": null,
+    "futForeign": 5409,
+    "basis": "장중 집계 12:20",
+    "from": "시간별 흐름",
+    "bizdate": "20261203",
+    "verdict": {
+     "label": "쌍매수",
+     "spot": 858.0,
+     "fut": 5409.0,
+     "text": "쌍매수 — 현물 +858억 / 선물 +5,409억"
+    }
+   },
+   "kosdaqSupply": {
+    "foreign": 670,
+    "organ": 746,
+    "personal": -1493,
+    "at": "12:20"
+   },
+   "themes": [
+    {
+     "name": "지역화폐",
+     "pct": 18.87,
+     "pctBasis": "대금 300억↑ 1종목 평균",
+     "valueEok": 425,
+     "rise": 5,
+     "fall": 0,
+     "count": 5,
+     "leader": "쿠콘",
+     "leaderPct": 20.24,
+     "stocks": [
+      {
+       "name": "쿠콘",
+       "pct": 20.24,
+       "eok": 425,
+       "price": 24950
+      },
+      {
+       "name": "코나아이",
+       "pct": 29.91,
+       "eok": 263,
+       "price": 25150
+      },
+      {
+       "name": "갤럭시아머니트리",
+       "pct": 11.15,
+       "eok": 108,
+       "price": 4985
+      }
+     ]
+    },
+    {
+     "name": "원자력발전",
+     "pct": 6.17,
+     "pctBasis": "대금 300억↑ 2종목 평균",
+     "valueEok": 2966,
+     "rise": 46,
+     "fall": 4,
+     "count": 50,
+     "leader": "대한전선",
+     "leaderPct": 16.79,
+     "stocks": [
+      {
+       "name": "대한전선",
+       "pct": 16.79,
+       "eok": 2628,
+       "price": 23650
+      },
+      {
+       "name": "지투파워",
+       "pct": 22.34,
+       "eok": 338,
+       "price": 8870
+      },
+      {
+       "name": "오르비텍",
+       "pct": 29.94,
+       "eok": 185,
+       "price": 4210
+      },
+      {
+       "name": "태광",
+       "pct": 14.78,
+       "eok": 71,
+       "price": 23300
+      }
+     ]
+    },
+    {
+     "name": "2026 하반기 신규상장",
+     "pct": 4.59,
+     "pctBasis": "대금 300억↑ 3종목 평균",
+     "valueEok": 2210,
+     "rise": 42,
+     "fall": 1,
+     "count": 44,
+     "leader": "하나에어로",
+     "leaderPct": 14.39,
+     "stocks": [
+      {
+       "name": "하나에어로",
+       "pct": 14.39,
+       "eok": 878,
+       "price": 7630
+      },
+      {
+       "name": "에이엘로봇",
+       "pct": 29.99,
+       "eok": 853,
+       "price": 15820
+      },
+      {
+       "name": "엘리스",
+       "pct": 13.36,
+       "eok": 479,
+       "price": 64500
+      }
+     ]
+    }
+   ],
+   "timeline": [
+    {
+     "t": "08:50",
+     "kospi": "",
+     "kospiPct": null,
+     "foreign": null,
+     "organ": null,
+     "personal": null,
+     "lead": "카페24",
+     "leadPct": "+13.62%"
+    },
+    {
+     "t": "10:00",
+     "kospi": "5,408.44",
+     "kospiPct": 1.11,
+     "foreign": 117,
+     "organ": 1266,
+     "personal": -1804,
+     "lead": "하나에어로",
+     "leadPct": "+18.74%"
+    },
+    {
+     "t": "11:00",
+     "kospi": "5,458.64",
+     "kospiPct": 2.05,
+     "foreign": 144,
+     "organ": 4617,
+     "personal": -5686,
+     "lead": "에이엘로봇",
+     "leadPct": "+29.99%"
+    }
+   ],
+   "after": {
+    "label": "12/3(목) 12:20",
+    "sessionLabel": "시간외 세션 아님 — 직전 거래일 시간외 체결 마감값",
+    "withAfter": 48,
+    "universe": 71,
+    "top": [
+     {
+      "name": "SK하이닉스",
+      "overPct": 2.63,
+      "overValueText": "11,655억"
+     },
+     {
+      "name": "두산에너빌리티",
+      "overPct": 9.86,
+      "overValueText": "1,335억"
+     },
+     {
+      "name": "삼성SDI",
+      "overPct": 1.72,
+      "overValueText": "1,314억"
+     }
+    ],
+    "nxtTop": [
+     {
+      "name": "코나아이",
+      "pct": 29.91,
+      "valueText": "256억"
+     },
+     {
+      "name": "쿠콘",
+      "pct": 20.24,
+      "valueText": "340억"
+     },
+     {
+      "name": "인텔리안테크",
+      "pct": 18.37,
+      "valueText": "89억"
+     }
+    ]
+   },
+   "disclosures": [],
+   "breadth": {
+    "up": 669.0,
+    "down": 199.0
+   },
+   "dartAsOf": "",
+   "briefSummary": "코스피 5,489.18 (+2.62%) · 외인 188억 · 대금 1위 지역화폐 +18.87%",
+   "sources": [
+    {
+     "label": "네이버 지수 실측",
+     "asOf": "12:20"
+    },
+    {
+     "label": "관제탑 테마 실측",
+     "asOf": "12:20:31"
+    },
+    {
+     "label": "투자자별 수급",
+     "asOf": "12:20"
+    },
+    {
+     "label": "DART 공시",
+     "asOf": "12:20"
+    }
+   ],
+   "errors": [],
+   "savedBy": "intraday_gemini_telegram"
   }
  },
- "updatedAt": "08:50",
+ "updatedAt": "12:20",
  "note": "정시(장전·점심·장마감·통합마감) 실측 스냅샷 — 스튜디오 인포그램이 이 값을 우선 쓴다"
 }
