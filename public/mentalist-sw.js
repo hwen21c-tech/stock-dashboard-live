@@ -13,8 +13,8 @@ var OFFLINE_KEY = new URL('__mentalist-offline-shell', self.location.href).href;
 /* 설치할 때 미리 받아 두는 것 — HTML 은 넣지 않는다(옛 화면이 캐시에 남지 않게) */
 var SHELL = [
   './mentalist-manifest.json',
-  './_ml_icon/icon-192.png',
-  './_ml_icon/icon-512.png'
+  './ml-icon/icon-192.png',
+  './ml-icon/icon-512.png'
 ];
 
 self.addEventListener('install', function (e) {
