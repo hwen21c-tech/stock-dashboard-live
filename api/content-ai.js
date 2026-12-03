@@ -10942,6 +10942,16 @@ const INFO_SLOTS = {
 /* 정시 스냅샷을 남기는 슬롯 — 이 네 개만 '그 시각 값'을 박아 둔다(실시간·이슈는 매번 새로) */
 const INFO_SNAPSHOT_SLOTS = { pre: '07:05', lunch: '12:20', close: '16:05', after: '20:05' };
 
+/* 📐 분량 — 간단형(compact, 모바일 1장 압축 카드) / 상세형(full, 세로형 풀버전).
+ *   서버는 '어디까지 담을지'만 정하고 그림은 스튜디오(content-v2.html)가 그린다.
+ *   같은 실측 자료에서 상세형만 테마 5개·테마별 대장주·시간대별 흐름 4시각·시나리오 3갈래까지 담는다.
+ *   숫자는 두 분량 모두 실측 그대로 — 새로 만들지 않는다. */
+const INFO_DENSITY_LABEL = { compact: '간단형', full: '상세형' };
+function infoDensityOf(body) {
+  const raw = s(body && (body.density || body.infoDensity), 16).toLowerCase();
+  return (raw === 'full' || raw === 'detail' || raw === 'detailed' || raw === '2' || raw === '상세' || raw === '상세형') ? 'full' : 'compact';
+}
+
 /** '2조796억' · '+9,535억' 같은 표기를 '억' 숫자로 바꾼다(조 단위 누락 방지). */
 function infoFlatEok(text) {
   let t = String(text || '').replace(/\*+/g, '').replace(/−/g, '-').replace(/\u00a0/g, ' ');
@@ -11065,6 +11075,7 @@ function infoBuildModel(d) {
   const tabs = d.tabs || null;
   const flow = d.flow || null;
   const dart = d.dart || null;
+  const full = d.density === 'full';   /* 상세형 — 테마 5개·시각 4개까지 담는다 */
   const now = foxNow();
 
   /* ① 지수 — latest-briefing 우선, 없으면 시간별 흐름 마지막 값 */
@@ -11123,7 +11134,7 @@ function infoBuildModel(d) {
 
   /* ③ 주도 테마 — 대금(top4 합) 순 */
   const themesAll = infoThemeRows(tabs, 8);
-  const themes = themesAll.slice(0, 4);
+  const themes = themesAll.slice(0, full ? 5 : 4);
   const rotation = infoRotationModel(themesAll, tabs);
 
   /* ③-b D형 — 긴급 이슈(자유 주제). 주제가 없으면 관제탑 뉴스에서 영향도가 가장 큰 이슈. */
@@ -11135,7 +11146,9 @@ function infoBuildModel(d) {
   const done = arr(flow && flow.slots, 30).filter((x) => x && x.state === 'done' && s(x.ctx, 120));
   let timeline = [];
   if (done.length) {
-    const pickIdx = done.length >= 3 ? [0, Math.floor(done.length / 2), done.length - 1] : done.map((_, i) => i);
+    const pickIdx = done.length >= 4
+      ? [0, Math.floor(done.length / 3), Math.floor((done.length * 2) / 3), done.length - 1]
+      : done.length >= 3 ? [0, Math.floor(done.length / 2), done.length - 1] : done.map((_, i) => i);
     timeline = pickIdx.filter((v, i, a) => a.indexOf(v) === i).map((i) => {
       const x = done[i];
       const kp = infoSlotPct(x.ctx);
@@ -11191,8 +11204,25 @@ function infoBuildModel(d) {
   /* ⑦ 선물 — KIS 주간선물(주간) 우선 */
   const fk = (tabs && tabs.futuresKis) || null;
   const fday = (fk && fk.day) || null;
-  const futures = fday && fday.price != null
-    ? { value: Math.round(num(fday.price, 0) * 100) / 100, pct: Math.round(num(fday.changePct, 0) * 100) / 100, label: s((fk.contract && fk.contract.label) || '코스피200 선물', 40) }
+  const fnight = (fk && fk.night) || null;
+  /* 체결이 있는 시세(실시간 우선) — 장전엔 주간 시세가 비어 있어 야간(CM)으로 넘어간다. */
+  const fq = [fk && fk.primaryQuote, fday, fnight]
+    .filter((x) => x && x.price != null)
+    .sort((a, b) => Number(!!b.live) - Number(!!a.live))[0] || null;
+  const futures = fq
+    ? {
+      value: Math.round(num(fq.price, 0) * 100) / 100, pct: Math.round(num(fq.changePct, 0) * 100) / 100,
+      label: s((fk && fk.contract && fk.contract.label) || '코스피200 선물', 40),
+      basis: infoNumOr(fq.basis, null),
+      session: s(fq.badge, 24) || s(fk && fk.session && fk.session.label, 40) || '',
+    }
+    : null;
+  /* 야간(CM) 선물 — 상세형 ①의 '야간선물' 줄. 정시 스냅샷에는 저장되지 않아 실시간·폴백에서만 채워진다. */
+  const futuresNight = fnight && fnight.price != null && fnight !== fq
+    ? {
+      value: Math.round(num(fnight.price, 0) * 100) / 100, pct: Math.round(num(fnight.changePct, 0) * 100) / 100,
+      label: '코스피200 선물 야간', basis: infoNumOr(fnight.basis, null), session: '야간(CM)',
+    }
     : null;
 
   /* ⑧ 폭이(상승/하락 종목수) — '상승 N / 하락 M' 꼴로 또렷하게 적힌 브리핑 줄만 쓴다(추정 금지) */
@@ -11221,6 +11251,7 @@ function infoBuildModel(d) {
     supply: { ...supply, basis: supplyBasis, from: supplyFrom },
     kosdaqSupply: kosdaqSup,
     futures,
+    futuresNight,
     themes,
     rotation,
     timeline,
@@ -11265,7 +11296,12 @@ function infoModelFromSlot(sd) {
       .filter((x) => x.name),
   })).filter((t) => t.name);
   const indices = arr(sd && sd.indices, 4)
-    .map((x) => ({ name: s(x && x.name, 12), value: s(x && x.value, 16), change: s(x && x.change, 16), pct: infoNumOr(x && x.pct, null) }))
+    .map((x) => ({
+      name: s(x && x.name, 12), value: s(x && x.value, 16), change: s(x && x.change, 16), pct: infoNumOr(x && x.pct, null),
+      prevClose: infoNumOr(x && x.prevClose, null), open: infoNumOr(x && x.open, null),
+      high: infoNumOr(x && x.high, null), low: infoNumOr(x && x.low, null),
+      valueText: s(x && x.valueText, 20), breadth: (x && x.breadth) || null,
+    }))
     .filter((x) => x.name && x.value);
   const sup = (sd && sd.supply) || {};
   const fut = sd && sd.futures;
@@ -11283,10 +11319,16 @@ function infoModelFromSlot(sd) {
       from: s(sup.from, 20) || '정시 스냅샷',
     },
     kosdaqSupply: (sd && sd.kosdaqSupply) || null,
-    futures: fut && fut.value != null ? { value: infoNumOr(fut.value, null), pct: infoNumOr(fut.pct, null), label: s(fut.label, 40) } : null,
+    futures: fut && fut.value != null
+      ? {
+        value: infoNumOr(fut.value, null), pct: infoNumOr(fut.pct, null), label: s(fut.label, 40),
+        basis: infoNumOr(fut.basis, null), session: s(fut.session, 40), asOf: s(fut.asOf, 12),
+      }
+      : null,
+    futuresNight: null,
     themes,
     rotation: infoRotationModel(themes, null),
-    timeline: arr(sd && sd.timeline, 5).map((x) => ({
+    timeline: arr(sd && sd.timeline, 6).map((x) => ({
       t: s(x && x.t, 6), kospi: s(x && x.kospi, 14), kospiPct: infoNumOr(x && x.kospiPct, null),
       foreign: infoNumOr(x && x.foreign, null), organ: infoNumOr(x && x.organ, null), personal: infoNumOr(x && x.personal, null),
       lead: s(x && x.lead, 20), leadPct: s(x && x.leadPct, 12),
@@ -11447,11 +11489,75 @@ function infoTitle(model, slotKey) {
   return idx.name + ' ' + pct + ' — ' + slot.label;
 }
 
-function infoRuleText(model, slotKey) {
+/* ------------------------------ 📐 상세형(full) 보조 ------------------------------ */
+
+/** 코스피 현재가 → 시나리오 기준선(위 돌파 / 아래 이탈). 그림과 프롬프트가 같은 숫자를 쓴다. */
+function infoLevels(model) {
+  const idx = (model && model.indices && model.indices[0]) || null;
+  const n = idx ? Number(String(idx.value || '').replace(/,/g, '')) : NaN;
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const step = Math.max(1, Math.round(n * 0.004));
+  return { 현재: Math.round(n), 위돌파: Math.round(n + step), 아래이탈: Math.round(n - step), 폭: step };
+}
+
+/** 시간별 흐름 → 사람이 읽는 3~4줄(+ 처음→마지막 변화 1줄). 실측 값만 옮긴다.
+ *   0억·빈칸은 '아직 집계 전'이라 문장에 쓰지 않는다(08:50 외인 0억 같은 오해 방지). */
+function infoFlowLines(model) {
+  const tl = arr(model && model.timeline, 6).filter((x) => x && x.t);
+  const has = (v) => v != null && Math.abs(Number(v)) >= 1;
+  const usable = tl.filter((x) => x.kospiPct != null || has(x.foreign) || has(x.organ));
+  const out = [];
+  tl.forEach((x) => {
+    const bits = [];
+    if (x.kospiPct != null) bits.push('코스피 ' + (x.kospiPct > 0 ? '+' : '') + Number(x.kospiPct).toFixed(2) + '%');
+    if (has(x.foreign)) bits.push('외인 ' + infoEokKo(x.foreign));
+    if (has(x.organ)) bits.push('기관 ' + infoEokKo(x.organ));
+    if (x.lead) bits.push('대장 ' + x.lead + (x.leadPct ? ' ' + x.leadPct : ''));
+    if (bits.length) out.push(x.t + ' — ' + bits.join(' · '));
+  });
+  if (usable.length >= 2) {
+    const a = usable[0];
+    const b = usable[usable.length - 1];
+    const bits = [];
+    if (a.kospiPct != null && b.kospiPct != null) {
+      const d = Math.round((b.kospiPct - a.kospiPct) * 100) / 100;
+      bits.push('코스피 ' + (d > 0 ? '+' : '') + d.toFixed(2) + '%p');
+    }
+    if (has(a.foreign) && has(b.foreign)) bits.push('외인 ' + infoEokKo(b.foreign - a.foreign));
+    if (bits.length) out.push(a.t + '→' + b.t + ' — ' + bits.join(' · '));
+  }
+  return out.slice(0, 5);
+}
+
+/** 스냅샷·폴백 모델의 '직전 대비' — 마지막 시간별 집계 시각 vs 지금(이 슬롯) 값. */
+function infoFullDelta(model) {
+  const has = (v) => v != null && Math.abs(Number(v)) >= 1;
+  const tl = arr(model && model.timeline, 6).filter((x) => x && x.t && (x.kospiPct != null || has(x.foreign)));
+  if (!tl.length) return null;
+  const prev = tl[tl.length - 1];
+  const measured = s(model && model.snapshot && model.snapshot.measuredAt, 6);
+  if (measured && s(prev.t, 6) === measured) return null;   /* 같은 시각끼리 비교하지 않는다 */
+  const idx = (model.indices && model.indices[0]) || null;
+  const sup = model.supply || {};
+  const out = {
+    from: 'timeline', prevLabel: s(prev.t, 6) + ' 집계',
+    kospiPctPrev: infoNumOr(prev.kospiPct, null), kospiPctNow: idx ? infoNumOr(idx.pct, null) : null, dPct: null,
+    foreignPrev: infoNumOr(prev.foreign, null), foreignNow: infoNumOr(sup.foreign, null), dForeign: null,
+    themePrev: '', themeNow: (model.themes[0] || {}).name || '', themePrevPct: null,
+    themeNowPct: model.themes[0] ? model.themes[0].pct : null, slotDiffForeign: null, measured: s(model.asOfLabel, 30),
+  };
+  if (out.kospiPctPrev != null && out.kospiPctNow != null) out.dPct = Math.round((out.kospiPctNow - out.kospiPctPrev) * 100) / 100;
+  if (out.foreignPrev != null && out.foreignNow != null) out.dForeign = out.foreignNow - out.foreignPrev;
+  out.text = infoDeltaText(out);
+  return out;
+}
+
+function infoRuleText(model, slotKey, density) {
   const th = model.themes;
   const top = th[0] || null;
   const sup = model.supply || {};
   const idx = model.indices[0] || null;
+  const full = density === 'full';
   const pct = idx && idx.pct != null ? (idx.pct > 0 ? '+' : '') + idx.pct.toFixed(2) + '%' : '';
   const text = {
     bannerTitle: infoTitle(model, slotKey),
@@ -11472,7 +11578,8 @@ function infoRuleText(model, slotKey) {
       title: x.name + ' ' + (x.pct > 0 ? '+' : '') + x.pct + '%',
       body: '대금 ' + x.eok.toLocaleString('en-US') + '억 · ' + x.theme + '에서 빠지는 쪽',
     })),
-    scenarios: [],
+    flow: infoFlowLines(model),
+    scenarios: full ? infoRuleScenarios(model) : [],
     note: [
       top ? '대금 1위 ' + top.name + ' — 구성 ' + top.count + '종목 중 ' + top.rise + '종목 상승' : '주도 테마 대금 집계를 받지 못했습니다',
       sup.foreign != null ? '외인 현물 ' + infoEokKo(sup.foreign) + ' · 기관 ' + infoEokKo(sup.organ) + ' · 개인 ' + infoEokKo(sup.personal) : '수급 확정치를 받지 못했습니다',
@@ -11485,16 +11592,18 @@ function infoRuleText(model, slotKey) {
 
 /* ------------------------------ 제미나이 프롬프트 ------------------------------ */
 
-function infoPrompt(model, slotKey) {
+function infoPrompt(model, slotKey, density) {
   const slot = INFO_SLOTS[slotKey] || INFO_SLOTS.lunch;
   const isA = slot.type === 'A';
   const isC = slot.type === 'C';
+  const full = density === 'full';
   const facts = {
     기준시각: model.asOfLabel,
     시간대: slot.label,
     지수: model.indices,
     시장수급: model.supply,
     선물: model.futures,
+    야간선물: model.futuresNight,
     주도테마: model.themes.map((t) => ({
       이름: t.name, 상위4평균등락률: t.pct, 대금억: t.valueEok, 상승종목: t.rise, 하락종목: t.fall,
       대장: t.leader, 대장등락률: t.leaderPct,
@@ -11507,6 +11616,7 @@ function infoPrompt(model, slotKey) {
     공시: model.disclosures,
     상승하락종목수: model.breadth,
   };
+  if (model.levels) facts['기준선'] = model.levels;
   if (model.delta) facts['직전슬롯대비'] = (model.delta.prevLabel || '직전 슬롯') + ' — ' + (model.delta.text || '');
   const shape = isA
     ? 'scenarios: 정확히 3개 — 위(상방)·옆(박스)·아래(하방). 각각 조건(cond)과 대응(act).'
@@ -11525,21 +11635,30 @@ function infoPrompt(model, slotKey) {
       '6) 자료에 없는 항목은 비워 두고 억지로 채우지 않는다.\n' +
       '7) 자료의 키 이름(상위4평균등락률·대금억·빠지는종목 같은 말)을 그대로 옮겨 쓰지 않는다. 사람이 읽는 자연스러운 한국어로 쓴다.\n' +
       '8) dos·donts 는 오늘 매매 행동에 관한 것만 쓴다. "목표가를 쓰지 않는다" 같은 작성 규칙·메타 문장은 금지. 종목명은 dos·donts 각각 최대 1개까지만 쓰고 나머지는 행동 유형(추격·물타기·분할 등)으로 쓴다.\n' +
-      '9) 등락률은 반드시 % 기호로 쓴다. "퍼센트"·"프로"라는 말은 쓰지 않는다.',
+      '9) 등락률은 반드시 % 기호로 쓴다. "퍼센트"·"프로"라는 말은 쓰지 않는다.\n' +
+      (full
+        ? '10) 분량은 상세형이다. themes 는 주도테마 3~5개 각각 한 줄(성격과 자금 이유), line 은 44자 이내로 대장 종목·등락률·상승/하락 종목수·대금 중 2개 이상을 넣는다.\n' +
+          '11) flow 는 시간별흐름의 각 시각을 1줄씩(최대 4줄) + 처음→마지막 변화 1줄. 시각·수치·대장 이름은 자료에 있는 값만 쓰고, 각 줄 52자 이내.\n' +
+          '12) scenarios 는 정확히 3개 — 돌파 시 / 박스권 시 / 이탈 시. 조건(cond)의 기준선 숫자는 자료의 [기준선] 값만 쓰고 새 숫자를 만들지 않는다. 대응(act)은 행동만, 각 40자 이내.\n' +
+          '13) 수급·지수·테마가 왜 그렇게 움직였는지 근거를 1문장 더 붙여도 되지만, 자료에 없는 원인·뉴스는 만들지 않는다.'
+        : ''),
     user:
       '[실측자료]\n' + JSON.stringify(facts) +
       '\n\n위 자료로 아래 JSON 을 써라.\n' +
       '· bannerTitle: 오늘 이 시간대를 한 줄로 요약한 제목(숫자 1개까지).\n' +
       '· bannerLine: 그 제목을 뒷받침하는 1~2문장. 지수·수급·테마 중 자료에 있는 값만.\n' +
       (model.delta ? '· note 첫 줄: 직전슬롯대비 줄(코스피 %p 변화·외인 금액 변화·주도 테마 이동)을 자료에 적힌 그대로 1줄로.\n' : '') +
-      '· themes: 주도테마 각각에 대해 왜 돈이 몰렸는지(또는 몰리지 않는지) 이유 1줄. 대장 종목명과 등락률, 상승/하락 종목수, 대금 중 2개 이상을 넣어 34자 안으로. 예: "KBI메탈 +29.85% · 7종목 중 7개 상승"\n' +
+      '· themes: 주도테마 각각에 대해 왜 돈이 몰렸는지(또는 몰리지 않는지) 이유 1줄. 대장 종목명과 등락률, 상승/하락 종목수, 대금 중 2개 이상을 넣어 ' + (full ? '44' : '34') + '자 안으로. 예: "KBI메탈 +29.85% · 7종목 중 7개 상승"\n' +
+      (full ? '· flow: 시간별흐름을 시간 순서로 3~4줄(예: "12:20 외인 +188억 · 기관 +8,564억으로 지수 밀어 올림") + 처음→마지막 변화 1줄. 자료에 있는 시각·수치만.\n' : '') +
       '· rotationLine: 받는 쪽 → 빠지는 쪽을 한 줄로.\n' +
       '· dos: 지금 해도 되는 행동 3개(관찰·확인 중심).\n' +
       '· donts: 지금 하지 말아야 할 행동 3개.\n' +
-      '· ' + shape + '\n' +
+      '· ' + (full
+        ? 'scenarios: 정확히 3개 — 돌파 시 / 박스권 시 / 이탈 시. cond 에는 [기준선] 숫자를 그대로 넣고, act 는 대응 행동만 40자 이내로.\n'
+        : shape) + '\n' +
       '· note: 폭스 증시노트 3줄 — 오늘 숫자가 말하는 것과 내일 확인할 것.\n',
     temperature: 0.35,
-    maxTokens: 1500,
+    maxTokens: full ? 2600 : 1500,
     schema: {
       type: 'object',
       properties: {
@@ -11554,6 +11673,7 @@ function infoPrompt(model, slotKey) {
           },
         },
         rotationLine: { type: 'string' },
+        flow: { type: 'array', items: { type: 'string' } },
         dos: { type: 'array', items: { type: 'string' } },
         donts: { type: 'array', items: { type: 'string' } },
         signals: {
@@ -11652,11 +11772,12 @@ function infoScenarioLabel(raw) {
   return t.slice(0, 2) || '시나리오';
 }
 
-function infoNormText(parsed, model, slotKey) {
+function infoNormText(parsed, model, slotKey, density) {
   const d = parsed && typeof parsed === 'object' ? parsed : {};
-  const base = infoRuleText(model, slotKey);
+  const full = density === 'full';
+  const base = infoRuleText(model, slotKey, density);
   const themes = arr(d.themes, 6)
-    .map((x) => ({ name: infoClean(x && x.name, 30), line: infoClean(x && x.line, 90) }))
+    .map((x) => ({ name: infoClean(x && x.name, 30), line: infoClean(x && x.line, full ? 120 : 90) }))
     .filter((x) => x.name && x.line);
   const merged = model.themes.map((t) => {
     const hit = themes.find((x) => x.name && (x.name === t.name || t.name.indexOf(x.name) > -1 || x.name.indexOf(t.name) > -1));
@@ -11666,8 +11787,9 @@ function infoNormText(parsed, model, slotKey) {
     .map((x) => ({ title: infoClean(x && x.title, 40), body: infoClean(x && x.body, 110) }))
     .filter((x) => x.title && x.body);
   const scn = arr(d.scenarios, 4)
-    .map((x) => ({ label: infoScenarioLabel(x && x.label), cond: infoClean(x && x.cond, 70), act: infoClean(x && x.act, 70) }))
+    .map((x) => ({ label: infoScenarioLabel(x && x.label), cond: infoClean(x && x.cond, 90), act: infoClean(x && x.act, 90) }))
     .filter((x) => x.cond && x.act);
+  const flow = arr(d.flow, 6).map((x) => infoClean(x, 110)).filter(Boolean).slice(0, 5);
   return {
     bannerTitle: infoClean(d.bannerTitle, 44) || base.bannerTitle,
     bannerLine: infoClean(d.bannerLine, 150) || base.bannerLine,
@@ -11680,7 +11802,10 @@ function infoNormText(parsed, model, slotKey) {
       ? arr(d.donts, 4).map((x) => infoClean(x, 40)).filter(Boolean).slice(0, 3)
       : base.donts,
     signals: sig.length >= 2 ? sig.slice(0, 3) : (base.signals.length ? base.signals.slice(0, 3) : sig),
-    scenarios: scn.length ? scn.slice(0, 3) : base.scenarios,
+    flow: (full && flow.length >= 2) ? flow : (base.flow || []),
+    scenarios: full
+      ? (scn.length >= 2 ? scn.slice(0, 3) : (base.scenarios || []))
+      : (scn.length ? scn.slice(0, 3) : base.scenarios),
     note: (arr(d.note, 4).map((x) => infoClean(x, 90)).filter(Boolean)).slice(0, 3).length
       ? arr(d.note, 4).map((x) => infoClean(x, 90)).filter(Boolean).slice(0, 3)
       : base.note,
@@ -11709,6 +11834,7 @@ function infoRepairText(text, base, bad) {
     return kept.length ? kept : (alt || []);
   };
   out.note = lineList(text.note, base.note);
+  out.flow = lineList(text.flow, base.flow);
   out.dos = lineList(text.dos, base.dos);
   out.donts = lineList(text.donts, base.donts);
   out.themes = (text.themes || []).map((t, i) => ({
@@ -12226,6 +12352,7 @@ async function handleInfographic(req, res, body, keyConfigured) {
   })();
   const slot = INFO_SLOTS[slotKey];
   const topic = s(body && body.topic, 60);
+  const density = infoDensityOf(body);   /* 📐 간단형(compact) / 상세형(full) */
   const now = foxNow();
   const isLive = slotKey === 'live';
   const wantsSlot = !!INFO_SNAPSHOT_SLOTS[slotKey];
@@ -12258,10 +12385,17 @@ async function handleInfographic(req, res, body, keyConfigured) {
     ? infoModelFromSlot(snap)
     : infoBuildModel({
         brief, flow, tabs, dart, scorecard,
-        topic,
+        topic, density,
         issueCtx: slotKey === 'issue' ? { topic, rss: rssRows } : null,
       });
   if (!snap && isLive) model = infoLiveModel(model, stockLive, flow, brief, now);
+
+  /* 📐 상세형 — 시나리오 기준선과 '직전 대비(Δ)'를 모델에 미리 박아 둔다(그림·프롬프트가 같은 숫자를 쓴다). */
+  model.levels = infoLevels(model);
+  if (density === 'full' && !model.delta) {
+    const fullDelta = infoFullDelta(model);
+    if (fullDelta) model.delta = fullDelta;
+  }
 
   /* 스냅샷이 아직 없으면 폴백 데이터의 '실제 기준 날짜·시각'을 그림에 박는다(지금 시각으로 속이지 않는다) */
   let asOf = now.hhmm;
@@ -12296,7 +12430,7 @@ async function handleInfographic(req, res, body, keyConfigured) {
     });
   }
 
-  let text = slotKey === 'issue' ? infoRuleIssue(model) : infoRuleText(model, slotKey);
+  let text = slotKey === 'issue' ? infoRuleIssue(model) : infoRuleText(model, slotKey, density);
   const baseText = text;   /* 실측 규칙 문구 — 검증에서 걸린 문장을 되돌릴 원본 */
   const notes = [];
   if (snap) {
@@ -12317,11 +12451,11 @@ async function handleInfographic(req, res, body, keyConfigured) {
   if (keyConfigured) {
     try {
       const isIssue = slotKey === 'issue';
-      const out = await generate(isIssue ? infoIssuePrompt(model) : infoPrompt(model, slotKey), started + DEADLINE_MS);
+      const out = await generate(isIssue ? infoIssuePrompt(model) : infoPrompt(model, slotKey, density), started + DEADLINE_MS);
       const parsed = extractJson(out.text);
       model_used = out.model;
       if (parsed) {
-        text = isIssue ? infoNormIssue(parsed, model) : infoNormText(parsed, model, slotKey);
+        text = isIssue ? infoNormIssue(parsed, model) : infoNormText(parsed, model, slotKey, density);
         const allText = isIssue
           ? [text.bannerTitle, text.bannerLine, text.what.background, text.what.why]
               .concat(text.domino.map((x) => x.text))
@@ -12375,6 +12509,8 @@ async function handleInfographic(req, res, body, keyConfigured) {
     title: slot.title,
     asOf,
     asOfLabel,
+    density,
+    densityLabel: INFO_DENSITY_LABEL[density],
     live: isLive || undefined,
     snapshot: model.snapshot || undefined,
     snapshotPending: model.snapshotPending || undefined,
@@ -12832,7 +12968,12 @@ module.exports = async function handler(req, res) {
        GET 은 상태·부서 목록만(글쓰기는 POST). */
     /* 📊 인포그램 — GET ?mode=infographic-gen&slot=pre|lunch|close|after (그림은 브라우저가 그린다) */
     if (u.searchParams.get('mode') === 'infographic-gen' || u.searchParams.get('mode') === 'infographic_gen' || act === 'infographic') {
-      return handleInfographic(req, res, { slot: u.searchParams.get('slot'), topic: u.searchParams.get('topic'), action: 'infographic' }, keyConfigured);
+      return handleInfographic(req, res, {
+        slot: u.searchParams.get('slot'),
+        topic: u.searchParams.get('topic'),
+        density: u.searchParams.get('density') || u.searchParams.get('infoDensity'),
+        action: 'infographic',
+      }, keyConfigured);
     }
     /* ✈️ 실시간 텔레그램 속보 — GET ?mode=telegram-live-gen */
     if (u.searchParams.get('mode') === 'telegram-live-gen' || u.searchParams.get('mode') === 'telegram_live_gen' || act === 'telegram-live') {
