@@ -392,7 +392,7 @@
     f += row('엔벨로프 하단 (MA20 × 0.8)', '<b style="color:#38bdf8;">' + won(band) + '</b>');
     f += row('하단선 대비 이격', '<b style="color:' + (g === null ? '#94a3b8' : (g <= 0 ? '#4ade80' : (g <= 3 ? '#facc15' : '#cbd5e1'))) + ';">' + pct(g) + '</b>' +
       (price && band ? ' <span style="color:#94a3b8;">(' + nf(price - band) + '원)</span>' : ''));
-    f += row('당일 거래대금', eok(s.valueEok));
+    f += row('당일 거래대금', (num(s.valueEok) ? eok(s.valueEok) : '—'));
     if (num(s.marketCapEok) !== null) f += row('시가총액', eok(s.marketCapEok));
     f += row('20일선 산출', esc(s.basisDate || '—') + ' <span style="color:#94a3b8;">확정 종가 20개</span>');
     if (idx && num(idx.close) !== null) {

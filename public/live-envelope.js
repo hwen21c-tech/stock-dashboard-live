@@ -85,6 +85,7 @@
     if (Math.abs(n) >= 10000) return (n / 10000).toFixed(2) + '조';
     return Math.round(n).toLocaleString('ko-KR') + '억';
   }
+  function eokOrDash(v) { var n = num(v); return (n === null || n <= 0) ? '—' : eok(n); }
   function upDown(v) { var n = num(v); return n === null ? '#94a3b8' : (n > 0 ? '#f43f5e' : (n < 0 ? '#38bdf8' : '#94a3b8')); }
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } }
@@ -666,7 +667,7 @@
       statusChip('익절 +7% 절반', nf(p.tp1) + '원', COL.tp),
       statusChip('잔여 익절 20일선', nf(p.ma20Exit) + '원', '#c4b5fd'),
       statusChip('계획 평단', nf(p.avg) + '원', '#7dd3fc', 'rgba(56,189,248,0.12)', '#38bdf8'),
-      statusChip('당일 대금', eok(p.valueEok), '#6ee7b7', 'rgba(16,185,129,0.10)', '#059669')
+      statusChip('당일 대금', eokOrDash(p.valueEok), '#6ee7b7', 'rgba(16,185,129,0.10)', '#059669')
     ].join('');
   }
 
@@ -683,12 +684,12 @@
     var g = num(r.gapPct);
     var chgColor = upDown(r.changePct);
     return [
-      '<div class="stock-card" data-code="' + esc(r.code) + '">',
+      '<div class="stock-card" data-code="' + esc(r.code) + '" data-name="' + esc(r.name) + '">',
       '  <div class="card-top"><div class="card-name">' + esc(r.name) + ' <span class="cd">' + esc(r.code) + '</span>' +
         (r.extra ? ' <span class="cd" style="color:#a78bfa">조회</span>' : '') + '</div>' + gapBadge(g) + '</div>',
       '  <div class="card-price-row"><div><span class="card-price">' + nf(r.price) + '원</span>' +
         '<span class="card-chg" style="color:' + chgColor + '">' + pct(r.changePct) + '</span></div>' +
-        '<div class="card-val">대금 ' + eok(r.valueEok) + '</div></div>',
+        '<div class="card-val">대금 ' + eokOrDash(r.valueEok) + '</div></div>',
       '  <div class="card-metrics">',
       '    <div class="metric-row"><span class="metric-lbl">20일선</span><span class="metric-val" style="color:' + COL.ma + '">' + nf(r.ma20) + '</span></div>',
       '    <div class="metric-row"><span class="metric-lbl">하단선</span><span class="metric-val" style="color:' + COL.band + '">' + nf(r.band) + '</span></div>',
@@ -723,6 +724,11 @@
     else if (filter === 'near') show = near;
     else if (filter === 'watch') show = watch;
     else show = hit.concat(near);
+    /* 조회로 올린 종목(유니버스 밖)은 조건과 무관하게 카드로 보여 준다 — 핀 고정도 여기서 가능 */
+    var selRow = S.sel ? byCode(S.sel) : null;
+    if (selRow && selRow.extra && !show.some(function (x) { return x.code === selRow.code; })) {
+      show = [selRow].concat(show);
+    }
 
     if (count) count.textContent = '조건 충족 ' + hit.length + ' · 근접 ' + near.length + ' · 관찰 ' + watch.length;
     if (note) {
