@@ -3708,10 +3708,13 @@
     var u = ideaUrl() + '?action=news-rss&category=' + encodeURIComponent(cat || 'life') + '&n=6&q=' + encodeURIComponent(kw || '');
     return ideaJson(u, { method: 'GET' }, 25000).then(function (j) {
       var items = (j && j.items) || [];
+      var why2 = String((j && j.message) || why || '').slice(0, 120);
       return {
         items: items.slice(0, 6).map(ideaNormRss),
         label: '📡 구글뉴스 RSS 실측(제목·링크)',
-        note: items.length ? String(why || '').slice(0, 80) + ' → 실측 기사로 대신 채웠습니다.' : ((j && j.message) || why || '')
+        note: items.length
+          ? why2.slice(0, 80) + ' → 실측 기사로 대신 채웠습니다.'
+          : (why2 || '기사 후보를 받지 못했습니다.') + ' 🟢 블로그 후보로 골라 보세요.'
       };
     });
   }
