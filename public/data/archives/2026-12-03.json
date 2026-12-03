@@ -4,12 +4,12 @@
  "label": "2026-12-03(목)",
  "kind": "auto",
  "badge": "🤖 자정 자동저장",
- "savedAt": "2026-12-03T20:10:44+09:00",
+ "savedAt": "2026-12-03T22:23:41+09:00",
  "generatedBy": "scripts/archive_daily_snapshot.py",
  "title": "12/03 아카이브 — 직전 정규장(12/02) 종가 코스피 5,348.86 (+1.22%) / 코스닥 732.20 (+0.07%)",
  "closeDate": "2026-12-02",
  "closeMatchesDate": false,
- "summaryLine": "코스피 5,348.86 (+1.22%) · 코스닥 732.20 (+0.07%) · 야간선물 840.05 (+2.38%) · 주도테마 전력설비, 초전도체, 핵융합에너지",
+ "summaryLine": "코스피 5,348.86 (+1.22%) · 코스닥 732.20 (+0.07%) · 야간선물 840.05 (+2.38%) · 주도테마 시스템반도체, 양자암호/양자컴퓨팅, 보안주(정보)",
  "indices": {
   "kospi": {
    "name": "코스피",
@@ -58,55 +58,54 @@
   "source": "MANJU_DATA.mood.fx"
  },
  "supply": {
-  "scanBasis": "2026-12-01(화)",
+  "scanBasis": "2026-12-02(수)",
   "scanConfirmed": true,
   "scanSource": "sd_live/public/data/supply-latest.json"
  },
  "themes": [
   {
    "rank": 1,
-   "name": "전력설비",
-   "top4Avg": null,
-   "top5Avg": null,
-   "avgPct": null,
-   "sumValueText": null,
-   "riseRatio": null,
-   "leader": "대원전선",
-   "leaderPct": null
+   "name": "시스템반도체",
+   "top4Avg": 20.13,
+   "top5Avg": 19.47,
+   "avgPct": 5.6,
+   "sumValueText": "4조 8,918억",
+   "riseRatio": 98.3,
+   "leader": "아이씨티케이",
+   "leaderPct": 33.58
   },
   {
    "rank": 2,
-   "name": "초전도체",
-   "top4Avg": null,
-   "top5Avg": null,
-   "avgPct": null,
-   "sumValueText": null,
-   "riseRatio": null,
-   "leader": "모비스",
-   "leaderPct": null
+   "name": "양자암호/양자컴퓨팅",
+   "top4Avg": 31.71,
+   "top5Avg": 32.05,
+   "avgPct": 16.57,
+   "sumValueText": "7,400억",
+   "riseRatio": 88.5,
+   "leader": "아이씨티케이",
+   "leaderPct": 33.58
   },
   {
    "rank": 3,
-   "name": "핵융합에너지",
-   "top4Avg": null,
-   "top5Avg": null,
-   "avgPct": null,
-   "sumValueText": null,
-   "riseRatio": null,
-   "leader": "모비스",
-   "leaderPct": null
+   "name": "보안주(정보)",
+   "top4Avg": 31.7,
+   "top5Avg": 31.92,
+   "avgPct": 10.24,
+   "sumValueText": "7,191억",
+   "riseRatio": 86.3,
+   "leader": "아이씨티케이",
+   "leaderPct": 33.58
   }
  ],
- "themeBasis": "2026-12-02 16:45:27",
- "themeSource": "sd_live/public/data/stockeasy_live_themes.json · 실시간 테마보드(기준일 미표기)",
+ "themeBasis": "12/3(목) 정규장 마감",
+ "themeSource": "sd_live/public/data/last-dynamic-themes.json",
  "manjuPicks": [],
  "manjuNote": null,
  "briefings": [],
  "briefingCount": 0,
  "missing": [
   "수급 기준일 불일치( mood 20261202 ≠ 20261203 ) — 확정치로 쓰지 않음",
-  "종목별 수급 스캔 기준일(20261201)이 아카이브 날짜(20261203)와 다름",
-  "테마맵 기준일(20261202)이 아카이브 날짜(20261203)와 달라 확정 테마로 쓰지 않음",
+  "종목별 수급 스캔 기준일(20261202)이 아카이브 날짜(20261203)와 다름",
   "만쥬 픽 카드(data-manju-code)를 찾지 못함",
   "briefings 디렉터리 없음",
   "지수가 직전 정규장(2026-12-02) 종가입니다 — 2026-12-03 마감값이 아닙니다"
