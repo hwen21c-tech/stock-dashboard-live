@@ -3355,7 +3355,7 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
       <div class="stnow" id="styleNow">적용 중인 양식: —</div>
       <details class="stdetail" id="styleDetail">
         <summary class="stdsum">🔎 양식 상세 — 구성·호흡·기호·말투·금지 박스(생성 프롬프트에 그대로 들어갑니다)</summary>
-        <div class="quick" style="margin-top:7px">
+        <div class="quick fox-only" id="styleSlotQuick" style="margin-top:7px">
           <span class="hint" style="margin:0 6px 0 0">🦊 시간대 1클릭 →</span>
           <button class="btn small" id="slotPreBtn2" type="button">🌅 장전</button>
           <button class="btn small" id="slotCloseBtn2" type="button">🌙 통합 마감</button>
@@ -5853,6 +5853,65 @@ var CSVoice = (function () {
      (🎬 AI 영상 스튜디오 탭은 숨김 — 내 영상 클립 편집은 🎬 쇼츠 편집기(shorts-studio-pro)에서 한다)
      · 🦊·✍️ 는 같은 #panelBlog 를 쓰고 html[data-cs-view] 로 보이는 블록만 바꾼다(기능·아이디 그대로, 삭제 0) */
   var CS_VIEW = '';
+  /* 🧹 피클 자동 시황 초안(📥) — ✍️ 생활·수익 화면에서는 결과창·태그·미리보기에서 걷어 두고,
+     🦊 폭스시그널로 돌아오면 그대로 되돌린다(2026-12-03).
+     · 사용자가 [🤖 AI 본문 생성]을 누르거나 본문을 직접 고치면 '자동 초안'이 아니므로 건드리지 않는다.
+     · 되돌릴 값은 걷어 낼 때 한 번만 기억한다(그 뒤 본문은 사용자 것). */
+  var CS_AUTO_STOCK = window.CS2_AUTO_STOCK = window.CS2_AUTO_STOCK || { on: false, snap: null };
+  function csAutoStockClear(){
+    if (!CS_AUTO_STOCK.on) return false;
+    if (CS_AUTO_STOCK.snap) return false;   /* 이미 걷어 뒀다 — 기억해 둔 값을 빈 값으로 덮지 않는다 */
+    var oc = $('#outCard'), ot = $('#outText'), oe = $('#outEdit'), os = $('#outStat');
+    var ts = $('#tagStrip'), ow = $('#outWhite'), fb = $('#feedBanner'), ft = $('#feedBannerText');
+    CS_AUTO_STOCK.snap = {
+      text: ot ? ot.textContent : '',
+      edit: oe ? oe.value : '',
+      stat: os ? os.textContent : '',
+      cardHidden: oc ? oc.hidden : true,
+      tagHtml: ts ? ts.innerHTML : '',
+      tagHidden: ts ? ts.hidden : true,
+      whiteHtml: ow ? ow.innerHTML : '',
+      whiteHidden: ow ? ow.hidden : true,
+      bannerHtml: ft ? ft.innerHTML : '',
+      bannerHidden: fb ? fb.hidden : true
+    };
+    if (ot) ot.textContent = '';
+    if (oe) oe.value = '';
+    if (oc) oc.hidden = true;
+    /* 결과에 딸린 카드(제목 5종·다듬기·5초 체크)도 이 초안 것으로 채워져 있다 — 같이 걷어 낸다 */
+    ['titleCard', 'polishCard', 'checkCard'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) { CS_AUTO_STOCK.snap[id] = el.hidden; el.hidden = true; }
+    });
+    if (os) os.textContent = '✍️ 생활·수익 · 본문 없음';
+    if (ts) { ts.innerHTML = ''; ts.hidden = true; }
+    if (ow) { ow.innerHTML = ''; ow.hidden = true; }
+    if (fb) fb.hidden = true;
+    return true;
+  }
+  function csAutoStockRestore(){
+    var s = CS_AUTO_STOCK.snap;
+    if (!CS_AUTO_STOCK.on || !s) return false;
+    var oc = $('#outCard'), ot = $('#outText'), oe = $('#outEdit'), os = $('#outStat');
+    var ts = $('#tagStrip'), ow = $('#outWhite'), fb = $('#feedBanner'), ft = $('#feedBannerText');
+    if (ot) ot.textContent = s.text;
+    if (oe) oe.value = s.edit;
+    if (os) os.textContent = s.stat;
+    ['titleCard', 'polishCard', 'checkCard'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && s[id] != null) el.hidden = s[id];
+    });
+    var s3s = $('#step3Stat');
+    if (s3s) s3s.textContent = s.stat || '대기';
+    if (oc) oc.hidden = s.cardHidden;
+    if (ts) { ts.innerHTML = s.tagHtml; ts.hidden = s.tagHidden; }
+    if (ow) { ow.innerHTML = s.whiteHtml; ow.hidden = s.whiteHidden; }
+    if (ft) ft.innerHTML = s.bannerHtml;
+    if (fb) fb.hidden = s.bannerHidden;
+    CS_AUTO_STOCK.snap = null;   /* 다음에 또 걷어 낼 때 새로 기억한다 */
+    return true;
+  }
+  try { window.CS2_CLEAR_AUTO_STOCK = csAutoStockClear; } catch (eCAS) {}
   /* 🦊 주식 시황 전용 게이트 — ✍️ 생활·수익(5개 카테고리 포함)에서는 주식 꼬리말·주식 전용 버튼을 쓰지 않는다(2026-11-29) */
   window.CS2_IS_FOX = function(){
     try { if (document.documentElement.getAttribute('data-cs-view') !== 'fox') return false; } catch (e0) { return false; }
@@ -5892,6 +5951,8 @@ var CSVoice = (function () {
     try { document.documentElement.setAttribute('data-cs-view', nv); } catch (e) {}
     mountStyleBox();   /* 양식 박스도 지금 뷰의 제자리로 (✍️ 2단계 · 🦊 생성 카드) */
     if (!changed) return;
+    /* 🧹 ✍️ 로 넘어가면 피클 자동 시황 초안을 걷어 두고, 🦊 로 돌아오면 그대로 되돌린다 */
+    try { if (nv === 'life') csAutoStockClear(); else csAutoStockRestore(); } catch (eAS) {}
     /* 📺 유튜브 @폭스시그널 박스 — 🦊 폭스시그널에서만 켜진다. ✍️ 생활·수익으로 가면 자동 해제(값은 기억) */
     try {
       var yb = document.getElementById('ytBoxOn');
@@ -8855,6 +8916,9 @@ var CSVoice = (function () {
   }
 
   function fillBlogOutput(topic, f, text, badge){
+    /* 새 본문이 들어오면 '피클 자동 시황 초안' 상태는 끝난다(사용자가 생성·편집한 글)
+       — 기억해 둔 되돌릴 값도 버린다(다음에 🦊 로 가도 옛 초안으로 덮지 않는다) */
+    try { if (window.CS2_AUTO_STOCK) { window.CS2_AUTO_STOCK.on = false; window.CS2_AUTO_STOCK.snap = null; } } catch (eAS0) {}
     text = affilAuto(text);
     text = monEnsureSlots(text);
     outText.textContent = text;
@@ -13258,6 +13322,8 @@ var CSVoice = (function () {
 
   /* ---------- 블로그 초안 편집 · 저장 ---------- */
   var outEdit = $('#outEdit'), editOn = false;
+  /* 본문을 직접 고치면 '피클 자동 시황 초안'이 아니게 된다 — ✍️ 로 넘어가도 걷어 내지 않는다 */
+  try { if (outEdit) outEdit.addEventListener('input', function(){ if (window.CS2_AUTO_STOCK) window.CS2_AUTO_STOCK.on = false; }); } catch (eAS3) {}
   function currentDraftText(){
     return editOn ? (outEdit.value || '') : (outText.textContent || '');
   }
@@ -15012,6 +15078,14 @@ var CSVoice = (function () {
   function feedApplyBlog(node, force){
     var b = (node && node.blog) || null;
     if (!b || !String(b.markdown || '').trim()) return { ok: false, why: 'no-blog' };
+    /* ✍️ 생활·수익 화면에서는 주식 시황 초안을 올리지 않는다 — 열자마자 채우기·다시 불러오기 모두(2026-12-03).
+       생활·수익 글은 [🤖 AI 본문 생성]으로만 쓴다(섞이면 반도체 본문이 생활 글에 남는다). */
+    try {
+      if (document.documentElement.getAttribute('data-cs-view') === 'life') {
+        if (force) toast('📥 피클 자동 초안은 🦊 폭스시그널 탭의 주식 시황 글입니다 — ✍️ 생활·수익에서는 [🤖 AI 본문 생성]으로 쓰세요.');
+        return { ok: false, why: 'life-view' };
+      }
+    } catch (eLv) {}
     if (!force && String(currentDraftText() || '').trim()) return { ok: false, why: 'busy' };
     var slot = node.slot || 'after';
     var prevTitle = topicEl ? String(topicEl.value || '').trim() : '';   /* 덮기 전 초안 제목 — 아래 3초 카드 동기화에 쓴다 */
@@ -15049,6 +15123,8 @@ var CSVoice = (function () {
       try { curSnap = String(currentDraftText() || ''); } catch (eSnap) { curSnap = String(body || ''); }
       window.CS2_FEED_WEEKEND = wsh ? { date: String(node.date || ''), blog: curSnap, title: title, shorts: wsh } : null;
     } catch (eWk) { window.CS2_FEED_WEEKEND = null; }
+    /* 📥 이 본문은 '피클 자동 시황 초안' — ✍️ 로 넘어갈 때 걷어 낼 수 있게 표시한다 */
+    try { if (window.CS2_AUTO_STOCK) { window.CS2_AUTO_STOCK.on = true; window.CS2_AUTO_STOCK.snap = null; } } catch (eAS2) {}
     return { ok: true, slot: slot, title: title, chars: body.length, tags: tags.length, charts: (b.chartFiles || []) };
   }
   function feedApplyShorts(node, force, quiet){
@@ -15147,7 +15223,9 @@ var CSVoice = (function () {
       if (rb.ok) got.push('블로그 ' + Number(rb.chars || 0).toLocaleString('ko-KR') + '자 · 태그 ' + rb.tags + '개');
       if (rs.ok) got.push('쇼츠 ' + rs.cuts + '컷 · 폭스시그널 ' + (rs.formula || ''));
       var why = [];
-      if (!rb.ok) why.push(rb.why === 'no-blog' ? '이 슬롯 초안에는 블로그 본문이 없습니다' : '블로그를 채우지 못했습니다');
+      if (!rb.ok) why.push(rb.why === 'no-blog' ? '이 슬롯 초안에는 블로그 본문이 없습니다'
+        : rb.why === 'life-view' ? '주식 시황 초안은 ✍️ 생활·수익이 아니라 🦊 폭스시그널 탭에서 불러옵니다'
+        : '블로그를 채우지 못했습니다');
       if (!rs.ok) why.push(rs.why === 'no-shorts' ? '이 슬롯 초안에는 쇼츠 대본이 없습니다' : '쇼츠를 채우지 못했습니다');
       if (got.length) toast('📥 ' + (node.slotLabel || feedSlotWord(node.slot)) + ' 초안을 다시 불러왔습니다 — ' + got.join(' · ') + '.');
       if (why.length) toast('📥 ' + why.join(' · '));
@@ -15166,6 +15244,8 @@ var CSVoice = (function () {
   /* 페이지를 열면 1회 — 작업 중인 내용이 없을 때만 조용히 채운다 */
   function feedAuto(){
     feedFetch(true).then(function (j) {
+      /* ✍️ 생활·수익으로 먼저 넘어갔으면 늦게 온 주식 초안을 채우지도, 배너를 띄우지도 않는다(2026-12-03) */
+      try { if (document.documentElement.getAttribute('data-cs-view') === 'life') return; } catch (eFL) {}
       /* 지금 시각 시간대의 오늘자 초안을 먼저 — 없으면 최신 슬롯(기존 동작) */
       var node = feedNode(j, window.WVP_AUTO_API ? window.WVP_AUTO_API.info().clock : '');
       if (!node || !feedIsToday(node)) node = feedNode(j, j.latestSlot || j.slot);
@@ -16691,6 +16771,10 @@ var CSVoice = (function () {
         if (hasOpt) st.value = d.struct;
       }
       if (now) now.innerHTML = '이번 글 구조: <b>' + esc(d.struct) + '</b> (카테고리 기본값)';
+      /* 📰 생활정보는 세부 성격이 [글 구조]의 주인 — 카테고리 기본값으로 돌린 뒤 기억한 성격의 구조를 다시 입힌다(2026-12-03) */
+      try {
+        if (LC5.key === 'life' && window.CS2_LIFEINFO_SUB && window.CS2_LIFEINFO_SUB.apply) window.CS2_LIFEINFO_SUB.apply(window.CS2_LIFEINFO_SUB.current(), true);
+      } catch (eSubS) {}
       try { if (window.CS2_LIFENOTES) window.CS2_LIFENOTES(); } catch (eLN) {}
     }
     function lc5Msg(html, kind){
@@ -16722,6 +16806,7 @@ var CSVoice = (function () {
       }
       var list = q('#lc5List'); if (list){ list.hidden = true; list.innerHTML = ''; }
       lc5Render(); lc5Sync();
+      try { if (LC5.key && window.CS2_CLEAR_AUTO_STOCK) window.CS2_CLEAR_AUTO_STOCK(); } catch (eCA) {}
       if (!LC5.key){ lc5Msg('카테고리를 고르면 오늘 기준 후보 4~5개를 찾아 드립니다.'); return; }
       var d = lc5Def(LC5.key);
       if (LC5.key === 'daily'){
@@ -16819,6 +16904,9 @@ var CSVoice = (function () {
       var items = selMode ? picked.slice()
         : (LC5.items || []).filter(function(x){ return x && x.link; }).slice(0, Math.max(2, Math.min(3, n || 3)));
       var word = (selMode ? '고른 ' : '상위 ') + items.length + '개';
+      try {
+        if (window.CS2_LIFEINFO_SUB && window.CS2_LIFEINFO_SUB.auto) window.CS2_LIFEINFO_SUB.auto(items.map(function (x) { return x.title || ''; }).join(' '));
+      } catch (eSubD) {}
       if (!items.length){ say('딥서치할 후보 링크가 없습니다.'); return Promise.resolve(false); }
       if (LC5_DEEP.busy){ say('이미 원문을 읽고 있습니다 — 잠시만요.'); return Promise.resolve(false); }
       var src = q('#srcMaterial');
@@ -16960,6 +17048,7 @@ var CSVoice = (function () {
       var btn = q(modeChosen === 'blog' ? '#lc5BlogBtn' : '#lc5SearchBtn');
       var other = q(modeChosen === 'blog' ? '#lc5SearchBtn' : '#lc5BlogBtn');
       var qv = String((q('#lc5Q') || {}).value || '').trim();
+      try { if (window.CS2_LIFEINFO_SUB && window.CS2_LIFEINFO_SUB.auto) window.CS2_LIFEINFO_SUB.auto(qv); } catch (eSubQ) {}
       if (btn){ btn.disabled = true; btn.dataset.orig = btn.textContent; btn.textContent = '⏳ 찾는 중…'; }
       if (other) other.disabled = true;
       var localJob = Promise.resolve([]);
@@ -17007,6 +17096,14 @@ var CSVoice = (function () {
           if (api && api.grounded === false) note += ' · ⚠️ 검색 미확인(날짜·가격은 글에서 다시 확인)';
         }
         lc5Show(items.slice(0, 8), '');
+        /* 📰 후보 제목·키워드로 세부 성격 자동 매칭 — [글 구조]까지 함께 맞춘다 */
+        try {
+          if (window.CS2_LIFEINFO_SUB && window.CS2_LIFEINFO_SUB.auto) {
+            window.CS2_LIFEINFO_SUB.auto(items.slice(0, 8).map(function (x) {
+              return [x.title, x.subtitle].concat(x.keywords || []).join(' ');
+            }).join(' '));
+          }
+        } catch (eSubL) {}
         if (items.length) lc5Msg('✅ <b>' + esc(d.label) + '</b> — ' + items.length + '개 찾음 · ' + esc(note) + ' · 카드를 누르면 주제·참고 자료가 채워집니다.', 'ok');
         else lc5Msg('⚠️ ' + (r.err ? ('후보를 받지 못했습니다 — ' + esc(r.err)) : '후보가 비었습니다. 한 번 더 눌러 주세요.'), 'bad');
         return items.length > 0;
@@ -17025,6 +17122,9 @@ var CSVoice = (function () {
       if (!it){ return; }
       var d = lc5Def(LC5.key);
       if (d) lc5Sync();
+      try {
+        if (window.CS2_LIFEINFO_SUB && window.CS2_LIFEINFO_SUB.auto) window.CS2_LIFEINFO_SUB.auto([it.title, it.subtitle].concat(it.keywords || []).join(' '));
+      } catch (eSubA) {}
       setTopic(it.title);
       var src = q('#srcMaterial');
       var header = '';
@@ -34927,6 +35027,47 @@ var CSVoice = (function () {
     if (!quiet) toast('📰 생활정보 · ' + d.label + ' — 글 구조를 「' + d.struct + '」로 맞췄습니다.');
   }
 
+  /* ───────────── 📰 생활정보 세부 성격 자동 매칭 (2026-12-03) ─────────────
+     후보 검색·딥서치·카드 선택 때 주제/후보 제목의 키워드를 보고 4종 중 하나로 맞춘다.
+     · 사용자가 칩을 직접 누른 직후(90초)에는 그 선택을 우선한다 — 키워드가 2개 이상 겹칠 때만 넘어간다.
+     · 키워드가 하나도 없거나 생활정보 카테고리가 아니면 손대지 않는다(지금 선택 유지). */
+  var SUB_RULES = [
+    { key: 'calendar', words: ['축제', '행사', '박람회', '전시', '공연', '불꽃', '눈썰매', '트리', '가볼만한곳', '일정', '개막'] },
+    { key: 'compare', words: ['육아', '아이', '아기', '어린이', '초등', '유치원', '분유', '기저귀', '장난감', '어린이집'] },
+    { key: 'tip', words: ['꿀팁', '청소', '세탁', '보관', '정리', '살림', '냉장고', '관리법', '해결'] },
+    { key: 'grant', words: ['지원금', '수당', '환급', '바우처', '혜택', '신청', '장려금', '정책', '감면'] }
+  ];
+  var SUB_MANUAL = { at: 0, key: '' };
+  function subMatch(text) {
+    var t = String(text == null ? '' : text);
+    if (!t) return null;
+    var best = null;
+    SUB_RULES.forEach(function (r) {
+      var hit = [];
+      r.words.forEach(function (w) { if (t.indexOf(w) >= 0 && hit.indexOf(w) < 0) hit.push(w); });
+      if (!hit.length) return;
+      if (!best || hit.length > best.hits.length) best = { key: r.key, hits: hit };
+    });
+    return best;
+  }
+  function subAuto(text, opts) {
+    opts = opts || {};
+    var cat = '';
+    try { cat = (window.CS2_LC5 && window.CS2_LC5.current) ? (window.CS2_LC5.current() || '') : ''; } catch (e0) {}
+    if (cat !== 'life') return '';
+    var m = subMatch(text);
+    if (!m) return '';
+    var cur = subGet();
+    if (m.key === cur) return m.key;
+    var recent = (Date.now() - (SUB_MANUAL.at || 0)) < (opts.window || 90000);
+    if (recent && m.hits.length < 2) return cur;   /* 방금 손으로 고른 칩을 우선 */
+    subApply(m.key, true);
+    var d = subDef(m.key);
+    toast('📰 생활정보 세부 성격 — 키워드(' + m.hits.slice(0, 2).join('·') + ')에 맞춰 「' + d.label + '」로 바꿨습니다.');
+    return m.key;
+  }
+  window.CS2_LIFEINFO_SUB = { auto: subAuto, match: subMatch, current: subGet, apply: subApply };
+
   /* ───────────── 🦊 카테고리별 폭스 대표 이미지(740×486) ───────────── */
   var FOX_BY = {
     life: ['family_1.jpg', 'official_1.jpg', 'season_1.jpg'],
@@ -35103,7 +35244,7 @@ var CSVoice = (function () {
     var t = ev.target;
     if (!t || !t.closest) return;
     var sub = t.closest('[data-lc5sub]');
-    if (sub) { ev.preventDefault(); subApply(sub.getAttribute('data-lc5sub')); return; }
+    if (sub) { ev.preventDefault(); subApply(sub.getAttribute('data-lc5sub')); SUB_MANUAL.at = Date.now(); SUB_MANUAL.key = sub.getAttribute('data-lc5sub'); return; }
     var fc = t.closest('[data-foxcopy]');
     if (fc) { ev.preventDefault(); copy(foxUrl(fc.getAttribute('data-foxcopy')), '폭스 이미지 주소를 복사했습니다.'); return; }
     var pop = t.closest('[data-popq]');
