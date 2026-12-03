@@ -9,6 +9,11 @@
               (Vercel 람다 메모리처럼 사라지지 않는 저장소 — 알림 자체에는 비밀이 없다)
   · 발송: TELEGRAM_BOT_TOKEN 으로 **개인 chat_id**. 돌발악재만 공개 채널(@fox_signal_stock)에도 같이 보낸다
               (2026-12-03 사용자 결정 "둘 다 남겨줘"). F존·불개미는 개인 전용.
+  · 장애 경고(1안, 2026-12-03): /api/tabs-live 나 필수 시세 조회(네이버 지수·선물, /api/dart-live)가
+              **연속 2회** 실패하면, 예외로 조용히 죽기 전에 개인 텔레그램으로
+              `⚠️ [개인 알람 장애] 관제탑 API 응답 오류 — 원인 요약` 한 통을 보낸다.
+              같은 장애는 회복 전까지 1회만(5분마다 스팸 금지), 정상 응답으로 돌아오면 ✅ 한 줄.
+              상태는 같은 Supabase 행에 err / errCount 로 남긴다. 소스별 하루 경고 상한 5회.
 
 사용 예
   python3 scripts/personal_alerts.py --mode dry-run           # 문구만 확인(발송·기록 없음)
@@ -18,6 +23,8 @@
   --force  : 장외·휴장 게이트를 무시(테스트용)
 
 종료 코드: 0 = 정상(보냈거나 보낼 것이 없음) / 1 = 발송·조회 실패(다음 회차에서 다시 시도)
+   단, 장애 경고를 보낸 회차는 '처리 완료'로 보고 0 을 돌려준다 — 외부 안전망(3연속 실패 감시)이
+   이미 텔레그램으로 알린 같은 장애 때문에 피클을 다시 깨우지 않게 하기 위해서다.
 """
 import argparse
 import html
@@ -53,6 +60,18 @@ FUT_DUMP_EOK = -5000.0         # 외국인 코스피200 선물 순매수(억원)
 DART_BAD = ("유상증자", "전환사채", "횡령", "배임", "거래정지", "소송", "감자", "상장폐지", "불성실")
 PHASES = {"f": "F존 진입", "rebound": "+4% 반등", "k": "K존 진입"}
 MAX_ITEMS_PER_MSG = 5
+
+# ── 장애 경고(1안)
+HEALTH_ALERT_AFTER = 2          # 같은 소스가 연속 이만큼 실패하면 경고 1통
+HEALTH_MAX_EPISODES = 5         # 소스별 하루 경고 상한(반복 장애로 5분마다 울리지 않게)
+SRC_LABEL = {
+    "tabs_live": "관제탑 tabs-live",
+    "fk_zone": "F존 데이터(fkZone)",
+    "hamburger": "햄버거 데이터",
+    "naver_index": "네이버 지수 시세",
+    "naver_fut": "네이버 선물 시세",
+    "dart_live": "공시(dart-live)",
+}
 
 
 # ────────────────────────────────────────────── 공통
@@ -157,7 +176,7 @@ def state_save(doc):
 
 def today_state(prev, today_str):
     """날짜가 바뀌면 알림 기록만 초기화(다른 날 값이 오늘을 막지 않게)."""
-    st = {"date": today_str, "fk": {}, "hb": [], "mt": [], "mt_pub": []}
+    st = {"date": today_str, "fk": {}, "hb": [], "mt": [], "mt_pub": [], "err": {}, "errCount": {}}
     if isinstance(prev, dict) and prev.get("date") == today_str:
         if isinstance(prev.get("fk"), dict):
             st["fk"] = {str(k): str(v) for k, v in prev["fk"].items()}
@@ -166,6 +185,9 @@ def today_state(prev, today_str):
         for k in ("mt", "mt_pub"):
             if isinstance(prev.get(k), list):
                 st[k] = [str(x) for x in prev[k]]
+        for k in ("err", "errCount"):      # 장애 카운터·경고 기록은 회복 전까지 이어서 본다
+            if isinstance(prev.get(k), dict):
+                st[k] = {str(kk): (dict(vv) if isinstance(vv, dict) else vv) for kk, vv in prev[k].items()}
     return st
 
 
@@ -262,8 +284,12 @@ def watch_codes(tabs):
     return out
 
 
-def detect_market(tabs, st, now, allow_index):
-    """코스피/코스닥 급락 · 외국인 선물 투매 · 대장주 위험공시"""
+def detect_market(tabs, st, now, allow_index, health=None):
+    """코스피/코스닥 급락 · 외국인 선물 투매 · 대장주 위험공시
+
+    health 를 넘기면 소스별 성공/실패를 그대로 적는다(None = 정상, 문자열 = 실패 사유).
+    지금까지는 조회 실패를 stderr 에만 남겨서 감시가 조용히 죽어도 알 수 없었다.
+    """
     out = []
     # 개인·공개 채널 양쪽에 이미 간 건만 후보에서 뺀다 — 한쪽만 실패한 건 다음 회차에 그쪽으로만 다시 간다
     seen = set(st["mt"]) | set(st.get("mt_pub") or [])
@@ -271,6 +297,8 @@ def detect_market(tabs, st, now, allow_index):
     yesterday_ymd = (now - timedelta(days=1)).strftime("%Y%m%d")
 
     if allow_index:
+        if health is not None:
+            health["naver_index"] = None
         try:
             poll = fetch_json(NAVER_INDEX, timeout=10,
                               headers={"Accept": "*/*", "User-Agent": "Mozilla/5.0"})
@@ -294,7 +322,11 @@ def detect_market(tabs, st, now, allow_index):
                     })
         except Exception as e:
             print(f"[warn] 지수 조회 실패: {e}", file=sys.stderr)
+            if health is not None:
+                health["naver_index"] = f"{type(e).__name__}: {e}"[:160]
 
+    if health is not None:
+        health["naver_fut"] = None
     try:
         fut = fetch_json(NAVER_FUT, timeout=10,
                          headers={"Accept": "*/*", "User-Agent": "Mozilla/5.0"})
@@ -317,12 +349,20 @@ def detect_market(tabs, st, now, allow_index):
                 })
     except Exception as e:
         print(f"[warn] 선물 조회 실패: {e}", file=sys.stderr)
+        if health is not None:
+            health["naver_fut"] = f"{type(e).__name__}: {e}"[:160]
 
     # 대장주·후보 위험공시
     try:
         codes = watch_codes(tabs)
         if codes:
+            if health is not None:
+                health["dart_live"] = None
             dart = fetch_json(DART_URL, timeout=25)
+            if not isinstance(dart, dict) or not isinstance(dart.get("items"), list):
+                raise ValueError("items 목록 없음(응답 형태 변경 의심)")
+            if dart.get("ok") is False:
+                raise ValueError(f"상류 실패 응답({dart.get('reason') or 'ok=false'})")
             for r in (dart.get("items") or []):
                 if not isinstance(r, dict):
                     continue
@@ -350,6 +390,8 @@ def detect_market(tabs, st, now, allow_index):
                 })
     except Exception as e:
         print(f"[warn] DART 조회 실패: {e}", file=sys.stderr)
+        if health is not None:
+            health["dart_live"] = f"{type(e).__name__}: {e}"[:160]
 
     return out
 
@@ -424,6 +466,89 @@ def chunked(items, n):
         yield items[i:i + n]
 
 
+# ────────────────────────────────────────────── 장애 경고(1안)
+def msg_health(entries, now):
+    """entries: [(소스키, 연속 실패 횟수, 사유)] — 한 통으로 묶어 보낸다."""
+    first = entries[0]
+    head = (f"⚠️ <b>[개인 알람 장애]</b> 관제탑 API 응답 오류 — "
+            f"{esc(SRC_LABEL.get(first[0], first[0]))} {first[1]}회 연속 실패 · {now:%H:%M}")
+    lines = [f"· <b>{esc(SRC_LABEL.get(k, k))}</b> {n}회 연속 실패 — {esc(reason)}"
+             for k, n, reason in entries]
+    tail = ("\n\n이 장애는 5분마다 반복해 보내지 않고 오늘 1회만 알립니다."
+            " 정상 응답으로 돌아오면 한 줄로 알려 드립니다."
+            f"\n관제탑 → {DASH}")
+    return head + "\n" + "\n".join(lines) + tail
+
+
+def msg_health_recover(keys, now):
+    names = " · ".join(esc(SRC_LABEL.get(k, k)) for k in keys)
+    return (f"✅ <b>[개인 알람 회복]</b> {names} 정상 응답 ({now:%H:%M}) — 장애 경고 해제\n"
+            f"F존·햄버거·돌발악재 감시를 계속합니다.\n관제탑 → {DASH}")
+
+
+def health_update(state, src, now):
+    """연속 실패 카운터를 갱신하고 보낼 경고/회복 문구를 만든다.
+
+    src: 이번 회차에 **확인한** 소스 → None(정상) 또는 실패 사유(str). 확인하지 않은 소스는 키가 없다.
+    state["err"][key]      = {n: 연속 실패, alerted: 이번 장애를 이미 알렸는지, reason, last}  (회복하면 지운다)
+    state["errCount"][key] = 오늘 이 소스로 보낸 경고 횟수 — 회복 뒤에도 남겨 하루 상한을 지킨다
+    """
+    err = state.get("err") if isinstance(state.get("err"), dict) else {}
+    counts = state.get("errCount") if isinstance(state.get("errCount"), dict) else {}
+    state["err"], state["errCount"] = err, counts
+    ts = now.strftime("%H:%M")
+    fresh, recovered, muted = [], [], []
+
+    for key in sorted(set(err) | set(src)):
+        rec = err.get(key) if isinstance(err.get(key), dict) else {}
+        if key in src and not src.get(key):        # 확인했고 정상 → 회복
+            if rec.get("alerted"):
+                recovered.append(key)
+            err.pop(key, None)
+            continue
+        if key not in src:                         # 이번 회차엔 확인 대상이 아님 → 기록 그대로
+            continue
+        n = int(rec.get("n") or 0) + 1
+        rec = dict(rec, n=n, last=ts, reason=str(src.get(key) or "")[:200])
+        err[key] = rec
+        if rec.get("alerted") or rec.get("muted") or n < HEALTH_ALERT_AFTER:
+            continue
+        if int(counts.get(key) or 0) >= HEALTH_MAX_EPISODES:
+            rec["muted"] = True                    # 하루 상한 초과 → 오늘은 더 울리지 않는다(회복 알림도 없음)
+            muted.append(key)
+            continue
+        rec["alerted"] = True
+        counts[key] = int(counts.get(key) or 0) + 1
+        fresh.append(key)
+
+    alerts, recovers = [], []
+    if fresh:
+        alerts.append((fresh, msg_health([(k, err[k]["n"], err[k].get("reason") or "") for k in fresh], now)))
+    if recovered:
+        recovers.append((recovered, msg_health_recover(recovered, now)))
+    summary = {
+        "checked": sorted(src),
+        "failing": sorted(k for k, v in src.items() if v),
+        "alerted_now": fresh,
+        "recovered": recovered,
+        "muted": muted,
+    }
+    return {"alerts": alerts, "recovers": recovers, "summary": summary}
+
+
+def health_revert(state, keys):
+    """경고 발송이 실패하면 '알림 완료' 표시를 되돌려 다음 회차에 다시 시도한다."""
+    counts = state.get("errCount") if isinstance(state.get("errCount"), dict) else {}
+    for k in keys:
+        rec = (state.get("err") or {}).get(k)
+        if isinstance(rec, dict):
+            rec["alerted"] = False
+        try:
+            counts[k] = max(0, int(counts.get(k) or 1) - 1)
+        except (TypeError, ValueError):
+            counts[k] = 0
+
+
 # ────────────────────────────────────────────── 발송
 def send_telegram(token, chat_id, text):
     url = f"https://api.telegram.org/bot{token}/sendMessage"
@@ -468,34 +593,85 @@ def main():
         print(json.dumps(report, ensure_ascii=False))
         return 0
 
+    prev = state_load()
+    store_ok = not (isinstance(prev, dict) and prev.get("_error"))
+    state = today_state(prev, today)
+    if not store_ok:   # 중복 차단 저장소를 못 읽으면 카운터가 남지 않는다 → 사유를 남기고 계속
+        report["skipped"].append(f"state_unreadable({str((prev or {}).get('_error'))[:80]})")
+
+    # ── 1안: 관제탑 API 장애 감지 ────────────────────────────────────────
+    #  확인한 소스는 값 None(정상) 또는 실패 사유(str). 확인하지 않은 소스는 키를 넣지 않는다.
+    src = {}
+    tabs = None
     try:
         tabs = fetch_json(TABS_URL, timeout=45)
+        if not isinstance(tabs, dict):
+            raise ValueError("JSON 객체가 아님")
+        if tabs.get("ok") is False:
+            raise ValueError(f"상류 실패 응답({tabs.get('reason') or 'ok=false'}) "
+                             f"{str(tabs.get('message') or '').strip()}".strip())
+        if not str(tabs.get("generatedAt") or ""):
+            raise ValueError("generatedAt 없음(응답 형태 이상)")
+        if today not in str(tabs.get("generatedAt")):     # 어제 값으로 신호를 만들지 않는다(기존 동작)
+            raise ValueError(f"생성시각이 오늘 아님({tabs.get('generatedAt')})")
     except Exception as e:
-        report["errors"].append(f"tabs-live 조회 실패: {e}")
-        print(json.dumps(report, ensure_ascii=False))
-        return 1
+        src["tabs_live"] = f"{type(e).__name__}: {e}".strip()[:200]
+        tabs = None
 
-    gen = str(tabs.get("generatedAt") or "")
-    if today not in gen:
-        report["skipped"].append(f"stale_data({gen})")
-        print(json.dumps(report, ensure_ascii=False))
-        return 0
+    market_open = False
+    if tabs is not None:
+        src["tabs_live"] = None
+        market_open = str(tabs.get("marketStatus") or "").upper() == "OPEN"
+        if not args.force and not market_open and (fk_on or hb_on):
+            # 휴장일·장외에 어제 분봉으로 만든 F존/햄버거 신호는 보내지 않는다
+            fk_on = hb_on = False
+            report["skipped"].append(f"market_{tabs.get('marketStatus') or 'unknown'}")
+        if fk_on or args.force:
+            fk = tabs.get("fkZone")
+            if not isinstance(fk, dict):
+                src["fk_zone"] = "fkZone 블록 없음"
+            elif fk.get("ok") is not True:
+                src["fk_zone"] = f"fkZone 실패({str(fk.get('error') or 'ok=false')})"[:160]
+            else:
+                src["fk_zone"] = None
+        if hb_on or args.force:
+            hb = tabs.get("hamburger")
+            if not isinstance(hb, dict):
+                src["hamburger"] = "hamburger 블록 없음"
+            elif hb.get("ok") is not True:
+                note = " ".join(str(x) for x in (hb.get("errors") or []))
+                # '조회 예산 초과'는 정상 동작(다음 폴링에 받는다) → 장애로 보지 않는다
+                src["hamburger"] = None if "예산" in note else f"hamburger 실패({note or 'ok=false'})"[:160]
+            else:
+                src["hamburger"] = None
 
-    market_open = str(tabs.get("marketStatus") or "").upper() == "OPEN"
-    if not args.force and not market_open and (fk_on or hb_on):
-        # 휴장일·장외에 어제 분봉으로 만든 F존/햄버거 신호는 보내지 않는다
-        fk_on = hb_on = False
-        report["skipped"].append(f"market_{tabs.get('marketStatus') or 'unknown'}")
-
-    state = today_state(state_load(), today)
-    fk_ev = detect_fk(tabs, state) if (fk_on or args.force) else []
-    hb_ev = detect_hb(tabs, state) if (hb_on or args.force) else []
-    mt_ev = detect_market(tabs, state, now, allow_index=(mt_reg or args.force)) if (mt_reg or mt_after or args.force) else []
+    fk_ev, hb_ev, mt_ev = [], [], []
+    if tabs is not None:
+        if fk_on or args.force:
+            try:
+                fk_ev = detect_fk(tabs, state)
+            except Exception as e:
+                report["errors"].append(f"F존 감지 실패: {e}")
+                src["fk_zone"] = src.get("fk_zone") or f"F존 감지 예외({e})"[:160]
+        if hb_on or args.force:
+            try:
+                hb_ev = detect_hb(tabs, state)
+            except Exception as e:
+                report["errors"].append(f"햄버거 감지 실패: {e}")
+                src["hamburger"] = src.get("hamburger") or f"햄버거 감지 예외({e})"[:160]
+        if mt_reg or mt_after or args.force:
+            try:
+                # 장이 열려 있을 때만 시세·공시 소스 실패를 장애로 센다(휴장일 빈 응답은 장애가 아니다)
+                mt_ev = detect_market(tabs, state, now, allow_index=(mt_reg or args.force),
+                                      health=(src if market_open else None))
+            except Exception as e:
+                report["errors"].append(f"돌발악재 감지 실패: {e}")
 
     report["events"] = {"fk": len(fk_ev), "hb": len(hb_ev), "mt": len(mt_ev)}
-    if not (fk_ev or hb_ev or mt_ev):
-        print(json.dumps(report, ensure_ascii=False))
-        return 0
+
+    # ── 장애 카운터·경고 문구
+    plan = health_update(state, src, now)
+    report["health"] = dict(plan["summary"], state_store=store_ok)
 
     jobs = []  # (kind, target, items, text) — target: personal | channel
     for part in chunked(fk_ev, MAX_ITEMS_PER_MSG):
@@ -513,9 +689,15 @@ def main():
         jobs.append(("mt", "channel", part, msg_mt_pub(part, now)))
 
     if args.mode == "dry-run":
+        for keys, text in plan["alerts"]:
+            print(f"\n===== 장애 경고 → personal ({','.join(keys)}) =====\n{text}")
+        for keys, text in plan["recovers"]:
+            print(f"\n===== 장애 회복 → personal ({','.join(keys)}) =====\n{text}")
         for kind, target, _, text in jobs:
             print(f"\n===== {kind} → {target} =====\n{text}")
-        report["sent"] = [f"{k}:{tg}" for k, tg, _, _ in jobs]
+        report["sent"] = [f"alert:{','.join(k)}" for k, _ in plan["alerts"]] + \
+                         [f"recover:{','.join(k)}" for k, _ in plan["recovers"]] + \
+                         [f"{k}:{tg}" for k, tg, _, _ in jobs]
         print(json.dumps(report, ensure_ascii=False))
         return 0
 
@@ -523,8 +705,31 @@ def main():
     token = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
     if need_send and (not token or not args.chat):
         report["errors"].append("TELEGRAM_BOT_TOKEN 또는 chat_id 없음 — 발송 불가")
+        # 경고 대기 상태를 되돌려 다음 회차가 다시 시도하게 한다
+        health_revert(state, [k for keys, _ in plan["alerts"] for k in keys])
         print(json.dumps(report, ensure_ascii=False))
         return 1
+
+    # 장애 경고를 일반 알람보다 먼저 보낸다
+    for keys, text in plan["alerts"]:
+        if need_send:
+            try:
+                mid = send_telegram(token, args.chat, text)
+                report["sent"].append({"kind": "alert", "target": "personal", "keys": keys, "message_id": mid})
+            except Exception as e:
+                report["errors"].append(f"장애 경고 발송 실패: {e}")
+                health_revert(state, keys)
+        else:
+            report["sent"].append({"kind": "alert", "target": "personal", "keys": keys, "seeded": True})
+    for keys, text in plan["recovers"]:
+        if need_send:
+            try:
+                mid = send_telegram(token, args.chat, text)
+                report["sent"].append({"kind": "recover", "target": "personal", "keys": keys, "message_id": mid})
+            except Exception as e:
+                report["errors"].append(f"회복 알림 발송 실패(경고 해제는 기록): {e}")
+        else:
+            report["sent"].append({"kind": "recover", "target": "personal", "keys": keys, "seeded": True})
 
     for kind, target, items, text in jobs:
         dest = args.chat if target == "personal" else channel
@@ -542,8 +747,7 @@ def main():
             for e in items:
                 state["fk"][e["code"]] = e["phase"]
         elif kind == "hb":
-            for e in items:
-                state["hb"].append(e["code"])
+            state["hb"].append(e["code"])
         elif target == "channel":
             state["mt_pub"].extend(e["key"] for e in items)
         else:
@@ -556,6 +760,16 @@ def main():
         state_save(state)
     except Exception as e:
         report["errors"].append(f"상태 저장 실패(다음 회차 중복 가능): {e}")
+
+    # 이번에도 알리지 못한 장애가 남아 있으면 1 — 외부 안전망(3연속 실패)이 이어받는다.
+    # 이미 텔레그램으로 알린(또는 하루 상한으로 접은) 장애는 0 — 같은 장애로 피클을 다시 깨우지 않는다.
+    def _settled(key):
+        rec = (state.get("err") or {}).get(key)
+        return isinstance(rec, dict) and bool(rec.get("alerted") or rec.get("muted"))
+
+    unreported = [k for k, v in src.items() if v and not _settled(k)]
+    if unreported:
+        report["errors"].append("장애 미통보: " + ",".join(unreported))
 
     print(json.dumps(report, ensure_ascii=False))
     return 1 if report["errors"] else 0
