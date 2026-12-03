@@ -35142,6 +35142,9 @@ var CSVoice = (function () {
 
 </script>
 <script>
+
+</script>
+<script>
 /* ==== SUMPNG MODULE START ==== */
 /* 📊 본문 요약 표 · 흐름도 PNG (2026-12-03)
    · 본문의 마크다운 표를 그대로 쓰고, 표가 없으면 소제목·불릿에서 핵심 행을 뽑는다.
@@ -35371,17 +35374,20 @@ var CSVoice = (function () {
     var sp = -1;
     for (var i = 5; i <= max && i < t.length; i++) if (t.charAt(i) === ' ') sp = i;
     var cut = sp > 0 ? sp : max;
-    return { title: t.slice(0, cut).trim(), desc: t.slice(cut).trim() };
+    var rest = t.slice(cut).trim();
+    if (rest.length <= 4) return { title: t, desc: '' };   /* '요령'·'정리'처럼 꼬리 한 단어는 제목에 남긴다 */
+    return { title: t.slice(0, cut).trim(), desc: rest };
   }
-  function buildSteps(txt, p) {
+  function buildSteps(txt, p, skipTitle) {
     var lines = String(txt).split(/\r?\n/), nums = [], heads = [];
+    var skip = String(skipTitle || '').trim();
     lines.forEach(function (raw) {
       var t = raw.trim();
       if (!t || /^\|/.test(t) || /^\[📸/.test(t) || /^#\s/.test(t)) return;
       var m = /^(?:STEP\s*\d+|(\d+)[.)]|([①②③④⑤⑥⑦⑧⑨]))\s*(.+)$/i.exec(t);
       if (m) { var v = stripMd(m[3]); if (v.length >= 3) nums.push(v); return; }
       var h = /^#{2,4}\s+(.+)$/.exec(t);
-      if (h) { var hv = stripMd(h[1]); if (hv.length >= 2) heads.push(hv); }
+      if (h) { var hv = stripMd(h[1]); if (hv.length >= 2 && hv !== skip) heads.push(hv); }
     });
     var secs = sections(txt);
     function descOf(title) {
@@ -35401,7 +35407,7 @@ var CSVoice = (function () {
     }
     if (!src.length) src = p.flow.slice();
     return src.slice(0, 4).map(function (t, i) {
-      var st = splitTitle(t, 20);
+      var st = splitTitle(t, 24);
       if (!st.desc) st.desc = descOf(st.title) || descOf(t);
       return { n: i + 1, title: st.title, desc: firstSent(st.desc, 50) };
     });
@@ -35690,7 +35696,7 @@ var CSVoice = (function () {
     if (!txt || !txt.trim()) { say('먼저 본문을 만들거나 [📥 피클 초안]을 불러와 주세요.'); return; }
     var p = prof(), d = today(), t = titleOf(txt, p);
     var tbl = buildRows(txt, p);
-    var steps = buildSteps(txt, p);
+    var steps = buildSteps(txt, p, t);
     var ha = drawA(p, t, tbl, d);
     var hb = drawB(p, t, steps, d);
     var grid = document.getElementById('sumPngGrid');
