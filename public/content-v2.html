@@ -1509,6 +1509,10 @@
   .tagstrip .tg{font-size:12px;font-weight:800;color:#3a2c10;background:#f6e199;border-radius:999px;padding:3px 9px;border:1px solid #e8cf8a}
   .outwhite{padding:16px 15px;background:#ffffff;color:#1f2937;max-height:72vh;overflow:auto}
   .outwhite .wbnote{font-size:11.5px;color:#64748b;margin:0 0 12px;font-weight:700;line-height:1.6}
+  /* 📑 흰종이 미리보기 상단 — 폰에서 길게 눌러 선택·복사하지 않도록 한 번에 전체 선택·복사(2026-12-04) */
+  .outwhite .wbselect{position:sticky;top:-16px;z-index:4;display:block;margin:-16px -15px 12px;padding:8px 10px 9px;background:#fff7e6;border-bottom:1px solid #e5d8bd}
+  .outwhite .wbselect .hint{display:block;margin-top:5px;font-size:11px;line-height:1.5;color:#8a7a5c;font-weight:700}
+  .outwhite .wbody{-webkit-user-select:text;user-select:text}
   .outwhite img{max-width:100%}
   .cvrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
   .cvrow input{flex:1 1 150px;min-width:0}
@@ -3440,7 +3444,9 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
           <div class="outcore" id="outCore">
             <button class="btn small tistory" id="copyTistoryBtn" type="button" title="티스토리 글쓰기(HTML 모드·기본 모드)에 붙여넣어도 색·형광펜·표·인용구가 깨지지 않도록 인라인 스타일을 맞춘 HTML로 복사합니다">📋 티스토리 서식 복사</button>
             <button class="btn small" id="copyFoxBtn" type="button" title="본문 서식 + 본문에 배치된 여우 스티커 이미지까지 한 번에 복사합니다(네이버 에디터용)">📋 글+이모티콘 복사</button>
+            <button class="btn small naver" id="naverSummaryBtn" type="button" title="피클이 오늘 시간대별로 써 둔 네이버 요약본(data/content_auto_latest.json → blog.naver)을 제목·본문·태그까지 이 화면에 불러옵니다 — 바로 [📋 네이버 서식 복사]를 누르면 됩니다">🟢 네이버 요약본</button>
             <button class="btn small primary" id="naverFmtBtn" type="button" title="마크다운 기호 없이 소제목(h2·h3)·굵게·표·구분선이 살아 있는 HTML로 복사하고, 붙여넣을 곳이 서식을 못 받으면 깨끗한 텍스트로 떨어집니다">📋 네이버 서식 복사</button>
+            <button class="btn small" id="todayPhotosBtn" type="button" title="오늘 장전 원고에 쓰는 사진 3장(여우 대표사진 740×486 · 수급 그래프 · 섹터 그래프)을 한 번에 내려받습니다 — 네이버·티스토리 에디터에 바로 올리세요">📥 오늘 사진 3장 받기</button>
             <button class="btn small ghost" id="whitePrevBtn2" type="button" aria-pressed="false" title="흰 종이(네이버 블로그) 배경에서 본문이 어떻게 보이는지 바로 확인합니다">📄 흰종이 미리보기</button>
             <button class="btn small primary" id="blogToShortsBtn" type="button" title="이 글을 50초 5컷 쇼츠 대본으로 바꿔 복사하고, 📱 쇼츠 탭 대본 칸과 🎬 웹 영상 생성기에 바로 넣습니다">📱 쇼츠로</button>
             <button class="btn small" id="tagCopyBtn" type="button" title="검색 태그 10개를 만들어 한 번에 복사합니다(SEO 태그가 있으면 그 값을 씁니다)">🏷️ 태그 10개</button>
@@ -11501,42 +11507,71 @@ var CSVoice = (function () {
       return !el || !!el.checked;
     }
     function ytBlock(flavor){ return ytOn() ? ytBoxHtml(flavor) : ''; }
+    /* 🧹 클립보드 HTML 정리(2026-12-04) — 삼성 브라우저 → 네이버 스마트에디터 ONE 에서 첫 이모지(🦊) 뒤가 끊기던 문제.
+       · 바깥 <div> 래퍼를 두지 않고 <p>·<h2>·<h3>·<table>·<blockquote> 블록만 최상위로 내보낸다.
+       · 블록 '사이'의 공백 텍스트노드만 걷어 낸다 — <p> 안의 띄어쓰기·인라인 태그 사이 공백은 그대로 둔다. */
+    function pasteHtmlOf(inner){
+      var s = String(inner == null ? '' : inner)
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/[\u200b\u200c\u200d\ufeff]/g, '')
+        .replace(/\r\n?/g, '');
+      try {
+        var host = document.createElement('div');
+        host.innerHTML = s;
+        Array.prototype.slice.call(host.childNodes).forEach(function (n) {
+          if (n.nodeType === 3 && !String(n.nodeValue || '').trim()) host.removeChild(n);
+        });
+        s = host.innerHTML;
+      } catch (e) { s = s.replace(/>\n+</g, '><'); }
+      return s.replace(/^\s+|\s+$/g, '');
+    }
     function copyRich(md, okMsg, flavor){
       flavor = flavor === 'tistory' ? 'tistory' : 'naver';
       /* 📋 복사본에는 <img> 를 절대 넣지 않는다 — 외부 이미지가 섞이면 네이버 스마트에디터가 글 등록(발행)을 막는다.
          마지막에 한 번 더 걷어 내 어떤 경로로 남은 이미지도 클립보드로 나가지 않게 한다. */
-      var inner = mdToHtml(md, flavor, { copy: true }).replace(/<img\b[^>]*>/gi, '');
-      var html = '<div style="font-family:-apple-system,BlinkMacSystemFont,\'Malgun Gothic\',\'맑은 고딕\',sans-serif;font-size:14px;line-height:1.85;color:#1f2937;background-color:#ffffff">' + inner + ytBlock(flavor) + '</div>';
+      var inner = pasteHtmlOf(mdToHtml(md, flavor, { copy: true }).replace(/<img\b[^>]*>/gi, ''));
+      /* 바깥 <div> 래퍼 없이 블록만 넘긴다(윗줄 글꼴은 각 블록이 이미 인라인으로 갖고 있다) */
+      var html = inner + pasteHtmlOf(ytBlock(flavor));
       var plain = mdToPlain(md);
       var DEMOTE = '서식 복사가 차단되어 일반 텍스트로 복사했습니다.';
-      function done(){ toast(okMsg || '네이버 서식(HTML)으로 복사했습니다. 스마트에디터에 바로 붙여넣으세요.'); }
-      function fallback(){
+      function done(msg){ toast(msg || okMsg || '네이버 서식(HTML)으로 복사했습니다. 스마트에디터에 바로 붙여넣으세요.'); }
+      /* 1️⃣ 화면에 실제로 그려진 DOM 을 선택해 execCommand('copy') — 삼성 브라우저는 ClipboardItem(text/html)을
+         네이버 에디터에 넘길 때 첫 이모지 뒤를 끊는다. 렌더링된 선택 복사는 그 경로를 거치지 않는다.
+         (display:none·화면 밖 -9999px 이 아니라 화면 안에 투명하게 그려야 삼성 브라우저가 확실히 복사한다) */
+      function domCopy(){
+        var ok = false, host = null, sel = null;
         try {
-          var host = document.createElement('div');
+          host = document.createElement('div');
           host.setAttribute('contenteditable', 'true');
-          host.style.cssText = 'position:fixed;left:-9999px;top:0;width:100%;max-width:560px;opacity:0;pointer-events:none';
+          host.setAttribute('aria-hidden', 'true');
+          host.style.cssText = 'position:fixed;left:0;top:0;width:min(100vw,720px);max-height:60vh;overflow:hidden;' +
+            'opacity:0.01;z-index:-1;pointer-events:none;background-color:#ffffff;color:#1f2937;' +
+            'font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic","맑은 고딕",sans-serif;font-size:14px;line-height:1.85';
           host.innerHTML = html;
           document.body.appendChild(host);
           var rng = document.createRange();
           rng.selectNodeContents(host);
-          var sel = window.getSelection();
+          sel = window.getSelection();
           sel.removeAllRanges(); sel.addRange(rng);
-          var ok = document.execCommand('copy');
-          sel.removeAllRanges();
-          document.body.removeChild(host);
-          if (ok) done(); else copyText(plain, DEMOTE);
-        } catch(e){ copyText(plain, DEMOTE); }
+          ok = document.execCommand('copy');
+        } catch(e){ ok = false; }
+        try { if (sel) sel.removeAllRanges(); } catch(e){}
+        try { if (host && host.parentNode) host.parentNode.removeChild(host); } catch(e){}
+        return !!ok;
       }
+      function plainCopy(){ copyText(plain, DEMOTE); }
+      if (domCopy()){ done(); return; }
+      /* 2️⃣ execCommand 가 막힌 브라우저 — ClipboardItem(text/html + text/plain) */
       try {
         if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write){
           var blobHtml = new Blob([html], { type: 'text/html' });
           var blobText = new Blob([plain], { type: 'text/plain' });
           navigator.clipboard.write([new ClipboardItem({ 'text/html': blobHtml, 'text/plain': blobText })])
-            .then(done).catch(fallback);
+            .then(function(){ done(); }).catch(plainCopy);
           return;
         }
       } catch(e){}
-      fallback();
+      plainCopy();
     }
     return { mdToHtml: mdToHtml, mdToPlain: mdToPlain, copyRich: copyRich, ytBoxHtml: ytBoxHtml, ytBlock: ytBlock, ytOn: ytOn };
   })();
@@ -11605,9 +11640,15 @@ var CSVoice = (function () {
     var box = $('#outWhite');
     if (!box || box.hidden) return;
     var txt = currentDraftText();
-    if (!txt || !txt.trim()){ box.innerHTML = '<p class="wbnote">아직 본문이 없습니다 — [AI 본문 생성]을 먼저 눌러 주세요.</p>'; return; }
-    box.innerHTML = '<p class="wbnote">📄 흰 바탕 미리보기 — 서식은 복사본과 같습니다. 다만 <b>여우 스티커·사진은 이 화면에만 보이고</b>, 복사본에는 <b>[🦊 여우 이미지 자리]·[📷 사진 자리] 글</b>로만 들어갑니다(외부 이미지가 섞이면 네이버 글이 등록되지 않습니다). 자리마다 <b>[🔍 무료 사진 찾기]·[🎨 그림 카드 만들기]</b>로 바로 준비하세요.</p>' +
-      RICH.mdToHtml(txt, 'naver') + RICH.ytBlock('naver');
+    /* 📑 본문은 #outWhiteBody 한 덩어리로 감싸다 — 폰에서 [전체 선택·복사]가 이 영역만 잡는다(안내문·버튼은 제외) */
+    function frame(inner){
+      return '<div class="wbselect"><button type="button" id="whiteSelectAllBtn" class="btn small primary">📑 한 번에 전체 선택·복사</button>' +
+        '<span class="hint">누르면 본문이 통째로 선택됩니다 — 자동 복사가 막히면 뜬 <b>복사</b>만 누르세요.</span></div>' +
+        inner;
+    }
+    if (!txt || !txt.trim()){ box.innerHTML = frame('<p class="wbnote">아직 본문이 없습니다 — [AI 본문 생성]을 먼저 눌러 주세요.</p>'); return; }
+    box.innerHTML = frame('<p class="wbnote">📄 흰 바탕 미리보기 — 서식은 복사본과 같습니다. 다만 <b>여우 스티커·사진은 이 화면에만 보이고</b>, 복사본에는 <b>[🦊 여우 이미지 자리]·[📷 사진 자리] 글</b>로만 들어갑니다(외부 이미지가 섞이면 네이버 글이 등록되지 않습니다). 자리마다 <b>[🔍 무료 사진 찾기]·[🎨 그림 카드 만들기]</b>로 바로 준비하세요.</p>' +
+      '<div id="outWhiteBody" class="wbody">' + RICH.mdToHtml(txt, 'naver') + RICH.ytBlock('naver') + '</div>');
   }
   (function(){
     var b = $('#whitePrevBtn'), box = $('#outWhite');
@@ -11622,6 +11663,31 @@ var CSVoice = (function () {
     });
     var y = $('#ytBoxOn');
     if (y) y.addEventListener('change', renderWhitePreview);
+    /* 📑 한 번에 전체 선택·복사 — 폰에서 길게 눌러 드래그하지 않아도 되게 본문(#outWhiteBody)을 통째로 선택하고
+       곧바로 execCommand('copy')를 시도한다. 자동 복사가 막히면 선택이 남아 있어 '복사' 버튼 한 번이면 된다. */
+    box.addEventListener('click', function (e) {
+      var t = e.target;
+      var btn = (t && t.closest) ? t.closest('#whiteSelectAllBtn') : null;
+      if (!btn) return;
+      e.preventDefault();
+      var body = document.getElementById('outWhiteBody');
+      if (!body){ toast('복사할 본문이 없습니다 — 먼저 본문을 만들어 주세요.'); return; }
+      var sel = window.getSelection(), rng = document.createRange();
+      var ok = false;
+      try {
+        rng.selectNodeContents(body);
+        sel.removeAllRanges(); sel.addRange(rng);
+        ok = document.execCommand('copy');
+      } catch (e0) { ok = false; }
+      if (ok){
+        try { sel.removeAllRanges(); } catch (e1) {}
+        btn.textContent = '📑 복사됨 ✓';
+        setTimeout(function(){ btn.textContent = '📑 한 번에 전체 선택·복사'; }, 2400);
+        toast('📑 흰종이 본문을 서식째 복사했습니다 — 네이버 스마트에디터에 붙여넣으세요.');
+      } else {
+        toast('📑 본문을 전체 선택했습니다 — 화면에 뜬 [복사] 버튼을 한 번만 눌러 주세요.', 5400);
+      }
+    });
     var t = $('#outText');
     if (t && window.MutationObserver){
       var mo = new MutationObserver(function(){ renderWhitePreview(); });
@@ -15643,9 +15709,13 @@ var CSVoice = (function () {
     return d.indexOf(feedToday()) === 0;
   }
   function feedBlogFormNo(slot){ return (slot === 'pre') ? 5 : 6; }
-  function feedApplyBlog(node, force){
+  function feedApplyBlog(node, force, mode){
     var b = (node && node.blog) || null;
-    if (!b || !String(b.markdown || '').trim()) return { ok: false, why: 'no-blog' };
+    /* 🟢 네이버 요약본 모드(2026-12-04) — 티스토리 풀버전(blog.markdown) 대신 blog.naver 원고를 올린다.
+       원고 첫 줄이 네이버 제목(생성 규칙)이라 제목 칸으로 보내고 본문에서는 뺀다. */
+    var naverMode = (mode === 'naver');
+    var naverRaw = String((b && b.naver) || '').trim();
+    if (naverMode ? !naverRaw : (!b || !String(b.markdown || '').trim())) return { ok: false, why: naverMode ? 'no-naver' : 'no-blog' };
     /* ✍️ 생활·수익 화면에서는 주식 시황 초안을 올리지 않는다 — 열자마자 채우기·다시 불러오기 모두(2026-12-03).
        생활·수익 글은 [🤖 AI 본문 생성]으로만 쓴다(섞이면 반도체 본문이 생활 글에 남는다). */
     try {
@@ -15664,19 +15734,34 @@ var CSVoice = (function () {
     try { renderStyle(); } catch (e) {}
     var title = String(b.title || '').trim();
     var body = String(b.markdown || '');
-    if (title && !/^#{1,3}\s/.test(body)) body = '## ' + title + '\n\n' + body;
+    if (naverMode){
+      var nlines = naverRaw.split('\n'), nf = 0;
+      while (nf < nlines.length && !String(nlines[nf] || '').trim()) nf++;
+      var nhead = String(nlines[nf] || '').trim();
+      if (nhead && nhead.charAt(0) !== '#' && nhead.length <= 120){
+        title = nhead;
+        body = nlines.slice(nf + 1).join('\n').replace(/^\s*\n+/, '');
+      } else {
+        title = title || nhead;
+        body = naverRaw;
+      }
+    } else if (title && !/^#{1,3}\s/.test(body)) body = '## ' + title + '\n\n' + body;
     if (title && topicEl){
       topicEl.value = title;
       try { topicEl.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
     }
-    state.titles = [{ type: '피클 초안', text: title || '오늘 시황' }];
+    state.titles = [{ type: naverMode ? '🟢 네이버 요약본' : '피클 초안', text: title || '오늘 시황' }];
     state.titleIdx = 0;
     try { renderTitles(); } catch (e) {}
     try {
-      fillBlogOutput(title, getForm(state.selectedFormId), body, '📥 피클 초안 · ' + (node.slotLabel || feedSlotWord(slot)));
+      /* 네이버 요약본은 이미 자기 꼬리말(링크·면책)을 갖고 있다 — affilAuto 가 도구 블록을 덧붙이지 않게 표시 */
+      if (naverMode) window.CS2_APPLY_MODE = 'naver';
+      fillBlogOutput(title, getForm(state.selectedFormId), body,
+        (naverMode ? '🟢 네이버 요약본 · ' : '📥 피클 초안 · ') + (node.slotLabel || feedSlotWord(slot)));
     } catch (e) { return { ok: false, why: 'render' }; }
+    finally { try { window.CS2_APPLY_MODE = ''; } catch (eM) {} }
     var tags = (b.tags || []).filter(Boolean);
-    if (tags.length){ try { renderSeo({ keywords: tags, hashtags: tags }, '피클 초안'); } catch (e) {} }
+    if (tags.length){ try { renderSeo({ keywords: tags, hashtags: tags }, naverMode ? '네이버 요약본' : '피클 초안'); } catch (e) {} }
     try { cvReload(false); } catch (e) {}
     /* 🦊 3초 요약 카드도 새 초안으로 다시 그린다 — 이전 초안 제목을 따라가던 값만 비우고 새 제목을 쓴다
        (직접 써 둔 문장·표지 제목은 그대로 둔다) */
@@ -15693,7 +15778,7 @@ var CSVoice = (function () {
     } catch (eWk) { window.CS2_FEED_WEEKEND = null; }
     /* 📥 이 본문은 '피클 자동 시황 초안' — ✍️ 로 넘어갈 때 걷어 낼 수 있게 표시한다 */
     try { if (window.CS2_AUTO_STOCK) { window.CS2_AUTO_STOCK.on = true; window.CS2_AUTO_STOCK.snap = null; } } catch (eAS2) {}
-    return { ok: true, slot: slot, title: title, chars: body.length, tags: tags.length, charts: (b.chartFiles || []) };
+    return { ok: true, slot: slot, title: title, chars: body.length, tags: tags.length, charts: (b.chartFiles || []), naver: naverMode };
   }
   function feedApplyShorts(node, force, quiet){
     var s = (node && node.shorts) || null;
@@ -15925,6 +16010,34 @@ var CSVoice = (function () {
       return { title: title, tags: (s.hashtags || []), date: String(node.date || ''),
         slot: String(s.slot || node.slot || ''), slotLabel: String(node.slotLabel || ''), sample: true };
     }).catch(function () { return null; });
+  };
+  /* 🟢 네이버 요약본 — 지금 슬롯(없으면 latestSlot → 장전 → 통합마감 → 점심·정규마감 순)의 blog.naver 를 본문에 올린다(2026-12-04).
+     · 원고 첫 줄이 네이버 제목이라 제목 칸으로 보내고, 본문·흰종이 미리보기·자가진단까지 한 번에 갱신한다.
+     · 오늘자 요약본이 없으면 가장 최근 사본을 올리되 stale 로 알린다(값을 지어내지 않는다). */
+  window.CS2_FEED_NAVER = function (slotWanted) {
+    return feedFetch(true).then(function (j) {
+      var order = [];
+      function add(k){ k = String(k || ''); if (k && order.indexOf(k) < 0) order.push(k); }
+      add(slotWanted);
+      try { add(window.CS2_LAST_SLOT_LOAD && window.CS2_LAST_SLOT_LOAD.slot); } catch (e0) {}
+      add(j && (j.latestSlot || j.slot));
+      add('pre'); add('after'); add('noon'); add('lunch'); add('close'); add('weekend');
+      var todayNode = null, anyNode = null;
+      for (var i = 0; i < order.length; i++){
+        var nd = feedNode(j, order[i]);
+        if (!nd || !nd.blog || !String(nd.blog.naver || '').trim()) continue;
+        if (feedIsToday(nd)){ todayNode = nd; break; }
+        if (!anyNode) anyNode = nd;
+      }
+      var node = todayNode || anyNode;
+      if (!node) return { ok: false, why: 'no-naver', slots: (j && j.slots) ? Object.keys(j.slots) : [] };
+      var r = feedApplyBlog(node, true, 'naver');
+      if (!r.ok) return r;
+      r.date = String(node.date || '');
+      r.stale = !todayNode;                       /* 오늘 것이 아니라 이전 사본을 올린 경우 */
+      r.slotLabel = String(node.slotLabel || feedSlotWord(node.slot || ''));
+      return r;
+    });
   };
   /* ---------- ⚡ ?go=shorts — 쇼츠 생성 직전 자동 세팅 ----------
      `?go=shorts` 로 열면 한 번에 ① 📱 쇼츠 스튜디오 탭 ② slots.after(없으면 latestSlot)의 쇼츠 대본을
@@ -20103,6 +20216,8 @@ var CSVoice = (function () {
     return i < 0 ? '' : t.slice(i).replace(/\s+$/, '');
   }
   function affilAuto(txt){
+    /* 🟢 네이버 요약본(blog.naver)은 자기 꼬리말(링크 3개·면책)을 이미 갖고 있다 — 도구·제휴 블록을 덧붙이지 않는다(2026-12-04) */
+    if (window.CS2_APPLY_MODE === 'naver') return String(txt == null ? '' : txt);
     /* 🧰 무료 도구(1초 체커·특가 레이더·네이버 링크) 꼬리말은 🦊 폭스시그널 글에만 붙는다.
        ✍️ 생활·수익(경제·도서·특가·리뷰·여행) 본문에는 주식 도구 홍보가 들어가면 안 된다(2026-11-29). */
     var foxCtx = true;
@@ -37095,6 +37210,86 @@ var CSVoice = (function () {
   var w2 = document.getElementById('whitePrevBtn2');
   var w1 = document.getElementById('whitePrevBtn');
   var box = document.getElementById('outWhite');
+  /* 🟢 네이버 요약본 — 피클이 써 둔 blog.naver 를 제목·본문·흰종이 미리보기·자가진단까지 올린다(2026-12-04).
+     올린 뒤 바로 [📋 네이버 서식 복사]를 누를 수 있게 본문 영역으로 이동한다. */
+  var ns = document.getElementById('naverSummaryBtn');
+  if (ns) ns.addEventListener('click', function () {
+    if (ns.disabled) return;
+    if (!window.CS2_FEED_NAVER){ say('초안 불러오기 도구를 찾지 못했습니다 — [📥 피클 최신 초안 다시 불러오기]로 먼저 확인해 주세요.'); return; }
+    var label = ns.textContent;
+    ns.disabled = true; ns.textContent = '🟢 불러오는 중…';
+    function done(){ ns.disabled = false; ns.textContent = label; }
+    window.CS2_FEED_NAVER().then(function (r) {
+      if (r && r.ok){
+        var where = String(r.slotLabel || '') +
+          (r.stale ? ' · ' + String(r.date || '').slice(5, 10).replace('-', '/') + ' 사본' : '');
+        say('🟢 네이버 요약본을 불러왔습니다(' + where + ') — 본문 ' +
+          Number(r.chars || 0).toLocaleString('ko-KR') + '자 · 바로 [📋 네이버 서식 복사]를 누르세요.');
+        try { var oc = document.getElementById('outCard'); if (oc) oc.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+      } else if (r && r.why === 'life-view'){
+        say('🟢 네이버 요약본은 🦊 폭스시그널 탭의 주식 시황 글입니다 — ✍️ 생활·수익에서는 [🤖 AI 본문 생성]으로 쓰세요.');
+      } else {
+        say('점심/정규마감은 쇼츠 전용이라 네이버 요약본이 없습니다. 장전 또는 통합마감에서 불러와 주세요.');
+      }
+      done();
+    }).catch(function () {
+      say('네이버 요약본을 읽지 못했습니다 — data/content_auto_latest.json 이 아직 없거나 형식이 다릅니다.');
+      done();
+    });
+  });
+  /* 📥 오늘 사진 3장 받기 — 여우 대표사진 + 수급 그래프 + 섹터 그래프(2026-12-04).
+     · data/ 에 미러해 둔 정적 파일을 fetch → Blob → <a download> 로 순서대로 저장한다(모바일 저장소에 바로 들어간다).
+     · fetch 가 막히면(404·오프라인) 새 탭으로 원본을 열어 저장 메뉴로 내려받게 한다 — 콘솔 오류는 남기지 않는다. */
+  var tpb = document.getElementById('todayPhotosBtn');
+  if (tpb) tpb.addEventListener('click', function () {
+    if (tpb.disabled) return;
+    var LIST = [
+      { url: './data/fox_official_1.jpg', name: 'fox_official_1.jpg', label: '여우 대표사진' },
+      { url: './data/blog_flow_latest.png', name: 'flow.png', label: '수급 그래프' },
+      { url: './data/blog_sectors_latest.png', name: 'sectors.png', label: '섹터 그래프' }
+    ];
+    var label = tpb.textContent, fail = [], i = 0;
+    tpb.disabled = true;
+    function end(){ tpb.disabled = false; tpb.textContent = label; }
+    function saveBlob(blob, name){
+      var u = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = u; a.download = name; a.rel = 'noopener';
+      a.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(a);
+      try { a.click(); } catch (e) {}
+      setTimeout(function(){
+        try { if (a.parentNode) a.parentNode.removeChild(a); } catch (e) {}
+        try { URL.revokeObjectURL(u); } catch (e) {}
+      }, 6000);
+    }
+    function next(){
+      if (i >= LIST.length){
+        if (fail.length){
+          say('📥 사진 ' + (LIST.length - fail.length) + '장을 받았습니다 — ' + fail.join(' · ') + '는 새 탭에서 저장해 주세요.', 5600);
+        } else {
+          say('📥 오늘 사진 3장을 모두 내려받았습니다 — 여우 대표사진 · 수급 그래프 · 섹터 그래프.', 4600);
+        }
+        end();
+        return;
+      }
+      var it = LIST[i++];
+      tpb.textContent = '📥 ' + i + '/' + LIST.length + ' 받는 중…';
+      fetch(it.url, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.blob();
+      }).then(function (b) {
+        if (!b || !b.size) throw new Error('empty');
+        saveBlob(b, it.name);
+      }).catch(function () {
+        fail.push(it.label);
+        try { window.open(it.url, '_blank', 'noopener'); } catch (e) {}
+      }).then(function () {
+        setTimeout(next, 750);
+      });
+    }
+    next();
+  });
   if (w2 && w1) w2.addEventListener('click', function () {
     w1.click();
     var on = !!(box && !box.hidden);
