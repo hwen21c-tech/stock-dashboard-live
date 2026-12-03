@@ -2478,8 +2478,12 @@
       shots = String(body).split('\n').filter(function (l) { return l.trim().length > 2; }).slice(0, 6);
     }
     var payload = {
-      v: 1, at: new Date().toISOString(),
-      dept: a.dept, kind: a.kind || '',
+      v: 2, at: new Date().toISOString(),
+      /* 🧹 부서·카테고리·지시문을 함께 넘긴다 — 스튜디오가 이 값으로 '증시 초안인지 생활 초안인지'를
+         판단해 ✍️ 생활·수익으로 갈지 정한다(2026-12-03). 없으면 예전처럼 증시 화면에 그대로 얹혀
+         야간선물 기준선 같은 시황 값이 생활 글에 섞인다. */
+      dept: a.dept || '', cat: a.cat || '', catLabel: a.catLabel || '',
+      kind: a.kind || '', request: a.request || '',
       title: (rep.title || a.title || '').replace(/^\[폭스기자\]\s*/, ''),
       headline: rep.headline || a.headline || '',
       body: body,

@@ -80,6 +80,28 @@ def static_checks():
     check('id="errFocus"' in h, 'STATIC 활동 로그 상단 오류 요약 영역', '#errFocus')
     check("$('cErrBox').addEventListener('click', showErrors)" in a, 'STATIC 오류 배지 클릭 → showErrors 연결')
     check('clearResolvedNetErrors' in a and 'state.connOk' in a, 'STATIC 연결 계열 오류 해소 · 연결됨 표시 복구')
+    # 🦊 스튜디오 핸드오프 격리(2026-12-03) — 부서·카테고리를 함께 넘겨야 생활 초안이 증시 화면에 얹히지 않는다
+    check("cat: a.cat || ''" in a and "request: a.request || ''" in a and 'v: 2' in a,
+          'STATIC 핸드오프 payload · dept/cat/request 포함')
+    cv2 = os.path.join(PUBLIC, 'content-v2.html')
+    pv2 = os.path.join(WS, 'deploy_repo', 'preview-content-v2.html')
+    for label, pth in (('content-v2', cv2), ('preview-content-v2', pv2)):
+        src = open(pth, encoding='utf-8').read() if os.path.exists(pth) else ''
+        check('CS2_FOX_DRAFT' in src and '__CS2_SKIP_BOOT_FOX' in src,
+              'STATIC %s · 핸드오프 격리(CS2_FOX_DRAFT · boot 가드)' % label)
+        check("stockGuard = 'life'" in src, 'STATIC %s · 생성 payload 생활 가드' % label)
+        # content-v2 는 프롬프트를 서버가 만들므로 rhythmOnly 는 서버 검사에서 본다(아래).
+        if label == 'preview-content-v2':
+            check('rhythmOnly' in src, 'STATIC %s · 블로거 양식은 말투·호흡만(rhythmOnly)' % label)
+        check('id="fcArtBtn"' in src, 'STATIC %s · 📥 폭스 컴퍼니 산출물 불러오기 버튼' % label)
+    srv_js = open(os.path.join(ROOT, 'api', 'content-ai.js'), encoding='utf-8').read()
+    check('function lifeStockGuard' in srv_js and 'STOCK_ONLY_KEYS' in srv_js,
+          'STATIC 서버 이중 방어 · lifeStockGuard(증시 값 제거)')
+    check('const styleRhythmOnly' in srv_js and 'opts.rhythmOnly' in srv_js,
+          'STATIC 서버 · 생활 카테고리에서 양식 구성 뼈대 미주입')
+    fc3 = open(os.path.join(ROOT, 'lib', 'fox-company-v3.js'), encoding='utf-8').read()
+    check('function reviewIntent' in fc3 and 'sameProductBlogs' in fc3 and 'researchBlogCount' in fc3,
+          'STATIC 리서치 동일 상품 · 체험단 조건 파서')
 
 
 # ────────────────────────────── UNIT ──────────────────────────────
@@ -126,6 +148,70 @@ def unit_content_plan():
     for (task, exp), plan in zip(CASES, plans):
         diffs = ['%s=%r(기대 %r)' % (k, plan.get(k), v) for k, v in exp.items() if plan.get(k) != v]
         check(not diffs, 'UNIT contentPlan “%s”' % task[:34], ', '.join(diffs) if diffs else json.dumps({k: plan.get(k) for k in exp}, ensure_ascii=False))
+
+
+def _run_unit_case(name, timeout=120):
+    node = find_node()
+    script = os.path.join(ROOT, 'scripts', 'fox_unit_cases.cjs')
+    try:
+        out = subprocess.run([node, script, name], capture_output=True, text=True, timeout=timeout,
+                             env=dict(os.environ, NODE_PATH=os.path.join(ROOT, 'node_modules')))
+    except Exception as e:  # noqa
+        bad('UNIT %s 실행' % name, str(e))
+        return None
+    if out.returncode != 0:
+        bad('UNIT %s 실행' % name, (out.stderr or '')[-300:])
+        return None
+    try:
+        return json.loads(out.stdout.strip().splitlines()[-1])
+    except Exception as e:  # noqa
+        bad('UNIT %s JSON' % name, '%s · %s' % (e, out.stdout[-200:]))
+        return None
+
+
+def unit_research_product_blogs():
+    """리서치 — '상품 1개 고르고 동일 제품 블로그 N개' → 같은 상품만, 모자라면 정직하게."""
+    d = _run_unit_case('research')
+    if not d:
+        return
+    full = d.get('full') or {}
+    short = d.get('short') or {}
+    calls = d.get('fullCalls') or {}
+    check(full.get('ok') and '실측 상품 1개' in (full.get('prodHeading') or ''),
+          'UNIT 리서치 · [실측 상품 1개] 섹션', (full.get('prodHeading') or '')[:40])
+    check('동일 상품 블로그 5개' in (full.get('blogHeading') or ''),
+          'UNIT 리서치 · 요청한 5개 그대로', full.get('blogHeading') or '')
+    check(len(full.get('blogBullets') or []) == 5, 'UNIT 리서치 · 블로그 #1~#5 번호·링크',
+          '%d건' % len(full.get('blogBullets') or []))
+    nq = calls.get('naver') or []
+    check(bool(nq) and all(('빅토리아' in q or '나눔접시' in q) for q in nq),
+          'UNIT 리서치 · 블로그 검색어가 상품명만(넓은 키워드 0건)', ' / '.join(nq))
+    check(all(('빅토리아' in q or '나눔접시' in q) for q in ((d.get('shortCalls') or {}).get('naver') or [])),
+          'UNIT 리서치 · 부족할 때도 다른 키워드로 채우지 않음', ' / '.join((d.get('shortCalls') or {}).get('naver') or []))
+    check('동일 상품 블로그 2개' in (short.get('blogHeading') or '') and '부족' in (short.get('blogHeading') or ''),
+          'UNIT 리서치 · 모자라면 확인된 개수만 + 부족 표기', (short.get('blogHeading') or '')[:44])
+    cau = ' '.join(short.get('cautions') or [])
+    check('다른 제품 블로그로 채우지 않았습니다' in cau, 'UNIT 리서치 · 다른 제품으로 채우지 않음 안내')
+    check(all('테스트 블로그' in b or '빅토리아' in b or '나눔접시' in b for b in (full.get('blogBullets') or [])),
+          'UNIT 리서치 · 다른 제품 블로그 0건')
+
+
+def unit_review_conditions():
+    """체험단 — '리스트 10개 · 배송형 · 얼굴노출 없음' → 10건 배송형, 동탄/4인 가족 문구 없음."""
+    d = _run_unit_case('review')
+    if not d:
+        return
+    check(d.get('ok') and d.get('count') == 10, 'UNIT 체험단 · 지시한 10건', '%s건' % d.get('count'))
+    check(d.get('types') == ['배송형'], 'UNIT 체험단 · 배송형만(방문형 0건)', ','.join(d.get('types') or []))
+    check(d.get('faceRequired') == 0, 'UNIT 체험단 · 얼굴노출 캠페인 0건', '%s건' % d.get('faceRequired'))
+    check(not d.get('hasDongtan'), 'UNIT 체험단 · 동탄 문구 미노출')
+    check(not d.get('hasFamilyPhrase'), 'UNIT 체험단 · 4인 가족·초등·유아 문구 미노출')
+    hs = d.get('headings') or []
+    check(any('지금 지원할 10건' in h for h in hs) and not any('TOP 5' in h for h in hs),
+          'UNIT 체험단 · TOP 5 하드코딩 제거(동적 개수)', ' / '.join(h[:18] for h in hs[:2]))
+    check(all('TOP 5' not in x for x in (d.get('summary') or [])), 'UNIT 체험단 · 요약에도 TOP 5 없음')
+    al = ' '.join(d.get('applyLines') or [])
+    check('얼굴은 사진에 담지 않고' in al, 'UNIT 체험단 · 신청 한마디에 얼굴 미노출 반영')
 
 
 # ────────────────────────────── E2E ──────────────────────────────
@@ -392,6 +478,8 @@ def main():
     print('== 폭스 컴퍼니 회귀 검증 ==', flush=True)
     static_checks()
     unit_content_plan()
+    unit_research_product_blogs()
+    unit_review_conditions()
 
     srv = None
     target = url

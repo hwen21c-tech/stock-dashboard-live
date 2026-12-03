@@ -3314,6 +3314,12 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
   </details>
     </div>
 
+    <style>html[data-cs-view="fox"] .fcdraft{display:none!important}</style>
+    <div class="lifedraft fcdraft" id="fcArtBox">
+      <button class="btn small primary" id="fcArtBtn" type="button" title="폭스 컴퍼니 부서 산출물(리서치·콘텐츠·체험단·비서)을 읽어 주제·참고 자료를 채우고 카테고리를 자동으로 맞춥니다 — 증시 산출물은 🦊 폭스시그널 탭 몫이라 제외합니다">📥 폭스 컴퍼니 산출물 불러오기</button>
+      <select id="fcArtSel" aria-label="최근 부서 산출물 고르기" hidden style="max-width:100%;font:11.5px/1.4 inherit;background:#0e1726;color:#e8edf5;border:1px solid #2a3a52;border-radius:8px;padding:5px 7px"></select>
+      <span class="lds" id="fcArtState">부서 산출물 → 이 글로 (증시 산출물 제외)</span>
+    </div>
     <div class="field" style="margin-top:8px">
       <label class="flabel" for="topic">주제 · 키워드</label>
       <input type="text" id="topic" placeholder="예) 동탄 아이랑 갈 만한 실내 키즈카페 3곳" maxlength="80">
@@ -8858,10 +8864,17 @@ var CSVoice = (function () {
   })();
 
   function blogPayload(topic, f){
+    /* 🧹 이중 차단(2026-12-03) — ✍️ 생활·수익 화면이거나 생활 카테고리가 골라져 있으면
+       증시 전용 값(theme=stock · foxPunch · facts/autoSlot 등)을 payload 에 절대 싣지 않는다.
+       (🦊 탭에서 남은 시황 값이 생활 글 프롬프트에 새어 들어가던 원인) */
+    var isLife = false;
+    try { isLife = document.documentElement.getAttribute('data-cs-view') === 'life'; } catch (eLP0) {}
+    try { if (!isLife && window.CS2_LC5 && window.CS2_LC5.current && window.CS2_LC5.current()) isLife = true; } catch (eLP1) {}
     var th = guessTheme(f);
+    if (isLife && th === 'stock') th = 'life';   /* 증시 양식이 남아 있어도 생활 테마로 */
     var pk = pickOf(themeOfForm(f));
     var st = (isStyleOn(themeOfForm(f)) && styleOfForm(f)) ? styleOfForm(f) : null;
-    return {
+    var out = {
       topic: topic,
       theme: th,
       bloggerNo: pk,
@@ -8889,6 +8902,13 @@ var CSVoice = (function () {
       category: (th !== 'stock' && window.CS2_LC5 ? window.CS2_LC5.current() : ''),   /* 주식 시황 글에는 생활 카테고리를 붙이지 않는다 */
       photos: MINE.list.map(function(p){ return { name: p.name, mime: p.mime, data: p.b64, memo: p.memo || '' }; })
     };
+    if (isLife){
+      /* 증시 전용 필드는 이름만 남기지 않고 지운다 — 서버도 isLifePost 면 같은 값들을 버린다 */
+      ['facts', 'stockData', 'stock', 'market', 'briefing', 'briefingContext', 'autoSlot', 'autoSlots', 'slotFacts'].forEach(function(k){ try { delete out[k]; } catch (e0) {} });
+      out.foxPunch = '';
+      out.stockGuard = 'life';
+    }
+    return out;
   }
 
   function setAiGaps(ctx, texts){
@@ -33583,8 +33603,16 @@ var CSVoice = (function () {
     }, 200);
   });
 
-  /* 첫 화면 = 🦊 폭스시그널 */
-  function boot(){ try { if (window.CS2_TAB) window.CS2_TAB('fox'); } catch (e) {} }
+  /* 첫 화면 = 🦊 폭스시그널
+     🧹 단, 폭스 컴퍼니 핸드오프·산출물이 ✍️ 생활·수익으로 열어야 하면 이 자동 전환을 건너뛴다
+        (load 뒤에 🦊 로 되돌리면 방금 채운 생활 초안이 증시 초안으로 덮인다 — 2026-12-03) */
+  function boot(){
+    try {
+      if (window.__CS2_SKIP_BOOT_FOX) return;
+      if (window.__foxHandoffApplied && !window.__foxHandoffApplied.stock) return;
+      if (window.CS2_TAB) window.CS2_TAB('fox');
+    } catch (e) {}
+  }
   if (document.readyState === 'complete') setTimeout(boot, 60);
   else window.addEventListener('load', function(){ setTimeout(boot, 60); });
 })();
@@ -36949,25 +36977,261 @@ var CSVoice = (function () {
 })();
 </script>
 
-<script>/* 🦊 폭스 컴퍼니 → 스튜디오 핸드오프 수신 (최소 침습 · ?handoff=1) */
+<script>/* 🦊 폭스 컴퍼니 산출물 → ✍️ 생활·수익 (핸드오프 · 산출물 불러오기 공통 격리) — 2026-12-03
+   · 부서 산출물이 생활·쇼핑·도서·리뷰 초안이면 ✍️ 생활·수익으로 전환하고 카테고리를 맞춘 뒤
+     주제·참고 자료를 채운다. 증시 자동 초안(FACTS·야간선물 기준선)은 걷어 🦊 탭에만 남긴다.
+   · 증시(dept=economy / cat=stock) 산출물만 예전처럼 🦊 폭스시그널 화면에 그대로 채운다. */
+(function(){
+  var API_FALLBACK = 'https://stock-dashboard-live-bice.vercel.app';
+  var LS_CACHE = 'fox_company_artifacts_cache';
+  /* 산출물 cat(부서 분류) → ✍️ 생활 카테고리 5종 */
+  var CAT_MAP = { shop:'shopping', shopping:'shopping', review:'revu', revu:'revu', book:'book',
+                  econ:'econ', battery:'life', deep:'life', content:'life', life:'life',
+                  secretary:'life', game:'life', ops:'life', travel:'travel', daily:'daily' };
+  function q(sel){ return document.querySelector(sel); }
+  function say(msg, ms){
+    try { if (window.csToast) return window.csToast(msg, ms); } catch (e) {}
+    try { if (typeof toast === 'function') return toast(msg, ms); } catch (e2) {}
+  }
+  function apiBase(){
+    try {
+      var h = String(location.hostname || '');
+      if (/vercel\.app$/i.test(h) || h === 'localhost' || h === '127.0.0.1') return '';
+    } catch (e) {}
+    return API_FALLBACK;
+  }
+  /* 🚦 증시 산출물인가 — dept economy 또는 cat stock 만 증시로 본다 */
+  function isStockDraft(o){
+    o = o || {};
+    if (String(o.dept || '') === 'economy') return true;
+    if (String(o.cat || '').toLowerCase() === 'stock') return true;
+    if (/증시|시황/.test(String(o.catLabel || ''))) return true;
+    return false;
+  }
+  function lifeCatFor(o){
+    o = o || {};
+    var key = String(o.cat || '').toLowerCase();
+    if (CAT_MAP[key]) return CAT_MAP[key];
+    var t = [o.title, o.headline, o.kind, o.request, String(o.body || o.text || '').slice(0, 500)].join(' ');
+    if (/도서|책|신간|서평|그림책|독서/.test(t)) return 'book';
+    if (/체험단|내돈내산|리뷰|후기|사용기|써보니/.test(t)) return 'revu';
+    if (/지원금|연말정산|금리|대출|적금|예금|재테크|세금|물가|환율|청약/.test(t)) return 'econ';
+    if (/접시|그릇|주방|가전|가구|가방|상품|구매|가격|배송|언박싱|핫템|육아템|쇼핑|커넥트/.test(t)) return 'shopping';
+    return 'life';
+  }
+  function clearAutoStock(){
+    try { if (window.CS2_CLEAR_AUTO_STOCK) window.CS2_CLEAR_AUTO_STOCK(); } catch (e) {}
+  }
+  function ensureView(v){
+    var want = (v === 'fox') ? 'fox' : 'life';
+    try { if (document.documentElement.getAttribute('data-cs-view') === want) return true; } catch (e) {}
+    try {
+      if (window.CS2_TAB) window.CS2_TAB(want === 'fox' ? 'fox' : 'blog');
+    } catch (e2) {}
+    try {
+      if (document.documentElement.getAttribute('data-cs-view') !== want) {
+        document.documentElement.setAttribute('data-cs-view', want);
+      }
+    } catch (e3) {}
+    return true;
+  }
+  function setLifeCat(k){
+    if (!k) return false;
+    try { if (window.CS2_LC5 && window.CS2_LC5.set) return window.CS2_LC5.set(k); } catch (e) { return false; }
+    return false;
+  }
+  function setVal(sel, v){
+    var el = q(sel); if (!el) return false;
+    el.value = v;
+    try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+    return true;
+  }
+  function materialText(o){
+    var parts = [], t = String(o.title || '').trim();
+    if (t) parts.push(t);
+    var h = String(o.headline || '').trim();
+    if (h && h !== t) parts.push('요약: ' + h);
+    var b = String(o.body || o.text || '').trim();
+    if (b) parts.push(b);
+    var rep = o.report || {};
+    (rep.sections || []).slice(0, 6).forEach(function (sec) {
+      var head = String((sec && sec.heading) || '').trim();
+      if (!head) return;
+      var bl = ((sec && sec.bullets) || []).map(function (x) { return '- ' + String(x); }).join('\n');
+      parts.push('## ' + head + (bl ? '\n' + bl : ''));
+    });
+    var extra = [];
+    (o.products || []).slice(0, 3).forEach(function (p) {
+      if (!p) return;
+      extra.push('- 상품: ' + String(p.name || '') + (p.priceText ? ' / ' + p.priceText : '') + (p.seller ? ' / ' + p.seller : ''));
+    });
+    (o.books || []).slice(0, 5).forEach(function (bk) {
+      if (!bk) return;
+      extra.push('- 도서: ' + String(bk.title || bk.name || '') + (bk.author ? ' / ' + bk.author : ''));
+    });
+    if (extra.length) parts.push('## 실측 자료\n' + extra.join('\n'));
+    return parts.join('\n\n').slice(0, 5900);
+  }
+  /* 🧹 핵심 — 부서 초안을 스튜디오에 얹는다. 생활 초안이면 증시 화면·증시 초안을 먼저 격리한다. */
+  function applyDraft(o, opts){
+    o = o || {};
+    var stock = isStockDraft(o);
+    var title = String(o.title || '').replace(/^\[폭스기자\]\s*/, '').trim();
+    var material = materialText(o);
+    var cat = stock ? '' : lifeCatFor(o);
+    if (stock){
+      ensureView('fox');
+    } else {
+      clearAutoStock();      /* 피클 자동 시황 초안 → 🦊 탭으로 격리(돌아가면 복원) */
+      ensureView('life');
+      setLifeCat(cat);       /* 카테고리 → 테마·톤·구조까지 자동 정렬 */
+    }
+    if (title) setVal('#topic', Array.from(title).slice(0, 80).join(''));
+    if (material) setVal('#srcMaterial', material);
+    window.__foxHandoffApplied = { stock: stock, cat: cat, title: title, chars: material.length, from: (opts && opts.from) || '' };
+    /* 🦊 첫 화면 자동 전환(boot)이 ✍️ 를 덮지 않게 — 생활 초안일 때만 */
+    window.__CS2_SKIP_BOOT_FOX = !stock;
+    if (!stock && !window.__CS2_BOOT_GUARD){
+      window.__CS2_BOOT_GUARD = true;
+      /* load 뒤 한 번 더 확인 — 다른 초기화가 뷰를 되돌렸으면 다시 ✍️ 로 (제목·자료는 그대로) */
+      var reapply = function(){
+        try {
+          if (document.documentElement.getAttribute('data-cs-view') !== 'life') {
+            window.__CS2_SKIP_BOOT_FOX = true;
+            ensureView('life');
+            setLifeCat(cat);
+            if (title && !q('#topic').value) setVal('#topic', Array.from(title).slice(0, 80).join(''));
+            if (material && !q('#srcMaterial').value) setVal('#srcMaterial', material);
+          }
+        } catch (e) {}
+      };
+      setTimeout(reapply, 500);
+      setTimeout(reapply, 1500);
+    }
+    try {
+      var top = q('#topic');
+      if (top && top.scrollIntoView && opts && opts.scroll !== false) top.scrollIntoView({ block: 'center' });
+    } catch (e) {}
+    return window.__foxHandoffApplied;
+  }
+  window.CS2_FOX_DRAFT = applyDraft;
+  window.CS2_FOX_IS_STOCK = isStockDraft;
+
+  /* ── 📥 폭스 컴퍼니 산출물 불러오기 (✍️ 생활·수익 상단) ── */
+  var FC = { items: [], at: 0, busy: false };
+  function fcState(txt){ var el = q('#fcArtState'); if (el) el.textContent = txt; }
+  function fcRender(){
+    var sel = q('#fcArtSel');
+    if (!sel) return;
+    sel.innerHTML = '';
+    if (!FC.items.length){ sel.hidden = true; return; }
+    var ph = document.createElement('option');
+    ph.value = ''; ph.textContent = '— 최근 산출물 고르기 (' + FC.items.length + '개) —';
+    sel.appendChild(ph);
+    FC.items.forEach(function (a, i) {
+      var op = document.createElement('option');
+      op.value = String(i);
+      var d = a.at ? String(a.at).replace('T', ' ').slice(5, 16) : '';
+      op.textContent = '✍️ ' + String(a.title || a.headline || '산출물').replace(/\s+/g, ' ').slice(0, 44) + (d ? ' · ' + d : '');
+      sel.appendChild(op);
+    });
+    sel.hidden = false;
+  }
+  function fcNormalize(j){
+    var items = (j && j.items) || (j && j.data && j.data.items) || [];
+    return items.filter(function (a) { return a && (String(a.title || '').trim() || String(a.headline || '').trim()); });
+  }
+  function fcLoad(){
+    if (FC.busy) return;
+    FC.busy = true;
+    var btn = q('#fcArtBtn');
+    if (btn){ btn.disabled = true; btn.textContent = '⏳ 부서 산출물 읽는 중…'; }
+    fcState('부서 산출물을 읽는 중…');
+    var url = apiBase() + '/api/company-task';
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+                 body: JSON.stringify({ action: 'artifacts' }) })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        var all = fcNormalize(j);
+        var stock = all.filter(function (a) { return isStockDraft(a); });
+        FC.items = all.filter(function (a) { return !isStockDraft(a); }).slice(0, 20);
+        FC.at = Date.now();
+        try { localStorage.setItem(LS_CACHE, JSON.stringify({ at: FC.at, items: FC.items })); } catch (e) {}
+        fcRender();
+        if (!FC.items.length){
+          fcState('부서 산출물이 아직 없습니다' + (stock.length ? ' (증시 ' + stock.length + '건은 🦊 탭 몫)' : ''));
+          say('폭스 컴퍼니에 생활·쇼핑 산출물이 없습니다 — 부서에 지시를 먼저 내려 주세요.');
+          return;
+        }
+        fcState('✍️ 고를 수 있는 산출물 ' + FC.items.length + '개' + (stock.length ? ' · 증시 ' + stock.length + '건은 제외' : '') + ' — 고르면 주제·참고 자료가 채워집니다');
+        say('부서 산출물 ' + FC.items.length + '개를 읽었습니다 — 목록에서 고르세요.', 3200);
+      })
+      .catch(function (e) {
+        var cached = null;
+        try { cached = JSON.parse(localStorage.getItem(LS_CACHE) || 'null'); } catch (e2) { cached = null; }
+        if (cached && cached.items && cached.items.length){
+          FC.items = cached.items.filter(function (a) { return !isStockDraft(a); }).slice(0, 20);
+          fcRender();
+          var when = cached.at ? String(new Date(cached.at).toISOString()).replace('T', ' ').slice(5, 16) : '';
+          fcState('⚠️ 서버에 못 붙어 이 브라우저에 기억한 목록(' + when + ')을 보여 줍니다');
+          say('산출물함에 연결하지 못해 기억해 둔 목록을 띄웠습니다.', 3600);
+          return;
+        }
+        fcState('⚠️ 산출물을 읽지 못했습니다 — 폭스 컴퍼니에서 먼저 산출물을 만들어 주세요');
+        say('부서 산출물을 읽지 못했습니다(' + String((e && e.message) || e) + ').', 4000);
+      })
+      .then(function () {
+        FC.busy = false;
+        if (btn){ btn.disabled = false; btn.textContent = '📥 폭스 컴퍼니 산출물 불러오기'; }
+      });
+  }
+  function fcPick(idx){
+    var a = FC.items[idx];
+    if (!a) return;
+    var r = applyDraft(a, { from: 'artifacts' });
+    var nm = { shopping: '🛍️ 쇼핑 커넥트', revu: '🎁 리뷰', book: '📚 도서', econ: '💰 경제·재테크', life: '📰 폭스 생활정보', travel: '✈️ 여행·라이프', daily: '☕ 일상·에세이' }[r.cat] || r.cat || '—';
+    fcState('✅ 「' + String(a.title || '산출물').slice(0, 30) + '」 → ' + nm + ' · 참고 자료 ' + r.chars + '자 · [🤖 AI 본문 생성]만 누르면 됩니다');
+    say('산출물을 ' + nm + '로 넘겼습니다 — [🤖 AI 본문 생성]을 누르세요.', 3600);
+  }
+  function fcInit(){
+    var btn = q('#fcArtBtn'), sel = q('#fcArtSel');
+    if (btn) btn.addEventListener('click', function () { fcLoad(); });
+    if (sel) sel.addEventListener('change', function () {
+      if (sel.value === '') return;
+      fcPick(Number(sel.value));
+      sel.value = '';
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fcInit); else fcInit();
+})();
+</script>
+
+<script>/* 🦊 폭스 컴퍼니 → 스튜디오 핸드오프 수신 (?handoff=1) — 생활 초안이면 ✍️ 로 전환해 채운다 */
 (function(){try{
   if(!/[?&]handoff=1/.test(location.search))return;
   var raw=localStorage.getItem('fox_studio_handoff'); if(!raw)return;
   var h=JSON.parse(raw); window.__foxHandoff=h;
   function fill(){
+    /* 격리 규칙(뷰 전환·카테고리·증시 초안 걷어 내기)은 CS2_FOX_DRAFT 한 곳에서 처리한다 */
+    if (typeof window.CS2_FOX_DRAFT === 'function'){
+      var r = window.CS2_FOX_DRAFT(h, { from: 'handoff' });
+      var nm = { shopping:'🛍️ 쇼핑 커넥트', revu:'🎁 리뷰', book:'📚 도서', econ:'💰 경제·재테크', life:'📰 폭스 생활정보', travel:'✈️ 여행·라이프', daily:'☕ 일상·에세이' }[r.cat] || '🦊 폭스시그널';
+      var b=document.createElement('div');
+      b.style.cssText='position:fixed;right:12px;bottom:12px;z-index:99999;max-width:330px;background:#101A2C;color:#EDF2FA;border:1px solid #FF6B2C;border-radius:12px;padding:10px;font:12px/1.5 system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.5)';
+      var ttl=document.createElement('div');ttl.style.cssText='font-weight:800;color:#FF8F52;margin-bottom:4px';ttl.textContent='🦊 폭스 컴퍼니 초안 도착';
+      var sub=document.createElement('div');sub.style.cssText='font-size:11px;color:#C3CFE2;margin-bottom:6px';
+      sub.textContent=(h.title||'제목 없음')+' — '+nm+' 화면으로 옮기고 주제·자료를 채웠습니다. ▶ 생성만 누르세요.';
+      var cp=document.createElement('button');cp.textContent='📋 본문 복사';cp.style.cssText='background:#1B2740;color:#EDF2FA;border:1px solid #334155;border-radius:8px;padding:4px 8px;cursor:pointer;margin-right:6px';
+      cp.onclick=function(){try{navigator.clipboard.writeText(h.body||'');cp.textContent='✅ 복사됨';}catch(e){}};
+      var x=document.createElement('button');x.textContent='✕';x.style.cssText='background:none;border:0;color:#8EA2BF;cursor:pointer';x.onclick=function(){b.remove();};
+      b.appendChild(ttl);b.appendChild(sub);b.appendChild(cp);b.appendChild(x);document.body.appendChild(b);
+      return;
+    }
+    /* 폴백(구버전 화면) — 최소 동작만 */
     var t=document.getElementById('topic');
     if(t&&h.title){t.value=h.title;t.dispatchEvent(new Event('input',{bubbles:true}));}
     var m=document.getElementById('srcMaterial');
     if(m&&h.body){m.value=(h.title?h.title+'\n\n':'')+h.body;m.dispatchEvent(new Event('input',{bubbles:true}));}
-    var b=document.createElement('div');
-    b.style.cssText='position:fixed;right:12px;bottom:12px;z-index:99999;max-width:330px;background:#101A2C;color:#EDF2FA;border:1px solid #FF6B2C;border-radius:12px;padding:10px;font:12px/1.5 system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.5)';
-    var ttl=document.createElement('div');ttl.style.cssText='font-weight:800;color:#FF8F52;margin-bottom:4px';ttl.textContent='🦊 폭스 컴퍼니 초안 도착';
-    var sub=document.createElement('div');sub.style.cssText='font-size:11px;color:#C3CFE2;margin-bottom:6px';
-    sub.textContent=(h.title||'제목 없음')+(h.shots&&h.shots.length?' · 6컷 준비':'')+' — 주제·자료에 채웠습니다. ▶ 생성만 누르세요.';
-    var cp=document.createElement('button');cp.textContent='📋 본문 복사';cp.style.cssText='background:#1B2740;color:#EDF2FA;border:1px solid #334155;border-radius:8px;padding:4px 8px;cursor:pointer;margin-right:6px';
-    cp.onclick=function(){try{navigator.clipboard.writeText(h.body||'');cp.textContent='✅ 복사됨';}catch(e){}};
-    var x=document.createElement('button');x.textContent='✕';x.style.cssText='background:none;border:0;color:#8EA2BF;cursor:pointer';x.onclick=function(){b.remove();};
-    b.appendChild(ttl);b.appendChild(sub);b.appendChild(cp);b.appendChild(x);document.body.appendChild(b);
     var top=document.getElementById('topic'); if(top&&top.scrollIntoView)top.scrollIntoView({block:'center'});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fill);else fill();

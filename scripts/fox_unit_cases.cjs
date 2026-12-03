@@ -1,0 +1,165 @@
+#!/usr/bin/env node
+/* 🦊 폭스 컴퍼니 단위 검증 케이스 (네트워크 0 — 전역 fetch 를 스텁으로 바꾼다)
+ *
+ *   node scripts/fox_unit_cases.cjs research   → 리서치 '동일 상품 블로그 N개'
+ *   node scripts/fox_unit_cases.cjs review     → 체험단 '배송형 10개 · 얼굴노출 없음'
+ *
+ * verify_fox_company.py 가 이 출력(JSON)을 읽어 PASS/FAIL 을 판단한다.
+ */
+const path = require('path');
+const MOD = path.join(__dirname, '..', 'lib', 'fox-company-v3.js');
+
+/* ── 공통 유틸 ─────────────────────────────────────────── */
+const makeRes = () => ({
+  statusCode: 0, body: null, headers: {},
+  setHeader(k, v) { this.headers[k] = v; },
+  end(b) { try { this.body = JSON.parse(b); } catch (e) { this.body = { raw: String(b).slice(0, 200) }; } },
+});
+function req() { return { url: '/api/company-task', headers: { host: 'localhost:8787' }, socket: {} }; }
+
+function jsonRes(obj) {
+  return { ok: true, status: 200, text: async () => JSON.stringify(obj), json: async () => obj };
+}
+function htmlRes(html) {
+  return { ok: true, status: 200, text: async () => html, json: async () => ({}) };
+}
+function notFound() {
+  return { ok: false, status: 404, text: async () => '', json: async () => ({}) };
+}
+
+async function runWrite(mod, body, keyConfigured) {
+  const res = makeRes();
+  await mod.handle(req(), res, body, !!keyConfigured);
+  return res.body;
+}
+
+/* ── 1) 리서치: 실측 상품 1개 → 같은 상품 블로그만 ───────── */
+const PRODUCT_NAME = '빅토리아 나눔접시 중 3P 세트';
+const BLOG_MATCH = [
+  '빅토리아 나눔접시 중 후기', '빅토리아 나눔접시 3P 세트 사용기', '나눔접시 빅토리아 대접 비교',
+  '빅토리아 나눔접시 중 실제 사용 2주', '나눔접시 빅토리아 중 사이즈 리뷰',
+];
+const BLOG_OTHER = ['실리콘 이유식 그릇 후기', '아기 젖소독기 사용기', '육아템 수납함 추천'];
+
+function naverItem(i, title, blog) {
+  return '<div data-template-id="ugcItem"><a href="https://blog.naver.com/' + blog + '/' + (1000 + i) + '">' +
+    '<span class="sds-comps-text text-type-headline1">' + title + '</span>' +
+    '<span class="sds-comps-text text-type-body1">' + title + ' 후기 요약입니다</span>' +
+    '<span class="sds-comps-text profile-info-title-text">' + blog + '</span></a></div>';
+}
+
+async function caseResearch() {
+  let matchCount = 5;
+  const calls = { enuri: [], naver: [] };
+  global.fetch = async (url) => {
+    const u = String(url);
+    if (u.indexOf('price.enuri.com/search') >= 0) {
+      calls.enuri.push(decodeURIComponent((u.match(/keyword=([^&]*)/) || [])[1] || ''));
+      const body = 'self.__next_f.push([1,"' + JSON.stringify({
+        initProductList: {
+          items: [{ id: '778899', name: PRODUCT_NAME, priceInfo: { price: 24900 }, link: '/catalog/778899', mallCount: 14,
+            thumbnail: { imageUrl: 'https://img.test/p.jpg' }, rating: { ratingValue: 4.7, reviewCount: 152 }, condiName: '새상품' }],
+          listCount: { total: 1 },
+        },
+      }).replace(/"/g, '\\"') + '"]);';
+      return htmlRes(body);
+    }
+    if (u.indexOf('price.enuri.com/catalog') >= 0) return htmlRes('');
+    if (u.indexOf('search.naver.com') >= 0) {
+      const q = decodeURIComponent((u.match(/query=([^&]*)/) || [])[1] || '');
+      calls.naver.push(q);
+      const same = /빅토리아|나눔접시/.test(q);
+      const titles = same ? BLOG_MATCH.slice(0, matchCount) : BLOG_OTHER;
+      return htmlRes(titles.map((t, i) => naverItem(i, t, 'blog' + i)).join(''));
+    }
+    if (u.indexOf('m.blog.naver.com') >= 0) {
+      const long = '본문 내용입니다. '.repeat(60);
+      return htmlRes('<html><head><title>테스트 블로그 글 : 네이버 블로그</title></head><body><div class="se-main-container"><p>' + long + '</p></div></body></html>');
+    }
+    return notFound();
+  };
+  const mod = require(MOD);
+  const out = {};
+  out.full = await runWrite(mod, { action: 'write', dept: 'research', task: '인기 주방템 1개 고르고 동일 제품 블로그 5개 딥서치' }, false);
+  out.fullCalls = JSON.parse(JSON.stringify(calls));
+  matchCount = 2;
+  calls.naver.length = 0;
+  out.short = await runWrite(mod, { action: 'write', dept: 'research', task: '빅토리아 나눔접시 상품 1개 고르고 그 제품 블로그 4개 정리' }, false);
+  out.shortCalls = JSON.parse(JSON.stringify(calls));
+  const pick = (r) => {
+    const rep = (r && r.report) || {};
+    const secs = rep.sections || [];
+    const prod = secs.filter((x) => /실측 상품 1개/.test(x.heading))[0] || null;
+    const blog = secs.filter((x) => /블로그/.test(x.heading))[0] || null;
+    return {
+      ok: !!r && r.ok, cat: r && r.artifact && r.artifact.cat,
+      prodHeading: prod ? prod.heading : '', prodBullets: prod ? prod.bullets : [],
+      blogHeading: blog ? blog.heading : '', blogBullets: blog ? blog.bullets : [],
+      cautions: rep.cautions || [], title: rep.title,
+    };
+  };
+  console.log(JSON.stringify({ full: pick(out.full), fullCalls: out.fullCalls, short: pick(out.short), shortCalls: out.shortCalls }));
+}
+
+/* ── 2) 체험단: 배송형 10건 · 얼굴노출 없음 → 동탄 없음 ───── */
+function reviewCampaigns() {
+  const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  const day = (n) => {
+    const d = new Date(Date.now() + 9 * 3600 * 1000 + n * 86400000);
+    return d.toISOString().slice(0, 10);
+  };
+  const items = [];
+  let id = 0;
+  const push = (o) => { id += 1; items.push(Object.assign({ id: String(9000 + id), platformName: '테스트플랫폼', category: '기타', categoryRaw: '기타',
+    media: '블로그', applicants: 100, capacity: 10, deadline: day(5), announce: day(7), dday: '5 일 남음', city: null,
+    offer: '제공내역', applyUrl: 'https://example.com/a' + id, url: 'https://example.com/a' + id,
+    flags: { aiBanned: null, extraCost: null, visitRequired: false, faceRequired: null } }, o)); };
+  for (let i = 0; i < 12; i++) push({ title: '배송형 캠페인 ' + (i + 1), type: '배송형' });
+  for (let i = 0; i < 3; i++) push({ title: '배송형 얼굴노출 캠페인 ' + (i + 1), type: '배송형', flags: { aiBanned: null, extraCost: null, visitRequired: false, faceRequired: true } });
+  push({ title: '동탄 방문형 눈썹 1', type: '방문형', flags: { aiBanned: null, extraCost: null, visitRequired: true, faceRequired: null } });
+  push({ title: '동탄 방문형 음악학원', type: '방문형', flags: { aiBanned: null, extraCost: null, visitRequired: true, faceRequired: null } });
+  push({ title: '동탄 4인 가족 카페 체험', type: '방문형', flags: { aiBanned: null, extraCost: null, visitRequired: true, faceRequired: null } });
+  push({ title: '동탄 다이빙 체험단', type: '방문형', flags: { aiBanned: null, extraCost: null, visitRequired: true, faceRequired: null } });
+  push({ title: '배송형 자부담 캠페인', type: '배송형', flags: { aiBanned: null, extraCost: true, visitRequired: false, faceRequired: null } });
+  return { meta: { collectedAt: new Date().toISOString(), date: today }, campaigns: items };
+}
+
+async function caseReview() {
+  const data = reviewCampaigns();
+  global.fetch = async (url) => {
+    const u = String(url);
+    if (u.indexOf('revu-campaigns.json') >= 0) return jsonRes(data);
+    if (u.indexOf('company-task') >= 0) return jsonRes({ ok: true });
+    return notFound();
+  };
+  const mod = require(MOD);
+  const task = '체험단 리스트 10개, 배송형이고 얼굴노출 안되는 조건으로 뽑아줘';
+  const r = await runWrite(mod, { action: 'write', dept: 'review', task }, false);
+  const rep = (r && r.report) || {};
+  const picks = (r && r.picks) || [];
+  const text = JSON.stringify({ report: rep, picks: picks.map((p) => ({ title: p.title, type: p.type, why: p.why, applyLine: p.applyLine, face: p.flags && p.flags.faceRequired })) });
+  console.log(JSON.stringify({
+    ok: !!(r && r.ok),
+    count: picks.length,
+    types: Array.from(new Set(picks.map((p) => p.type || ''))),
+    faceRequired: picks.filter((p) => p.flags && p.flags.faceRequired === true).length,
+    hasDongtan: /동탄/.test(text),
+    hasFamilyPhrase: /4인 가족|초등·유아|초등학생|유아를 키우/.test(text),
+    title: rep.title,
+    headings: (rep.sections || []).map((x) => x.heading),
+    summary: rep.summary || [],
+    applyLines: picks.slice(0, 2).map((p) => p.applyLine),
+  }));
+}
+
+(async () => {
+  const which = process.argv[2] || 'research';
+  try {
+    if (which === 'research') await caseResearch();
+    else if (which === 'review') await caseReview();
+    else { console.error('unknown case: ' + which); process.exit(2); }
+  } catch (e) {
+    console.error('CASE_ERROR ' + (e && e.stack ? e.stack : e));
+    process.exit(3);
+  }
+})();

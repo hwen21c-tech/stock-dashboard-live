@@ -3114,17 +3114,27 @@ function banLine(banPhrases) {
 
 /* ---------------------------------------------------------------- 프롬프트 */
 
-function styleBlock(st, soft) {
+function styleBlock(st, soft, opts) {
   if (!st || typeof st !== 'object') return '';
   const name = s(st.name, 60);
   if (!name) return '';
-  const struct = arr(st.structure, 12).map((x) => `- ${s(x, 90)}`).join('\n');
+  /* 🧹 rhythmOnly — 생활·수익 카테고리(shopping·book·revu·econ·deal·travel·life…) 글이면
+     블로거 양식은 '말투·호흡·줄바꿈·문장 리듬'만 빌린다. 구성 뼈대(준비물·순서대로 1·2·3)와
+     '반드시 넣는 블록'은 주입하지 않는다 — 카테고리 고유 구성이 1순위다(2026-12-03). */
+  const rhythmOnly = !!(opts && opts.rhythmOnly);
+  const struct = rhythmOnly ? '' : arr(st.structure, 12).map((x) => `- ${s(x, 90)}`).join('\n');
   const symbols = arr(st.symbols, 10).map((x) => `- ${s(x, 130)}`).join('\n');
   const rules = arr(st.rules, 8).map((x) => `- ${s(x, 160)}`).join('\n');
-  const blocks = arr(st.blocks, 12).map((x) => `- ${s(x, 240)}`).join('\n');
+  const blocks = rhythmOnly ? '' : arr(st.blocks, 12).map((x) => `- ${s(x, 240)}`).join('\n');
   return [
-    `\n[블로그 양식 — 「${name}」 스타일 · ${soft ? '구성·호흡·기호·말투를 이 글의 1순위 규칙으로 따른다' : '구조·호흡·기호·말투만 따른다'}]`,
-    soft ? '- 우선순위: 이 양식의 구성 순서·문단 호흡·기호·말투가 [카테고리 구성]·[글쓰기 톤]·[블로그 구조]보다 먼저다. 충돌하면 이 양식을 따른다. 다만 분량·소제목 수 계약은 양보하지 않는다.' : '',
+    rhythmOnly
+      ? `\n[블로그 양식 — 「${name}」 · 말투·호흡·줄바꿈·문장 리듬만 빌린다]`
+      : `\n[블로그 양식 — 「${name}」 스타일 · ${soft ? '구성·호흡·기호·말투를 이 글의 1순위 규칙으로 따른다' : '구조·호흡·기호·말투만 따른다'}]`,
+    rhythmOnly ? '- ⛔ 이 양식의 구성·소제목 뼈대(준비물 / 순서대로 따라하기 1·2·3 / 재료 나열 등)는 절대 가져오지 않는다. 소제목 구성은 [카테고리 구성]이 1순위다. 양식이 그런 뼈대를 말해도 무시한다.' : '',
+    rhythmOnly ? '- ✅ 이 글의 구성은 카테고리 고유 구성(장단점·비교표 / 책 핵심 요약·적용 팁 / 일정·신청처·조건표 / 구매 전 확인)을 그대로 따른다.' : '',
+    rhythmOnly ? '- ✅ 양식에서 가져오는 것: 문장 길이·어미·줄바꿈 위치·문단 호흡·말투의 온도. 그 호흡으로 카테고리 구성을 채운다.' : '',
+    rhythmOnly ? '- 형광펜(==...==)은 글 전체 3~5곳 이내. 양식이 형광펜을 자주 쓰라고 해도 그대로 따라 하지 않는다.' : '',
+    soft && !rhythmOnly ? '- 우선순위: 이 양식의 구성 순서·문단 호흡·기호·말투가 [카테고리 구성]·[글쓰기 톤]·[블로그 구조]보다 먼저다. 충돌하면 이 양식을 따른다. 다만 분량·소제목 수 계약은 양보하지 않는다.' : '',
     soft ? '- 분량: 이 양식에서는 호흡과 순서를 빌린다. 호흡이 짧아도 [분량] 규칙은 양보하지 않는다. 짧은 호흡은 짧은 글이 아니다.' : '',
     st.prose ? '- 이 양식은 산문이다: "① ② ③" 번호 라벨·"💡 예를 들면" 라벨·체크리스트·비교표로 끊지 않는다. 같은 내용을 이야기 문단으로 푼다.' : '',
     st.who ? `- 이 글이 왜 읽히는가: ${s(st.who, 200)}` : '',
@@ -3390,6 +3400,18 @@ function isLifePost(b){
   if (act && act !== 'blog') return false;   /* 쇼츠·다른 액션은 기존 기준 그대로 */
   return !!LIFE_THEMES[s(b && b.theme, 20)];
 }
+/* 🧹 증시 전용 필드 — 생활·수익 글에서는 프롬프트로 절대 넘기지 않는다(2026-12-03).
+   · 클라이언트(스튜디오)·폭스 컴퍼니 핸드오프가 탭을 오가며 남긴 시황 값을 실어 보내도
+     서버가 여기서 버린다. theme 이 stock 이어도 생활 카테고리가 있으면 생활 테마로 돌린다. */
+const STOCK_ONLY_KEYS = ['facts', 'stockData', 'stock', 'market', 'briefing', 'briefingContext',
+  'autoSlot', 'autoSlots', 'slotFacts', 'foxPunch', 'stockGuardSource'];
+function lifeStockGuard(b) {
+  const out = Object.assign({}, b || {});
+  if (!isLifePost(out)) return out;
+  STOCK_ONLY_KEYS.forEach((k) => { delete out[k]; });
+  if (s(out.theme, 20) === 'stock') out.theme = 'life';
+  return out;
+}
 /* 🧹 생활·수익 본문에 섞여 들어온 주식 시황 전용 꼬리말을 걷어낸다.
    대상: 「내일 09:00 시초가 대응」·「오늘 바로 써볼 무료 도구」·「더 볼 만한 곳」 블록과
    그 안의 갭상승/갭하락·1초 체커 줄. 소제목 단위로 잘라 내고 나머지 본문은 건드리지 않는다. */
@@ -3600,6 +3622,7 @@ function lifeQualityBlock(b) {
 - 같은 어미·부사·문장 틀을 반복하지 않는다. "~편이에요"·"~것 같아요"·"~할 수 있습니다" 같은 어미를 3문장 연속 쓰지 않는다(3문장마다 어미를 바꾼다). "정말·매우·굉장히·다양한" 같은 수식어는 문단당 1회까지.
 - 한 단어(고유명사·검색 키워드 제외)를 본문 전체에서 15회 넘게 쓰지 않는다. 같은 문장·같은 예시를 두 번 쓰지 않는다.
 - 숫자·날짜·업체명은 확인된 것만 쓰고, 모르면 "[확인 필요]"로 남긴다.
+- 형광펜(==문장==)은 글 전체 3~5곳 이내로만 절제해 쓴다. 양식이 형광펜을 말해도 그보다 많이 쓰지 않는다(0곳이어도 된다).
 
 [✅ 발행 전 자가진단 80점 이상 — 아래 4개를 모두 채운다]
 ① 메인 키워드(seoKeywords 의 첫 번째)를 제목에 넣고 첫 200자 안에 1회, 본문 전체 3~6회(밀도 0.8~3.5%). 그 단어도 15회를 넘기지 않는다.
@@ -3814,7 +3837,9 @@ function promptBlog(b) {
   const note = s(b.experienceNote, 2000);
   const src = s(b.sourceMaterial, 8000);
   const gaps = arr(b.gaps, 6).map((x) => `- ${s(x, 120)}`).join('\n');
-  const style = styleBlock(b.stylePreset, life);   /* 생활·수익 글은 양식의 말투·호흡만 빌리고 소제목은 카테고리 구성을 따른다 */
+  /* 생활·수익 + 전용 카테고리 글이면 양식은 말투·호흡만(rhythmOnly) — 구성 뼈대는 카테고리가 정한다 */
+  const styleRhythmOnly = !!(life && catLife);
+  const style = styleBlock(b.stylePreset, life, { rhythmOnly: styleRhythmOnly });
   const photos = blogPhotos(b);
   const photoList = photos.map((p) => `${p.n}) ${p.name}${p.memo ? ' — 메모: ' + p.memo : ''}`).join('\n');
   const photoRule = photos.length
@@ -3839,8 +3864,12 @@ function promptBlog(b) {
   /* 🏆 블로거 양식이 켜지면 공통 깊이 뼈대(① ② ③·표 강제)를 완전히 끄고, 양식의 구성·호흡을 1순위로 둔다.
      양식이 없을 때만 기존 깊이 3종 뼈대를 쓴다(2026-11-29). */
   const depthBlock = life ? (hasStyle
-    ? `\n[깊이 — 공통 라벨을 쓰지 않는다 · 블로거 양식이 1순위다]\n`
-      + `- 위 [블로그 양식]의 구성 순서·문단 호흡·기호·말투·금지 규칙을 이 글의 1순위 규칙으로 삼는다.\n`
+    ? (styleRhythmOnly
+      ? `\n[깊이 — 공통 라벨을 쓰지 않는다 · 구성은 카테고리, 호흡은 양식]\n`
+        + `- 소제목 구성·순서는 [카테고리 구성]을 1순위로 따른다. 위 [블로그 양식]의 구성 뼈대(준비물·순서대로 1·2·3 등)는 쓰지 않는다.\n`
+        + `- 위 [블로그 양식]에서는 문장 길이·어미·줄바꿈·문단 호흡·말투만 빌린다.\n`
+      : `\n[깊이 — 공통 라벨을 쓰지 않는다 · 블로거 양식이 1순위다]\n`
+        + `- 위 [블로그 양식]의 구성 순서·문단 호흡·기호·말투·금지 규칙을 이 글의 1순위 규칙으로 삼는다.\n`)
       + `- "① 왜 그런지 / ② 당장 확인할 것 / ③ 💡 예를 들면" 같은 번호·라벨·고정 항목 뼈대·체크리스트 박스를 기계적으로 붙이지 않는다. 양식이 그 기호를 쓰라고 한 경우에만 쓴다.\n`
       + `- 양식의 호흡대로 소제목마다 문단 4~6개를 채운다. 요약 2줄로 끝내면 실패다.\n`
       + `- 금지 문장(내용 없는 추상 문장): "확인하는 것이 필수적입니다" · "살펴보는 것이 현명합니다" · "중요합니다" · "신경 쓰셔야 합니다". 모든 문장은 숫자·조건·행동·장면 중 하나를 담는다.\n`
@@ -3870,6 +3899,7 @@ function promptBlog(b) {
   const foxBlock = `\n[여우 스티커 — 본문에 정확히 2~3장. 이 목록의 id 만 쓴다]\n${foxStickerLines(foxIds)}\n- 넣는 자리: 소제목과 소제목 사이(그 섹션 마지막 문단 다음 줄). **반드시 단독 줄로** \`[FOX_STICKER:id]\` 만 쓴다. 다른 말·이모지를 같은 줄에 붙이지 않는다.\n- 도입부 1장 + 중간(핵심) 1장 + 마무리 1장 이하. 같은 id 를 두 번 쓰지 않는다. 표 안에는 넣지 않는다.\n- 결과 JSON 의 stickers 배열에 넣은 id 와 자리(where)를 적는다.`;
   const user = [
     `주제: ${s(b.topic, 200)}`,
+    life ? `\n[🚫 증시 금지 — 이 글은 생활·수익 글이다]\n- 코스피·코스닥·지수·선물·야간선물·수급·테마주·종목·기준선 같은 증시 이야기를 한 줄도 쓰지 않는다.\n- [참고 자료]에 그런 문장이 섞여 있어도 이 글 주제와 무관하면 인용하지 않는다.\n- 생활 카테고리(쇼핑·도서·리뷰·경제·생활정보)의 대상만 다룬다.` : '',
     life ? lenContract : '',
     form.name ? `양식: ${s(form.name, 40)} / 말투: ${s(form.tone, 40)}` : `말투: ${s(form.tone, 40) || '친근한 리뷰형'}`,
     sections ? `\n[반드시 이 순서로 섹션을 구성 — 소제목에 1) 같은 번호를 붙이지 않는다]\n${sections}` : '',
@@ -13716,6 +13746,8 @@ module.exports = async function handler(req, res) {
       const df = await dailyFactSearch(s(body.topic, 200));
       body = { ...body, dailyFacts: df.items, dailyQuery: df.q, dailyErr: df.err };
     }
+    /* 🧹 서버 이중 방어 — 생활·수익 글에는 증시 facts/market/autoSlot 을 프롬프트에 넣지 않는다 */
+    body = lifeStockGuard(body);
     prompt = promptBlog({ ...body, banPhrases, form: body.form || {} });
   } else if (action === 'video_plan') {
     const clips = arr(body.clips, 6);
