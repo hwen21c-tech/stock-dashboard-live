@@ -140,6 +140,43 @@
     "generator": "gemini",
     "chars": 1815,
     "candidates": []
+   },
+   "16:05": {
+    "mode": "close",
+    "at": "16:06",
+    "measured": "16:06",
+    "message_id": 113,
+    "generator": "gemini",
+    "chars": 1965,
+    "candidates": [
+     {
+      "code": "000660",
+      "name": "SK하이닉스",
+      "am_pct": 4.26,
+      "am_price": 1346000.0,
+      "am_value_eok": 20982.92,
+      "total_value_eok": 63776.65,
+      "score": 5
+     },
+     {
+      "code": "006400",
+      "name": "삼성SDI",
+      "am_pct": 3.12,
+      "am_price": 479000.0,
+      "am_value_eok": 1807.39,
+      "total_value_eok": 4079.48,
+      "score": 5
+     },
+     {
+      "code": "277810",
+      "name": "레인보우로보틱스",
+      "am_pct": 4.41,
+      "am_price": 592000.0,
+      "am_value_eok": 1150.96,
+      "total_value_eok": 2305.39,
+      "score": 5
+     }
+    ]
    }
   }
  }
