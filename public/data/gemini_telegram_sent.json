@@ -122,6 +122,15 @@
     "generator": "fallback",
     "chars": 2321,
     "candidates": []
+   },
+   "14:00": {
+    "mode": "intraday",
+    "at": "14:01",
+    "measured": "14:00",
+    "message_id": 111,
+    "generator": "gemini",
+    "chars": 2272,
+    "candidates": []
    }
   }
  }
