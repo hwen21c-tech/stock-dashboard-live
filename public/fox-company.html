@@ -295,6 +295,39 @@ a.tag.linkTag{text-decoration:none;border-color:var(--fox);color:var(--fox2);fon
 .pbar i{display:block;height:4px;background:linear-gradient(90deg,var(--fox2),var(--fox));transition:width .3s}
 @media(max-width:520px){.rtrow select{flex-basis:86px}.rtrow input{font-size:10.5px}}
 
+/* ── 🔎 후보 탐색 패널 (기사·블로그·쇼핑) ── */
+.idea-h{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:0}
+.idea-h .badge{margin-left:auto}
+.idea-h .caret{font-family:'Galmuri11',monospace;font-size:10px;color:var(--muted);transition:transform .15s;flex:0 0 auto}
+.idea[data-open="1"] .idea-h .caret{transform:rotate(180deg)}
+.idea-b{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.idea-kw{width:100%;border-radius:9px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:6px 9px;font-size:11.5px}
+.idea-kw::placeholder{color:var(--muted)}
+.idea-btns{display:flex;gap:5px;flex-wrap:wrap}
+.idea-btns button{flex:1 1 auto;padding:6px 8px;border-radius:9px;border:1px solid var(--line2);background:var(--panel3);font-size:11px;white-space:nowrap}
+.idea-btns button:hover{border-color:var(--fox)}
+.idea-btns button[aria-pressed="true"]{background:var(--foxSoft);border-color:var(--fox);color:var(--fox2);font-weight:700}
+.idea-btns button:disabled{opacity:.55;cursor:progress}
+.idea-note{font-size:10.5px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.idea-note.bad{color:var(--bad)}
+.idea-note.ok{color:var(--ok)}
+.idlist{display:flex;flex-direction:column;gap:6px;max-height:350px;overflow:auto;padding-right:2px}
+.idcard{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:7px 8px}
+.idcard .idtt{font-size:11.5px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.idcard .idmeta{font-size:10px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.idcard .idwhy{font-size:10.5px;color:var(--ink2);margin-top:3px;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.idcard .idacts{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.idcard .idacts button,.idcard .idacts a{font-size:10.5px;padding:3px 7px;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);text-decoration:none}
+.idcard .idacts button:hover,.idcard .idacts a:hover{border-color:var(--fox)}
+.idcard .idacts button.deep{color:var(--info);border-color:color-mix(in srgb,var(--info) 45%,var(--line))}
+.idcard .idacts button.draft{color:var(--fox2);border-color:color-mix(in srgb,var(--fox) 45%,var(--line))}
+.idcard .idacts a.src{color:var(--muted)}
+.idcard .idimg{display:block;width:100%;max-height:110px;object-fit:contain;background:#fff;border-radius:8px;margin-bottom:5px}
+.idcard .idprice{font-family:'Galmuri11',monospace;font-size:12px;color:var(--gold);margin-top:2px}
+.idpop{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.idpop button{font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px dashed var(--line2);background:var(--panel);color:var(--muted)}
+.idpop button:hover{border-color:var(--fox);color:var(--fox2)}
+
 /* ── 모달 · 토스트 ───────────────────── */
 .modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:12px;background:rgba(4,8,16,.72);backdrop-filter:blur(4px)}
 .sheet{width:min(980px,100%);max-height:92vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line2);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
@@ -452,6 +485,25 @@ a.tag.linkTag{text-decoration:none;border-color:var(--fox);color:var(--fox2);fon
               <button type="button" id="rulesSave" title="모든 작업에 항상 반영합니다">저장</button>
             </div>
             <div class="rulesnote" id="rulesNote">이 부서의 모든 작업 프롬프트에 항상 함께 전달됩니다.</div>
+          </div>
+        </div>
+
+        <!-- 🔎 후보 탐색 — 기사·블로그·쇼핑 후보를 먼저 찾아 클릭 한 번으로 딥서치 (리서치·콘텐츠팀) -->
+        <div class="card idea hidden" id="ideaPanel" data-open="0">
+          <button type="button" class="idea-h" id="ideaHead" aria-expanded="false" aria-controls="ideaBody">
+            <span class="h-eyebrow" style="margin:0">🔎 후보 먼저 찾아서 고르기</span>
+            <span class="badge" id="ideaBadge">기사 · 블로그 · 쇼핑</span>
+            <span class="caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="idea-b" id="ideaBody" hidden>
+            <input class="idea-kw" id="ideaKw" type="search" maxlength="40" placeholder="키워드 (예: 경제, 재테크 · 아기 치약) — 비우면 오늘 기본" aria-label="후보 검색 키워드" />
+            <div class="idea-btns" role="group" aria-label="후보 종류">
+              <button type="button" data-idea="news">📰 기사 후보</button>
+              <button type="button" data-idea="blog">🟢 블로그 후보</button>
+              <button type="button" data-idea="shop">🛍️ 쇼핑 커넥트</button>
+            </div>
+            <div class="idea-note" id="ideaNote">후보를 고르고 <b>🔍 바로 딥서치</b>를 누르면 리서치팀이 그 후보만 보고 일합니다.</div>
+            <div class="idlist" id="ideaList"></div>
           </div>
         </div>
 

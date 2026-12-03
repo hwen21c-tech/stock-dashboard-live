@@ -5314,6 +5314,96 @@ async function fetchNewsRss(catKey, query, max){
   return out.slice(0, Math.min(10, Math.max(4, Number(max) || 8)));
 }
 
+/**
+ * GET ?action=news-rss&category=life&q=아기 치약&n=6 → 오늘 구글뉴스 KR 기사 제목·링크.
+ *  · Gemini 키가 없어도/무료 한도가 떨어져도 동작한다(폭스 컴퍼니 🔎 후보 탐색 기사 후보의 실측 폴백).
+ *  · 원문 본문은 읽지 않는다 — 제목·언론사·시각·키자만 그대로 돌려준다.
+ */
+/* 📰 기사 후보 실측 폴바 — Gemini 없이 구글뉴스 KR RSS 제목·링크
+   · 구글뉴스는 넓은 OR 검색어를 주면 오래된 기사를 싸잡아 준다 → 최근 것만 날짜로 걸러낸다.
+   · 키워드가 있으면 그 키워드로 먼저 찾고(when:7d), 없으면 카테고리 기본 검색어로 찾는다. */
+const RSS_FALLBACK_Q = {
+  econ: '경제 OR 재테크 OR 금리 OR 물가 OR 연말정산',
+  life: '지원금 OR 생활정보 OR 건강검진 OR 행사일정 OR 축제',
+  book: '신간 OR 베스트셀러 OR 책',
+  travel: '국내여행 OR 나들이 OR 축제 OR 숙소',
+  shopping: '신제품 OR 할인 OR 가격',
+  deals: '특가 OR 할인 OR 프로모션',
+  revu: '리뷰 OR 후기 OR 체험단',
+  daily: '화제 OR 일상 OR 공감',
+};
+async function googleNewsRssItems(q, max) {
+  const url = 'https://news.google.com/rss/search?q=' + encodeURIComponent(q) + '&hl=ko&gl=KR&ceid=KR:ko';
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 9000);
+  let xml = '';
+  try {
+    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; foxsignal-studio/1.0)', Accept: 'application/rss+xml,text/xml' }, signal: ctrl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    xml = await r.text();
+  } finally {
+    clearTimeout(timer);
+  }
+  const raw = xml.match(/<item>[\s\S]*?<\/item>/g) || [];
+  const out = [];
+  raw.forEach((it) => {
+    const rawTitle = rssField(it, 'title');
+    const link = rssField(it, 'link');
+    const pub = rssField(it, 'pubDate');
+    const src = rssField(it, 'source');
+    if (!rawTitle) return;
+    const ts = pub ? Date.parse(pub) : NaN;
+    const parts = rawTitle.split(' - ');
+    const media = src || (parts.length > 1 ? parts[parts.length - 1] : '');
+    const title = (parts.length > 1 ? parts.slice(0, -1).join(' - ') : rawTitle).slice(0, 120);
+    if (!title) return;
+    if (out.some((x) => x.title === title)) return;
+    out.push({
+      title,
+      media: s(media, 40),
+      link: /^https?:\/\//.test(link) ? link.slice(0, 400) : '',
+      ts: Number.isFinite(ts) ? ts : 0,
+      date: Number.isFinite(ts) ? new Date(ts).toISOString().slice(0, 16).replace('T', ' ') + 'Z' : '',
+    });
+  });
+  out.sort((a, b) => b.ts - a.ts);
+  return out.slice(0, Math.max(3, Math.min(10, Number(max) || 6)));
+}
+
+async function handleNewsRss(res, u) {
+  const started = Date.now();
+  const catKey = s(u.searchParams.get('category'), 16) || 'life';
+  const q = s(u.searchParams.get('q'), 80);
+  const n = Math.min(8, Math.max(3, num(u.searchParams.get('n'), 6)));
+  const base = RSS_FALLBACK_Q[catKey] || RSS_FALLBACK_Q.life;
+  const tries = q ? [q + ' when:7d', q, q + ' ' + base] : [base + ' when:3d', base];
+  const errors = [];
+  let items = [];
+  let usedQ = '';
+  for (const t of tries) {
+    const got = await googleNewsRssItems(t, 8).catch((e) => { errors.push(String((e && e.message) || e).slice(0, 80)); return []; });
+    /* 오래된 기사로 '오늘 후보'를 꾸미지 않는다 — 최근 30일 안 것만 */
+    const fresh = got.filter((x) => x.ts && Date.now() - x.ts <= 30 * 24 * 3600 * 1000);
+    if (fresh.length) { items = fresh; usedQ = t; break; }
+    if (got.length && !items.length) { items = got; usedQ = t; }
+  }
+  const out = items.slice(0, n).map((x) => ({ title: x.title, media: x.media, link: x.link, date: x.date }));
+  return send(res, 200, {
+    ok: out.length > 0,
+    action: 'news-rss',
+    category: catKey,
+    query: q,
+    usedQuery: usedQ,
+    date: kstYmd(),
+    items: out,
+    count: out.length,
+    source: 'google_news_rss',
+    message: out.length ? '' : ('구글뉴스 RSS에서 기사를 받지 못했습니다' + (errors.length ? ' (' + errors[0] + ')' : '') + ' — 잠시 뒤 다시 시도하거나 🟢 블로그 후보로 골라 주세요.'),
+    errors,
+    elapsedMs: Date.now() - started,
+  });
+}
+
 /* ☕ 폭스 일상·에세이 — 사용자가 쓴 한 줄 메모에서 검색어를 뽑아,
    오늘 실제로 보도된 소식 1~2건만 '팩트 대조용'으로 붙인다(2026-11-29).
    · 소식이 없으면 빈 배열 — 억지로 스코어·날짜·인물을 만들지 않는다.
@@ -13518,6 +13608,11 @@ module.exports = async function handler(req, res) {
     }
     // 📸 사진 검색 — 블로그 생성과 별개로 GET 으로 쓴다(키 없이도 Wikimedia Commons 로 동작).
     if (act === 'photos') return handlePhotos(res, u);
+    /* 📰 기사 후보 GET 별칭 — Gemini 없이 구글뉴스 RSS 제목·링크만 돌려준다.
+       (폭스 컴퍼니 🔎 후보 탐색의 기사 후보가 무료 한도로 막힐 때의 실측 폴백 — 2026-12-04) */
+    if (act === 'news-rss' || act === 'news_rss') {
+      return handleNewsRss(res, u);
+    }
     /* 🛍️ 쇼핑·🖼️ 이미지 검색 GET 별칭 — /api/content-ai?action=shopping-search&q=… */
     if (act === 'shopping-search' || act === 'shopping_search') {
       return handleShoppingSearch(res, { q: u.searchParams.get('q') || '', limit: u.searchParams.get('limit') || '' });

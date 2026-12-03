@@ -1659,6 +1659,8 @@
     sEl.textContent = st === 'work' ? (RUN_LABEL[d.key] || '작업 중') : STATE_LABEL[st];
     sEl.className = 'st ' + (st === 'work' ? 'work' : st === 'bad' ? 'bad' : st === 'appr' ? 'appr' : '');
     $('askTitle').textContent = d.name + '에 지시';
+    /* 🔎 후보 탐색 패널 — 리서치·콘텐츠팀에서만 (기사·블로그·쇼핑 후보 → 딥서치) */
+    if ($('ideaPanel')) $('ideaPanel').classList.toggle('hidden', !(d.key === 'research' || d.key === 'content'));
     $('taskInput').placeholder = '예: ' + (d.chips[0] || '오늘 할 일을 정리해줘');
     var chips = $('chips');
     chips.innerHTML = '';
@@ -2106,6 +2108,7 @@
       }
     }
     if (state.handoff && state.handoff.dept === key) body.context = state.handoff.context;
+    if (extra && extra.q) body.q = String(extra.q).slice(0, 40);   /* 🔎 후보 카드의 정확한 상품명 */
     if (extra && extra.confirmAction) body.confirmAction = true;
     clearSlow();
     slowTimer = setTimeout(function () { if (state.busy[key]) showSlowNotice(key); }, 25000);
@@ -3441,7 +3444,326 @@
     });
   }
 
+  /* ══════════════════════════════════════════════════════════════════════
+   * 🔎 후보 탐색 — 기사·블로그·쇼핑 커넥트 후보를 먼저 찾고, 카드를 고르면
+   *    '그 후보'에 대한 딥서치(리서치팀) · 글쓰기 초안(콘텐츠팀)을 바로 실행한다.
+   *    · 후보는 라이브 /api/content-ai 실측만 쓴다(topic_search · shopping-search).
+   *      기사 후보가 Gemini 한도로 막히면 구글뉴스 RSS 실측으로 되돌린다.
+   *    · 지시문에는 고른 후보의 정확한 제목·상품명이 그대로 들어간다 —
+   *      리서치팀이 다른 소재로 새지 않게 하려는 장치다.
+   *      (리서치 서버는 '주제·소재·아이템'이 든 지시를 '소재 N개 뽑기'로 해석하므로
+   *       그 낱말을 지시문에서 뺀다 — 2026-12-04)
+   * ══════════════════════════════════════════════════════════════════════ */
+  var IDEA = { open: false, kind: '', items: [], busy: false, kw: '' };
+
+  function ideaUrl() { return API + '/api/content-ai'; }
+
+  /* content-ai 전용 호출 — company-task(post)와 응답 모양이 달라 따로 둔다 */
+  function ideaJson(url, opts, ms) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, ms || 60000);
+    var o = opts || {};
+    o.signal = ctrl.signal;
+    o.cache = 'no-store';
+    return fetch(url, o).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: 'bad_response', message: 'HTTP ' + r.status }; });
+    }).catch(function (e) {
+      if (e && e.name === 'AbortError') return { ok: false, error: 'timeout', message: '응답이 늦어 끊었습니다.' };
+      return { ok: false, error: 'network', message: 'API 연결 실패: ' + ((e && e.message) || '') };
+    }).finally(function () { clearTimeout(timer); });
+  }
+  function ideaPost(body, ms) {
+    return ideaJson(ideaUrl(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, ms || 50000);
+  }
+
+  /* 키워드 → 생활 카테고리(서버가 받는 econ/book/travel/shopping/life 중 하나) */
+  function ideaCategory(kw) {
+    var t = String(kw || '');
+    if (/경제|재테크|금리|주식|투자|부동산|연금|세금|절세|청약|적금|ETF|배당|환율|물가|대출/.test(t)) return 'econ';
+    if (/도서|서평|신간|책\b/.test(t)) return 'book';
+    if (/여행|숙소|호텔|펜션|나들이|캠핑/.test(t)) return 'travel';
+    if (/쇼핑|최저가|가격비교|가전|생활용품/.test(t)) return 'shopping';
+    return 'life';
+  }
+
+  function ideaSetNote(html, cls) {
+    var n = $('ideaNote');
+    if (!n) return;
+    n.className = 'idea-note' + (cls ? ' ' + cls : '');
+    n.innerHTML = html;
+  }
+  function ideaSetBusy(on) {
+    IDEA.busy = !!on;
+    var ws = document.querySelectorAll('.idea-btns button');
+    Array.prototype.forEach.call(ws, function (b) { b.disabled = !!on; });
+  }
+
+  /* ── 후보 정규화 — 카드가 쓰는 하나의 모양으로 맞춘다 ── */
+  function ideaNormNews(it, api) {
+    var n = Number(it && it.sourceNo) || 0;
+    var news = (api && api.news) || [];
+    var link = (it && it.link) || (n && news[n - 1] ? news[n - 1].link : '') || '';
+    return {
+      kind: 'news', title: String((it && it.title) || '').slice(0, 120),
+      sub: [it && it.meta, api && api.date, (it && it.keywords || []).slice(0, 3).join(' · ')].filter(Boolean).join(' · ').slice(0, 90),
+      why: String((it && it.whyNow) || ''), link: link, q: ''
+    };
+  }
+  function ideaNormRss(it) {
+    return {
+      kind: 'news', title: String((it && it.title) || '').slice(0, 120),
+      sub: [it && it.media, it && it.date ? String(it.date).slice(0, 16) : ''].filter(Boolean).join(' · '),
+      why: '', link: (it && it.link) || '', q: ''
+    };
+  }
+  function ideaNormBlog(it) {
+    return {
+      kind: 'blog', title: String((it && it.title) || '').slice(0, 120),
+      sub: [it && it.blogName, it && it.meta].filter(Boolean).join(' · ').slice(0, 80),
+      why: String((it && it.whyNow) || ''), link: (it && it.link) || '', q: ''
+    };
+  }
+  function ideaNormShop(it) {
+    return {
+      kind: 'shop', title: String((it && it.name) || '').slice(0, 100),
+      sub: [it && it.seller, it && it.mallCount ? it.mallCount + '곳 비교' : ''].filter(Boolean).join(' · '),
+      why: String((it && it.priceText) || ''), link: (it && (it.url || it.buyUrl)) || '',
+      image: (it && it.image) || '', q: String((it && it.name) || '').slice(0, 40)
+    };
+  }
+
+  /* ── 후보 목록 그리기 ── */
+  function ideaRender(kind, res) {
+    var host = $('ideaList');
+    if (!host) return;
+    host.innerHTML = '';
+    var items = IDEA.items || [];
+    if (!items.length) {
+      var e = el('div', 'empty', '후보가 비어 왔습니다 — 키워드를 바꿔 한 번 더 눌러 주세요.');
+      host.appendChild(e);
+      return;
+    }
+    items.forEach(function (it) { host.appendChild(ideaCard(it)); });
+  }
+
+  function ideaCard(it) {
+    var box = el('div', 'idcard');
+    box.setAttribute('data-kind', it.kind);
+    if (it.image) {
+      var img = document.createElement('img');
+      img.className = 'idimg';
+      img.src = it.image;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', function () { if (img.parentNode) img.parentNode.removeChild(img); });
+      box.appendChild(img);
+    }
+    box.appendChild(el('div', 'idtt', it.title || '(제목 없음)'));
+    if (it.sub) box.appendChild(el('div', 'idmeta', it.sub));
+    if (it.kind === 'shop' && it.why) box.appendChild(el('div', 'idprice', it.why));
+    else if (it.why) box.appendChild(el('div', 'idwhy', it.why));
+
+    var acts = el('div', 'idacts');
+    var bDeep = el('button', 'deep', '🔍 바로 딥서치');
+    bDeep.type = 'button';
+    bDeep.title = '리서치팀에 이 후보 그대로 딥서치를 지시하고 바로 실행합니다';
+    bDeep.addEventListener('click', function () { ideaRun(it, 'deep'); });
+    acts.appendChild(bDeep);
+
+    var bDraft = el('button', 'draft', '✍️ 글쓰기 초안');
+    bDraft.type = 'button';
+    bDraft.title = '콘텐츠팀에 이 후보로 블로그 원고를 지시하고 바로 실행합니다';
+    bDraft.addEventListener('click', function () { ideaRun(it, 'draft'); });
+    acts.appendChild(bDraft);
+
+    var bFill = el('button', null, '📋 지시창에');
+    bFill.type = 'button';
+    bFill.title = '실행하지 않고 지시문만 입력창에 넣습니다';
+    bFill.addEventListener('click', function () { ideaFill(it, 'deep'); });
+    acts.appendChild(bFill);
+
+    if (it.link) {
+      var a = document.createElement('a');
+      a.className = 'src';
+      a.href = it.link;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = '🔗 원문';
+      acts.appendChild(a);
+    }
+    box.appendChild(acts);
+    return box;
+  }
+
+  /* ── 지시문 — 고른 후보의 정확한 제목/상품명이 그대로 들어간다 ── */
+  function ideaClean(t) {
+    return String(t || '').replace(/[「」<>"“”'']/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function ideaDirective(it, mode) {
+    var T = ideaClean(it.title).slice(0, 70);
+    var deep = mode !== 'draft';
+    if (it.kind === 'shop') {
+      return deep
+        ? '「' + T + '」 제품 1개와 동일 제품 블로그 5개를 딥서치해서 핵심만 정리해줘'
+        : '「' + T + '」 상품 1개 비교로 쇼핑 커넥트 블로그 글 1편 써줘';
+    }
+    return deep
+      ? '「' + T + '」 딥서치 — 관련 블로그 5개 본문 핵심 정리'
+      : '「' + T + '」 내용으로 네이버 블로그 글 1편 써줘';
+  }
+
+  /* 바로 실행 — 대상 부서로 옮기고 그 자리에서 지시한다 */
+  function ideaRun(it, mode) {
+    var target = (mode === 'draft') ? 'content' : 'research';
+    var task = ideaDirective(it, mode);
+    var d = DEPT_BY[target];
+    if (state.busy[target]) {
+      $('taskInput').value = task;
+      toast(d.short + ' 직원이 지금 작업 중입니다 — 끝나면 🚀 지시 실행을 눌러 주세요.', '⏳');
+      return;
+    }
+    selectDept(target, false);
+    setMode('new');
+    $('taskInput').value = task;
+    log('req', '후보 선택 → ' + d.name + ' ' + (mode === 'draft' ? '글쓰기' : '딥서치') + ': ' + it.title);
+    runTaskNow(task, target, { force: true, q: it.q || '' });
+  }
+
+  /* 지시문만 채우기 */
+  function ideaFill(it, mode) {
+    var target = (mode === 'draft') ? 'content' : 'research';
+    var task = ideaDirective(it, mode);
+    selectDept(target, false);
+    setMode('new');
+    $('taskInput').value = task;
+    try { $('taskInput').focus(); } catch (e) {}
+    toast('지시문을 채웠습니다 — 🚀 지시 실행을 누르면 ' + DEPT_BY[target].short + '팀이 시작합니다.', '📋');
+  }
+
+  /* ── 후보 찾기 ── */
+  function ideaSearch(kind) {
+    if (IDEA.busy) return;
+    var kw = String(($('ideaKw') || {}).value || '').trim().slice(0, 40);
+    IDEA.kind = kind; IDEA.kw = kw;
+    var btns = document.querySelectorAll('.idea-btns button');
+    Array.prototype.forEach.call(btns, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-idea') === kind)); });
+
+    if (kind === 'shop' && !kw) { ideaPopular(); return; }
+
+    ideaSetBusy(true);
+    var host = $('ideaList');
+    if (host) host.innerHTML = '';
+    ideaSetNote(kind === 'news' ? '⏳ 오늘 기준 기사 후보를 찾는 중… (보통 5~20초)'
+      : kind === 'blog' ? '⏳ 네이버 블로그 상위 글을 읽는 중… (보통 2~6초)'
+        : '⏳ 에누리 실측 상품을 찾는 중… (보통 3~10초)');
+
+    var job;
+    if (kind === 'news') {
+      var cat = ideaCategory(kw);
+      job = ideaPost({ action: 'topic_search', category: cat, query: kw, mode: 'news' }, 60000).then(function (j) {
+        var items = (j && j.items) || [];
+        if (j && j.ok && items.length) {
+          return { items: items.slice(0, 8).map(function (x) { return ideaNormNews(x, j); }), label: ideaSrcLabel(j), note: '' };
+        }
+        /* Gemini 한도·오류 → 구글뉴스 RSS 실측으로 되돌린다(제목·링크만) */
+        return ideaNewsRss(kw, cat, (j && j.message) || '후보를 받지 못했습니다.');
+      });
+    } else if (kind === 'blog') {
+      job = ideaPost({ action: 'topic_search', category: ideaCategory(kw), query: kw, mode: 'blog' }, 45000).then(function (j) {
+        var items = (j && j.items) || [];
+        return { items: items.slice(0, 8).map(ideaNormBlog), label: '🟢 네이버 블로그 실측', note: j && j.ok ? '' : ((j && j.message) || '후보를 받지 못했습니다.') };
+      });
+    } else {
+      job = ideaPost({ action: 'shopping-search', q: kw, limit: 6 }, 45000).then(function (j) {
+        var items = (j && j.items) || [];
+        if (!items.length) return ideaPopular((j && j.message) || '상품을 찾지 못했습니다.', (j && j.popular) || []);
+        return { items: items.slice(0, 6).map(ideaNormShop), label: '🛒 에누리 실측 상품', note: '' };
+      });
+    }
+
+    job.then(function (res) {
+      ideaSetBusy(false);
+      IDEA.items = (res && res.items) || [];
+      ideaRender(kind, res);
+      var n = IDEA.items.length;
+      if (n) {
+        ideaSetNote('✅ ' + (res.label || '') + ' · <b>' + n + '개</b> — 카드를 고르면 <b>🔍 바로 딥서치</b>로 리서치팀에 그 후보가 그대로 지시됩니다.' + (res.note ? ' <span class="idea-note">' + res.note + '</span>' : ''), 'ok');
+      } else {
+        ideaSetNote('⚠️ ' + (res && res.note ? res.note : '후보가 비었습니다 — 키워드를 바꿔 한 번 더 눌러 주세요.'), 'bad');
+      }
+    });
+  }
+
+  function ideaSrcLabel(j) {
+    if (!j) return '';
+    if (j.source === 'google_news_rss') return '📰 오늘 기사 기반 후보' + (j.grounded === false ? ' · ⚠️ 검색 미확인' : '');
+    if (j.source === 'search') return '🔎 검색 근거 후보';
+    if (j.source === 'naver_blog') return '🟢 네이버 블로그 실측';
+    return '🤖 모델 제안 후보' + (j.grounded === false ? ' · ⚠️ 검색 미확인(날짜·수치 재확인)' : '');
+  }
+
+  /* 기사 후보 폴백 — Gemini 없이 구글뉴스 RSS 제목·링크만 */
+  function ideaNewsRss(kw, cat, why) {
+    var u = ideaUrl() + '?action=news-rss&category=' + encodeURIComponent(cat || 'life') + '&n=6&q=' + encodeURIComponent(kw || '');
+    return ideaJson(u, { method: 'GET' }, 25000).then(function (j) {
+      var items = (j && j.items) || [];
+      return {
+        items: items.slice(0, 6).map(ideaNormRss),
+        label: '📡 구글뉴스 RSS 실측(제목·링크)',
+        note: items.length ? String(why || '').slice(0, 80) + ' → 실측 기사로 대신 채웠습니다.' : ((j && j.message) || why || '')
+      };
+    });
+  }
+
+  /* 쇼핑 — 키워드 없이 누르면 인기 카테고리를 먼저 보여준다 */
+  function ideaPopular(msg, popular) {
+    var host = $('ideaList');
+    if (host) host.innerHTML = '';
+    IDEA.items = [];
+    ideaSetBusy(false);
+    if (popular && popular.length) {
+      ideaSetNote('🛍️ ' + (msg || '찾을 상품을 넣어 주세요.') + ' 아래에서 고르면 바로 찾습니다.', 'bad');
+      var wrap = el('div', 'idpop');
+      popular.slice(0, 6).forEach(function (p) {
+        var b = el('button', null, p.label || p.q || p.key);
+        b.type = 'button';
+        b.addEventListener('click', function () {
+          if ($('ideaKw')) $('ideaKw').value = p.q || p.label || '';
+          ideaSearch('shop');
+        });
+        wrap.appendChild(b);
+      });
+      if (host) host.appendChild(wrap);
+      return { items: [], label: '', note: '' };
+    }
+    ideaSetNote('⚠️ ' + (msg || '상품을 찾지 못했습니다.'), 'bad');
+    return { items: [], label: '', note: '' };
+  }
+
+  function ideaToggle(open) {
+    IDEA.open = (open == null) ? !IDEA.open : !!open;
+    $('ideaPanel').setAttribute('data-open', IDEA.open ? '1' : '0');
+    $('ideaHead').setAttribute('aria-expanded', String(IDEA.open));
+    $('ideaBody').hidden = !IDEA.open;
+  }
+
+  function bindIdea() {
+    if (!$('ideaPanel')) return;
+    $('ideaHead').addEventListener('click', function () { ideaToggle(); });
+    Array.prototype.forEach.call(document.querySelectorAll('.idea-btns button'), function (b) {
+      b.addEventListener('click', function () { ideaSearch(b.getAttribute('data-idea')); });
+    });
+    var kw = $('ideaKw');
+    if (kw) {
+      kw.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); ideaSearch(IDEA.kind || 'news'); }
+      });
+    }
+  }
+
   function bind() {
+    bindIdea();
     $('tab-ask').addEventListener('click', function () { switchTab('ask'); });
     $('tab-box').addEventListener('click', function () { switchTab('box'); });
     $('tab-tele').addEventListener('click', function () { switchTab('tele'); });

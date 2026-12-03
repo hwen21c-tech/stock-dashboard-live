@@ -123,6 +123,26 @@ def static_checks():
     check('[문법 학습지] 영어 문법 학습지 ' in fc3 and 'GRAMMAR_URL' in fc3 and 'grammar.hasRecord' in fc3,
           'STATIC 게임 지시 프롬프트에 학습지 URL·실측 상태 규칙')
 
+    # 🔎 후보 탐색 패널 (2026-12-04) — 기사·블로그·쇼핑 후보 → 클릭 한 번 딥서치
+    check('id="ideaPanel"' in h and 'id="ideaKw"' in h and 'id="ideaList"' in h and 'id="ideaHead"' in h,
+          'STATIC 후보 패널 DOM(#ideaPanel · #ideaKw · #ideaList · #ideaHead)')
+    for kind, label in (('news', '📰 기사 후보'), ('blog', '🟢 블로그 후보'), ('shop', '🛍️ 쇼핑 커넥트')):
+        check('data-idea="%s"' % kind in h and label in h, 'STATIC 후보 버튼 %s' % label)
+    check('.idea-btns' in h and '.idcard' in h, 'STATIC 후보 패널 스타일')
+    check("d.key === 'research' || d.key === 'content'" in a, 'STATIC 후보 패널은 리서치·콘텐츠팀에서만 노출')
+    check("'topic_search'" in a and "action: 'shopping-search'" in a and 'action=news-rss' in a,
+          'STATIC 후보 후보 엔드포인트(topic_search · shopping-search · news-rss 폴백)')
+    check('function ideaRun' in a and 'function ideaDirective' in a and 'function ideaCard' in a,
+          'STATIC 후보 → 즉시 실행(ideaRun · ideaDirective · ideaCard)')
+    check("'「' + T + '」 딥서치" in a and "'「' + T + '」 제품 1개" in a,
+          'STATIC 지시문에 고른 후보 제목·상품명을 그대로 넣는다')
+    check('body.q = String(extra.q)' in a, 'STATIC 쇼핑 후보의 정확한 상품명을 서버 q 로 전달')
+    check('handleNewsRss' in srv_js and "act === 'news-rss'" in srv_js and 'RSS_FALLBACK_Q' in srv_js,
+          'STATIC 서버 기사 후보 폴백(Gemini 없이 구글뉴스 RSS)')
+    dep_html = os.path.join(WS, 'deploy_repo', 'fox-company.html')
+    check(os.path.exists(dep_html) and open(dep_html, encoding='utf-8').read() == h,
+          'STATIC 두 사본 동일(fox-company.html)')
+
 
 # ────────────────────────────── UNIT ──────────────────────────────
 def find_node():
@@ -210,6 +230,46 @@ def unit_grammar():
     check(a.get('completed') == 1 and fu.get('url', '').endswith('grammar-worksheet/'), 'UNIT 문법 · 완료 학습지·URL', fu.get('url'))
     line = (fu.get('lines') or [''])[0]
     check('320XP' in line and '약점 1' in line and '정복 1' in line, 'UNIT 문법 · 한 줄 요약', line)
+
+
+def unit_candidate_directives(directives):
+    """🔎 후보 클릭 지시문 — 서버가 '소재 N개 뽑기'·'기사 목록'·'상품' 분기로 새지 않는지.
+    E2E 가 실제로 실행한 지시문 문자열을 그대로 받아 검사한다(후보 '딴소리' 방지의 핵심)."""
+    if not directives:
+        bad('UNIT 후보 지시문 — E2E 에서 수집된 지시문이 없습니다')
+        return
+    node = find_node()
+    js = ("const m=require(%s);const ds=%s;"
+          "console.log(JSON.stringify(ds.map(d=>({plan:m.topicBlogPlan(d.task)||null,"
+          "product:m.wantsProductResearch(d.task,d.q||''),newsList:m.newsListPlan(d.task)||null,"
+          "query:m.researchNewsQuery(d.task)}))));"
+          % (json.dumps(os.path.join(ROOT, 'lib', 'fox-company-v3.js')),
+             json.dumps(directives, ensure_ascii=False)))
+    try:
+        out = subprocess.run([node, '-e', js], capture_output=True, text=True, timeout=90)
+    except Exception as e:  # noqa
+        bad('UNIT 후보 지시문 실행', str(e))
+        return
+    if out.returncode != 0:
+        bad('UNIT 후보 지시문 실행', (out.stderr or '')[-300:])
+        return
+    rows = json.loads(out.stdout.strip().splitlines()[-1])
+    for d, r in zip(directives, rows):
+        mode = d.get('mode')
+        task = d.get('task') or ''
+        if mode in ('deep-news', 'draft-blog'):
+            check(r.get('plan') is None and r.get('product') is False,
+                  'UNIT 후보 지시문(%s) · 소재/상품 분기로 새지 않음' % mode,
+                  'plan=%s product=%s' % (r.get('plan'), r.get('product')))
+        if mode == 'draft-blog':
+            check(r.get('newsList') is None, 'UNIT 후보 지시문(글쓰기) · 기사 목록으로 새지 않음',
+                  str(r.get('newsList'))[:40])
+        if mode == 'fill-shop':
+            check(r.get('product') is True, 'UNIT 후보 지시문(쇼핑) · 제품 리서치로 인식',
+                  'product=%s' % (r.get('product'),))
+        if mode == 'deep-news':
+            q = r.get('query') or ''
+            check(len(q) >= 4 and '본문' in q, 'UNIT 후보 지시문 · 뉴스 검색어에 후보 제목이 살아 있음', q[:44])
 
 
 def _run_unit_case(name, timeout=120):
@@ -324,6 +384,13 @@ class ApiMock:
         self.held_body = None
         self.writes = []            # write 응답 대기열(headline 문자열)
         self.log = []
+        self.last_task = ''         # 마지막 write 의 task
+        self.last_dept = ''
+        self.last_q = ''
+        self.write_count = 0
+        self.idea_log = []          # content-ai 호출 기록(news/blog/shop/news-rss)
+        self.fail_news = False      # 기사 후보를 Gemini 실패로 응답해 RSS 폴백을 본다
+        self.directives = []        # 🔎 후보 클릭으로 실제 실행된 지시문(task · q)
 
     def handler(self, route):
         try:
@@ -334,6 +401,10 @@ class ApiMock:
         action = body.get('action') or ''
         self.log.append(action)
         if action == 'write':
+            self.write_count += 1
+            self.last_task = body.get('task') or ''
+            self.last_dept = body.get('dept') or ''
+            self.last_q = body.get('q') or ''
             if self.fail_write:
                 route.abort('failed')
                 return
@@ -363,6 +434,34 @@ class ApiMock:
         payload.update({'ok': True, 'action': action})
         route.fulfill(status=200, content_type='application/json; charset=utf-8', body=json.dumps(payload, ensure_ascii=False))
 
+    def content_ai(self, route):
+        """🔎 후보 탐색(/api/content-ai) 목.— 실서버 모양(topic_search · shopping-search · news-rss) 그대로."""
+        req = route.request
+        url = req.url or ''
+        if req.method == 'GET' or 'action=news-rss' in url:
+            self.idea_log.append('news-rss')
+            self._json(route, CAND_RSS)
+            return
+        try:
+            body = json.loads(req.post_data or '{}')
+        except Exception:
+            body = {}
+        act = body.get('action') or ''
+        if act == 'shopping-search':
+            self.idea_log.append('shop')
+            self._json(route, CAND_SHOP)
+            return
+        if act == 'topic_search' and body.get('mode') == 'blog':
+            self.idea_log.append('blog')
+            self._json(route, CAND_BLOG)
+            return
+        self.idea_log.append('news')
+        self._json(route, CAND_NEWS_FAIL if self.fail_news else CAND_NEWS)
+
+    def _json(self, route, payload):
+        route.fulfill(status=200, content_type='application/json; charset=utf-8',
+                      body=json.dumps(payload, ensure_ascii=False))
+
     def release(self):
         if self.held is None:
             return False
@@ -370,6 +469,37 @@ class ApiMock:
         self.hold_writes = False
         r.fulfill(status=200, content_type='application/json; charset=utf-8', body=self.held_body)
         return True
+
+
+NEWS_TITLE = '경제 후보 기사 A — 기준금리 인하와 대출금리'
+BLOG_TITLE = '아기 치약 고르는 법 B (불소 함량)'
+SHOP_NAME = '테스트 아기 치약 C 1000ppm'
+RSS_TITLE = '구글뉴스 실측 기사 D — 연말정산 환급'
+
+CAND_NEWS = {
+    'ok': True, 'action': 'topic_search', 'mode': 'news', 'source': 'google_news_rss', 'grounded': True,
+    'date': '2026-12-04', 'category': 'econ', 'label': '폭스 경제·재테크',
+    'items': [{'title': NEWS_TITLE, 'subtitle': '한 줄 각도', 'whyNow': '왜 지금인지 한두 문장',
+               'keywords': ['기준금리', '대출금리'], 'points': ['포인트'], 'sourceNo': 1}],
+    'news': [{'no': 1, 'title': NEWS_TITLE, 'media': '테스트일보', 'link': 'https://example.com/news-a', 'date': '12/04'}],
+}
+CAND_NEWS_FAIL = {'ok': False, 'action': 'topic_search', 'reason': 'all_models_busy',
+                  'message': 'Gemini가 지금 답하지 않았습니다 — 테스트용 실패 응답'}
+CAND_RSS = {
+    'ok': True, 'action': 'news-rss', 'source': 'google_news_rss', 'date': '2026-12-04', 'query': '경제 재테크',
+    'items': [{'title': RSS_TITLE, 'media': '테스트일보', 'link': 'https://example.com/rss-d', 'date': '2026-12-03 12:00'}],
+}
+CAND_BLOG = {
+    'ok': True, 'action': 'topic_search', 'mode': 'blog', 'source': 'naver_blog', 'grounded': True,
+    'date': '2026-12-04', 'category': 'life', 'label': '폭스 생활정보',
+    'items': [{'title': BLOG_TITLE, 'blogName': '테스트블로그', 'meta': '3일 전',
+               'whyNow': '블로그 요약문', 'link': 'https://blog.naver.com/t/1'}],
+}
+CAND_SHOP = {
+    'ok': True, 'action': 'shopping-search', 'q': '아기 치약',
+    'items': [{'name': SHOP_NAME, 'price': 9900, 'priceText': '9,900원', 'seller': '테스트몰',
+               'image': '', 'url': 'https://example.com/p', 'mallCount': 12}],
+}
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -402,6 +532,20 @@ def wait_for(fn, timeout=8.0):
     return False
 
 
+def wait_pump(page, fn, timeout=12.0):
+    """목(mock) 상태를 기다릴 때 — time.sleep 만 돌리면 Playwright 목 핸들러가 돌지 않는다.
+    page 호출로 이벤트를 펌프하면서 본다."""
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        try:
+            page.wait_for_timeout(60)
+        except Exception:
+            time.sleep(0.06)
+        if fn():
+            return True
+    return False
+
+
 def e2e(url, shot):
     from playwright.sync_api import sync_playwright
 
@@ -418,6 +562,7 @@ def e2e(url, shot):
         page.on('console', lambda m: console_err.append(m.text) if m.type == 'error' else None)
         page.on('pageerror', lambda e: page_err.append(str(e)))
         page.route('**/api/company-task', mock.handler)
+        page.route('**/api/content-ai*', mock.content_ai)
         page.goto(url, wait_until='domcontentloaded', timeout=60000)
         page.wait_for_selector('#runBtn', timeout=30000)
         # 첫 화면(office·morning 성공) 상태
@@ -505,6 +650,88 @@ def e2e(url, shot):
         check(healed, 'E2E 실측 갱신 성공 → 부서 오류 상태 해소(오류 0 · 연결됨)', text(page, '#connState'))
         check(page.locator('#pills .dot.bad').count() == 0, 'E2E 부서 배지 오류 점 제거')
 
+        # ── 7) 🔎 후보 탐색 → 클릭 한 번 딥서치 (2026-12-04) ──
+        page.set_viewport_size({'width': 1280, 'height': 1000})
+        page.click('#tab-ask')
+        check(page.is_visible('#ideaPanel'), 'E2E 🔎 후보 패널 — 콘텐츠팀에서 보임')
+        page.click('#pills button:has-text("비서")')
+        page.wait_for_timeout(200)
+        check(page.is_hidden('#ideaPanel'), 'E2E 🔎 후보 패널 — 비서팀에서는 숨김')
+        page.click('#pills button:has-text("콘텐츠")')
+        page.wait_for_timeout(200)
+        check(page.is_visible('#ideaPanel'), 'E2E 🔎 후보 패널 — 콘텐츠팀 복귀 시 보임')
+        page.click('#ideaHead')
+        check(page.is_visible('#ideaBody'), 'E2E 🔎 후보 패널 펼침(#ideaBody)')
+        page.fill('#ideaKw', '경제, 재테크')
+
+        # ① 기사 후보 → 카드 → 🔍 바로 딥서치
+        page.click('.idea-btns button[data-idea="news"]')
+        check(wait_for(lambda: page.locator('.idcard').count() > 0, 12), 'E2E 📰 기사 후보 → 카드 표시', text(page, '#ideaList')[:40])
+        check(NEWS_TITLE in text(page, '#ideaList'), 'E2E 기사 카드에 실제 제목 그대로', NEWS_TITLE[:24])
+        check('🔍 바로 딥서치' in text(page, '#ideaList'), 'E2E 카드마다 🔍 바로 딥서치 버튼')
+        mock.writes = []
+        page.locator('.idcard').first.locator('button.deep').first.click()
+        check(wait_pump(page, lambda: NEWS_TITLE in (mock.last_task or ''), 12),
+              'E2E ★🔍 바로 딥서치 → 리서치팀에 정확한 제목으로 지시', (mock.last_task or '')[:56])
+        check(mock.last_dept == 'research', 'E2E 후보 딥서치 대상 부서 = 리서치팀', mock.last_dept)
+        check(NEWS_TITLE in (page.input_value('#taskInput') or ''), 'E2E 지시창에 고른 후보 제목이 그대로 들어감')
+        check(text(page, '#selName') == '리서치팀', 'E2E 부서가 리서치팀으로 전환', text(page, '#selName'))
+        check(wait_for(lambda: not page.is_disabled('#runBtn'), 15), 'E2E 후보 딥서치 완료(지시 버튼 복귀)')
+        mock.directives.append({'task': mock.last_task, 'q': mock.last_q, 'mode': 'deep-news'})
+
+        # ② 기사 후보 Gemini 실패 → 구글뉴스 RSS 실측 폴백
+        mock.fail_news = True
+        rss0 = mock.idea_log.count('news-rss')
+        page.click('.idea-btns button[data-idea="news"]')
+        check(wait_pump(page, lambda: mock.idea_log.count('news-rss') > rss0, 15),
+              'E2E 기사 후보 Gemini 실패 → 구글뉴스 RSS 폴백 호출', 'log=%s' % mock.idea_log)
+        check(wait_for(lambda: RSS_TITLE in text(page, '#ideaList'), 12),
+              'E2E 폴백 기사도 카드로 표시', RSS_TITLE[:22])
+        mock.fail_news = False
+
+        # ③ 블로그 후보 → ✍️ 글쓰기 초안
+        page.click('.idea-btns button[data-idea="blog"]')
+        check(wait_for(lambda: BLOG_TITLE in text(page, '#ideaList'), 12), 'E2E 🟢 블로그 후보 카드(네이버 실측)')
+        w0 = mock.write_count
+        page.locator('.idcard').first.locator('button.draft').first.click()
+        check(wait_pump(page, lambda: mock.write_count > w0 and BLOG_TITLE in (mock.last_task or ''), 12),
+              'E2E ★✍️ 글쓰기 초안 → 콘텐츠팀에 정확한 제목으로 지시', (mock.last_task or '')[:56])
+        check(mock.last_dept == 'content' and text(page, '#selName') == '콘텐츠·스튜디오팀',
+              'E2E 글쓰기 대상 = 콘텐츠팀', text(page, '#selName'))
+        mock.directives.append({'task': mock.last_task, 'q': mock.last_q, 'mode': 'draft-blog'})
+        wait_for(lambda: not page.is_disabled('#runBtn'), 15)
+
+        # ④ 쇼핑 커넥트 → 📋 지시창에(실행은 사용자가)
+        page.fill('#ideaKw', '아기 치약')
+        page.click('.idea-btns button[data-idea="shop"]')
+        check(wait_for(lambda: SHOP_NAME in text(page, '#ideaList'), 15), 'E2E 🛍️ 쇼핑 커넥트 카드(에누리 실측)')
+        check('9,900원' in text(page, '#ideaList'), 'E2E 쇼핑 카드에 실측 가격')
+        w1 = mock.write_count
+        page.locator('.idcard').first.locator('button:has-text("📋 지시창에")').first.click()
+        page.wait_for_timeout(400)
+        tfill = page.input_value('#taskInput') or ''
+        check(SHOP_NAME in tfill, 'E2E 📋 지시창에 → 상품명이 그대로', tfill[:44])
+        check(mock.write_count == w1, 'E2E 📋 지시창에는 실행하지 않음')
+        mock.directives.append({'task': tfill, 'q': SHOP_NAME, 'mode': 'fill-shop'})
+
+        # ⑤ 스크린샷 — PC 1280 · 모바일 400
+        page.screenshot(path=shot.replace('.png', '_idea_pc.png'))
+        ok('E2E 후보 패널 PC(1280) 스크린샷', shot.replace('.png', '_idea_pc.png'))
+        page.set_viewport_size({'width': 400, 'height': 884})
+        page.wait_for_timeout(350)
+        if not page.is_visible('#ideaBody'):
+            page.click('#ideaHead')
+        try:
+            page.locator('#ideaPanel').scroll_into_view_if_needed()
+        except Exception:
+            pass
+        page.wait_for_timeout(250)
+        ov = page.evaluate('() => ({sw: document.documentElement.scrollWidth, iw: window.innerWidth})')
+        check(ov['sw'] <= ov['iw'] + 2, 'E2E 후보 패널 400px 가로 넘침 없음', str(ov))
+        check(page.locator('.idcard').count() > 0, 'E2E 모바일(400px)에서도 후보 카드 표시')
+        page.screenshot(path=shot.replace('.png', '_idea_m.png'))
+        ok('E2E 후보 패널 모바일(400) 스크린샷', shot.replace('.png', '_idea_m.png'))
+
         page.close()
         ctx.close()
         b.close()
@@ -574,11 +801,14 @@ def main():
     if local:
         srv, target = serve_local()
     print('E2E 대상: ' + target, flush=True)
+    mock = None
     try:
-        e2e(target, shot)
+        mock = e2e(target, shot)
     finally:
         if srv:
             srv.shutdown()
+
+    unit_candidate_directives(getattr(mock, 'directives', []) if mock else [])
 
     if '--live-write' in args:
         live_write(DEFAULT_URL.rsplit('/fox-company.html', 1)[0])
