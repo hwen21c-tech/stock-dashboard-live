@@ -2402,6 +2402,27 @@ function buildAftermarket(map, overSession, universe) {
       .slice(0, AFTER_TOP),
   );
   const priced = rows.filter((r) => typeof r.overPct === 'number');
+  /* 🌙 애프터장 상승·하락 종목 수 — 대금 상위 목록이 아니라 **체결이 있는 전 종목** 기준(2026-12-03).
+   *  오늘(KST) 체결이 찍힌 행만 세야 어제 시간외 마감값을 오늘로 오해하지 않는다. */
+  const todayIso = (() => {
+    const pp = kstParts(new Date());
+    return `${pp.y}-${pad2(pp.m)}-${pad2(pp.d)}`;
+  })();
+  const freshRows = rows.filter((r) => {
+    const st = String(r.overTradedAt || '');
+    return !st || st.slice(0, 10) === todayIso;
+  });
+  const freshPriced = freshRows.filter((r) => typeof r.overPct === 'number');
+  const counts = {
+    withAfter: rows.length,
+    freshWithAfter: freshRows.length,
+    priced: freshPriced.length,
+    up: freshPriced.filter((r) => r.overPct > 0).length,
+    down: freshPriced.filter((r) => r.overPct < 0).length,
+    flat: freshPriced.filter((r) => r.overPct === 0).length,
+    overValueSumEok: Math.round(freshRows.reduce((a, r) => a + (typeof r.overValue === 'number' ? r.overValue : 0), 0) / 1e8),
+    fresh: freshRows.length > 0,
+  };
   const byPctTop = withRank(
     priced
       .slice()
@@ -2425,6 +2446,7 @@ function buildAftermarket(map, overSession, universe) {
     withAfterCount: rows.length,
     noAfterCount,
     missingCount,
+    counts,
     inSession: Boolean(overSession && overSession.inSession),
     sessionPhase: (overSession && overSession.phase) || null,
     sessionLabel: (overSession && overSession.label) || null,
@@ -2444,6 +2466,364 @@ function buildAftermarket(map, overSession, universe) {
       dynamic: 'NXT 랭킹(상승률·거래대금)에서 찾은 종목만 추가 — 없는 종목은 만들지 않음',
     },
   };
+}
+
+/* ============================================================================
+ * 🌙 애프터마켓 흐름도 (2026-12-03 신설)
+ * ----------------------------------------------------------------------------
+ *  애프터마켓 탭 상단에 정규장 '흐름도'와 같은 결의 요약을 붙인다.
+ *   ① 실시간 코스피200 주간·야간선물 실측(KIS FHMIF10000000 · futuresKis 재사용, 추가 조회 없음)
+ *   ② 애프터장(15:30 이후 체결) 상승/하락 종목 수 + 상위 거래대금 합계
+ *   ③ 시간대별 흐름 — 30분 칸마다 Supabase family_sync[stock_after_flow_v1] 에
+ *      (상승·하락 수, 상위 대금 합, 야간선물 등락)을 남겨 변화만 보여 준다
+ *   ④ 애프터 종목 카드에 15:30 이후 당일 실제 뉴스 1줄(구글 뉴스 RSS) — 왜 움직이는지
+ *   ⑤ 야간선물·수급·종목 폭을 한두 줄 코멘트로 압축(내일 시초 방향성·주의점)
+ *  · 없는 값은 만들지 않는다 — 조회가 실패하면 그 항목을 빼고 note 에 사유를 남긴다.
+ *  · 응답 지연을 만들지 않도록 함수 전체를 3초 예산 안에서만 기다린다(핸들러에서 race).
+ * ========================================================================== */
+const AF_FLOW_CODE = 'stock_after_flow_v1';
+const AF_FLOW_BUCKET_MIN = 30;      // 30분 칸
+const AF_FLOW_KEEP = 10;            // 하루 최대 10칸(15:30~20:00 = 9칸+여유)
+const AF_NEWS_MAX = 6;              // 뉴스 RSS 를 조회할 종목 상한
+const AF_NEWS_TTL_MS = 15 * 60 * 1000;
+const afterNewsCache = new Map();   // code → { at, item }
+
+function afKstStamp(iso) {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return null;
+  const parts = FMT_KST_FULL.formatToParts(d);
+  const g = (x) => (parts.find((q) => q.type === x) || {}).value || '';
+  return `${g('hour')}:${g('minute')}`;
+}
+
+/** Supabase family_sync 한 행 읽기 — 상태 판별은 tvReadDoc 과 같은 규칙(status). */
+async function afDocRead(code) {
+  const url =
+    `${TV_SUPABASE.url}/rest/v1/${TV_SUPABASE.table}?code=eq.${encodeURIComponent(code)}` +
+    '&select=code,data';
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), TV_READ_TIMEOUT) : null;
+  try {
+    const r = await fetch(url, { headers: tvHeader(), cache: 'no-store', signal: ctl ? ctl.signal : undefined });
+    if (!r.ok) return { status: 'error', doc: null };
+    const rows = await r.json();
+    if (!Array.isArray(rows) || !rows.length) return { status: 'missing', doc: null };
+    const doc = rows[0] && rows[0].data;
+    return doc && typeof doc === 'object' ? { status: 'ok', doc } : { status: 'missing', doc: null };
+  } catch (e) {
+    return { status: 'error', doc: null };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/** Supabase family_sync 한 행 쓰기(upsert). 실패는 조용히 false. */
+async function afDocWrite(code, doc) {
+  const url = `${TV_SUPABASE.url}/rest/v1/${TV_SUPABASE.table}?on_conflict=code`;
+  const headers = { ...tvHeader(), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' };
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), TV_TIMEOUT) : null;
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify([{ code, data: doc, updated_at: new Date().toISOString() }]),
+      cache: 'no-store',
+      signal: ctl ? ctl.signal : undefined,
+    });
+    return r.ok;
+  } catch (e) {
+    return false;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/** 구글 뉴스 RSS 한 종목 — 15:30(KST) 이후 기사만. 없으면 null(지어내지 않는다). */
+async function fetchAfterNewsLine(name, code, sinceMs, today) {
+  const hit = afterNewsCache.get(code);
+  if (hit && Date.now() - hit.at < AF_NEWS_TTL_MS) return hit.item;
+  let item = null;
+  try {
+    const q = encodeURIComponent(`"${name}"`);
+    const url =
+      'https://news.google.com/rss/search?q=' + q + '&hl=ko&gl=KR&ceid=KR:ko';
+    const buf = await fetchBuffer(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36' },
+      timeout: 2500,
+    });
+    const text = typeof buf === 'string' ? buf : buf.toString('utf8');
+    const blocks = text.split(/<item>/i).slice(1, 14);
+    for (const b of blocks) {
+      const t = (b.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '';
+      const link = (b.match(/<link>([\s\S]*?)<\/link>/i) || [])[1] || '';
+      const pub = (b.match(/<pubDate>([\s\S]*?)<\/pubDate>/i) || [])[1] || '';
+      const at = pub ? Date.parse(pub) : NaN;
+      if (!t || !Number.isFinite(at) || at < sinceMs) continue;
+      const d = new Date(at);
+      const stamp = afKstStamp(d.toISOString());
+      const day = FMT_KST_FULL.formatToParts(d);
+      const g = (x) => (day.find((p) => p.type === x) || {}).value || '';
+      const ymd = `${g('year')}-${g('month')}-${g('day')}`;
+      item = {
+        title: String(t).replace(/\s*<[^>]+>\s*/g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'").trim(),
+        link: String(link).trim() || null,
+        at: d.toISOString(),
+        timeLabel: stamp,
+        dayLabel: ymd === today ? '오늘' : '전일',
+        ymd,
+        source: '구글 뉴스 RSS',
+      };
+      break;
+    }
+  } catch (e) {
+    item = null;
+  }
+  afterNewsCache.set(code, { at: Date.now(), item });
+  return item;
+}
+
+/** 애프터장 상승·하락 종목 수와 상위 대금 합계 — buildAftermarket 이 센 전 종목 기준을 우선 쓴다. */
+function afBreadth(am, today) {
+  const seen = new Set();
+  const rows = [];
+  (am.byValue || []).concat(am.byPctTop || [], am.byPctBottom || []).forEach((r) => {
+    if (!r || !r.code || seen.has(r.code)) return;
+    seen.add(r.code);
+    rows.push(r);
+  });
+  const c = am.counts || null;
+  const up = c && typeof c.up === 'number' ? c.up : rows.filter((r) => typeof r.overPct === 'number' && r.overPct > 0).length;
+  const down = c && typeof c.down === 'number' ? c.down : rows.filter((r) => typeof r.overPct === 'number' && r.overPct < 0).length;
+  const flat = c && typeof c.flat === 'number' ? c.flat : 0;
+  const pricedCount = c && typeof c.priced === 'number' ? c.priced : rows.filter((r) => typeof r.overPct === 'number').length;
+  const topRows = (am.byValue || []).filter((r) => typeof r.overValue === 'number');
+  const topSumEok = topRows.reduce((a, r) => a + r.overValue, 0) / 1e8;
+  const allSumEok = c && typeof c.overValueSumEok === 'number'
+    ? c.overValueSumEok
+    : Math.round(rows.reduce((a, r) => a + (typeof r.overValue === 'number' ? r.overValue : 0), 0) / 1e8);
+  return {
+    rows,
+    up,
+    down,
+    flat,
+    pricedCount,
+    topSumEok: Math.round(topSumEok),
+    topCount: topRows.length,
+    allSumEok,
+    fresh: c ? Boolean(c.fresh) : true,
+  };
+}
+
+/** 30분 칸 기록 — 오늘 것만, 최근 AF_FLOW_KEEP 칸만. */
+function afSanitizeBands(doc, today, hhmm) {
+  const list = Array.isArray(doc && doc.bands) ? doc.bands : [];
+  const keep = list
+    .filter((b) => b && typeof b.t === 'string' && /^\d{2}:\d{2}$/.test(b.t))
+    .filter((b) => (doc && doc.date ? doc.date === today : true))
+    .filter((b) => b.t <= hhmm)
+    .map((b) => ({
+      t: b.t,
+      up: typeof b.up === 'number' ? b.up : null,
+      down: typeof b.down === 'number' ? b.down : null,
+      topSumEok: typeof b.topSumEok === 'number' ? b.topSumEok : null,
+      futPct: typeof b.futPct === 'number' ? b.futPct : null,
+      futPrice: typeof b.futPrice === 'number' ? b.futPrice : null,
+    }));
+  keep.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
+  const uniq = [];
+  keep.forEach((b) => {
+    const idx = uniq.findIndex((x) => x.t === b.t);
+    if (idx >= 0) uniq[idx] = b;
+    else uniq.push(b);
+  });
+  return uniq.slice(-AF_FLOW_KEEP);
+}
+
+function afBucketLabel(p) {
+  const m = Math.floor(p.minutes / AF_FLOW_BUCKET_MIN) * AF_FLOW_BUCKET_MIN;
+  return `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`;
+}
+
+/** 야간선물·수급·종목 폭 → 내일 시초 방향성 1~2줄. 숫자는 실측만 문장에 넣는다. */
+function afComment(flow, gate) {
+  const out = [];
+  const n = flow.night || {};
+  const nightPct = numOrNull(n.changePct);
+  if (nightPct !== null) {
+    const price = numOrNull(n.price);
+    const dirWord = nightPct >= 0.5 ? '강세' : nightPct <= -0.5 ? '약세' : '보합';
+    out.push(
+      `야간선물 ${nightPct >= 0 ? '+' : ''}${nightPct.toFixed(2)}%${price !== null ? `(${Math.round(price).toLocaleString('ko-KR')})` : ''} ${dirWord}`,
+    );
+  }
+  const ff = gate ? numOrNull(gate.foreignFut) : null;
+  if (ff !== null) out.push(`외인 선물 ${ff >= 0 ? '+' : ''}${Math.round(ff).toLocaleString('ko-KR')}억`);
+  const b = flow.breadth || {};
+  if (typeof b.up === 'number' && typeof b.down === 'number') {
+    out.push(`애프터 상승 ${b.up}·하락 ${b.down}`);
+  }
+  const head = out.length ? out.join(' · ') + '.' : '';
+  const tips = [];
+  if (nightPct !== null && nightPct >= 0.5) {
+    tips.push('내일 시초는 갭업 우위 — 시초 추격보다 첫 30분 눌림에서 대금 실린 쪽을 봅니다');
+  } else if (nightPct !== null && nightPct <= -0.5) {
+    tips.push('내일 시초 갭다운 경계 — 반도체 대형주 지지와 야간선물 반등을 확인한 뒤 대응합니다');
+  } else if (nightPct !== null) {
+    tips.push('선물이 보합이라 시초 방향은 밤사이 미장·재료가 결정합니다');
+  }
+  if (typeof b.up === 'number' && typeof b.down === 'number' && b.up + b.down > 0) {
+    const ratio = b.up / (b.up + b.down);
+    if (ratio >= 0.7) tips.push('애프터에서 오른 종목이 많아도 대금 상위가 밀리면 단발 급등으로 봅니다');
+    else if (ratio <= 0.3) tips.push('애프터 하락 우위 — 정규장 강세주가 종가를 내주면 내일 시초 반등은 제한적입니다');
+  }
+  return [head, tips.join(' ')].filter(Boolean).join(' ');
+}
+
+/** 애프터마켓 흐름도 조립 — futuresKis Promise 와 수급 게이트를 받아 계산한다. */
+async function buildAfterFlow(am, futuresPromise, opts) {
+  const o = opts || {};
+  const now = o.now || new Date();
+  const p = kstParts(now);
+  const todayIso = `${p.y}-${pad2(p.m)}-${pad2(p.d)}`;
+  const todayYmd = `${p.y}${pad2(p.m)}${pad2(p.d)}`;
+  const hhmmNow = `${pad2(p.hh)}:${pad2(p.mi)}`;
+  const out = {
+    ok: true,
+    asOf: hhmmNow,
+    inSession: Boolean(am && am.inSession),
+    sessionLabel: (am && am.sessionLabel) || null,
+    basisLabel: (am && am.basisLabel) || null,
+    breadth: null,
+    futures: null,
+    bands: [],
+    news: [],
+    comment: '',
+    notes: [],
+  };
+  const breadth = afBreadth(am || {}, todayIso);
+  out.breadth = {
+    universe: (am && am.universe) || 0,
+    withAfter: (am && am.withAfterCount) || 0,
+    up: breadth.up,
+    down: breadth.down,
+    flat: breadth.flat,
+    pricedCount: breadth.pricedCount,
+    topSumEok: breadth.topSumEok,
+    topCount: breadth.topCount,
+    allSumEok: breadth.allSumEok,
+    fresh: breadth.fresh,
+  };
+
+  /* ③ 뉴스 대상(대금 상위 + 등락 상위, 중복 제거, 최대 6종목) — 네트워크 없이 목록만 만든다 */
+  const since = Date.parse(`${todayIso}T15:30:00+09:00`);
+  const targets = [];
+  (am && am.byValue ? am.byValue : []).concat(am && am.byPctTop ? am.byPctTop : []).forEach((r) => {
+    if (!r || !r.code || targets.length >= AF_NEWS_MAX) return;
+    if (targets.some((x) => x.code === r.code)) return;
+    if (!r.name) return;
+    targets.push({ code: r.code, name: r.name });
+  });
+
+  /* ①②③ 은 서로 독립 — 동시에 출발시킨다(각자 상한 시간 안에서만 기다린다).
+   *    순서대로 기다리면 함수 예산(10초)을 넘기므로 반드시 병렬로 둔다. */
+  const futuresP = Promise.race([
+    Promise.resolve(futuresPromise).catch(() => null),
+    new Promise((resolve) => setTimeout(() => resolve(null), 2600)),
+  ]);
+  const docP = afDocRead(AF_FLOW_CODE).catch(() => ({ status: 'error', doc: null }));
+  const newsP = targets.length && Number.isFinite(since)
+    ? Promise.race([
+        Promise.allSettled(targets.map((t) => fetchAfterNewsLine(t.name, t.code, since, todayIso))).catch(() => null),
+        new Promise((resolve) => setTimeout(() => resolve(null), 2600)),
+      ]).catch(() => null)
+    : Promise.resolve(null);
+  const [fk, docRead, newsSettled] = await Promise.all([futuresP, docP, newsP]);
+
+  /* ① 선물 — 서버가 이미 띄워 둔 KIS 호출(futuresKis)을 그대로 쓴다(추가 조회 없음) */
+  if (fk && fk.ok) {
+    const dayQ = fk.day && fk.day.ok && numOrNull(fk.day.price) !== null
+      ? { price: numOrNull(fk.day.price), changePct: numOrNull(fk.day.changePct), high: numOrNull(fk.day.high), low: numOrNull(fk.day.low), prevClose: numOrNull(fk.day.prevClose), asOf: fk.day.asOfKst || null }
+      : null;
+    const nightQ = fk.night && fk.night.ok && numOrNull(fk.night.price) !== null
+      ? { price: numOrNull(fk.night.price), changePct: numOrNull(fk.night.changePct), high: numOrNull(fk.night.high), low: numOrNull(fk.night.low), prevClose: numOrNull(fk.night.prevClose), asOf: fk.night.asOfKst || null }
+      : null;
+    out.futures = {
+      ok: Boolean(dayQ || nightQ),
+      contract: (fk.contract && fk.contract.label) || null,
+      session: (fk.session && fk.session.label) || null,
+      day: dayQ,
+      night: nightQ,
+      source: '한투 KIS 국내선물옵션(FHMIF10000000)',
+    };
+    out.night = nightQ;
+    if (!dayQ && !nightQ) out.notes.push('선물 응답에 가격이 없어 흐름도에서 빼습니다.');
+  } else {
+    out.notes.push('선물 시세를 받지 못해 흐름도에서 뺐습니다(다음 폴링).');
+  }
+
+  /* ② 시간대별 흐름 — Supabase 30분 칸 */
+  let doc = docRead && docRead.status === 'ok' ? docRead.doc : { date: todayIso, bands: [] };
+  if (!doc || doc.date !== todayIso) doc = { date: todayIso, bands: [] };
+  let bands = afSanitizeBands(doc, todayIso, hhmmNow);
+  const stamp = String((am && am.basisDate) || '').slice(0, 10);
+  const freshToday = !stamp || stamp.replace(/[^0-9]/g, '-') === todayIso;
+  if (am && am.basisSessionType === 'AFTER_MARKET' && freshToday && p.minutes >= AFTER_START) {
+    const label = afBucketLabel(p);
+    const rec = {
+      t: label,
+      up: breadth.up,
+      down: breadth.down,
+      topSumEok: breadth.topSumEok,
+      futPct: out.futures && out.futures.night ? out.futures.night.changePct : null,
+      futPrice: out.futures && out.futures.night ? out.futures.night.price : null,
+    };
+    const idx = bands.findIndex((b) => b.t === label);
+    if (idx >= 0) bands[idx] = rec;
+    else bands.push(rec);
+    bands.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
+    bands = bands.slice(-AF_FLOW_KEEP);
+    if (docRead && docRead.status !== 'error') {
+      afDocWrite(AF_FLOW_CODE, { date: todayIso, bands, updatedAt: new Date().toISOString() });
+    } else {
+      out.notes.push('시간대 기록 저장소를 읽지 못해 이번 칸은 저장하지 않았습니다.');
+    }
+  }
+  out.bands = bands;
+  if (!bands.length) {
+    out.notes.push('시간대별 흐름은 15:30 이후 애프터장에서만 쌓입니다(첫 기록 전).');
+  }
+
+  /* ③ 뉴스 결과 부착(위에서 동시에 출발시킨 조회) */
+  if (targets.length && Number.isFinite(since)) {
+    if (newsSettled) {
+      const map = {};
+      newsSettled.forEach((r, i) => {
+        if (r.status === 'fulfilled' && r.value) map[targets[i].code] = r.value;
+      });
+      const attach = (arr) =>
+        (arr || []).forEach((r) => {
+          if (r && r.news === undefined) r.news = map[r.code] || null;
+        });
+      attach(am.byValue);
+      attach(am.byPctTop);
+      attach(am.byPctBottom);
+      out.news = targets.filter((t) => map[t.code]).map((t) => ({ code: t.code, name: t.name, ...map[t.code] }));
+      const missed = targets.length - out.news.length;
+      if (missed > 0) out.notes.push(`15:30 이후 뉴스가 확인된 종목만 표기했습니다(${out.news.length}/${targets.length}).`);
+    } else {
+      out.notes.push('뉴스 조회가 늦어 이번 응답에서는 종목 뉴스를 붙이지 않았습니다.');
+    }
+  }
+
+  /* ④ 코멘트 — 수급 게이트(외인 선물)가 Promise 면 1.2초까지만 기다린다 */
+  let gate = o.gate || null;
+  if (gate && typeof gate.then === 'function') {
+    gate = await Promise.race([gate, new Promise((resolve) => setTimeout(() => resolve(null), 1200))]);
+  }
+  if (gate && gate.chimchakhae && gate.chimchakhae.marketGate) gate = gate.chimchakhae.marketGate;
+  out.comment = afComment(out, gate);
+  return out;
 }
 
 /* ============================================================================
@@ -4283,9 +4663,79 @@ async function buildStrategyUniverse(ctx) {
   };
 }
 
+/* ============================================================================
+ * 🗓️ 전략 기준일 신선도 (2026-12-03)
+ * ----------------------------------------------------------------------------
+ *  증상: 12/03 장 마감(15:35) 뒤에도 전략 탭 기준일이 12/02 로 남았다.
+ *  원인: 기준일은 재스캔(rescan_strategies.py)이 장 마감 뒤 일봉으로 새로 써 넣는
+ *        JSON(bijoong/honginki/kkangto/jongbe/rnzone-latest)의 basisDate 이고,
+ *        그 재스캔을 돌리던 정적 자동동기화(paused: true, 11/25)가 12/03 에는 돌지 않아
+ *        JSON 이 12/02 그대로였다. API 는 받은 파일의 기준일을 그대로 내려준다.
+ *  조치: (1) 재스캔을 장 마감 뒤 매일 도는 전용 스케줄로 분리(자동), (2) API 가 스스로
+ *        '오늘 확정 종가 봉이 있으면 기대 기준일=오늘' 을 계산해 stale 여부를 드러낸다.
+ *        → 화면은 '기준일 12/02 · 오늘(12/03) 확정 종가 반영 대기'를 분명히 보여 주고,
+ *          재스캔이 돌면 자동으로 12/03 로 넘어간다(값을 임의로 오늘로 덮어쓰지 않는다).
+ * ========================================================================== */
+function prevTradingYmd(ymd) {
+  if (!/^\d{8}$/.test(String(ymd || ''))) return null;
+  let t = Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)) - 1, Number(ymd.slice(6, 8))) - 86400000;
+  for (let i = 0; i < 10; i += 1) {
+    const wd = new Date(t).getUTCDay();
+    if (wd !== 0 && wd !== 6) {
+      const d = new Date(t);
+      return `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}`;
+    }
+    t -= 86400000;
+  }
+  return null;
+}
+
+const TODAY_BAR_PROBE = { at: 0, key: null, confirmed: false, lastBar: null };
+
+/** 오늘 정규장 확정 종가 봉이 이미 일봉에 있는지 — 대표 종목(삼성전자) 한 번만 확인(10분 캐시). */
+async function todayCloseConfirmed() {
+  const p = kstParts(new Date());
+  const today = `${p.y}${pad2(p.m)}${pad2(p.d)}`;
+  if (p.wd === 'Sat' || p.wd === 'Sun' || p.minutes < 15 * 60 + 35) return { confirmed: false, today, lastBar: null };
+  if (TODAY_BAR_PROBE.key === today && Date.now() - TODAY_BAR_PROBE.at < 10 * 60 * 1000) {
+    return { confirmed: TODAY_BAR_PROBE.confirmed, today, lastBar: TODAY_BAR_PROBE.lastBar };
+  }
+  let last = null;
+  try {
+    const bars = await fetchDailyBars('005930');
+    last = bars && bars.length ? bars[bars.length - 1].d : null;
+  } catch (e) {
+    last = null;
+  }
+  const confirmed = last === today;
+  TODAY_BAR_PROBE.key = today;
+  TODAY_BAR_PROBE.at = Date.now();
+  TODAY_BAR_PROBE.confirmed = confirmed;
+  TODAY_BAR_PROBE.lastBar = last;
+  return { confirmed, today, lastBar: last };
+}
+
+/** 기대 기준일 — 장 마감 후 오늘 확정 봉이 있으면 오늘, 아니면 직전 거래일. */
+async function expectedStrategyBasis() {
+  const p = kstParts(new Date());
+  const today = `${p.y}${pad2(p.m)}${pad2(p.d)}`;
+  const weekday = p.wd !== 'Sat' && p.wd !== 'Sun';
+  /* 장 마감 후(15:35~)이고 오늘 봉이 확인되면 오늘, 그 밖에는 직전 거래일 */
+  if (weekday && p.minutes >= 15 * 60 + 35) {
+    const probe = await todayCloseConfirmed();
+    if (probe.confirmed) return { ymd: today, label: labelYmd(today), reason: 'today-close-confirmed', today, confirmed: true, lastBar: probe.lastBar };
+    return { ymd: prevTradingYmd(today), label: labelYmd(prevTradingYmd(today)), reason: 'prev-day(오늘 봉 미확인)', today, confirmed: false, lastBar: probe.lastBar };
+  }
+  return { ymd: prevTradingYmd(today), label: labelYmd(prevTradingYmd(today)), reason: 'prev-day', today, confirmed: false, lastBar: null };
+}
+
+function labelYmd(ymd) {
+  if (!/^\d{8}$/.test(String(ymd || ''))) return null;
+  return `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`;
+}
+
 /** 장중 실시간 전략 판정을 통으로 만든다.
  *  phase: sessionOf() 의 phase — '장마감'이면 현재가가 NXT 시간외 체결가라
- *  기준선(정규장 종가) 대비 손절/익절 '판정'을 켜면 안 된다(11/24 실측: 삼현 63,000 기준선 vs 60,300 시간외 → 전 카드 이탈로 오인).
  *  유니버스(후보·일봉 판정)는 ctx.universePromise 로 미리 계산된 것을 받는다.
  */
 async function buildStrategyLive(map, phase, ctx) {
@@ -4294,6 +4744,19 @@ async function buildStrategyLive(map, phase, ctx) {
   const errors = U.errors;
   const { byPct, byVal, valueRank, bijFresh, bijNear, hongFresh, hongNear, d0Pool, scanned, need, pool } = U;
   const today = kstTodayYmd();
+  /* 🗓️ 기대 기준일 — 재스캔 JSON 이 하루라도 뒤처지면 화면에 그 사실을 드러낸다(값은 그대로) */
+  let basisExpect = { ymd: null, label: null, reason: 'unknown', today, confirmed: false };
+  try {
+    basisExpect = await expectedStrategyBasis();
+  } catch (e) {
+    errors.push('기준일 확인: ' + String((e && e.message) || e));
+  }
+  const basisMeta = (bd) => ({
+    basisExpected: basisExpect.ymd,
+    basisExpectedLabel: basisExpect.label,
+    basisFresh: Boolean(bd && basisExpect.ymd && bd === basisExpect.ymd),
+    basisGapDays: bd && basisExpect.ymd ? tradingDaysAfter(bd, basisExpect.ymd) : null,
+  });
   const pack = (data, judgeFn, key) => {
     const basisDate = (data && data.basisDate) || null;
     const dayNo = basisDate ? tradingDaysAfter(basisDate, today) : null;
@@ -4327,6 +4790,7 @@ async function buildStrategyLive(map, phase, ctx) {
       basisDate,
       basisLabel: (data && data.basisLabel) || null,
       dayNo,
+      ...basisMeta(basisDate),
       /* 기준일이 '전일'보다 더 과거일 때만 기준선이 실제 전일 종가와 어긋난다.
        *  dayNo 0 = 기준일이 오늘(정규장 마감 후 재스캔) · 1 = 어제(정상).
        *  예전엔 dayNo!==1 이라 0(오늘 마감 종가로 갱신된 정상 상태)까지 '재스캔 필요'로 경고했다(11/24). */
@@ -4366,6 +4830,7 @@ async function buildStrategyLive(map, phase, ctx) {
       basisDate: data.basisDate || null,
       basisLabel: data.basisLabel || null,
       dayNo,
+      ...basisMeta(data.basisDate || null),
       dayLabel:
         dayNo === null ? null : dayNo === 0 ? labels.zero : labels.nth(dayNo),
       basisStale: dayNo !== null && dayNo > 1,
@@ -4395,6 +4860,27 @@ async function buildStrategyLive(map, phase, ctx) {
     zero: 'D+0(기준일 당일)',
     nth: (n) => `D+${n}`,
   });
+  /* 🗓️ 기준일 신선도 요약 — 화면이 '기준일 12/02 · 오늘(12/03) 반영 대기'를 바로 보여 준다 */
+  const staleNames = [];
+  [
+    ['비중법사', bij], ['홍인기', hong], ['깡토', kkangto], ['종가배팅', jongbe], ['RN존', rnzone],
+  ].forEach(([nm, sec]) => {
+    if (sec && sec.basisDate && basisExpect.ymd && sec.basisDate !== basisExpect.ymd) staleNames.push(nm);
+  });
+  const basisCheck = {
+    today: basisExpect.today,
+    todayLabel: labelYmd(basisExpect.today),
+    expected: basisExpect.ymd,
+    expectedLabel: basisExpect.label,
+    todayCloseConfirmed: basisExpect.confirmed,
+    lastDailyBar: basisExpect.lastBar || null,
+    reason: basisExpect.reason,
+    stale: staleNames,
+    ok: staleNames.length === 0,
+    note: staleNames.length
+      ? `기준일이 ${labelYmd((JONGBE_DATA && JONGBE_DATA.basisDate) || (HONG_DATA && HONG_DATA.basisDate)) || '전일'}에 멈춰 있습니다 — 오늘(${labelYmd(basisExpect.today)}) 확정 종가 재스캔을 기다리는 중입니다(값을 임의로 오늘로 덮지 않습니다).`
+      : `${labelYmd(basisExpect.today)} 확정 종가 기준으로 계산했습니다.`,
+  };
   const tInt = Date.now();
   const intraday = await buildIntradayHong({
     pool: d0Pool,
@@ -4434,6 +4920,7 @@ async function buildStrategyLive(map, phase, ctx) {
     kkangto,
     jongbe,
     rnzone,
+    basisCheck,
     intradayHong: intraday,
     errors,
   };
@@ -7560,6 +8047,14 @@ module.exports = async function handler(req, res) {
   });
   const liveUniverse = WATCH.concat(dynamicUniverse);
   const aftermarket = buildAftermarket(knownMap, overSession, liveUniverse);
+  /* 🌙 애프터마켓 흐름도(선물· 종목 폭·시간대·뉴스·코멘트) — 전략·종가배팅을 기다리는 동안
+   *    동시에 준비한다(선물 KIS Promise·수급 게이트·뉴스 RSS 는 각자 상한 시간 안에서만 기다린다). */
+  const afterFlowPromise = buildAfterFlow(aftermarket, futuresPromise, {
+    now, overSession, gate: closingPicksPromise,
+  }).catch((e) => {
+    errors.push('애프터 흐름도: ' + String((e && e.message) || e));
+    return null;
+  });
 
   /* 세 개를 기다리는 동안 위의 독립 작업도 같이 돌아간다 */
   const [strategyRes, closingRes, fkZoneRes, hamRes] = await Promise.all([
@@ -7690,6 +8185,14 @@ module.exports = async function handler(req, res) {
     futuresKis = null;
   }
   mark('futuresKis');
+
+  /* 🌙 애프터마켓 흐름도 — 위에서 동시에 출발시킨 계산을 최대 3.2초만 기다린다.
+   *   늦으면 flow=null 로 두고 화면은 기존 목록만 그린다(값을 지어내지 않는다). */
+  aftermarket.flow = await Promise.race([
+    afterFlowPromise,
+    new Promise((resolve) => setTimeout(() => resolve(null), 3400)),
+  ]);
+  mark('afterFlow');
 
   /* 🌙 침착해 시장 판별 배너에 야간선물 한 줄 — 이미 받은 KIS 야간선물(CM) 값을 그대로 붙인다
    *  (추가 조회 없음). 장전·주말에만 보이고 정규장·야간장 밖에서는 줄이 사라지며,

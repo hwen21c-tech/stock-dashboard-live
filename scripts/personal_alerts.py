@@ -67,6 +67,7 @@ DASH = "https://stock-dashboard-live-bice.vercel.app/"
 CHANNEL_DEFAULT = os.environ.get("TELEGRAM_CHANNEL_ID") or "@fox_signal_stock"
 TABS_URL = DASH + "api/tabs-live"
 DART_URL = DASH + "api/dart-live"
+ECON_URL = DASH + "api/econ-calendar"
 NAVER_INDEX = "https://polling.finance.naver.com/api/realtime?query=SERVICE_INDEX:KOSPI,KOSDAQ"
 NAVER_FUT = "https://m.stock.naver.com/api/index/FUT/trend"
 
@@ -100,6 +101,30 @@ ONE_SHOTS = (
     ("idxlate", WIN_IDXLATE),
 )
 ONE_SHOT_KEYS = tuple(k for k, _ in ONE_SHOTS)
+
+# ── 📅 주요 증시 일정 블록(2026-12-03) — 08:50·19:30 정시 요약에 붙인다
+IPO_LOCAL = "/workspace/sd_live/public/data/ipo-latest.json"
+CAL_NEWS_QUERIES = ('"증시 일정" 금통위', '"FOMC" "CPI" 일정')
+CAL_HINT_WORDS = ("FOMC", "CPI", "PPI", "금통위", "만기", "실적", "청문회", "연설",
+                  "비농업", "고용보고서", "금리 결정", "물가", "소비자물가", "청약", "상장")
+CAL_IMPACT = (
+    (("cpi", "물가", "인플레", "ppi", "소비자물가", "consumer price", "inflation", "pce"),
+     "물가가 예상보다 높으면 금리·반도체 밸류에이션 압박 — 발표 전 추격 자제"),
+    (("fomc", "연준", "금리 결정", "파월", "fed", "rate decision", "점도표", "금통위"),
+     "금리 결정 전후 변동성 확대 — 결과·점도표 확인 전 신규 진입은 미룹니다"),
+    (("고용", "실업", "adp", "비농업", "payroll", "jobless", "employment", "non-farm", "unemployment"),
+     "고용이 약하면 지수 하방, 강하면 금리 부담 — 지수주 방향이 갈립니다"),
+    (("실적", "어닝", "마이크론", "엔비디아", "tsmc", "가이던스", "반도체 실적"),
+     "반도체 실적·가이던스가 섹터 방향을 정합니다 — 관련 종목 변동성 주의"),
+    (("pmi", "ism", "제조업", "소매판매", "retail sales"),
+     "경기 지표가 약하면 지수 하방, 강하면 금리 부담 — 반도체·지수주가 먼저 반응합니다"),
+    (("만기", "선물옵션", "롤오버", "quad witching"),
+     "만기 주간은 수급 왜곡 — 지수 등락을 종목 등락으로 그대로 읽지 않습니다"),
+    (("청문회", "연설", "의회", "상원", "하원", "hearing", "speech"),
+     "정책 발언은 장중 헤드라인 리스크 — 반도체 수출규제 언급 여부를 봅니다"),
+    (("청약", "상장", "공모", "ipo"),
+     "공모주 청약·상장은 해당 종목 수급만 — 지수와 분리해 봅니다"),
+)
 
 # ── ★ 관심종목 알람 임계치
 WL_UP_PCT = 5.0            # +5% 이상 급등
@@ -865,6 +890,173 @@ def build_close1525(cp, snap, idx, now):
     lines.append("※ 15:00 후보 2트랙 기준 · 마감 동시호가 전 마지막 체크")
     return (f"⏰ <b>15:25 종배 마감 최종 체크</b> · {now:%H:%M}\n" + "\n".join(lines)
             + f"\n관제탑 → {DASH}")
+
+
+# ────────────────────────────────────────────── 📅 주요 증시 일정 + 시장 영향
+def _cal_labels(now):
+    today = now.strftime("%Y-%m-%d")
+    nxt = now + timedelta(days=1)
+    while nxt.weekday() >= 5:            # 내일이 주말이면 다음 평일
+        nxt += timedelta(days=1)
+    return today, nxt.strftime("%Y-%m-%d")
+
+
+def _cal_day_word(iso, today, tomorrow):
+    if iso == today:
+        return "오늘"
+    if iso == tomorrow:
+        return "내일"
+    return ""
+
+
+def _cal_econ_events(now):
+    """美 주요 지표(/api/econ-calendar · ForexFactory, KST 변환) — 오늘·내일 것만."""
+    today, tomorrow = _cal_labels(now)
+    try:
+        d = fetch_json(ECON_URL, timeout=18)
+    except Exception as e:
+        print(f"[warn] 경제 일정 조회 실패: {e}", file=sys.stderr)
+        return [], f"경제 일정 응답 없음({type(e).__name__})"
+    if not isinstance(d, dict) or d.get("ok") is False:
+        return [], "경제 일정 응답 이상"
+    raw = list(d.get("items") or []) + list(d.get("upcoming") or [])
+    seen, out = set(), []
+    for e in raw:
+        if not isinstance(e, dict):
+            continue
+        iso = str(e.get("dateKst") or "")
+        if iso not in (today, tomorrow):
+            continue
+        key = (iso, str(e.get("timeKst") or ""), str(e.get("title") or ""))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({
+            "day": _cal_day_word(iso, today, tomorrow),
+            "iso": iso,
+            "time": str(e.get("timeKst") or ""),
+            "title": str(e.get("title") or ""),
+            "impact": e.get("impact") or "",
+            "rank": int(e.get("impactRank") or 0),
+            "forecast": str(e.get("forecast") or ""),
+            "previous": str(e.get("previous") or ""),
+        })
+    out.sort(key=lambda x: (x["iso"], x["time"], -x["rank"]))
+    return out, None
+
+
+def _cal_ipo_events(now):
+    """국내 공모주 일정(ipo-latest.json) — 오늘·내일 청약 시작·마감·상장."""
+    today, tomorrow = _cal_labels(now)
+    try:
+        with open(IPO_LOCAL, encoding="utf-8") as f:
+            d = json.load(f)
+    except Exception as e:
+        print(f"[warn] 공모주 일정 파일 없음: {e}", file=sys.stderr)
+        return []
+    out = []
+    for it in (d.get("items") or []):
+        if not isinstance(it, dict):
+            continue
+        name = str(it.get("name") or "").strip()
+        if not name:
+            continue
+        for field, label in (("subStart", "청약 시작"), ("subEnd", "청약 마감"), ("listingDate", "상장")):
+            iso = str(it.get(field) or "")
+            if iso in (today, tomorrow):
+                out.append({"day": _cal_day_word(iso, today, tomorrow), "iso": iso, "label": label, "name": name})
+    out.sort(key=lambda x: (x["iso"], x["label"], x["name"]))
+    return out
+
+
+def _cal_news_hints(now):
+    """구글 뉴스 RSS — '오늘·내일 일정'으로 읽히는 당일 헤드라인만(날짜를 지어내지 않는다)."""
+    picked = []
+    for q in CAL_NEWS_QUERIES:
+        try:
+            xml_text = fetch_text(GOOGLE_NEWS % urllib.parse.quote(q), timeout=12)
+            root = ET.fromstring(xml_text)
+        except Exception:
+            continue
+        for item in root.iter("item"):
+            title = (item.findtext("title") or "").strip()
+            pub = (item.findtext("pubDate") or "").strip()
+            if not title:
+                continue
+            try:
+                dt = parsedate_to_datetime(pub).astimezone(KST)
+            except Exception:
+                continue
+            if (now - dt).total_seconds() > 30 * 3600:
+                continue
+            low = title.lower()
+            if not any(k.lower() in low for k in CAL_HINT_WORDS):
+                continue
+            picked.append({"title": title, "at": dt.strftime("%H:%M")})
+            break
+    seen, out = set(), []
+    for p in picked:
+        if p["title"] in seen:
+            continue
+        seen.add(p["title"])
+        out.append(p)
+    return out[:3]
+
+
+def _cal_impact_lines(econs, ipos, hints):
+    """모은 일정 → 시장 영향 코멘트(문구는 CAL_IMPACT 표에만 따른다)."""
+    blob = " ".join([e["title"] for e in econs] + [h["title"] for h in hints] + [i["name"] for i in ipos]).lower()
+    lines = []
+    for keys, line in CAL_IMPACT:
+        if any(k.lower() in blob for k in keys):
+            if line not in lines:
+                lines.append(line)
+        if len(lines) >= 2:
+            break
+    if not lines:
+        lines.append("오늘·내일 대형 일정이 잡히지 않았습니다 — 재료 공백이면 반도체·지수 하방 압력 주의")
+    return lines
+
+
+def build_market_calendar(now):
+    """📅 주요 증시 일정 + 시장 영향 — 08:50·19:30 정시 요약에 붙는 블록.
+
+    소스: ① /api/econ-calendar(美 주요 지표, KST) ② ipo-latest.json(국내 공모주) ③ 구글 뉴스 RSS 헤드라인.
+    값이 없으면 그 줄을 빼고, 셋 다 없으면 '일정 없음'을 분명히 적는다(추정 일정 금지).
+    """
+    econs, econ_err = _cal_econ_events(now)
+    ipos = _cal_ipo_events(now)
+    hints = _cal_news_hints(now)
+    high = [e for e in econs if e["rank"] >= 2][:3]
+    lines = []
+    for e in high:
+        bits = [e["day"], e["time"], e["title"]]
+        extra = []
+        if e["forecast"]:
+            extra.append("예상 " + e["forecast"])
+        if e["previous"]:
+            extra.append("이전 " + e["previous"])
+        txt = f"· {' '.join(x for x in bits if x)}"
+        if extra:
+            txt += f" ({' · '.join(extra)})"
+        if e["rank"] >= 3:
+            txt += " [高]"
+        lines.append(txt)
+    if ipos:
+        segs = [f"{i['name']} {i['label']}({i['day']})" for i in ipos[:5]]
+        lines.append("· 국내 공모주: " + " · ".join(segs))
+    for h in hints:
+        lines.append(f"· 뉴스: {h['title'][:60]} ({h['at']})")
+    if not lines:
+        if econ_err:
+            lines.append(f"· 일정 소스 응답 없음({econ_err}) — 일정 없음으로 단정하지 않습니다")
+        else:
+            lines.append("· 오늘·내일 잡힌 주요 지표·공모주 일정이 없습니다")
+    impacts = _cal_impact_lines(high or econs, ipos, hints)
+    head = f"📅 <b>주요 증시 일정 + 시장 영향</b> · {now:%m/%d} {now:%H:%M}"
+    tail = " · ".join("⚠️ " + esc(x) for x in impacts)
+    src = "출처: ForexFactory 캘린더(KST) · 공모주 일정 · 구글 뉴스"
+    return head + "\n" + "\n".join(lines) + "\n" + tail + "\n" + f"<span style=\"color:#94a3b8;font-size:11px\">{src}</span>"
 
 
 # ────────────────────────────────────────────── ④ 19:30 애프터장 · 만쥬 관점
@@ -1675,6 +1867,13 @@ def main():
     t = hhmm(now)
     report = {"mode": args.mode, "now": now.isoformat(timespec="seconds"), "sent": [], "skipped": [], "errors": []}
 
+    # 📅 일정 블록만 따로 점검(dry-run) — 발송·기록 없음
+    if only == {"calendar"}:
+        blk = build_market_calendar(now)
+        print(blk if args.mode == "dry-run" else "calendar 블록은 --mode dry-run 에서만 출력합니다")
+        print(json.dumps({"mode": "calendar", "now": t, "ok": bool(blk)}, ensure_ascii=False))
+        return 0
+
     weekday = now.weekday() < 5
     fk_on = WIN_FK[0] <= t <= WIN_FK[1]
     hb_on = WIN_HB[0] <= t <= WIN_HB[1]
@@ -1785,6 +1984,19 @@ def main():
             idx_cache["done"] = True
         return idx_cache["value"]
 
+    # 📅 오늘·내일 주요 증시 일정 — 08:50·19:30 두 회차에만 붙이고, 한 회차에서 한 번만 조회한다
+    cal_cache = {"value": None, "done": False}
+
+    def get_cal():
+        if not cal_cache["done"]:
+            try:
+                cal_cache["value"] = build_market_calendar(now)
+            except Exception as e:          # 일정 소스 장애가 본 알람을 막지 않는다
+                report["errors"].append(f"증시 일정 블록 실패: {e}")
+                cal_cache["value"] = None
+            cal_cache["done"] = True
+        return cal_cache["value"]
+
     for mode, _win in ONE_SHOTS:
         if not one_on.get(mode) and not (args.force and enabled(mode)):
             continue
@@ -1831,6 +2043,11 @@ def main():
         if not text:
             report["skipped"].append(f"{mode}_no_data")
             continue
+        # 📅 08:50 시초가 후보 · 19:30 애프터장 요약 뒤에 '주요 증시 일정 + 시장 영향' 블록을 붙인다
+        if mode in ("preopen", "after1930"):
+            _cal = get_cal()
+            if _cal:
+                text = text + "\n\n" + _cal
         one_jobs.append((mode, text))
 
     # 15:00 스냅샷 — 15:25 비교의 기준값(발송 성공 여부와 무관하게 그때의 실측을 남긴다)

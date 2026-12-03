@@ -2540,7 +2540,65 @@
                 (Math.abs(div) >= 3 ? '⚠️ 괴리 큼' : Math.abs(div) >= 1 ? '괴리 주의' : '괴리 작음') + '</span>' +
             '</div>'
           : '') +
+        /* 📰 15:30 이후 당일 실제 뉴스 1줄 — 왜 움직이는지 바로 보이게(2026-12-03) */
+        (r.news && r.news.title
+          ? '<div style="margin-top:4px; font-size:10px; line-height:1.45; color:#cbd5e1; display:flex; gap:5px; align-items:flex-start;">' +
+              '<span style="flex:0 0 auto; font-weight:900; color:#93c5fd;">📰 ' + esc(r.news.timeLabel || '') + '</span>' +
+              (r.news.link
+                ? '<a href="' + esc(r.news.link) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" style="color:#cbd5e1; text-decoration:none; border-bottom:1px dotted rgba(148,163,184,0.45);">' + esc(r.news.title) + '</a>'
+                : '<span>' + esc(r.news.title) + '</span>') +
+            '</div>'
+          : '') +
       '</div>';
+  }
+
+/** 🌙 애프터마켓 흐름도 HTML — 선물·종목 폭·시간대·코멘트 (2026-12-03) */
+  function afterFlowHtml(flow, af) {
+    if (!flow) return '';
+    var f = flow.futures || {};
+    var b = flow.breadth || {};
+    var day = f.day || null;
+    var night = f.night || null;
+    function futChip(label, q, accent) {
+      if (!q || !isNum(q.price)) return '';
+      var pct = isNum(q.changePct) ? q.changePct : null;
+      return '<div style="flex:1 1 132px; min-width:126px; background:#0b1220; border:1px solid ' + (accent || '#1e293b') + '; border-radius:7px; padding:6px 9px;">' +
+        '<div style="font-size:9.5px; color:#94a3b8; font-weight:800;">' + esc(label) + '</div>' +
+        '<div style="display:flex; align-items:baseline; gap:6px; margin-top:1px;">' +
+          '<span class="num" style="font-size:13px; font-weight:900; color:#fff;">' + esc(fmt(q.price)) + '</span>' +
+          '<span class="num" style="font-size:11.5px; font-weight:900; color:' + colFor(pct) + ';">' + esc(pctTxt(pct)) + '</span>' +
+        '</div></div>';
+    }
+    var chips = futChip('코스피200 주간선물', day, '#1e293b') + futChip('야간선물(18:00~06:00)', night, '#7c3aed55');
+    var band = (flow.bands || []).map(function (x) {
+      var d = (isNum(x.up) ? x.up : 0) - (isNum(x.down) ? x.down : 0);
+      var col = d > 0 ? '#34d399' : d < 0 ? '#f87171' : '#cbd5e1';
+      var fut = isNum(x.futPct) ? ' · 선물 ' + pctTxt(x.futPct) : '';
+      var sum = isNum(x.topSumEok) ? ' · 대금 ' + Math.round(x.topSumEok).toLocaleString('ko-KR') + '억' : '';
+      return '<span title="' + esc('▲' + (isNum(x.up) ? x.up : '—') + ' ▼' + (isNum(x.down) ? x.down : '—') + sum + fut) + '"' +
+        ' style="display:inline-flex; align-items:center; gap:4px; padding:2px 6px; border-radius:5px; background:rgba(148,163,184,0.10); border:1px solid rgba(148,163,184,0.22); font-size:9.5px; font-weight:800; color:' + col + ';">' +
+        esc(x.t) + ' ▲' + esc(String(isNum(x.up) ? x.up : '—')) + ' ▼' + esc(String(isNum(x.down) ? x.down : '—')) +
+        '</span>';
+    }).join(' ');
+    var html = '';
+    html += '<div data-af-flow="1" style="margin:0 0 9px 2px; padding:9px 10px; border:1px solid rgba(139,92,246,0.35); border-radius:8px; background:linear-gradient(180deg, rgba(88,28,135,0.18), rgba(15,23,42,0.25));">' +
+      '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">' +
+        '<div style="font-size:11.5px; font-weight:900; color:#e9d5ff;">🌙 애프터마켓 흐름도</div>' +
+        '<div style="font-size:9.5px; color:#94a3b8; font-weight:700;">' + esc(f.source || '한투 KIS') + ' · ' + esc(flow.asOf || '') + ' 갱신</div>' +
+      '</div>' +
+      '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">' + chips + '</div>' +
+      '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px; font-size:10.5px; color:#cbd5e1; font-weight:800;">' +
+        '<span>애프터 상승 <strong style="color:#34d399;">' + esc(String(isNum(b.up) ? b.up : '—')) + '</strong></span>' +
+        '<span>하락 <strong style="color:#f87171;">' + esc(String(isNum(b.down) ? b.down : '—')) + '</strong></span>' +
+        '<span>체결 <strong style="color:#e2e8f0;">' + esc(String(isNum(b.pricedCount) ? b.pricedCount : '—')) + '</strong>/' + esc(String(isNum(b.universe) ? b.universe : '—')) + '종목</span>' +
+        (isNum(b.topSumEok) ? '<span>대금 상위 ' + esc(String(b.topCount || '')) + '종 합 <strong style="color:#fcd34d;">' + esc(Math.round(b.topSumEok).toLocaleString('ko-KR')) + '억</strong></span>' : '') +
+      '</div>' +
+      (band ? '<div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:6px; align-items:center;"><span style="font-size:9.5px; color:#94a3b8; font-weight:800; margin-right:2px;">⏱ 시간대</span>' + band + '</div>' : '') +
+      (flow.comment ? '<div style="margin-top:7px; padding:6px 8px; border-radius:6px; background:rgba(139,92,246,0.12); border:1px solid rgba(139,92,246,0.28); font-size:11px; color:#f5f3ff; line-height:1.55;">' +
+        '<strong style="color:#c4b5fd;">🦊 폭스 코멘트</strong> · ' + esc(flow.comment) + '</div>' : '') +
+      ((flow.notes && flow.notes.length) ? '<div style="margin-top:5px; font-size:9px; color:#64748b;">' + esc(flow.notes.join(' ')) + '</div>' : '') +
+      '</div>';
+    return html;
   }
 
   function renderAftermarket(body, stamp, fromToggle) {
@@ -2587,7 +2645,20 @@
     }
 
     var html = '';
-    html += '<div style="font-size:10.5px; color:#94a3b8; margin:0 0 6px 2px; line-height:1.5;">' +
+    /* 🌙 흐름도 — 전용 패널(#afterFlowBody)이 있으면 그곳에, 없으면 이 패널 맨 위에 붙인다 */
+    var flowHtml = afterFlowHtml(af.flow, af);
+    var flowHost = document.getElementById('afterFlowBody');
+    if (flowHost) {
+      var sig = flowHtml || '<span style="color:#64748b;">흐름도를 아직 받지 못했습니다 — 다음 폴링에서 채웁니다.</span>';
+      if (flowHost.getAttribute('data-sig') !== sig) {
+        flowHost.innerHTML = sig;
+        flowHost.setAttribute('data-sig', sig);
+      }
+      flowHost.setAttribute('data-live', '1');
+    } else {
+      html += flowHtml;
+    }
+    html += '<div style="font-size:10.5px; color:#94a3b8; margin:0 0 6px 2px; line-height:1.5;">' + +
       (grows
         ? '<strong style="color:#34d399;">' + esc(isPre ? 'NXT 프리마켓 진행 중' : isNxtReg ? 'NXT 정규장 체결 중' : '시간외 세션 진행 중') + '</strong> — ' +
           esc(sesWord) + ' 체결 대금이 계속 늘어납니다 · '
@@ -3564,6 +3635,15 @@
     return today;
   }
 
+  /* 🗓️ 기준일 신선도 칩 (2026-12-03) — 재스캔이 하루 늦으면 분명히 보여 준다 */
+  function slBasisChip(sec) {
+    if (!sec || !sec.basisExpectedLabel) return '';
+    if (sec.basisFresh) {
+      return ' <span title="' + esc('오늘 정규장 확정 종가 일봉으로 다시 뽑은 기준일입니다') + '" style="font-size:9.5px;font-weight:900;color:#34d399;background:rgba(52,211,153,0.12);border:1px solid rgba(52,211,153,0.3);border-radius:4px;padding:1px 5px;">✅ 기준일 ' + esc(sec.basisExpectedLabel) + '</span>';
+    }
+    return ' <span title="' + esc('기준일이 오늘보다 뒤처져 있습니다 — 장 마감 뒤 확정 종가로 자동 재스캔이 들어오면 오늘로 넘어갑니다') + '" style="font-size:9.5px;font-weight:900;color:#fbbf24;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.3);border-radius:4px;padding:1px 5px;">🧾 기준일 ' + esc(String(sec.basisDate || '').replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3')) + ' · ' + esc(sec.basisExpectedLabel) + ' 재스캔 대기</span>';
+  }
+
   function slStratPanel(sec, title, accent, rowFn, extraNote, foldKey) {
     if (!sec || !sec.cards || !sec.cards.length) return null;
     /* 📅 종가베팅(신정재)은 그날 종가까지만 유효하다 — 기준일이 지났으면 📌 핀 고정한 종목만
@@ -3596,6 +3676,7 @@
       '<div style="font-size:10px;color:#94a3b8;margin:3px 0 6px;line-height:1.5;">' +
         '기준 ' + esc(sec.basisLabel || sec.basisDate || '—') + ' · 오늘 <b style="color:#e2e8f0;">' +
           esc(weekendKept ? '주말 · 금요일 기준 유지' : (sec.dayLabel || '—')) + '</b>' +
+        slBasisChip(sec) +
         (sec.basisStale ? ' <span style="color:#fbbf24;font-weight:800;">⚠️ 재스캔 필요(기준일 경과)</span>' : '') +
         dayNote +
         (chips ? '<br><span style="display:inline-flex;gap:4px;flex-wrap:wrap;margin-top:3px;">' + chips + '</span>' : '') +
@@ -3622,6 +3703,7 @@
       '#34d399',
       '<div style="font-size:10px;color:#94a3b8;margin:3px 0 6px;line-height:1.5;">' +
         '기준 ' + esc(bij.basisLabel || bij.basisDate || '—') + ' · 오늘 <b style="color:#e2e8f0;">' + esc(bij.dayLabel || '—') + '</b>' +
+        slBasisChip(bij) +
         ' · ' + esc(srcLine) + '</div>' +
       '<div style="font-size:11px;font-weight:800;color:#fca5a5;margin:6px 0 4px;">🔥 당일 실시간 기준봉(0일차) — 몸통 +10%↑ · 대금 300억↑ · 60일 전고점 돌파</div>' +
       slBijFreshHtml(bij.fresh, bij.near) +
@@ -3637,6 +3719,7 @@
       '#c084fc',
       '<div style="font-size:10px;color:#94a3b8;margin:3px 0 6px;line-height:1.5;">' +
         '기준 ' + esc(hong.basisLabel || hong.basisDate || '—') + ' · 오늘 <b style="color:#e2e8f0;">' + esc(hong.dayLabel || '—') + '</b>' +
+        slBasisChip(hong) +
         ' · ' + esc(srcLine) +
         (hong.basisStale
           ? '<br><span style="color:#fbbf24;font-weight:800;">⚠️ 기준일이 오늘의 전일이 아닙니다 — 카드의 기준선(전일 종가)이 실제 전일 종가와 다를 수 있어 재스캔이 필요합니다.</span>'
