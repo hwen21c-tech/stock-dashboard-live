@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════════
- * 🦊 폭스 컴퍼니 v4 — 7부서 실전 자동화 오피스 (프론트)
+ * 🦊 폭스 컴퍼니 v5 — 8부서 실전 자동화 오피스 (프론트)
  *   · 밝은 체커 타일 오픈 오피스: 라운지·키친·관리자 데스크·회의 10석·탁구대·리셉션
  *   · 부서별 오픈 좌석 + 여우 캐릭터(이름표·...·상태 캡슐) + 머리 위 말풍선 창
  *   · Working / Idle / 결재 대기 / 오류 실시간 카운터
@@ -192,7 +192,7 @@
    * 2. 캔버스 — 오픈 오피스 (My Virtual Office 감성)
    *   · 밝은 체커 타일 바닥 + 파랑/주황/노랑 오픈 파티션
    *   · LOUNGE · 관리자 데스크 · KITCHEN · 회의 테이블(10석) · 탁구대 · 리셉션
-   *   · 7부서 오픈 좌석 + 여우 캐릭터(이름표 · ... · 상태 캡슐) + HTML 말풍선 창
+   *   · 8부서 오픈 좌석 + 여우 캐릭터(이름표 · ... · 상태 캡슐) + HTML 말풍선 창
    * ══════════════════════════════════════════════════════════════════════ */
   var canvas = $('office'), ctx = canvas.getContext('2d');
   var cwrap = $('cwrap');
@@ -2379,7 +2379,7 @@
   }
 
   function loadOffice(silent) {
-    if (!silent) log('req', 'office — 7부서 실측 카드 요청');
+    if (!silent) log('req', 'office — 8부서 실측 카드 요청');
     var t0 = Date.now();
     return post({ action: 'office' }, 45000).then(function (r) {
       if (r && r.ok) {
@@ -2394,7 +2394,7 @@
           }
         });
         renderAll();
-        log('ok', 'office 완료 ' + Math.round((Date.now() - t0) / 100) / 10 + 's · 7부서');
+        log('ok', 'office 완료 ' + Math.round((Date.now() - t0) / 100) / 10 + 's · 8부서');
         if (!silent) toast('실측 카드를 갱신했습니다.', '↻');
       } else {
         state.connErr.office = { at: Date.now(), text: errText(r) };
