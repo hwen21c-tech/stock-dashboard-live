@@ -1887,7 +1887,7 @@ def main():
             try:
                 nx_ev, nx_err = detect_nxt_news(tabs, state, now)
                 if nx_err:
-                    report["skipped"].append("nxtnews_dart_" + str(nx_err)[:50])
+                    report["skipped"].append("nxtnews_" + str(nx_err)[:50])
             except Exception as e:
                 report["errors"].append(f"애프터장 알람 감지 실패: {e}")
 
