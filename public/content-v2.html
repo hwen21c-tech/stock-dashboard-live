@@ -9314,10 +9314,21 @@ var CSVoice = (function () {
     return '';
   }
 
-  function photoResultHtml(j){
+  /* 무료 사진이 없거나 실패했을 때 — 네이버·구글 이미지 검색 새 탭 폴백(브리프 3번) */
+  function photoExternalLinks(q){
+    var s = String(q || '').replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+    var e = encodeURIComponent(s);
+    return '<div class="pwait" style="margin-top:7px;line-height:1.8">직접 찾기 — ' +
+      '<a href="https://search.naver.com/search.naver?where=image&query=' + e + '" target="_blank" rel="noopener noreferrer">네이버 이미지</a> · ' +
+      '<a href="https://www.google.com/search?tbm=isch&q=' + e + '" target="_blank" rel="noopener noreferrer">구글 이미지</a>' +
+      '<br><span style="opacity:.75">새 탭에서 사진을 길게 눌러 저장한 뒤 이 자리에 올리세요.</span></div>';
+  }
+  function photoResultHtml(j, q){
     var photos = (j && j.photos) || [];
     if (!photos.length){
-      return '<div class="pwait">' + esc((j && j.message) || '결과가 없습니다. 영어 명사로 바꿔 다시 찾아보세요.') + '</div>';
+      return '<div class="pwait">' + esc((j && j.message) || '결과가 없습니다. 영어 명사로 바꿔 다시 찾아보세요.') + '</div>' +
+        photoExternalLinks(q || (j && (j.query || j.q)) || '');
     }
     var src = photoKnownSources(j) || '무료 사진';
     var h = '<div class="psrc">' + esc(src) + ' · ' + photos.length + '장' +
@@ -9419,7 +9430,7 @@ var CSVoice = (function () {
     slot.result = j;
     var card2 = $('.pslot[data-i="' + i + '"]');
     var res2 = card2 && card2.querySelector('[data-role="result"]');
-    if (res2) res2.innerHTML = photoResultHtml(j);
+    if (res2) res2.innerHTML = photoResultHtml(j, q);
   }
 
   /* 🔍 무료 사진 찾기 — 사진 자리 카드의 원클릭 버튼.
@@ -9439,7 +9450,7 @@ var CSVoice = (function () {
     slot.result = j;
     var card2 = $('.pslot[data-i="' + i + '"]');
     var res2 = card2 && card2.querySelector('[data-role="result"]');
-    if (res2) res2.innerHTML = photoResultHtml(j);
+    if (res2) res2.innerHTML = photoResultHtml(j, q);
     var n = ((j && j.photos) || []).length;
     toast(n ? '🖼️ 무료 사진 ' + n + '장 — 사진을 누르면 바로 저장됩니다.' : '사진을 찾지 못했습니다. 영어 검색어로 바꿔 다시 눌러 주세요.');
   }
@@ -9486,14 +9497,18 @@ var CSVoice = (function () {
     if (!title || /^자리$/.test(title)){
       try { title = thumbTitleText(); } catch(e1){ title = '사진 자리'; }
     }
-    var size = 40, lines = [];
+    /* 긴 묘사는 3줄에 다 들어갈 때까지 글씨를 줄인다(잘리면 '…' 가 붙는다) */
+    var size = 40, lines = [], lastTry = null;
     [40, 36, 32, 28, 24].forEach(function(sz){
       if (lines.length) return;
       x.font = '900 ' + sz + 'px ' + THUMB_FONT;
       var ls = wrapCanvasText(x, title, W - 80, 3);
-      if (ls.length <= 3){ size = sz; lines = ls; }
+      lastTry = { size: sz, lines: ls };
+      var cut = ls.length > 3 || /…$/.test(String(ls[ls.length - 1] || ''));
+      if (!cut){ size = sz; lines = ls; }
     });
-    if (!lines.length){ lines = [title.slice(0, 22)]; }
+    if (!lines.length && lastTry){ size = lastTry.size; lines = lastTry.lines; }
+    if (!lines.length){ lines = [String(title).slice(0, 22)]; }
     x.fillStyle = '#9F1239';
     x.fillRect(40, 104, 7, Math.max(44, lines.length * (size + 12) - 8));
     x.fillStyle = '#10202F';
@@ -10171,7 +10186,8 @@ var CSVoice = (function () {
     var j = PQUICK.result;
     var photos = (j && j.photos) || [];
     if (!photos.length){
-      host.innerHTML = '<div class="pwait">' + esc((j && j.message) || '결과가 없습니다. 영어 명사(예: reading book)로 바꿔 다시 찾아보세요.') + '</div>';
+      host.innerHTML = '<div class="pwait">' + esc((j && j.message) || '결과가 없습니다. 영어 명사(예: reading book)로 바꿔 다시 찾아보세요.') + '</div>' +
+        photoExternalLinks((j && j.query) || PQUICK.q || '');
       return;
     }
     var srcName = { pixabay: 'Pixabay', wikimedia: 'Wikimedia Commons', openverse: 'Openverse (CC)' }[String(j.source || '')] || '무료 사진';
