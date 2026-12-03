@@ -660,8 +660,13 @@ def e2e(url, shot):
         page.click('#pills button:has-text("콘텐츠")')
         page.wait_for_timeout(200)
         check(page.is_visible('#ideaPanel'), 'E2E 🔎 후보 패널 — 콘텐츠팀 복귀 시 보임')
+        check(page.is_hidden('#ideaBody'), 'E2E 🔎 후보 패널 기본은 접힘(compact)')
         page.click('#ideaHead')
         check(page.is_visible('#ideaBody'), 'E2E 🔎 후보 패널 펼침(#ideaBody)')
+        page.click('#ideaHead')
+        check(page.is_hidden('#ideaBody'), 'E2E 🔎 후보 패널 다시 접힘(토글 동작)')
+        page.click('#ideaHead')
+        check(page.is_visible('#ideaBody'), 'E2E 🔎 후보 패널 재펼침')
         page.fill('#ideaKw', '경제, 재테크')
 
         # ① 기사 후보 → 카드 → 🔍 바로 딥서치
