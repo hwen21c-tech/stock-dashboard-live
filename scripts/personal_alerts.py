@@ -1393,7 +1393,8 @@ def main():
             for e in items:
                 state["fk"][e["code"]] = e["phase"]
         elif kind == "hb":
-            state["hb"].append(e["code"])
+            # 루프 변수(e)를 위 except 절과 섞지 않도록 items 전체를 한 번에 넣는다
+            state["hb"].extend(x["code"] for x in items)
         elif kind in ONE_SHOT_KEYS:
             state["one"][kind] = {"at": now.strftime("%H:%M")}
         elif kind == "wl":
@@ -1411,6 +1412,7 @@ def main():
         else:
             state["mt"].extend(e["key"] for e in items)
 
+    state["hb"] = sorted(set(state["hb"]))
     state["mt"] = sorted(set(state["mt"]))
     state["mt_pub"] = sorted(set(state["mt_pub"]))
     state["updatedAt"] = datetime.now(timezone.utc).isoformat()
