@@ -102,6 +102,24 @@ def static_checks():
     fc3 = open(os.path.join(ROOT, 'lib', 'fox-company-v3.js'), encoding='utf-8').read()
     check('function reviewIntent' in fc3 and 'sameProductBlogs' in fc3 and 'researchBlogCount' in fc3,
           'STATIC 리서치 동일 상품 · 체험단 조건 파서')
+    check('function topicBlogPlan' in fc3 and 'function runTopicResearch' in fc3 and 'CONTENT_TOPIC_RE' in fc3,
+          'STATIC 리서치 · 콘텐츠 소재 분리(경제·재테크 → 쇼핑 아님)')
+    shop = open(os.path.join(ROOT, 'lib', 'shop-search.js'), encoding='utf-8').read()
+    check("'https://price.enuri.com' + (it.link" not in shop and 'function absEnuriUrl' in shop,
+          'STATIC 에누리 URL · 절대주소에 접두어 미부착')
+    # 📝 영어 문법 학습지 ↔ 게임·학습앱팀 (2026-12-03)
+    check("'grammar_0623'" in fc3 and 'function grammarStatus' in fc3 and 'GRAMMAR_URL' in fc3,
+          'STATIC 게임팀 · 문법 학습지 클라우드(grammar_0623) 읽기')
+    check("soft(sbGet(SB.grammar)" in fc3 and 'grammar: st.grammar' in fc3,
+          'STATIC gameStatus 실측 수집에 문법 학습지 포함')
+    check("label: '📝 문법 학습지'" in fc3 and '문법 ' + "' + gr.profiles[0].xp" in fc3.replace('\n', ' '),
+          'STATIC 게임팀 카드에 📝 문법 학습지 진도 줄')
+    check("key === 'game' ? [{ label: '📝 영어 문법 학습지'" in fc3,
+          'STATIC office 응답에 문법 학습지 바로가기 링크')
+    check('grammar-worksheet' in a and '문법 학습지 진도·약점 점검해줘' in a and "a.className = 'chipLink'" in a,
+          'STATIC 게임팀 빠른 지시 칩 · 📝 문법 학습지 바로가기')
+    check('.chips a.chipLink' in h, 'STATIC chipLink 스타일')
+    check('아직 문법 학습지 클라우드 기록 없음' in fc3, 'STATIC 기록 없으면 정직 표기(수치 생성 금지)')
 
 
 # ────────────────────────────── UNIT ──────────────────────────────
@@ -150,6 +168,48 @@ def unit_content_plan():
         check(not diffs, 'UNIT contentPlan “%s”' % task[:34], ', '.join(diffs) if diffs else json.dumps({k: plan.get(k) for k in exp}, ensure_ascii=False))
 
 
+def unit_grammar():
+    """📝 문법 학습지 — 기록이 없으면 수치를 만들지 않고, 있으면 XP·풀이·약점·정복을 그대로 옮긴다."""
+    node = find_node()
+    row = {
+        'code': 'grammar_0623', 'updated_at': '2026-12-03T13:10:00+00:00',
+        'data': {'v': 1, 'app': 'grammar-worksheet', 'profiles': {
+            'arin': {'id': 'arin', 'name': '첫째', 'xp': 320, 'solved': 40, 'correct': 34, 'stamps': 3,
+                     'streak': {'d': '2026-12-03', 'n': 4},
+                     'wrongTags': [{'tag': 'do_does', 'ko': 'do / does', 'w': 5, 'streak': 0, 'mastered': False, 'repair': True, 'last': 1},
+                                   {'tag': 'pronoun_basic', 'ko': 'I·You·He·She', 'w': 3, 'streak': 3, 'mastered': True, 'repair': False, 'last': 3}],
+                     'completedSheets': [{'id': 'S2-A', 'best': 90, 'n': 9, 'at': 1}], 'updatedAt': 5, 'resetAt': 0},
+            'chick': {'id': 'chick', 'name': '둘째', 'xp': 120, 'solved': 18, 'correct': 15, 'stamps': 1,
+                      'streak': {'d': '2026-12-02', 'n': 1}, 'wrongTags': [], 'completedSheets': [], 'updatedAt': 6, 'resetAt': 0},
+        },
+        },
+    }
+    js = ("const m=require(%s);const row=%s;"
+          "console.log(JSON.stringify({empty:m.grammarStatus(null), full:m.grammarStatus(row)}));"
+          % (json.dumps(os.path.join(ROOT, 'lib', 'fox-company-v3.js')), json.dumps(row, ensure_ascii=False)))
+    try:
+        out = subprocess.run([node, '-e', js], capture_output=True, text=True, timeout=60)
+    except Exception as e:  # noqa
+        bad('UNIT grammarStatus 실행', str(e))
+        return
+    if out.returncode != 0:
+        bad('UNIT grammarStatus 실행', (out.stderr or '')[-300:])
+        return
+    d = json.loads(out.stdout.strip().splitlines()[-1])
+    em, fu = d.get('empty') or {}, d.get('full') or {}
+    check(em.get('hasRecord') is False and em.get('profiles') == [], 'UNIT 문법 · 기록 없음이면 profiles 비움', str(em.get('lines')))
+    check('아직 문법 학습지 클라우드 기록 없음' in (em.get('lines') or []), 'UNIT 문법 · 기록 없음 정직 표기')
+    profs = fu.get('profiles') or []
+    check(fu.get('hasRecord') is True and len(profs) == 2, 'UNIT 문법 · 첫째·둘째 두 프로필(안 푼 게스트 제외)', str([p.get('name') for p in profs]))
+    a = profs[0] if profs else {}
+    check(a.get('xp') == 320 and a.get('solved') == 40 and a.get('rate') == 85, 'UNIT 문법 · XP·풀이·정답률', str({k: a.get(k) for k in ('xp', 'solved', 'rate')}))
+    check(len(a.get('wrong') or []) == 1 and (a.get('wrong') or [{}])[0].get('tag') == 'do_does', 'UNIT 문법 · 약점 태그(정복 제외)', str(a.get('wrong')))
+    check(a.get('mastered') == ['I·You·He·She'], 'UNIT 문법 · 정복 규칙', str(a.get('mastered')))
+    check(a.get('completed') == 1 and fu.get('url', '').endswith('grammar-worksheet/'), 'UNIT 문법 · 완료 학습지·URL', fu.get('url'))
+    line = (fu.get('lines') or [''])[0]
+    check('320XP' in line and '약점 1' in line and '정복 1' in line, 'UNIT 문법 · 한 줄 요약', line)
+
+
 def _run_unit_case(name, timeout=120):
     node = find_node()
     script = os.path.join(ROOT, 'scripts', 'fox_unit_cases.cjs')
@@ -194,6 +254,30 @@ def unit_research_product_blogs():
     check('다른 제품 블로그로 채우지 않았습니다' in cau, 'UNIT 리서치 · 다른 제품으로 채우지 않음 안내')
     check(all('테스트 블로그' in b or '빅토리아' in b or '나눔접시' in b for b in (full.get('blogBullets') or [])),
           'UNIT 리서치 · 다른 제품 블로그 0건')
+
+
+def unit_topic_research():
+    """리서치 — '경제·재테크 아이템 3개, 각 블로그 5개' → 쇼핑 안 감 · 소재 3개 · 무관한 글 0."""
+    d = _run_unit_case('topics')
+    if not d:
+        return
+    check(d.get('ok') and d.get('wantsProduct') is False, 'UNIT 소재 리서치 · 경제·재테크 아이템은 쇼핑 상품 아님',
+          'wantsProductResearch=%r' % (d.get('wantsProduct'),))
+    check(d.get('plan') == {'n': 3, 'blogN': 5}, 'UNIT 소재 리서치 · 소재 3개 + 각 블로그 5개 파싱', json.dumps(d.get('plan'), ensure_ascii=False))
+    check(d.get('enuriCalls') == 0, 'UNIT 소재 리서치 · 에누리 상품검색 0회', '%s회' % (d.get('enuriCalls'),))
+    check(d.get('topicCount') == 3, 'UNIT 소재 리서치 · 소재 섹션 3개', '%s개' % (d.get('topicCount'),))
+    per = d.get('perTopic') or []
+    check(bool(per) and all((x.get('n') or 0) == 5 for x in per), 'UNIT 소재 리서치 · 소재마다 블로그 5개',
+          ' / '.join('%s=%s' % ((x.get('heading') or '')[:12], x.get('n')) for x in per))
+    check(d.get('hasUnrelated') is False, 'UNIT 소재 리서치 · 필라테스·카시트 0건')
+    check(not d.get('enDoublePrefix'), 'UNIT 에누리 URL · https:// 이중 접두어 없음', d.get('enUrl') or '')
+    kept = d.get('kept') or []
+    check(len(kept) == 1 and '한국경제신문사' in kept[0], 'UNIT 동일 상품 블로그 · 일반어 1개로는 통과 안 함',
+          ' / '.join(kept) or '0건')
+    kept2 = d.get('kept2') or []
+    check(len(kept2) == 1 and '코지템' in kept2[0], 'UNIT 동일 상품 블로그 · 스펙만 같은 다른 제품 0건',
+          ' / '.join(kept2) or '0건')
+    check('소재 3개' in (d.get('title') or ''), 'UNIT 소재 리서치 · 보고서 제목', d.get('title') or '')
 
 
 def unit_review_conditions():
@@ -478,8 +562,10 @@ def main():
     print('== 폭스 컴퍼니 회귀 검증 ==', flush=True)
     static_checks()
     unit_content_plan()
+    unit_grammar()
     unit_research_product_blogs()
     unit_review_conditions()
+    unit_topic_research()
 
     srv = None
     target = url

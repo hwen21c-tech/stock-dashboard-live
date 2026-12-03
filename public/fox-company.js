@@ -42,9 +42,10 @@
       pal: { wall: '#1D3040', wall2: '#162634', accent: '#5CC8FF', shirt: '#0E7490', hair: '#22262E', screen: '#67E8F9', rug: '#3A5563', floor: '#5C4229' },
       chips: ['전고체 배터리 양산 동향 보고서', '이차전지 소재 가격 3개월 흐름', '삼성SDI 최근 공시·뉴스 정리', '경쟁사 기술 비교 보고서'] },
     { key: 'game', name: '게임·학습앱팀', short: '게임', icon: '🎮', staff: '개발 여우',
-      role: '포켓몬 배틀 · 카드 · 언어/산수',
+      role: '포켓몬 배틀 · 카드 · 언어/산수 · 영어 문법',
+      link: { label: '📝 영어 문법 학습지', url: 'https://hwen21c-tech.github.io/grammar-worksheet/' },
       pal: { wall: '#262E48', wall2: '#1E2438', accent: '#F472B6', shirt: '#DB2777', hair: '#2A2333', screen: '#F9A8D4', rug: '#4A3E5E', floor: '#60442C' },
-      chips: ['둘째(6살)용 새 산수 미니게임 기획', '첫째 언어 앱에 복습 모드 추가 스펙', '카드팩 뽑기 확률 개선안', '모바일 400px에서 깨지는 곳 점검 스펙'] },
+      chips: ['문법 학습지 진도·약점 점검해줘', '둘째(6살)용 새 산수 미니게임 기획', '첫째 언어 앱에 복습 모드 추가 스펙', '카드팩 뽑기 확률 개선안', '모바일 400px에서 깨지는 곳 점검 스펙'] },
     { key: 'system', name: '시스템·운영실', short: '운영', icon: '⚙️', staff: '운영 여우',
       role: '알람 · 브리핑 상태 · API 헬스',
       pal: { wall: '#242B33', wall2: '#1B2128', accent: '#94A3B8', shirt: '#475569', hair: '#1F2937', screen: '#38BDF8', rug: '#3B4654', floor: '#59412C' } }
@@ -1667,12 +1668,35 @@
       b.addEventListener('click', function () { $('taskInput').value = c; $('taskInput').focus(); });
       chips.appendChild(b);
     });
+    /* 📝 부서 연결 앱 바로가기(지금은 게임·학습앱팀의 영어 문법 학습지) */
+    if (d.link && d.link.url) {
+      var a = document.createElement('a');
+      a.className = 'chipLink';
+      a.href = d.link.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = d.link.label + ' ↗';
+      chips.appendChild(a);
+    }
     var ri = $('rulesInput');
     if (document.activeElement !== ri) ri.value = state.rules[d.key] || '';
     $('rulesBadge').textContent = state.rules[d.key] ? '설정됨' : '대표님 룰';
     var desk = state.desks[d.key];
     var roster = $('roster');
     roster.innerHTML = '';
+    if (desk && desk.links && desk.links.length) {
+      var lw = el('div', 'meta');
+      desk.links.forEach(function (x) {
+        var la = document.createElement('a');
+        la.className = 'tag linkTag';
+        la.href = x.url;
+        la.target = '_blank';
+        la.rel = 'noopener';
+        la.textContent = x.label + ' ↗';
+        lw.appendChild(la);
+      });
+      roster.appendChild(lw);
+    }
     if (desk && desk.sources && desk.sources.length) {
       var wrap = el('div', 'meta');
       desk.sources.forEach(function (s) { wrap.appendChild(el('span', 'tag', s.label + (s.asOf ? ' · ' + shortAt(s.asOf) : ''))); });
