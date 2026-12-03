@@ -316,6 +316,13 @@ def unit_research_product_blogs():
     check('다른 제품 블로그로 채우지 않았습니다' in cau, 'UNIT 리서치 · 다른 제품으로 채우지 않음 안내')
     check(all('테스트 블로그' in b or '빅토리아' in b or '나눔접시' in b for b in (full.get('blogBullets') or [])),
           'UNIT 리서치 · 다른 제품 블로그 0건')
+    cnt = d.get('counts') or {}
+    check(cnt.get('mid3') == 3, "UNIT 개수 파서 · '5건 중 3건' → 3건", str(cnt.get('mid3')))
+    check(cnt.get('mid5') == 5, "UNIT 개수 파서 · '5건 중 5건' → 5건", str(cnt.get('mid5')))
+    check(cnt.get('midE3') == 3, "UNIT 개수 파서 · '5개 중에 3개' → 3개", str(cnt.get('midE3')))
+    check(cnt.get('plain3') == 3, 'UNIT 개수 파서 · 기존 블로그 3개 → 3개', str(cnt.get('plain3')))
+    check((cnt.get('poolMid3') or 0) >= 15, "UNIT 검색 풀 · '5건 중 3건' → 최소 15건 조회", str(cnt.get('poolMid3')))
+    check((cnt.get('poolMid5') or 0) >= 15, "UNIT 검색 풀 · '5건 중 5건' → 최소 15건 조회", str(cnt.get('poolMid5')))
 
 
 def unit_topic_research():

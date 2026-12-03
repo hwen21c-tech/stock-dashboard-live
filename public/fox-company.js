@@ -2492,11 +2492,52 @@
     });
   }
 
+  /* 🧹 스튜디오 핸드오프 청소 — 리서치팀의 내부 점검 문장(정합성·확보 건수·부족분·타 품번)이
+     그대로 '참고 자료'로 넘어가 스튜디오가 독자용 글이 아니라 점검 보고서를 쓰던 문제(2026-12-04).
+     · 넘기는 것: 제품명·가격·판매처·스펙, 블로그/자료에서 확인된 핵심 내용(요약·시사점).
+     · 빼는 것: 검색 결과 건수·정합성·필터링·부족분·확인 범위·출처 링크 같은 내부 메타. */
+  var HANDOFF_META_RE = /정합성|확인\s*범위|요청한?.{0,24}(?:건|개|편)\s*중|부족분|임의로\s*(?:데이터|생성|채우)|타\s*제품|다른\s*품번|품번|필터링|노이즈|본문\s*미확인|블로그\s*검색\s*결과|수집된\s*블로그|접근\s*제한/;
+  var HANDOFF_META_HEAD_RE = /^(?:[■#\s]*\d?[.)]?\s*)?(확인\s*범위|출처\s*링크|동일\s*상품\s*블로그|경쟁\s*블로그\s*딥서치|검색\s*결과|블로그\s*검색)/;
+  function handoffClean(text) {
+    var lines = String(text || '').split('\n'), out = [], skip = 0;
+    lines.forEach(function (line) {
+      var t = String(line || '').trim();
+      if (!t) { out.push(''); return; }
+      if (/^#{1,4}\s+/.test(t)) {
+        var head = t.replace(/^#+\s+/, '');
+        if (HANDOFF_META_HEAD_RE.test(head)) { skip = 1; return; }
+        skip = 0; out.push(line); return;
+      }
+      if (skip) return;
+      if (/^\[.*(?:블로그|검색 결과).*\]$/.test(t)) return;
+      if (HANDOFF_META_RE.test(t)) return;
+      out.push(line);
+    });
+    return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function handoffCleanTitle(t) {
+    return String(t || '')
+      .replace(/\s*(?:및|와|과)?\s*블로그\s*검색\s*결과\s*(?:점검|분석|정리)/g, '')
+      .replace(/\s*(?:및|와|과)?\s*검색\s*결과\s*정합성\s*점검/g, '')
+      .replace(/\s*상위\s*블로그\s*딥서치\s*리포트/g, '')
+      .replace(/\s*실무\s*보고서/g, '')
+      .replace(/\s*정합성\s*점검/g, '')
+      .replace(/\s{2,}/g, ' ').replace(/[\s,·]+$/, '').trim();
+  }
   /* 스튜디오는 URL 로 초안을 넘긴다 — localStorage.fox_studio_handoff 에 제목·본문·6컷을 저장 */
   function openStudio(a) {
     var rep = a.report || {};
     var text = a.text || '';
-    var body = text;
+    var body = handoffClean(text);
+    /* 본문이 메타뿐이라 거의 비었으면 보고서 섹션의 팩트만 골라 다시 세운다 */
+    if (body.length < 120 && (rep.sections || []).length) {
+      body = handoffClean((rep.sections || []).map(function (sec) {
+        var head = String((sec && sec.heading) || '').trim();
+        if (!head || HANDOFF_META_HEAD_RE.test(head)) return '';
+        var bl = ((sec && sec.bullets) || []).filter(function (x) { return x && !HANDOFF_META_RE.test(String(x)); });
+        return bl.length ? '■ ' + head + '\n' + bl.map(function (x) { return '· ' + String(x); }).join('\n') : '';
+      }).filter(Boolean).join('\n\n'));
+    }
     var shots = [];
     var secs = rep.sections || [];
     var shortSec = secs.filter(function (s) { return /쇼츠|대본|장면|훅/.test(s.heading || ''); })[0];
@@ -2511,8 +2552,8 @@
          야간선물 기준선 같은 시황 값이 생활 글에 섞인다. */
       dept: a.dept || '', cat: a.cat || '', catLabel: a.catLabel || '',
       kind: a.kind || '', request: a.request || '',
-      title: (rep.title || a.title || '').replace(/^\[폭스기자\]\s*/, ''),
-      headline: rep.headline || a.headline || '',
+      title: handoffCleanTitle((rep.title || a.title || '').replace(/^\[폭스기자\]\s*/, '')),
+      headline: HANDOFF_META_RE.test(String(rep.headline || a.headline || '')) ? '' : (rep.headline || a.headline || ''),
       body: body,
       shots: shots,
       slot: /장전|07:05/.test(body) ? 'pre' : /점심|12:20/.test(body) ? 'lunch' : /마감|16:05/.test(body) ? 'close' : 'live',

@@ -98,7 +98,16 @@ async function caseResearch() {
       cautions: rep.cautions || [], title: rep.title,
     };
   };
-  console.log(JSON.stringify({ full: pick(out.full), fullCalls: out.fullCalls, short: pick(out.short), shortCalls: out.shortCalls }));
+  /* 🎯 'N건 중 M건' 개수 파서 — 뒤 숫자(M)가 목표. 검색 풀은 N*3(최소 15) */
+  const counts = {
+    mid3: mod.researchBlogCount('동일 제품 블로그 5건 중 3건'),
+    mid5: mod.researchBlogCount('동일 제품 블로그 5건 중 5건'),
+    midE3: mod.researchBlogCount('동일 제품 블로그 5개 중에 3개'),
+    plain3: mod.researchBlogCount('블로그 3개 정리'),
+    poolMid3: mod.researchBlogPool('동일 제품 블로그 5건 중 3건'),
+    poolMid5: mod.researchBlogPool('동일 제품 블로그 5건 중 5건'),
+  };
+  console.log(JSON.stringify({ full: pick(out.full), fullCalls: out.fullCalls, short: pick(out.short), shortCalls: out.shortCalls, counts }));
 }
 
 /* ── 2) 체험단: 배송형 10건 · 얼굴노출 없음 → 동탄 없음 ───── */

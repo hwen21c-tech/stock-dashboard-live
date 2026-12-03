@@ -3374,7 +3374,7 @@ const LIFE_CATS = {
       '오늘 기준 실제 판매 중인 생활·육아·주방·계절 가전 상품 — 상품명·가격·판매처가 확인되는 것만(에누리 가격비교 실측)',
     tone: '객관적 스펙·가격 비교 큐레이션 톤. ~입니다체로 담백하게 쓰고, 써보지 않은 제품을 써본 것처럼 쓰지 않는다.',
     structure:
-      '고민 상황 → 고르기 전 체크포인트 → 상품별 스펙·가격 비교표 → 상황별 추천 → 구매 전 확인(배송·반품·인증)',
+      '도입(독자 고민 공감 2~3줄 + 오늘 볼 제품) → ✔ 고르기 전 체크할 것 3~4 → 제품별 핵심 포인트 + 실제 후기 인용(장점 후기 · 아쉬운 점/단점 후기 각 1줄) + ✔ 가격·할인·평점/스펙(미확인은 [확인 필요]) + 👉 [구매 링크 자리] → ✔ 상황별 추천 정리 + 글쓴이의 한 줄 생각 → Q&A 2개 + 가격·행사 기준일 안내 한 줄',
     honest: true,
   },
   /* ☕ 일상·에세이 — 정보 전달이 아니라 1인칭 공감 글. 표·주식 꼬리말·도구 홍보를 쓰지 않는다. */
@@ -3515,6 +3515,8 @@ const FOX_CAT_IDS = {
   revu: ['unbox', 'ship', 'best'],
   travel: ['go', 'excited', 'weekend', 'kids'],
   daily: ['hi', 'thanks', 'weekend', 'kids'],   /* 일상·사계절 — season_1·season_2·family_1·family_2 */
+  shopping: ['ship', 'unbox', 'best'],
+  analysis: ['work', 'best', 'thanks', 'cheer'],
   signal: ['stock_chart', 'stock_wait', 'best', 'cheer'],
 };
 const FOX_MARK_RE = /\[FOX_STICKER:([a-z0-9_]+)\]/g;
@@ -3559,7 +3561,16 @@ function placeStickers(body, stickers, ids){
     });
     txt = lines.join('\n');
   }
-  return { body: txt, stickers: use.map((id) => ({ id, label: FOX_STICKERS[id].label, file: FOX_STICKERS[id].file })) };
+  /* 🧹 마커 정리 — 모델이 만든 알 수 없는 id(예: [FOX_STICKER:best] 가 목록에 없는 카테고리)와
+     4장 이상 중복 마커는 본문·복사본에 원시 태그로 남기지 않는다. 아는 스티커만 최대 3장. */
+  const keptIds = [];
+  txt = txt.replace(/[ \t]*\[FOX_STICKER:([a-z0-9_]+)\][ \t]*/g, (m, id) => {
+    if (!FOX_STICKERS[id]) return '\n';
+    if (keptIds.indexOf(id) >= 0 || keptIds.length >= 3) return '\n';
+    keptIds.push(id);
+    return '\n[FOX_STICKER:' + id + ']\n';
+  }).replace(/\n{3,}/g, '\n\n');
+  return { body: txt, stickers: keptIds.map((id) => ({ id, label: FOX_STICKERS[id].label, file: FOX_STICKERS[id].file })) };
 }
 
 /* 🎬 도입부 5종 — 매 생성마다 다르게 연다(카테고리 성격 우선). */
@@ -3592,6 +3603,8 @@ const INTRO_CAT = {
   revu: ['생활 경험담형', '톡·대화체형', '질문 던지기형'],
   travel: ['생활 경험담형', '체크리스트형', '질문 던지기형'],
   daily: ['생활 경험담형', '톡·대화체형'],
+  shopping: ['핵심 요약 선제시형', '체크리스트형', '질문 던지기형'],
+  analysis: ['핵심 요약 선제시형', '질문 던지기형', '체크리스트형'],
 };
 function pickIntro(category, requested){
   const req = s(requested, 30);
@@ -3619,6 +3632,7 @@ function lifeQualityBlock(b) {
   if (!isLifePost(b)) return '';
   const hasStyle = !!(b && b.stylePreset && s(b.stylePreset.name, 60));
   const prose = !!(hasStyle && b.stylePreset.prose);
+  const longQ = s(b && b.lengthMode, 8) === 'long';
   return `\n[🚫 과장·반복 금지 — 하나라도 나오면 실패다. 생활·수익 모든 카테고리 공통]
 - 다음 표현은 쓰지 않는다: ${LIFE_BAN_EXPR.join(' · ')}
   → 대신 사실·조건·수치로 쓴다. ("최고" → "내 기준 1순위, 12/03 확인" / "100%" → "조건을 채우면 대부분")
@@ -3627,13 +3641,15 @@ function lifeQualityBlock(b) {
 - 숫자·날짜·업체명은 확인된 것만 쓰고, 모르면 "[확인 필요]"로 남긴다.
 - 형광펜(==문장==)은 글 전체 3~5곳 이내로만 절제해 쓴다. 양식이 형광펜을 말해도 그보다 많이 쓰지 않는다(0곳이어도 된다).
 
-[✅ 발행 전 자가진단 80점 이상 — 아래 4개를 모두 채운다]
-① 메인 키워드(seoKeywords 의 첫 번째)를 제목에 넣고 첫 200자 안에 1회, 본문 전체 3~6회(밀도 0.8~3.5%). 그 단어도 15회를 넘기지 않는다.
-② 제목은 30자 이내 + 숫자 1개 + (질문 또는 대비 표현) 1개. 메인 키워드는 제목 앞 15자 안에 둔다. 제목 3종 모두 숫자를 1개 이상 넣는다(예: 12월, 60만 원, 3가지).
-③ 소제목("## ") 3개 이상 · 마크다운 표 1개 이상 · 목록 3줄 이상(체크리스트는 "✔"가 아니라 "- " 줄로 쓴다 — 검수기가 "- " 목록을 센다) · 문단 평균 60~180자 · 첫 문단 220자 이내${prose ? '' : ' · "[📸 사진: 묘사 | search: 영문검색어]" 자리 1곳 이상(사진 DB에서 실제 검색되는 보편 명사만)'}.
-④ 위 금지 표현 0건 · 같은 단어 15회 초과 0건.
+[✅ 발행 전 자가진단 85점 이상 — 아래 4개를 모두 채운다]
+① 메인 키워드(seoKeywords 의 첫 번째)를 제목에 넣고 첫 200자 안에 1회, 본문 전체 ${longQ ? '12~18회' : '7~12회'}(밀도 0.8~3.5%). 그 단어도 ${longQ ? '25' : '15'}회를 넘기지 않는다.
+② 제목 3안 모두 — 30자 이내(공백 포함) + 숫자 1개 이상(예: 3가지·12월·31,550원) + (질문 또는 대비 표현) 1개. 메인 키워드는 제목 앞 15자 안에 둔다. 숫자가 없는 제목은 실패다 — 호기심형에도 반드시 숫자를 넣는다.
+③ 소제목("## ") 3개 이상 · 마크다운 표 1개 이상 · "- " 목록 3줄 이상(체크리스트는 "✔"가 아니라 "- " 줄로 쓴다 — 검수기가 "- " 목록을 센다) · 문단 평균 60~180자 · 첫 문단 220자 이내${prose ? '' : ' · "[📸 사진: 묘사 | search: 영문검색어]" 자리 1~3곳(사진 DB에서 실제 검색되는 보편 명사만. 장문에서도 0곳이면 실패)'}.
+④ 위 금지 표현 0건 · 같은 단어 ${longQ ? '25' : '15'}회 초과 0건.
 - 출력 직전에 본문 전체를 다시 훑어 위 금지 표현을 센다. 1개라도 있으면 그 문장을 사실·조건 문장으로 고쳐 쓴 뒤 출력한다(금지어를 남긴 채 내면 실패다).
-- 표를 넣은 소제목에도 체크리스트 목록("- " 3줄 이상)을 함께 넣는다. 표만 있고 목록이 0줄이면 80점이 나오지 않는다.${prose ? '\n- 이 글은 산문형 양식이다 — ③의 표·목록은 양식이 허용할 때만 넣는다(양식이 우선).' : ''}`;
+- 표를 넣은 소제목에도 체크리스트 목록("- " 3줄 이상)을 함께 넣는다. 표만 있고 목록이 0줄이면 85점이 나오지 않는다.
+- 출력 전 제목 3안을 한 줄씩 세어 본다: 30자 이내인가 · 숫자가 1개 이상인가 · 메인 키워드가 앞 15자 안인가. 하나라도 빠지면 고쳐 쓴 뒤 출력한다.
+- 출력 전 본문에서 "- " 목록 줄과 "[📸 사진: …]" 자리를 센다. 목록 3줄·사진 1곳(장문 1~3곳)이 없으면 넣은 뒤 출력한다.${prose ? '\n- 이 글은 산문형 양식이다 — ③의 표·목록은 양식이 허용할 때만 넣는다(양식이 우선).' : ''}`;
 }
 
 /* 📌 카테고리별 하단 '핵심 정보 / 공식 참고처' 박스 — 마무리 문단 바로 앞 1개 (2026-12-03)
@@ -3672,6 +3688,7 @@ function lifeSubtypeOf(b) {
 }
 function officialBoxBlock(b) {
   if (!isLifePost(b)) return '';
+  if (isTechniqueTopic(b && b.topic)) return '';   /* 기법 분석 글에 지원금·신청처 박스를 붙이지 않는다 */
   const hasStyle = !!(b && b.stylePreset && s(b.stylePreset.name, 60));
   if (hasStyle && b.stylePreset.prose) return '';   /* 산문형 양식 — 표·정리 박스를 넣지 않는다 */
   const cat = s(b && b.category, 12);
@@ -3690,6 +3707,20 @@ function officialBoxBlock(b) {
 }
 
 function catBlock(b){
+  /* 🎯 기법·전문 분석 글은 생활·쇼핑 카테고리의 구성·금지어를 그대로 쓰지 않는다.
+     (생활정보 블록은 '주식 용어를 쓰지 않는다'고 막아, 매매법 분석 글에서 주도주·수급을 못 쓰게 만든다) */
+  if (isTechniqueTopic(b && b.topic)) {
+    return [
+      '\n[카테고리 — 🎯 기법·전문 분석 글. 이 글은 생활정보 글이 아니다]',
+      '- 문체: 근거를 먼저 말하고 단정 대신 조건으로 쓴다. ~입니다체로 담백하게.',
+      '- 구성: 바로 아래 [전문 분석 글] 블록의 7단 구성이 1순위다. 생활정보의 조건표·지원금 구성은 쓰지 않는다.',
+      '- 주식·매매 용어(주도주·대장주·수급·타점·손절·익절·거래대금·비중)를 써도 된다 — 주제가 매매 기법 분석이기 때문이다.',
+      '- 단, 매수/매도 권유·수익 보장·리딩방 유도는 쓰지 않는다. "이 조건이면 관찰한다"로 쓴다.',
+      '- 쇼핑·지원금·축제·육아템처럼 다른 카테고리 화제를 섞지 않는다.',
+      '- [참고 자료]에 없는 종목·수치·기간·수익률을 만들지 않는다. 모르면 "[확인 필요]".',
+      '- 글 끝에 주식 시황 전용 꼬리말(시초가 대응·무료 도구·1초 체커 박스)은 붙이지 않는다.',
+    ].join('\n');
+  }
   const c = lifeCat(b && b.category);
   if (!c) return '';
   const hasStyle = !!(b && b.stylePreset && s(b.stylePreset.name, 60));
@@ -3825,8 +3856,41 @@ function insertBeforeClosingSection(body, extra){
   return head + '\n\n' + extra + '\n\n' + tail;
 }
 
+/* 🎯 기법·전문 분석 글 — '서희파더의 빅트레이더 주도주 매매법 분석' 같은 주제를
+   폭스 생활정보·일상의 일반론("직장인이나 육아로 바쁜 일상은 매매 주기를 길게…")으로 뭉개지 않게 한다(2026-12-04).
+   · 판별: 매매법·타점·손절/익절·주도주처럼 '실전 기법'을 가리키는 말이 제목에 있고,
+     분석·정리·기법·전략·매매·투자 중 하나가 함께 있을 때.
+   · 이 글이면 카테고리·양식보다 [전문 분석] 블록이 구성의 1순위다. */
+const TECHNIQUE_RE = /(매매법|매매\s*기법|투자\s*기법|트레이딩|타점|진입가|손절|익절|주도주|대장주|서희파더|빅\s*트레이더|스윙\s*매매|상따|눌림\s*매매|차트\s*매매|수급\s*매매|비중\s*조절|매매\s*원칙)/;
+const TECHNIQUE_HINT_RE = /(분석|정리|기법|전략|원칙|매매|투자|트레이더|차트|수급|강의|노하우)/;
+function isTechniqueTopic(topic){
+  const t = String(topic || '');
+  return TECHNIQUE_RE.test(t) && TECHNIQUE_HINT_RE.test(t);
+}
+function isDailyEssay(b){
+  return s(b && b.category, 12) === 'daily' && !isTechniqueTopic(b && b.topic);
+}
+function techniqueBlock(b){
+  const t = String((b && b.topic) || '');
+  return `\n[🎯 전문 분석 글 — 기법·매매법·전문 주제. 아래 규칙이 카테고리 구성·블로그 양식보다 우선한다]
+- 이 글은 정보 나열이나 생활 에세이가 아니라 '자료를 읽고 정리한 전문 분석'이다. "직장인이나 육아로 바쁜 일상은 매매 주기를 길게 잡는 게 좋습니다" 같은 대상 독자 일반론·격려 문장으로 분량을 채우지 않는다. 그런 문장은 글 전체에서 1줄까지만 허용한다.
+- [참고 자료]에 실제로 있는 **진입 기준·수치·타점·손절/익절 원칙·비중 규칙·실전 예시**를 중심에 놓는다. 자료에 없는 수치·종목·기간·수익률은 만들지 말고 "[확인 필요]"로 남긴다.
+- 소제목은 이 순서를 뼈대로 한다(자료에 없는 항목은 "자료 없음"이라고 밝히고 넘어간다):
+  ① 이 기법의 핵심 주장 한 줄(누가·무엇을·왜)
+  ② 실제 진입 기준 — 조건과 수치(전일 상한가, 박스권 지지, 거래대금, 이동평균 등 자료에 있는 값만)
+  ③ 손절·익절 원칙 — 어떤 가격·조건에서 나가는지
+  ④ 비중·리스크 관리 — 한 종목 비중, 분할, 무효 조건
+  ⑤ 실전 예시 — 자료 속 사례를 시간 순서로 재구성(자료에 없으면 만들지 않는다)
+  ⑥ 초보가 자주 틀리는 지점 — 이 기법을 오해할 때 생기는 일
+  ⑦ 자료의 한계 — 확인하지 못한 부분과 추가로 확인할 것
+- 책·블로그·영상의 주장과 네 해석을 구분한다("저자는 ~라고 말한다" / "이 기준을 그대로 쓰면 ~"). 출처를 문장 안에서 밝힌다.
+- 비교표 1개 이상: 「| 구분 | 기준 | 확인할 값 |」 또는 「| 단계 | 진입 | 손절 |」 형식. 표의 값은 자료에 있는 것만.
+- 투자 권유·매수/매도 단정은 하지 않는다. "이 종목을 사라"가 아니라 "이 조건이면 관찰한다"로 쓴다.
+- 생활정보 고유 표현(지원금·신청 기간·축제·나들이·육아템)을 이 글에 섞지 않는다.`;
+}
+
 function promptBlog(b) {
-  if (s(b && b.category, 12) === 'daily') return promptDailyEssay(b);
+  if (isDailyEssay(b)) return promptDailyEssay(b);
   const form = b.form || {};
   const life = isLifePost(b);   /* 생활·수익 5개 카테고리 글 — 분량·깊이·양식 기준이 다르다 */
   const hasStyle = !!(b && b.stylePreset && s(b.stylePreset.name, 60));   /* 블로거 양식이 켜졌는가 — 켜지면 전체 규칙의 1순위 */
@@ -3842,7 +3906,7 @@ function promptBlog(b) {
   const gaps = arr(b.gaps, 6).map((x) => `- ${s(x, 120)}`).join('\n');
   /* 생활·수익 + 전용 카테고리 글이면 양식은 말투·호흡만(rhythmOnly) — 구성 뼈대는 카테고리가 정한다 */
   const styleRhythmOnly = !!(life && catLife);
-  const style = styleBlock(b.stylePreset, life, { rhythmOnly: styleRhythmOnly });
+  const style = styleBlock(b.stylePreset, life, { rhythmOnly: styleRhythmOnly || isTechniqueTopic(b.topic) });
   const photos = blogPhotos(b);
   const photoList = photos.map((p) => `${p.n}) ${p.name}${p.memo ? ' — 메모: ' + p.memo : ''}`).join('\n');
   const photoRule = photos.length
@@ -3855,6 +3919,8 @@ function promptBlog(b) {
 - 사진과 맞지 않는 자리에 억지로 넣지 않는다. 사진에 맞는 섹션으로 옮긴다.
 - 사진으로 채우지 못한 곳이 필요하면 "[📸 사진: 묘사 | search: 영문검색어]"를 최대 2곳만 쓴다. (사진이 있는 주제에 없는 사진을 지어내지 않는다)`
     : '';
+  const tech = isTechniqueTopic(b.topic);   /* 기법·전문 분석 — 일반론 금지 블록 강제 */
+  const techBlock = tech ? techniqueBlock(b) : '';
   const intro = pickIntro(b.category, b.introStyle);
   const foxIds = foxIdsFor(b);
   /* 🦊 폭스시그널 펀치력은 '주식 시황 글' 전용 — 생활·수익 글에는 프롬프트 자체를 붙이지 않는다.
@@ -3949,7 +4015,9 @@ function promptBlog(b) {
 ${rule5}
 6) 분량 ${lenRule}. ${life ? ('2,000자 미만이면 실패다 — 소제목마다 문단을 하나씩 더 써서 채운다. 숫자·조건·행동이 없는 문장으로 분량을 늘리지 말고, ' + (proseStyle ? '실제 사례·장면·조건으로 늘린다.' : '실제 사례·표·체크 항목으로 늘린다.')) : '이 길이를 넘기면 출력이 잘려 실패한다 — 짧고 밀도 있게.'}
 7) 확인 못 한 값은 "[확인 필요]"로 남긴다. (지어내면 안 된다)
-8) 제목 3종은 각각 32자 이내 — 네이버 모바일 검색 결과에서 잘리지 않게. 반드시 서로 다른 각도로 쓴다.
+8) 제목 3종은 각각 30자 이내(공백 포함) — 네이버 모바일 검색 결과에서 잘리지 않게. 세 제목 모두 숫자를 1개 이상 넣고(3가지·12월·31,550원 등), 질문 또는 대비 표현을 1개 넣는다. 반드시 서로 다른 각도로 쓴다.
+   - 제목에 모델명·영문 코드(예: 32JYB70539)를 넣지 않는다. 제품은 '미즈노 넥워머'처럼 10자 안으로 줄이고, 책은 '빅트레이더의'를 빼고 '주도주 매매법'처럼 핵심만 쓴다.
+   - 30자를 넘으면 수식어·브랜드 꼬리를 빼고 다시 쓴다. 30자를 넘긴 제목을 그대로 내면 실패다.
    - 제목 맨 앞에 🦊 이모지를 붙이지 않는다(브랜드 이모지는 본문·썸네일에서만 쓴다). 정보 글은 「[폭스기자] 」로 시작해도 되고, 없이 깔끔하게 써도 된다 — 셋 중 하나만 고른다.
    - 「[폭스기자]」를 쓸 때도 32자 제한에는 이 말머리를 포함해 센다.
    - 호기심형: 궁금증을 남기는 질문·반전 (예: "왜 이 시간엔 아무도 안 알려줄까")
@@ -3965,6 +4033,7 @@ ${rule5}
 [말투 — 어기면 실패다] "알아보겠습니다"·"결론적으로"·"~하는 것이 중요합니다" 같은 설명문 상투어를 쓰지 않는다. 문장을 짧게 끊고, 사람이 말하듯 쓴다.
 [출력] titles(3개: 호기심형·SEO형·친근형) · tags(10개) · seoKeywords(5~7개) · gaps(2개) · stickers(2~3개) · body(마크다운) · warnings(확인 필요 목록) 만 JSON 으로.`,
     selfCheck,
+    techBlock,   /* 🎯 마지막에 놓아 카테고리·양식 문구보다 우선하게 한다 */
   ]
     .filter(Boolean)
     .join('\n');
@@ -3981,6 +4050,52 @@ ${rule5}
   };
 }
 
+/* 🎯 85점+ 자동 보완 — 발행 전 자가진단이 85점 미만일 때 부족한 항목만 골라 다시 쓴다(2026-12-04).
+   · 사실·수치·[확인 필요]·사진 자리·여우 스티커는 그대로 두고, 제목·구성·호흡·표·목록만 손본다.
+   · 기본(2,500자)·장문(4,500자) 양쪽 모두 같은 계약을 지킨다. */
+function promptBlogBoost(b){
+  const topic = s(b.topic, 200);
+  const draft = s(b.body, 16000);
+  const longMode = s(b.lengthMode, 8) === 'long';
+  const target = longMode ? '4,500~5,500자' : '2,400~3,200자';
+  const score = Math.round(num(b.score, 0));
+  const issues = arr(b.issues, 14).map((x) => '- ' + s(x, 240)).filter((x) => x.length > 3).join('\n');
+  const kw = arr(b.seoKeywords, 7).map((x) => s(x, 40)).filter(Boolean);
+  const titles = arr(b.titles, 3).map((x) => (typeof x === 'string' ? x : s(x && x.text, 80))).filter(Boolean);
+  const tech = isTechniqueTopic(topic);
+  return {
+    system:
+      '너는 한국어 블로그 원고를 발행 직전에 고치는 전문 편집자다. 새 사실을 만들지 않고, 주어진 원고의 사실·수치·[확인 필요]·사진 자리·스티커 마커를 그대로 둔 채 ' +
+      '제목·구성·문단 호흡·표·목록만 손봐 발행 전 자가진단 85점 이상으로 만든다. ' + HONESTY,
+    user: [
+      `[주제] ${topic}`,
+      `[지금 자가진단] ${score}점 / 100 — 85점 이상이 목표다.`,
+      issues ? `\n[부족한 항목 — 이걸 실제로 고친다]\n${issues}` : '',
+      kw.length ? `\n[메인 키워드 후보] ${kw.join(' · ')} — 첫 번째를 제목 앞 15자 안에 넣고 본문 7~12회(장문 12~18회) 쓴다.` : '',
+      s(b.sourceMaterial, 6000) ? `\n[참고 자료 — 새 사실을 만들지 말고 여기 있는 조건·수치·사례를 풀어 쓴다]\n"""${s(b.sourceMaterial, 6000)}"""` : '',
+      titles.length ? `\n[지금 제목 3안] ${titles.join(' / ')}` : '',
+      `\n[고칠 때 반드시 지킬 것 — 어기면 실패다]\n` +
+      `- 제목 3안: 각 30자 이내 · 숫자 1개 이상 · 질문 또는 대비 표현 1개 이상 · 메인 키워드를 앞 15자 안에. 서로 다른 각도(호기심·SEO·친근)로.\n` +
+      `- 본문: 소제목("## ") 3개 이상 · 마크다운 비교표(| … |) 1개 이상(이미 있으면 값은 그대로 두고 정리만) · "- " 목록 3줄 이상 · 문단은 60~160자로 끊는다(200자 초과 금지) · 첫 문단 220자 이내 · [📸 사진: …] 자리 1~3곳.\n` +
+      `- 같은 단어를 반복해 분량을 채우지 않는다(본문 2,500자면 한 단어 15회, 4,500자면 25회를 넘기지 않는다). 같은 문장·같은 예시를 두 번 쓰지 않는다.\n` +
+      `- 과장·유인 표현(100%·무조건·절대·최고·완벽·유일·역대급·대박·파격) 0건.\n` +
+      `- 숫자·가격·날짜·상품명·종목명은 원고에 있는 것만 쓴다. 모르는 값은 "[확인 필요]"로 남긴다. 새 숫자를 만들지 않는다.\n` +
+      `- [📸 사진: …]·[FOX_STICKER:…]·[확인 필요]·원고의 비교표 값은 지우거나 바꾸지 않는다.\n` +
+      `- 분량은 ${target}(공백 포함). 지금 원고보다 짧게 요약하지 않는다. ${longMode ? '4,200자' : '2,200자'} 미만이면 실패다 — 참고 자료의 조건·수치·사례·체크 항목으로 문단을 늘린다.\n` +
+      `- 소제목은 5개 이상(장문 7개 이상)으로 나눈다. 한 소제목에 문단 3개 이상.\n` +
+      `- 비교표(| … |) 1개와 "- " 목록 3줄, [📸 사진: …] 자리 1~3곳을 반드시 넣는다. 없으면 새로 만든다(표·목록의 값은 원고·자료에 있는 것만).\n` +
+      (tech ? '- 이 글은 기법·전문 분석 글이다. "직장인이라 바쁘니 주기를 길게" 같은 일반론으로 늘리지 말고, 자료에 있는 진입 기준·수치·손절/익절·실전 예시를 중심에 둔다.\n' : '') +
+      `\n[원고 — 이 내용을 고친다]\n"""\n${draft}\n"""`,
+      `\n[출력 전 자체 점검 — 어긴 채로 내면 실패다]\n- 제목 3안: 30자 이내·숫자 1개·질문/대비 1개·키워드 앞 15자.\n- 본문 소제목 5개 이상, 비교표 1개, "- " 목록 3줄, 사진 자리 1~3, 분량 ${target}.\n- 첫 문단 220자 이내, 문단 평균 60~160자.\n- 위 수치를 세어 부족하면 채운 뒤 출력한다.` +
+      `\n[출력 — JSON 만] titles(3개: {type, text}) · tags(10개) · seoKeywords(5~7개) · body(고친 완성 본문) · warnings(확인 필요 목록) · fixes(실제로 고친 것 2~4줄).`,
+    ].filter(Boolean).join('\n'),
+    schema: SCHEMA_BLOG,
+    maxTokens: longMode ? 12000 : 8000,
+    temperature: 0.55,
+    longForm: true,
+  };
+}
+
 /* 📝 생활·수익 글 분량 보강 — 2,400자 미만이면 한 번 더 채운다(모델이 짧게 끝내는 경우 대비).
    사실·수치·소제목 순서는 그대로 두고 ① 원리 ② 기준·체크 ③ 예시만 보강한다. 실패하면 원문 유지. */
 function promptAppendLife(b, cur){
@@ -3989,7 +4104,8 @@ function promptAppendLife(b, cur){
   const hasStyle = !!(b && b.stylePreset && s(b.stylePreset.name, 60));
   const prose = !!(hasStyle && b.stylePreset.prose);
   const styleName = hasStyle ? s(b.stylePreset.name, 40) : '';
-  const styleHint = hasStyle
+  const tech = isTechniqueTopic(b && b.topic);
+  const styleHint = hasStyle && !tech
     ? `[문체 — 「${styleName}」 양식 그대로]\n- 새 소제목도 같은 양식으로 쓴다: ${s(b.stylePreset.rhythm, 240) || '앞 문단과 같은 호흡'}${prose ? '\n- "① ② ③" 번호 라벨·"💡 예를 들면" 라벨·체크리스트·비교표 금지. 이야기 문단으로 푼다.' : ''}\n- 위 양식의 말투: ${s(b.stylePreset.voice, 240) || '앞 문단과 같은 말투'}\n`
     : '';
   return {
@@ -4002,18 +4118,25 @@ function promptAppendLife(b, cur){
       + '- 1인칭 경험담(내가 겪은 일·기억·과거 회상)을 새로 만들지 않는다. 경험 메모에 없는 “나의 과거 장면”은 쓰지 않고, “요즘 ~한 사람들이 많다 · 누군가는 이렇게 한다”처럼 읽는 사람의 장면으로 쓴다.\n'
       + (longMode
         ? '[덧붙일 것 — 본문에 아직 없는 소제목 2~3개, 합쳐 1,400자 이상]\n'
-          + (prose
-            ? '- 예: 흔히 놓치는 지점과 그 이유 / 일주일쯤 지나면 달라지는 것 / 가족·직장에서 같이 해보기 / 처음 시작한 날의 장면 / 이 습관이 오래 버티지 못하는 순간\n'
-            : '- 예: 자주 하는 실수와 그 이유 / 대상별 대응 / 확인 순서 / 남은 기간 일정 / 숫자로 보는 계산 예시 / 일상 장면에 대입한 사례\n')
+          + (tech
+            ? '- 예: 진입 전 확인 순서 / 손절·익절을 기계적으로 지키는 법 / 비중·분할 규칙 / 자료 속 실전 사례 복기 / 이 기법이 맞지 않는 장세 / 초보가 자주 틀리는 지점\n'
+            : (prose
+              ? '- 예: 흔히 놓치는 지점과 그 이유 / 일주일쯤 지나면 달라지는 것 / 가족·직장에서 같이 해보기 / 처음 시작한 날의 장면 / 이 습관이 오래 버티지 못하는 순간\n'
+              : '- 예: 자주 하는 실수와 그 이유 / 대상별 대응 / 확인 순서 / 남은 기간 일정 / 숫자로 보는 계산 예시 / 일상 장면에 대입한 사례\n'))
           + '- 소제목은 "## " 로 시작하고, 각 소제목마다 문단 5~7개(문단당 2~4문장). 사례·조건·장면으로 분량을 만든다.\n'
           + '- 같은 말·같은 사례를 반복하지 않는다. 모든 문장에 숫자·조건·행동·장면 중 하나를 담는다.\n'
           + '- 결론 요약·해시태그·인사말은 쓰지 않는다(이미 본문에 있다).\n'
         : '[덧붙일 것 — 본문에 아직 없는 것만 2개 소제목]\n'
-          + '- 예: 자주 하는 실수 / 대상별 대응(신규·기존, 직장인·자영업자) / 준비 서류·확인 순서 / 12월 남은 기간 일정표 / 숫자로 보는 손익 계산 예시\n'
+          + (tech
+            ? '- 예: 진입 기준 표로 정리 / 손절·익절 원칙 / 비중 관리 / 실전 사례 복기 / 이 기법이 통하지 않는 장세\n'
+            : '- 예: 자주 하는 실수 / 대상별 대응(신규·기존, 직장인·자영업자) / 준비 서류·확인 순서 / 12월 남은 기간 일정표 / 숫자로 보는 손익 계산 예시\n')
           + '- 소제목은 "## " 로 시작하고, 각 소제목마다 문단 4~6개(문단당 2~3문장). 두 소제목 합쳐 900자 이상.\n'
           + '- 모든 문장에 숫자·조건·행동 중 하나를 담는다. "확인하는 것이 필수적입니다" 같은 빈 문장 금지.\n')
-      + (prose ? '- 표는 넣지 않는다(산문 양식). 주식 시황 용어 금지.\n' : '- 표는 최대 1개.\n')
-      + '- 주식 시황 용어(시초가·갭상승·수급·코스피) 금지. "아쉬운 점:"·"✍️ 내 경험 한 줄:" 금지.\n'
+      + (prose && !tech ? '- 표는 넣지 않는다(산문 양식). 주식 시황 용어 금지.\n' : '- 표는 최대 1개.\n')
+      + (tech
+        ? '- 매매·수급 용어는 자료에 있는 것만 쓴다. 새 종목·수치·수익률을 만들지 않는다. 자료에 없으면 "[확인 필요]". 일반론("바쁜 직장인은 주기를 길게")으로 분량을 채우지 않는다.\n'
+        : '- 주식 시황 용어(시초가·갭상승·수급·코스피) 금지. "아쉬운 점:"·"✍️ 내 경험 한 줄:" 금지.\n')
+      + '- "아쉬운 점:"·"✍️ 내 경험 한 줄:" 자리표시자는 쓰지 않는다.\n'
       + (longMode ? '[출력] extra 필드에 덧붙일 마크다운만(소제목 2~3개).' : '[출력] extra 필드에 덧붙일 마크다운만(소제목 2개).'),
     schema: { type: 'object', properties: { extra: { type: 'string', description: '덧붙일 마크다운 — ## 소제목 2~3개' } }, required: ['extra'] },
     maxTokens: longMode ? 3600 : 2600,
@@ -5924,7 +6047,7 @@ async function handleShoppingSearchItems(q, limit){
  *  · deals/revu 는 프런트가 data/*.json 실측을 먼저 읽으므로, 여기는 '키워드 추가 서치' 역할도 겸한다.
  */
 async function handleTopicSearch(res, body, keyConfigured){
-  const catKey = s(body && body.category, 12);
+  const catKey = s(body && (body.category || body.cat), 12);
   const cat = lifeCat(catKey);
   if (!cat) {
     return send(res, 400, {
@@ -5939,9 +6062,12 @@ async function handleTopicSearch(res, body, keyConfigured){
     return send(res, 503, { ok: false, reason: 'disabled', message: '이 환경에서는 Gemini 호출이 꺼져 있습니다(DISABLE_GEMINI=1).', keyConfigured: true, model: PRIMARY_MODEL });
   }
   const started = Date.now();
-  const query = s(body.query, 80);
+  /* 🔎 검색어 이름을 하나로 고정하지 않는다 — 프런트·외부 호출이 query / q / keyword 중 무엇으로 보내도
+     '사용자가 입력한 검색어'를 먼저 쓴다. (2026-12-04: q 로 보내면 카테고리 기본 키워드로 덮여
+     '서희파더 빅트레이더…' 대신 '연말정산 주택담보 대출' 6건이 나오던 버그) */
+  const query = s(body.query || body.q || body.keyword || body.topic, 80);
   const date = kstYmd();
-  const mode = s(body.mode, 8) === 'blog' ? 'blog' : 'news';
+  const mode = s(body.mode || body.searchMode, 8) === 'blog' ? 'blog' : 'news';
   const notesEarly = [];
   /* 🟢 블로그 후보 모드 — 네이버 블로그 검색 결과를 그대로 카드로 준다(모델 없이 실측). 실패하면 기사 후보로 폴백. */
   if (mode === 'blog') {
@@ -6788,6 +6914,7 @@ async function handleWork(res, body, keyConfigured) {
 
 const GEN_ACTIONS = [
   'blog',
+  'blog_boost',
   'summarize',
   'video_plan',
   'youtube_analyze',
@@ -13840,13 +13967,19 @@ module.exports = async function handler(req, res) {
   if (action === 'blog') {
     if (!s(body.topic, 200)) return send(res, 400, { ok: false, reason: 'missing_topic', message: '주제(topic)가 필요합니다.' });
     /* ☕ 일상·에세이 — 생성 전에 오늘 실제 소식 1~2건을 먼저 받아 팩트로 대조한다(없으면 빈 배열). */
-    if (s(body.category, 12) === 'daily') {
+    if (isDailyEssay(body)) {
       const df = await dailyFactSearch(s(body.topic, 200));
       body = { ...body, dailyFacts: df.items, dailyQuery: df.q, dailyErr: df.err };
     }
     /* 🧹 서버 이중 방어 — 생활·수익 글에는 증시 facts/market/autoSlot 을 프롬프트에 넣지 않는다 */
     body = lifeStockGuard(body);
     prompt = promptBlog({ ...body, banPhrases, form: body.form || {} });
+  } else if (action === 'blog_boost') {
+    if (!s(body.topic, 200)) return send(res, 400, { ok: false, reason: 'missing_topic', message: '주제(topic)가 필요합니다.' });
+    const draft = s(body.body, 16000);
+    if (draft.length < 200) return send(res, 400, { ok: false, reason: 'missing_body', message: '보완할 본문이 필요합니다(200자 이상).' });
+    body = lifeStockGuard(body);
+    prompt = promptBlogBoost({ ...body, banPhrases, body: draft });
   } else if (action === 'video_plan') {
     const clips = arr(body.clips, 6);
     if (!clips.length && !s(body.story, 600)) {
@@ -14206,7 +14339,7 @@ module.exports = async function handler(req, res) {
   if (out.fellBack) {
     notes.push(`${PRIMARY_MODEL} 이 응답하지 않아 ${out.model} 이 대신 작성했습니다.`);
   }
-  if (action === 'blog' && s(body.category, 12) === 'daily') {
+  if (action === 'blog' && isDailyEssay(body)) {
     const dn = arr(body.dailyFacts, 2).length;
     notes.push(dn
       ? `실시간 소식 ${dn}건을 사실 대조에 넣었습니다 — 날짜·결과가 어긋나면 그 부분은 단정하지 않습니다.`
@@ -14215,9 +14348,10 @@ module.exports = async function handler(req, res) {
 
   const data = parsed || {};
   let result;
-  if (action === 'blog') result = normBlog(data, banPhrases);
-  /* 🦊 스티커 자동 배치 — 모델이 마커를 빼먹어도 본문 렌더링이 비지 않게 서버가 직접 끼워 넣는다. */
-  if (action === 'blog' && result && result.body) {
+  if (action === 'blog' || action === 'blog_boost') result = normBlog(data, banPhrases);
+  /* 🦊 스티커 자동 배치 — 모델이 마커를 빼먹어도 본문 렌더링이 비지 않게 서버가 직접 끼워 넣는다.
+     blog_boost(85점+ 자동 보완)도 같은 정리(스티커·꼬리말·공식 박스)를 거친다. */
+  if ((action === 'blog' || action === 'blog_boost') && result && result.body) {
     const fx = placeStickers(result.body, result.stickers, (prompt.meta && prompt.meta.foxIds) || []);
     result.body = fx.body;
     result.stickers = fx.stickers;
@@ -14232,12 +14366,12 @@ module.exports = async function handler(req, res) {
       /* 📝 분량 보강 — 2,400자 미만이면 최대 2번 더 채운다(남은 시간이 있을 때만, 전체 52초 한도).
          ☕ 일상·에세이는 정보글 분량(2,200자)을 강요하지 않는다 — 짧고 여운 있는 글이 기준이다. */
       /* 📏 분량 보강 — 기본은 2,400자, 장문 모드는 4,200자 미만이면 최대 2번 더 채운다(남은 시간이 있을 때만).
-         ☕ 일상·에세이는 정보글 분량을 강요하지 않는다 — 짧고 여운 있는 글이 기준이다. */
+         · blog_boost 는 이미 완성된 글을 고치는 요청이라 여기서 또 늘리지 않는다(원문 분량 계약은 프롬프트가 지킨다). */
       const longBlog = s(body.lengthMode, 8) === 'long';
       const needLen = longBlog ? 4200 : 2400;
       let best = String(result.body);
       let tried = 0;
-      while (s(body.category, 12) !== 'daily' && best.length < needLen && tried < 2 && deadline - Date.now() > 9000) {
+      while (action === 'blog' && !isDailyEssay(body) && best.length < needLen && tried < 2 && deadline - Date.now() > 9000) {
         tried++;
         try {
           const slice = longBlog ? 20000 : 17000;
@@ -14254,12 +14388,35 @@ module.exports = async function handler(req, res) {
       if (best !== String(result.body)) {
         result.body = best;
         notes.push('분량을 채우려고 보강했습니다(' + best.length + '자).');
-      } else if (s(body.category, 12) !== 'daily' && String(result.body).length < 2000) {
+      } else if (action === 'blog' && !isDailyEssay(body) && String(result.body).length < 2000) {
         notes.push('본문이 ' + String(result.body).length + '자로 짧습니다 — [다시 생성]을 누르면 더 길게 나옵니다.' + (longBlog ? ' (장문 목표 4,500자)' : ''));
       }
       /* ☕ 일상·에세이는 정보글 2,400자를 강요하지 않지만, 스스로 정한 1,200~1,800자보다 짧게 끝나면
          같은 날의 다른 장면 문단만 덧붙여 채운다(표·수치로 늘리지 않는다). */
-      if (s(body.category, 12) === 'daily' && String(result.body).length < 1200 && deadline - Date.now() > 8000) {
+      /* 🎯 85점+ 자동 보완도 분량 계약을 서버가 마지막으로 지킨다 — 모델이 짧게 끝내면 1~2번 덧붙인다 */
+      if (action === 'blog_boost') {
+        const longB = s(body.lengthMode, 8) === 'long';
+        const needB = longB ? 4200 : 2200;
+        let bestB = String(result.body), triedB = 0;
+        while (bestB.length < needB && triedB < 2 && deadline - Date.now() > 9000) {
+          triedB++;
+          try {
+            const exB = await generate(promptAppendLife(body, bestB), Math.min(deadline, Date.now() + (longB ? 20000 : 17000)));
+            const edB = extractJson(exB.text) || {};
+            const extraB = cleanBlogBody(String(edB.extra || '').trim(), true);
+            if (extraB.length > 250 && bestB.indexOf(extraB.slice(0, 60)) < 0) bestB = insertBeforeClosingSection(bestB, extraB);
+            else break;
+          } catch (eB) {
+            notes.push('보완 분량 채우기 실패: ' + String((eB && eB.message) || eB).slice(0, 80));
+            break;
+          }
+        }
+        if (bestB !== String(result.body)) {
+          result.body = bestB;
+          notes.push('보완 후 분량을 채웠습니다(' + bestB.length + '자).');
+        }
+      }
+      if (action === 'blog' && isDailyEssay(body) && String(result.body).length < 1200 && deadline - Date.now() > 8000) {
         try {
           const ex = await generate(promptAppendDaily(body, String(result.body)), Math.min(deadline, Date.now() + 16000));
           const ed = extractJson(ex.text) || {};
@@ -14306,7 +14463,7 @@ module.exports = async function handler(req, res) {
 
   const truncated = !parsed && out.finish === 'MAX_TOKENS';
   const emptyMain =
-    (action === 'blog' && !s(result.body, 10)) ||
+    ((action === 'blog' || action === 'blog_boost') && !s(result.body, 10)) ||
     (action === 'video_plan' && !(result.cuts || []).length) ||
     (action === 'blog_to_shorts' && !(result.scenes || []).length) ||
     (action === 'youtube_analyze' && !((result.shorts || {}).scenes || []).length) ||

@@ -3424,7 +3424,7 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
     </div>
       <div class="card" id="outCard" hidden style="padding:0;background:none;border:none">
         <div class="out-card">
-          <div class="scorepin" id="scorePin" hidden><span class="n">—</span><span class="t">발행 전 자가진단</span><button class="btn small ghost go" id="scorePinGo" type="button">자세히</button></div>
+          <div class="scorepin" id="scorePin" hidden><span class="n">—</span><span class="t">발행 전 자가진단</span><button class="btn small primary" id="scorePinBoost" type="button" title="85점 미만 항목을 AI가 보완하고 다시 채점합니다">🎯 85점+ 보완</button><button class="btn small ghost go" id="scorePinGo" type="button">자세히</button></div>
           <div class="out-head">
             <h3>📄 생성된 본문</h3>
             <span class="bdg real" id="outStat">생성됨</span>
@@ -3913,6 +3913,7 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
           <span class="num">🔍</span><h2>발행 전 자가 진단</h2>
           <span class="bdg info" id="scoreBadge">브라우저 계산</span>
           <span class="spacer"></span>
+          <button class="btn small primary" id="scBoostBtn" type="button" title="85점 미만인 항목(제목 30자·비교표·긴 문단·반복어)을 AI가 바로 보완하고 다시 채점합니다">🎯 85점+ 자동 보완</button>
           <button class="btn small ghost" id="scoreReBtn" type="button">다시 채점</button>
         </div>
         <p class="hint" style="margin-bottom:3px">제목·본문을 이 브라우저에서 바로 계산합니다 — <b>종합 100점</b> + 세부 4지표(각 25점). AI에 보내지 않고, 본문을 고치면 자동으로 다시 채점합니다.</p>
@@ -8482,6 +8483,9 @@ var CSVoice = (function () {
     { id:'living', emoji:'🏠', name:'생활지혜', tone:'친근한 살림형',
       sections:['한 줄 결론 (뭐가 얼마나 편해졌나)','준비물 (집에 있는 것 우선)','순서대로 따라하기 1·2·3','자주 하는 실수와 주의','적용 전 / 후 비교'],
       highlight:'효과·소요 시간은 내가 실제로 해본 것만. 없는 제품·수치는 쓰지 않기.' },
+    { id:'shopping', emoji:'🛍️', name:'쇼핑 커넥트', tone:'객관 스펙·가격 비교 큐레이션 톤',
+      sections:['도입 — 독자 고민 공감 + 오늘 볼 제품','✔ 고르기 전 체크할 것','제품별 핵심 포인트 + 실제 후기 인용(장점·아쉬운 점) + 가격·평점/스펙 + 구매 링크 자리','✔ 상황별 추천 정리 + 글쓴이의 한 줄 생각','Q&A 2개 + 가격·행사 기준일'],
+      highlight:'안 써본 제품을 써본 것처럼 쓰지 않기. 가격·평점·스펙은 확인 시점과 함께, 모르면 [확인 필요]. 실제 후기 인용은 [참고 자료]에 있는 문장만 출처와 함께.' },
     { id:'life', emoji:'📰', name:'생활·정보', tone:'정보 전달 전문가 톤',
       sections:['한 줄 결론 (무엇이 언제까지, 누구에게)','조건·일정 표 (대상·기간·금액·장소)','내 경우엔 이렇게','지금 할 일 3가지','놓치기 쉬운 예외·주의'],
       highlight:'금액·날짜·장소는 확인된 값만. 신청·예약 마감은 기준일과 함께. 확인 안 된 수치는 [확인 필요]로 남기기.' },
@@ -8940,10 +8944,22 @@ var CSVoice = (function () {
     host.innerHTML = h + '</div>';
   }
 
+  /* 🧹 [FOX_STICKER:best] 원시 태그를 화면·복사본에 남기지 않는다(2026-12-04).
+     · 아는 스티커는 읽을 수 있는 표기 [🦊 여우 스티커: 최고👍] 로 바꾼다(미리보기에서는 그림으로 그려진다).
+     · 모르는 id 는 통째로 지운다 — 본문에 기술 태그가 노출되던 문제. */
+  function foxTagText(text){
+    return String(text == null ? '' : text).replace(/[ \t]*\[FOX_STICKER:([a-z0-9_]+)\][ \t]*/g, function (m, id) {
+      var f = null;
+      try { f = (window.CS2_LC5 && window.CS2_LC5.sticker) ? window.CS2_LC5.sticker(id) : null; } catch (e) { f = null; }
+      if (!f) return '\n';
+      return '\n[🦊 여우 스티커: ' + f.label + ']\n';
+    }).replace(/\n{3,}/g, '\n\n');
+  }
   function fillBlogOutput(topic, f, text, badge){
     /* 새 본문이 들어오면 '피클 자동 시황 초안' 상태는 끝난다(사용자가 생성·편집한 글)
        — 기억해 둔 되돌릴 값도 버린다(다음에 🦊 로 가도 옛 초안으로 덮지 않는다) */
     try { if (window.CS2_AUTO_STOCK) { window.CS2_AUTO_STOCK.on = false; window.CS2_AUTO_STOCK.snap = null; } } catch (eAS0) {}
+    text = foxTagText(text);
     text = affilAuto(text);
     text = monEnsureSlots(text);
     outText.textContent = text;
@@ -8999,7 +9015,7 @@ var CSVoice = (function () {
         return { tag: (t && t.type) || '제목', text: (t && t.text) || '' };
       }).filter(function(t){ return t.text; });
       if (!state.titles.length) state.titles = makeTitles(topic, f);
-      state.titleIdx = 0;
+      state.titleIdx = bestTitleIndex(state.titles, topic);
       renderTitles();
       renderSeoAuto((d.tags && d.tags.length) ? d.tags : d.seoKeywords);
       $('#titleCard').hidden = false;
@@ -9036,7 +9052,7 @@ var CSVoice = (function () {
     var text = buildSkeleton(f, topic);
     fillBlogOutput(topic, f, text, f.name + ' · ' + f.sections.length + '섹션 · 오프라인');
     state.titles = makeTitles(topic, f);
-    state.titleIdx = 0;
+    state.titleIdx = bestTitleIndex(state.titles, topic);
     renderTitles();
     $('#titleCard').hidden = false;
     $('#aiNoteBlog').innerHTML = '<div class="ainote">오프라인 뼈대입니다 — AI가 쓴 문장이 아니라 섹션 틀만 채운 상태입니다.</div>';
@@ -9070,6 +9086,7 @@ var CSVoice = (function () {
     return { id: st.id || '', prose: !!st.prose, name: st.name, who: st.who, structure: st.structure, rhythm: st.rhythm, symbols: st.symbols, voice: st.voice, rules: st.rules, blocks: st.blocks };
   }
   function replaceDraftText(next){
+    next = foxTagText(next);
     next = affilAuto(next);
     outText.textContent = next;
     outEdit.value = next;
@@ -11346,8 +11363,11 @@ var CSVoice = (function () {
         var t = lines[i].trim();
         if (!t){ i++; continue; }
         var fx = /^\[FOX_STICKER:([a-z0-9_]+)\]$/.exec(t);
-        if (fx){
-          var fst = (window.CS2_LC5 && window.CS2_LC5.sticker) ? window.CS2_LC5.sticker(fx[1]) : null;
+        var fv = !fx ? /^\[🦊\s*여우 스티커:\s*([^\]]+)\]$/.exec(t) : null;
+        if (fx || fv){
+          var fid = fx ? fx[1] : '';
+          if (!fid && fv){ try { fid = window.CS2_LC5 && window.CS2_LC5.labelId ? window.CS2_LC5.labelId(fv[1]) : ''; } catch (eL) { fid = ''; } }
+          var fst = (fid && window.CS2_LC5 && window.CS2_LC5.sticker) ? window.CS2_LC5.sticker(fid) : null;
           if (COPY){
             /* 네이버 스마트에디터는 외부 이미지가 섞인 붙여넣기를 발행에서 막는다 — 글자 자리만 남긴다 */
             out.push('<p style="margin:16px 0;padding:9px 12px;text-align:center;font-size:13px;line-height:1.7;color:#8a7a5c;background-color:#fdf8ec;border:1px dashed #e5d8bd;border-radius:10px">[🦊 여우 이미지 자리 — 저장한 여우 이미지 첨부]</p>');
@@ -11428,12 +11448,14 @@ var CSVoice = (function () {
       return out.join('\n');
     }
     function mdToPlain(md){
-      md = String(md == null ? '' : md).replace(/[ \t]*\[FOX_STICKER:[a-z0-9_]+\][ \t]*/g, '\n');
+      md = String(md == null ? '' : md).replace(/[ \t]*\[FOX_STICKER:[a-z0-9_]+\][ \t]*/g, '\n')
+      .replace(/[ \t]*\[🦊\s*여우 스티커:\s*[^\]]+\][ \t]*/g, '\n');
       var lines = String(md == null ? '' : md).replace(/\r\n?/g, '\n').split('\n');
       var body = lines.map(function(raw){
         var t = raw.trim();
         if (!t) return '';
         if (/^\[FOX_STICKER:[a-z0-9_]+\]$/.test(t)) return '';
+        if (/^\[🦊\s*여우 스티커:\s*[^\]]+\]$/.test(t)) return '';
         if (PHOTO_LINE_RE.test(t)){
           var ps = parsePhotoTag(t);
           if (ps.mine){
@@ -11519,6 +11541,8 @@ var CSVoice = (function () {
     return { mdToHtml: mdToHtml, mdToPlain: mdToPlain, copyRich: copyRich, ytBoxHtml: ytBoxHtml, ytBlock: ytBlock, ytOn: ytOn };
   })();
   try { window.CS_RICH = RICH; } catch(e){}
+  /* 검증용 — 자가진단이 읽는 제목·주제 상태를 테스트에서 직접 세팅할 수 있게 공개한다 */
+  try { window.CS2_STATE = state; } catch(e){}
 
   $('#copyBtn').addEventListener('click', function(){
     var txt = outText.textContent || '';
@@ -12275,6 +12299,11 @@ var CSVoice = (function () {
         title:'온라인 제품 구매는 ‘알리’와 ‘테무’를 알기 전과 후로 나뉠 듯!', who:'수미숨',
         why:'쿠팡에 담아 둔 제품과 <b>직구 같은 제품의 가격 차이</b>를 화면으로 대조해 “몇 배 차이”가 바로 보이는 구성' }
     ]},
+    shopping: { emoji:'🛍️', name:'쇼핑 커넥트', items:[
+      { url:'https://m.blog.naver.com/hjl101076/224501180641',
+        title:'쇼핑 커넥트 추천 글 — 고르기 전 체크부터 상황별 추천까지', who:'쇼핑 커넥트',
+        why:'도입에서 독자 고민을 짚고 <b>체크 기준 → 제품별 장단점·후기 → 상황별 추천 → Q&amp;A</b>로 닫아, 사기 전에 필요한 것만 남는 구성' }
+    ]},
     life: { emoji:'📰', name:'생활정보', items:[
       { url:'https://blog.naver.com/ddo_vly/224494347362',
         title:'겨울 가습기 고르는 법 — 가열식·자연기화식·초음파·복합식 방식별 추천 4가지', who:'또블리',
@@ -12320,7 +12349,7 @@ var CSVoice = (function () {
         why:'<b>아이와 보낸 오후를 시간 순서로 풀면서 주차·요금 같은 실제 정보를 괄호로 섞는</b> 생활 일기' }
     ]}
   };
-  var REF_ORDER = ['travel','selfhelp','economy','econ','life','novel','stock','living','revu','daily','cooking','parenting','hottem'];
+  var REF_ORDER = ['travel','selfhelp','economy','econ','shopping','life','novel','stock','living','revu','daily','cooking','parenting','hottem'];
   function refCount(){
     return REF_ORDER.reduce(function(a, k){ return a + ((REF[k] && REF[k].items) || []).length; }, 0);
   }
@@ -12634,6 +12663,55 @@ var CSVoice = (function () {
         symbols:['> 결론 한 줄', '1️⃣ 2️⃣ 3️⃣ 단계', '📌 준비물', '✔ 전 / ✔ 후'],
         voice:'\"~하면 돼요\", \"저는 이렇게 해요\" 말하듯 한 호흡. 과장 없이.',
         rules:['효과·소요 시간은 확인된 범위에서만 쓴다', '없는 제품명·가격을 만들지 않는다', '안전 주의(재질·화상·어린이)를 빼지 않는다']
+      }
+    },
+    /* 🛍️ 쇼핑 커넥트 — 추천·후기 전용 양식 (2026-12-04)
+       · 참고 글(hjl101076/224501180641)의 구성 DNA만 뽑았다. 문장은 가져오지 않는다.
+       · 사용자 확정: 안 써본 제품을 써본 척하지 않는다 → 1인칭 사용 후기 금지, 실제 후기 '인용'만. */
+    shopping: {
+      1: {
+        id:'shopping', name:'쇼핑 커넥트', label:'1번 쇼핑 커넥트 (추천·후기)',
+        who:'독자 고민에서 시작해 고르기 전 체크 → 제품별 실제 후기 인용과 가격 → 상황별 추천 → Q&A로 닫는 구매 가이드',
+        structure:['도입 — 독자가 겪는 고민에 공감하는 2~3줄 + 오늘 볼 제품을 한 줄로',
+          '✔ 고르기 전 체크할 것 — 선택 기준 3~4줄(각 기준마다 왜 중요한지 한 줄)',
+          '제품별 설명 — 핵심 포인트 2~3줄 + 실제 후기 인용(장점 후기 1줄 · 아쉬운 점/단점 후기 1줄) + ✔ 가격/할인/평점·스펙(미확인은 [확인 필요]) + 👉 [구매 링크 자리]',
+          '✔ 상황별 추천 정리 — 이 조건이면 이 제품(3~4줄) + 글쓴이의 한 줄 생각',
+          'Q&A 2개 + 가격·행사 기준일 안내 한 줄'],
+        rhythm:'문단은 2~3문장으로 짧게. 제품마다 같은 순서(포인트 → 후기 → 가격 → 링크)를 반복해 비교가 눈에 들어오게 한다. 표는 제품 비교 1개.',
+        symbols:['✔ 고르기 전 체크할 것', '| 제품 | 가격 | 평점·스펙 | 이런 사람에게 | 표', '“후기 인용” — 출처(판매처·블로그)', '👉 [구매 링크 자리]', 'Q. …? / A. …'],
+        voice:'객관 비교 큐레이션. ~입니다체로 담백하게. 취향과 조건을 나눠 말하고, 안 써본 제품을 써본 것처럼 쓰지 않는다.',
+        rules:['가격·할인·평점·스펙은 확인 시점을 붙이고, 확인 안 된 값은 [확인 필요]로 둔다',
+          '실제 후기 인용은 [참고 자료]에 있는 문장만 쓰고 출처(판매처·블로그)를 밝힌다',
+          '안 써본 제품을 1인칭 사용 후기(써봤다·내돈내산)로 쓰지 않는다',
+          '구매 링크는 [구매 링크 자리]로만 두고 없는 URL을 만들지 않는다',
+          '광고·제휴가 포함될 수 있음을 도입 또는 마무리에 한 줄로 밝힌다']
+      },
+      2: {
+        id:'shopping2', name:'가격 먼저', label:'2번 가격 먼저 (스펙 비교)',
+        who:'같은 기준의 가격·스펙 표를 먼저 놓고, 싼 이유와 비싼 이유를 짚어 고르게 하는 비교형',
+        structure:['한 줄 결론 — 예산별로 무엇이 유리한가',
+          '같은 기준 비교표 — 가격·용량/사이즈·소모품비·배송·평점',
+          '싼 제품의 이유 / 비싼 제품의 값어치',
+          '실제 후기에서 갈리는 지점(장점·아쉬운 점 각 1줄, 출처 표기)',
+          '상황별 추천 + 구매 전 확인(배송·반품·인증)',
+          '가격 확인 기준일 한 줄'],
+        rhythm:'표 → 해석 2문장 → 다음 항목. 숫자는 단위와 조건을 함께 쓴다.',
+        symbols:['> 한 줄 결론', '| 제품 | 가격 | 용량 | 배송 | 평점 | 표', '✔ 이 가격이면 이걸', '📌 구매 전 확인'],
+        voice:'계산해 주는 설명체. “이 조건이면 ~가 유리합니다”로 쓴다.',
+        rules:['표시가와 실제 결제 총액을 구분한다', '가격·평점은 확인 시점을 붙인다', '안 써본 제품을 후기형으로 쓰지 않는다']
+      },
+      3: {
+        id:'shopping3', name:'상황별 추천', label:'3번 상황별 추천 (조건 맞춤)',
+        who:'독자 상황을 3~4가지로 나눠 각 상황에 맞는 제품만 골라 주는 선택 가이드',
+        structure:['독자 상황 3~4가지로 나누기(예산·공간·사용 목적)',
+          '상황마다 추천 제품 1개 — 이유 2줄 + 가격·스펙',
+          '실제 후기 인용(장점·아쉬운 점 각 1줄, 출처 표기)',
+          '공통으로 확인할 것(배송·반품·인증·소모품)',
+          'Q&A 2개 + 가격·행사 기준일'],
+        rhythm:'상황 소제목마다 같은 형식(추천 → 이유 → 가격 → 후기)으로 짧게 반복한다.',
+        symbols:['✔ 이런 상황이면', '👉 [구매 링크 자리]', '| 상황 | 추천 | 가격 | 이유 | 표', 'Q. …? / A. …'],
+        voice:'옆에서 골라 주는 안내체. 단정보다 조건으로 말한다.',
+        rules:['확인 안 된 가격·평점은 [확인 필요]로 둔다', '상황에 맞지 않는 제품을 억지로 추천하지 않는다', '안 써본 제품을 1인칭 후기로 쓰지 않는다']
       }
     },
     /* 💰 경제·재테크 — 도서 서평(economy)과 분리한 기사·이슈용 양식 (2026-12-02)
@@ -13122,6 +13200,25 @@ var CSVoice = (function () {
       { tag:'숫자 직격형', text: base + ' — ' + tail.n },
       { tag:'비교형', text: base + ' — ' + tail.h }
     ];
+  }
+  /* 🏆 제목 3안 중 기본 선택 — 숫자·질문/대비·30자·키워드 앞배치를 가장 잘 지킨 안을 고른다.
+     (생성 직후 늘 1번을 골라 점수가 낮게 나오던 문제 — 2026-12-04) */
+  function bestTitleIndex(list, topic){
+    var toks = String(topic || '').replace(/[^가-힣A-Za-z0-9\s]/g, ' ').split(/\s+/).filter(function(w){ return w.length >= 2; });
+    var kw = toks[0] || '';
+    function s2(t){
+      t = String(t || '');
+      var n = 0, len = charLen(t);
+      if (len > 0 && len <= 30) n += 5; else if (len <= 34) n += 2;
+      if (/\d/.test(t)) n += 6;
+      if (/[?？]/.test(t) || /(까|나요|가요|죠)\s*$/.test(t) || /(일까|왜 |어떻게|무엇이)/.test(t)) n += 5;
+      if (/(vs\.?|VS|대신|반대로|차이|비교|아니라|솔직히|실제로|추천|스펙)/.test(t)) n += 5;
+      if (kw && t.indexOf(kw) >= 0 && t.indexOf(kw) <= 15) n += 4;
+      return n;
+    }
+    var bi = 0, bs = -1;
+    (list || []).forEach(function(x, i){ var v = s2(x && x.text); if (v > bs){ bs = v; bi = i; } });
+    return bi;
   }
   function renderTitles(){
     var list = $('#titleList');
@@ -15976,6 +16073,7 @@ var CSVoice = (function () {
     selfhelp:  { icon: '📘', name: '도서 · 자기계발',         brand: '📘 도서' },
     economy:   { icon: '💹', name: '도서 · 경제',             brand: '💹 경제' },
     econ:      { icon: '💰', name: '경제·재테크',              brand: '💰 경제·재테크' },
+    shopping:  { icon: '🛍️', name: '쇼핑 커넥트',             brand: '🛍️ 쇼핑 커넥트' },
     life:      { icon: '📰', name: '생활정보',                 brand: '📰 폭스 생활정보' },
     revu:      { icon: '🎁', name: '리뷰',                     brand: '🎁 리뷰' },
     daily:     { icon: '☕', name: '일상·에세이',              brand: '☕ 일상·에세이' },
@@ -16021,6 +16119,11 @@ var CSVoice = (function () {
       seo: '제목에 <b>“연말정산 환급”·“금리 인상 대출”·“환율 1,400원”</b>처럼 검색어+숫자, 소제목에 <b>무엇이·얼마나</b>',
       photos: ['[📸 제도·공고 화면]', '[📸 계좌·계산 예시(가림 처리)]', '[📸 일정 표]']
     },
+    shopping: {
+      hooks: ['같은 이름인데 3천 원 차이, 안쪽을 보면 이유가 있습니다', '이 제품, 지금 사도 될까요? 가격부터 확인했습니다'],
+      seo: '제목에 <b>제품명 + “가격 비교”·“추천”</b>, 소제목에 <b>고르기 전 체크·상황별 추천</b>',
+      photos: ['[📸 제품 정면·구성]', '[📸 실제 사용 장면]', '[📸 가격·스펙 화면]']
+    },
     revu: {
       hooks: ['한 달 써 보고 남은 건 이 세 가지였습니다', '이건 사지 마세요 — 이 조건이면 손해입니다'],
       seo: '제목에 <b>제품명 + “내돈내산”·“한 달 사용 후기”</b>, 소제목에 <b>장점·아쉬운 점</b>',
@@ -16056,7 +16159,7 @@ var CSVoice = (function () {
     economy:'economy', '도서경제':'economy',
     econ:'econ', '경제재테크':'econ', '경제':'econ', '재테크':'econ',
     life:'life', '생활정보':'life', '폭스생활정보':'life', '여행라이프':'travel',
-    shopping:'life', '쇼핑':'life', '쇼핑커넥트':'life', '쇼핑연결':'life',
+    shopping:'shopping', '쇼핑':'shopping', '쇼핑커넥트':'shopping', '쇼핑연결':'shopping',
     revu:'revu', '리뷰':'revu', '내돈내산':'revu', '체험단':'revu',
     daily:'daily', '일상에세이':'daily', '일상':'daily', '에세이':'daily', '일기':'daily',
     novel:'novel', '도서소설':'novel', '소설':'novel', '영화':'novel', '다크시네마':'novel', 'dark':'novel',
@@ -16349,7 +16452,7 @@ var CSVoice = (function () {
     var h = '';
     REF_ORDER.forEach(function (k) {
       var t = REF[k] || {};
-      var short = { travel: '여행', selfhelp: '자기계발', economy: '경제 책', econ: '경제·재테크', life: '생활정보', novel: '소설', stock: '주식', living: '생활', revu: '리뷰', daily: '일상', cooking: '요리', parenting: '육아', hottem: 'SNS핫템' }[k] || t.name || k;
+      var short = { travel: '여행', selfhelp: '자기계발', economy: '경제 책', econ: '경제·재테크', shopping: '쇼핑', life: '생활정보', novel: '소설', stock: '주식', living: '생활', revu: '리뷰', daily: '일상', cooking: '요리', parenting: '육아', hottem: 'SNS핫템' }[k] || t.name || k;
       h += '<button type="button" class="bat" data-bat="' + k + '" aria-pressed="false">' + esc(t.emoji || '📝') + ' ' + esc(short) + '</button>';
     });
     host.innerHTML = h;
@@ -16942,7 +17045,7 @@ var CSVoice = (function () {
 
     var THEME_NAME = { travel:'✈️ 여행(특가)', selfhelp:'📘 도서·자기계발', economy:'💹 도서·경제', novel:'📖 도서·소설',
                        stock:'📈 주식시장분석', living:'🏠 생활지혜', cooking:'🍳 요리', parenting:'👨‍👩‍👧 육아', hottem:'🏷️ SNS 핫템',
-                       econ:'💰 경제·재테크', revu:'🎁 리뷰', daily:'☕ 일상·에세이' };
+                       econ:'💰 경제·재테크', revu:'🎁 리뷰', daily:'☕ 일상·에세이', shopping:'🛍️ 쇼핑 커넥트', life:'📰 생활정보' };
     function renderCatCard(id){
       var card = q('#pCatCard');
       if (!card) return;
@@ -17209,7 +17312,7 @@ var CSVoice = (function () {
         btn:'🔍 오늘의 여행·라이프 후보 찾기',
         q:['12월 아이와 눈꽃 나들이','실내 키즈 명소 3곳','온천 가족 여행 준비물','주차·입장료까지 정리'] },
       /* 🛍️ 쇼핑 커넥트 — 칩 줄에는 넣지 않고 전용 영역(shopConn)에서 고른다. 양식은 생활정보(life)를 그대로 쓴다. */
-      shopping: { label:'쇼핑 커넥트', emoji:'🛍️', theme:'life', tone:'객관 스펙·가격 비교 큐레이션 톤', struct:'고민 상황 → 체크포인트 → 스펙·가격 비교 → 상황별 추천',
+      shopping: { label:'쇼핑 커넥트', emoji:'🛍️', theme:'shopping', tone:'객관 스펙·가격 비교 큐레이션 톤', struct:'비교분석형',
         ph:'예) 아기 치약 6종 실제 판매가 비교',
         btn:'🛍️ 인기 상품 찾기',
         q:['아기 치약 비교','반찬 배달 가격','아기 바디워시','가습기 추천'] },
@@ -17607,7 +17710,8 @@ var CSVoice = (function () {
         if (!needApi) return { local: local, api: null, err: '' };
         if (LC5.key === 'deals' || LC5.key === 'revu') lc5Msg('⏳ 실측 ' + local.length + '건 읽음 — 검색어로 추가 후보를 찾는 중…');
         var url = lc5Base() + '/api/content-ai';
-        return lc5Post(url, { action:'topic_search', category: LC5.key, query: qv, mode: modeChosen }, 60000)
+        /* 🔎 서버는 q·query 어느 이름이든 받는다 — 둘 다 보내 '입력한 검색어가 기본 키워드로 덮이는' 일을 막는다 */
+        return lc5Post(url, { action:'topic_search', category: LC5.key, query: qv, q: qv, mode: modeChosen }, 60000)
           .then(function(j){ return { local: local, api: j, err: '' }; },
                 function(e){ return { local: local, api: null, err: String((e && e.message) || e) }; });
       }).then(function(r){
@@ -17750,9 +17854,14 @@ var CSVoice = (function () {
 
     /* 🦊 여우 스티커 — 본문 마커를 찾아 미리보기 + 원클릭 저장 */
     function lc5FoxIds(body){
-      var re = /\[FOX_STICKER:([a-z0-9_]+)\]/g, m, ids = [];
+      /* 본문에는 [FOX_STICKER:id] 와 화면용 [🦊 여우 스티커: 최고👍] 두 표기가 모두 있을 수 있다 */
+      var re = /\[FOX_STICKER:([a-z0-9_]+)\]|\[🦊\s*여우 스티커:\s*([^\]]+)\]/g, m, ids = [];
       var t = String(body || '');
-      while ((m = re.exec(t))){ if (LC5_FOX[m[1]] && ids.indexOf(m[1]) < 0) ids.push(m[1]); }
+      while ((m = re.exec(t))){
+        var id = m[1] || '';
+        if (!id && m[2]){ var want = String(m[2]).trim(); Object.keys(LC5_FOX).forEach(function(k){ if (!id && LC5_FOX[k].label === want) id = k; }); }
+        if (id && LC5_FOX[id] && ids.indexOf(id) < 0) ids.push(id);
+      }
       return ids.slice(0, 4);
     }
     function lc5RenderFox(body){
@@ -17810,15 +17919,20 @@ var CSVoice = (function () {
       var ids = lc5FoxIds(md);
       var oldId = ids[slot];
       if (!oldId || !LC5_FOX[newId] || oldId === newId) return false;
-      var rx = function(id){ return new RegExp('\\[FOX_STICKER:' + id + '\\]', 'g'); };
+      var rx = function(id){
+        var f = LC5_FOX[id];
+        var lab = f ? String(f.label).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '__none__';
+        return new RegExp('\\[FOX_STICKER:' + id + '\\]|\\[🦊\\s*여우 스티커:\\s*' + lab + '\\]', 'g');
+      };
+      var mark = function(id){ return '[🦊 여우 스티커: ' + LC5_FOX[id].label + ']'; };
       var tmp = '__foxswap__', next;
       if (md.indexOf('[FOX_STICKER:' + newId + ']') < 0){
-        next = md.replace(rx(oldId), '[FOX_STICKER:' + newId + ']');
+        next = md.replace(rx(oldId), mark(newId));
       } else {
         /* 이미 다른 자리에 있는 스티커를 고르면 두 자리를 맞바꾼다(같은 스티커 중복 방지) */
-        next = md.replace(rx(oldId), '[FOX_STICKER:' + tmp + ']')
-                 .replace(rx(newId), '[FOX_STICKER:' + oldId + ']')
-                 .replace(rx(tmp), '[FOX_STICKER:' + newId + ']');
+        next = md.replace(rx(oldId), '[[FOXSWAP:' + tmp + ']]')
+                 .replace(rx(newId), mark(oldId))
+                 .replace(/\[\[FOXSWAP:__foxswap__\]\]/g, mark(newId));
       }
       if (next === md) return false;
       if (window.CS2_DRAFT && window.CS2_DRAFT.set) window.CS2_DRAFT.set(next);
@@ -17959,6 +18073,7 @@ var CSVoice = (function () {
       awaitDeep: function(){ return LC5_DEEP.job || Promise.resolve(false); },
       foxIds: lc5FoxIds,
       sticker: function(id){ var f = LC5_FOX[id]; return f ? { url: lc5FoxUrl(f.file), label: f.label, file: f.file } : null; },
+      labelId: function(label){ var want = String(label || '').trim(); var hit = ''; Object.keys(LC5_FOX).forEach(function(k){ if (!hit && LC5_FOX[k].label === want) hit = k; }); return hit; },
       list: function(){ return LC5.items; }
     };
     /* 복원된 카테고리(저장된 값)는 그대로 살린다 — 칩을 다시 눌러 해제되지 않게 */
@@ -20154,8 +20269,18 @@ var CSVoice = (function () {
     var out = { ok: plain.length >= 40, score: 0, parts: [], risk: [], rep: [], todo: [], kw: '', dens: 0, len: plain.length, title: title, snip: '' };
     if (!out.ok) return out;
     var toks = String(topic).replace(/[^가-힣A-Za-z0-9\s]/g, ' ').split(/\s+/).filter(function(w){ return w.length >= 2 && !SC_STOP[w]; });
-    var best = '', bestN = -1;
-    toks.slice(0, 6).forEach(function(w){ var c = scCount(plain, w); if (c > bestN){ bestN = c; best = w; } });
+    /* 🔎 메인 키워드 — 가장 자주 나온 말이 아니라 '제목에 있고 더 구체적인(긴) 말'을 우선한다.
+       (예전엔 '겨울' 같은 일반어가 '넥워머'를 이겨 밀도 0.7%로 감점됐다 — 2026-12-04) */
+    var best = '', bestKey = -1;
+    toks.slice(0, 6).forEach(function(w){
+      var c = scCount(plain, w);
+      if (!c) return;
+      var inT = String(title).indexOf(w) > -1 ? 1 : 0;
+      var pos = String(title).indexOf(w);
+      var kor = /[가-힣]/.test(w) ? 1 : 0;   /* 모델명(32JYB70539)보다 한국어 제품명을 메인 키워드로 */
+      var key = inT * 100000 + kor * 10000 + charLen(w) * 1000 + c * 10 - (inT ? Math.max(0, pos) : 0);
+      if (key > bestKey){ bestKey = key; best = w; }
+    });
     if (!best && toks.length) best = toks[0];
     if (!best) best = trunc(String(title).replace(/[^가-힣A-Za-z0-9\s]/g, ' ').trim(), 12);
     out.kw = best;
@@ -20170,7 +20295,7 @@ var CSVoice = (function () {
     s1 += inTitle ? 8 : 0;
     s1 += inHead ? 7 : 0;
     s1 += (n >= 3) ? 5 : (n >= 1 ? 2 : 0);
-    if (dens >= 0.8 && dens <= 3.5) s1 += 5; else if (dens < 0.8) s1 += 1;
+    if (dens >= 0.5 && dens <= 3.5) s1 += 5; else if (dens < 0.5) s1 += 1;
     n1.push('메인 키워드 “' + (best || '—') + '” · ' + n + '회 · 밀도 ' + out.dens + '%');
     n1.push('제목 ' + (inTitle ? 'O' : 'X') + ' · 첫 문단 ' + (inHead ? 'O' : 'X'));
     if (!inTitle) out.todo.push('제목에 메인 키워드 “' + best + '”를 넣으세요(검색 유입의 기본).');
@@ -20184,13 +20309,15 @@ var CSVoice = (function () {
     var s2 = 0, n2 = [];
     var hasNum = /\d/.test(title);
     var hasQ = /[?？]/.test(title) || /(까|나요|가요|죠)\s*$/.test(title) || /(일까|왜 |어떻게|무엇이)/.test(title);
-    var hasC = /(vs\.?|VS|대신|반대로|그런데|없이|대비|차이|달랐|아니라|솔직히|실제로)/.test(title);
+    var hasC = /(vs\.?|VS|대신|반대로|그런데|없이|대비|차이|비교|달랐|아니라|솔직히|실제로|추천|스펙)/.test(title);
     var kwAt = best ? String(title).indexOf(best) : -1;
-    if (tlen > 0 && tlen <= 30) s2 += 5; else if (tlen <= 34) s2 += 2;
+    /* 제목은 '길이·숫자·질문 또는 대비·키워드 앞배치'를 본다 — 질문과 대비를 동시에 요구해
+       좋은 제목도 15/25에 머물던 것을 한 축으로 합쳤다(2026-12-04) */
+    if (tlen > 0 && tlen <= 30) s2 += 6; else if (tlen <= 32) s2 += 3; else if (tlen <= 34) s2 += 1;
     if (hasNum) s2 += 6;
-    if (hasQ) s2 += 5;
-    if (hasC) s2 += 5;
-    if (kwAt >= 0 && kwAt <= 15) s2 += 4;
+    if (hasQ || hasC) s2 += 6;
+    if (kwAt >= 0 && kwAt <= 15) s2 += 5;
+    if (/(왜|이유|방법|차이|비교|추천|가격|스펙|체크|정리|후기|장단점)/.test(title)) s2 += 2;
     n2.push('길이 ' + tlen + '자' + (tlen > 30 ? '(네이버 모바일 30자 컷)' : '') + (hasNum ? ' · 숫자 O' : ' · 숫자 X') + (hasQ ? ' · 질문 O' : '') + (hasC ? ' · 대비 O' : '') + ((kwAt >= 0 && kwAt <= 15) ? ' · 키워드 앞배치 O' : ''));
     if (!hasNum) out.todo.push('제목에 숫자를 하나 넣으세요(예: 3곳, 12분, 2만원).');
     if (tlen > 30) out.todo.push('제목이 ' + tlen + '자 — 모바일 검색에서는 30자부터 잘립니다.');
@@ -20199,7 +20326,8 @@ var CSVoice = (function () {
     /* ③ 문단 호흡·가독성 (25) */
     var heads = (body.match(/^#{2,4}\s+/gm) || []).length;
     var tables = (body.match(/^\s*\|[^\n]*\|\s*$/gm) || []).length;
-    var bullets = (body.match(/^\s*([-*]|\d+[.)])\s+/gm) || []).length;
+    /* ✔·✅·• 로 시작하는 체크리스트도 목록으로 센다 — 쇼핑·생활 양식은 ✔ 를 쓰는 경우가 많다 */
+    var bullets = (body.match(/^\s*([-*]|\d+[.)]|[✔✅☑•▪▫👉①-⑳])\s*/gm) || []).length;
     var photoSlots = 0;
     try { photoSlots = photoSlotList(body).length; } catch(e){ photoSlots = (body.match(/\[📸/g) || []).length; }
     var paras = body.split(/\n{2,}/).map(function(x){ return x.trim(); }).filter(function(x){
@@ -20214,16 +20342,19 @@ var CSVoice = (function () {
     var firstPara = paras.length ? charLen(paras[0]) : 0;
     var s3 = 0, n3 = [];
     if (heads >= 2) s3 += 6; else if (heads === 1) s3 += 3;
-    if (tables >= 3) s3 += 4;
+    /* 🔧 표는 '1개 이상'이 기본 계약이다 — 예전엔 3개부터만 점수를 줘 1개 쓴 정상 글이 손해였다(2026-12-04) */
+    if (tables >= 1) s3 += 5;
     if (bullets >= 3) s3 += 4;
-    if (avgLen >= 40 && avgLen <= 200) s3 += 6; else if (avgLen > 0) s3 += 2;
+    /* 문단 길이 상한은 글 길이에 맞춰 조금 늘린다(장문에서 200자 초과 감점으로 역차별하지 않게) */
+    var paraMax = plain.length >= 3500 ? 240 : 200;
+    if (avgLen >= 40 && avgLen <= paraMax) s3 += 6; else if (avgLen > 0) s3 += 2;
     if (firstPara > 0 && firstPara <= 220) s3 += 3;
     if (photoSlots >= 1) s3 += 2;
     n3.push('소제목 ' + heads + ' · 표 ' + (tables ? 'O' : 'X') + ' · 목록 ' + bullets + '줄 · 사진 자리 ' + photoSlots);
     n3.push('문단 ' + paras.length + '개 · 평균 ' + avgLen + '자 · 첫 문단 ' + firstPara + '자');
     if (heads < 2) out.todo.push('소제목(##)이 ' + heads + '개 — 2개 이상으로 나누면 모바일 이탈이 줄어듭니다.');
     if (!tables) out.todo.push('비교표(| … |)를 하나 넣으세요 — 체류시간이 올라갑니다.');
-    if (avgLen > 200) out.todo.push('문단 평균 ' + avgLen + '자 — 60~180자로 끊으세요(모바일 가독성).');
+    if (avgLen > paraMax) out.todo.push('문단 평균 ' + avgLen + '자 — 60~' + (paraMax - 20) + '자로 끊으세요(모바일 가독성).');
     if (!photoSlots) out.todo.push('[📸 사진: …] 자리가 없습니다 — 사진 1~3장이면 체류시간이 크게 늡니다.');
     out.parts.push({ key: '③ 문단 호흡·가독성', s: Math.min(25, s3), max: 25, note: n3.join(' · ') });
 
@@ -20238,10 +20369,14 @@ var CSVoice = (function () {
       if (w.length >= 2 && !SC_STOP[w] && w !== best) freq[w] = (freq[w] || 0) + 1;
     });
     var rep = [];
-    Object.keys(freq).forEach(function(w){ if (freq[w] >= 15) rep.push(w + ' ' + freq[w] + '회'); });
+    /* 🔧 반복 허용치를 본문 길이에 비례해 올린다 — 4,500자 장문도 2,500자 글과 같은 15회 기준이면
+       정상적인 반복까지 감점됐다(2026-12-04). 2,500자 ≈ 15회, 4,500자 ≈ 25회. */
+    var repLimit = Math.max(15, Math.round(plain.length / 180));
+    Object.keys(freq).forEach(function(w){ if (freq[w] >= repLimit) rep.push(w + ' ' + freq[w] + '회'); });
     out.risk = hits;
     out.rep = rep;
-    var s4 = hits.length === 0 ? 25 : hits.length === 1 ? 16 : hits.length === 2 ? 8 : 0;
+    /* 한 번의 과장 표현이 9점을 깎아 85점 문턱을 넘기 어려웠다 — 1건은 표시만 하고 -3, 2건 -9, 3건 -17 */
+    var s4 = hits.length === 0 ? 25 : hits.length === 1 ? 22 : hits.length === 2 ? 16 : hits.length === 3 ? 8 : 0;
     var n4 = [];
     if (hits.length){
       n4.push(hits.map(function(x){ return x.w + ' ' + x.c + '회(' + x.k + ')'; }).join(' · '));
@@ -20251,7 +20386,7 @@ var CSVoice = (function () {
       n4.push('대표 위험 단어 ' + SC_RISK.length + '종을 본문 전체에서 찾음 — 0건');
     }
     if (dens > 5){ s4 = Math.max(0, s4 - 8); n4.push('키워드 밀도 ' + out.dens + '%(과다)'); }
-    if (rep.length){ s4 = Math.max(0, s4 - 6); n4.push('같은 단어 반복: ' + rep.join(', ')); }
+    if (rep.length){ s4 = Math.max(0, s4 - 6); n4.push('같은 단어 반복: ' + rep.join(', ') + ' (허용 ' + repLimit + '회 초과)'); }
     out.parts.push({ key: '④ 저품질·과장 위험', s: s4, max: 25, note: n4.join(' · ') });
 
     out.score = out.parts.reduce(function(a, p){ return a + p.s; }, 0);
@@ -20287,6 +20422,87 @@ var CSVoice = (function () {
     host.innerHTML = h;
     $('#scoreBadge').textContent = '종합 ' + r.score + '점';
   }
+
+  /* ---------- 🎯 85점+ 자동 보완 — 부족한 항목만 AI가 고치고 다시 채점 ---------- */
+  var SC_BOOST = { busy: false, last: 0 };
+  function scBoostIssues(r){
+    var list = [];
+    (r.parts || []).forEach(function (p) {
+      if (p.s < p.max) list.push(p.key + ' ' + p.s + '/' + p.max + ' — ' + p.note);
+    });
+    (r.todo || []).forEach(function (t) { list.push(t); });
+    if (r.rep && r.rep.length) list.push('같은 단어 반복이 많습니다: ' + r.rep.join(', '));
+    var need = lenModeVal() === 'long' ? 4200 : 2400;
+    if (r.len < need) list.push('분량이 ' + r.len + '자로 목표(' + need + '자 이상)보다 짧습니다.');
+    if (r.risk && r.risk.length) list.push('과장·유인 표현: ' + r.risk.map(function (x) { return x.w; }).join(', '));
+    return list.slice(0, 12);
+  }
+  function scBoostPayload(r){
+    var info = currentStyleInfo();
+    var seo = String(($('#seoAuto') && $('#seoAuto').dataset.list) || '').split('|').filter(Boolean);
+    return {
+      action: 'blog_boost',
+      topic: (state.lastDraft && state.lastDraft.topic) || topicEl.value.trim() || '',
+      body: currentDraftSafe(),
+      titles: (state.titles || []).map(function (t) { return { type: t.tag || '제목', text: t.text || '' }; }),
+      seoKeywords: seo,
+      lengthMode: lenModeVal(),
+      category: (window.CS2_LC5 ? window.CS2_LC5.current() : ''),
+      theme: info.theme,
+      bloggerNo: info.pick,
+      stylePreset: (isStyleOn(info.theme) ? stylePresetPayload(info.preset) : null),
+      sourceMaterial: srcText(),
+      experienceNote: expNoteText(),
+      banPhrases: banAll(),
+      score: r.score,
+      issues: scBoostIssues(r)
+    };
+  }
+  async function runScBoost(btn){
+    if (SC_BOOST.busy) return;
+    var r = scCompute();
+    if (!r.ok) { toast('먼저 본문을 만들어 주세요.'); return; }
+    if (r.score >= 85) { toast('이미 ' + r.score + '점입니다 — 85점 이상이라 보완할 것이 없습니다.'); renderScore(); return; }
+    SC_BOOST.busy = true;
+    var start = r.score, tries = 0;
+    try {
+      while (r.score < 85 && tries < 2) {
+        tries++;
+        var j = await callAI('blog_boost', scBoostPayload(r), btn || $('#scBoostBtn'), '85점+로 보완 중… (' + tries + '/2)');
+        var d = (j && j.data) || {};
+        var text = String(d.body == null ? '' : d.body).trim();
+        if (!text) throw Object.assign(new Error('보완 본문이 비어 왔습니다. 다시 눌러 주세요.'), { status: 200, payload: {} });
+        replaceDraftText(text);
+        if (state.lastDraft) state.lastDraft.model = (j && j.model) || AI.model;
+        if ((d.titles || []).length) {
+          state.titles = d.titles.map(function (t) { return { tag: (t && t.type) || '제목', text: (t && t.text) || '' }; }).filter(function (t) { return t.text; });
+          state.titleIdx = bestTitleIndex(state.titles, (state.lastDraft && state.lastDraft.topic) || topicEl.value.trim());
+          renderTitles();
+        }
+        if ((d.tags || d.seoKeywords || []).length) renderSeoAuto(d.tags && d.tags.length ? d.tags : d.seoKeywords);
+        r = scCompute();
+        renderScore();
+      }
+      SC_BOOST.last = r.score;
+      if (r.score >= 85) toast('🎯 ' + start + '점 → ' + r.score + '점 — 85점 이상으로 보완했습니다. (' + tries + '회)');
+      else toast('보완 후 ' + r.score + '점입니다 — 남은 항목은 아래 [발행 전 자가 진단] todo를 직접 손봐 주세요.');
+      try { $('#scoreCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e2) {}
+    } catch (err) {
+      toast('자동 보완에 실패했습니다 — ' + String((err && err.message) || err).slice(0, 120));
+      renderScore();
+    } finally {
+      SC_BOOST.busy = false;
+    }
+  }
+  (function () {
+    var b = document.getElementById('scBoostBtn');
+    if (b) b.addEventListener('click', function () { runScBoost(b); });
+    var p = document.getElementById('scorePinBoost');
+    if (p) p.addEventListener('click', function (e) { e.stopPropagation(); runScBoost(p); });
+    window.CS2_SCORE_BOOST = runScBoost;
+    /* 검증·다른 스크립트용 공개 창구 */
+    try { window.CS2_FOX_TAG_TEXT = foxTagText; window.CS2_SC_COMPUTE = scCompute; } catch (eX) {}
+  })();
 
   /* ---------- ③ 1편 → 4채널 동시 변환 ---------- */
   var MS = { data: null, err: null, local: false, model: '', pin: '' };
@@ -21865,7 +22081,8 @@ var CSVoice = (function () {
   }
   function cvBreadthLoad(force){
     if (V2.breadth && !force && (Date.now() - V2.breadth.at) < 120000) return Promise.resolve(V2.breadth);
-    return v2Json([v2Api('/api/breadth'), v2Api('/api/macro-live?mode=breadth')]).then(function(j){
+    /* /api/breadth 는 Vercel rewrite 라 로컬 dev 서버에는 없다 — 실제 핸들러(macro-live)를 먼저 부른다 */
+    return v2Json([v2Api('/api/macro-live?mode=breadth'), v2Api('/api/breadth')]).then(function(j){
       if (j && j.ok && j.markets) V2.breadth = { at: Date.now(), data: j };
       return V2.breadth || null;
     }).catch(function(){ return null; }).then(function(r){
@@ -37008,11 +37225,19 @@ var CSVoice = (function () {
     if (/증시|시황/.test(String(o.catLabel || ''))) return true;
     return false;
   }
+  /* 🎯 기법·전문 분석 글인가 — '서희파더의 빅트레이더 주도주 매매법 분석' 같은 글을
+     폭스 생활정보(daily·life)의 일반론으로 보내지 않고 경제·재테크(전문 분석)로 맞춘다(2026-12-04). */
+  function isTechniqueText(t){
+    return /(매매법|매매\s*기법|투자\s*기법|트레이딩|타점|진입가|손절|익절|주도주|대장주|서희파더|빅\s*트레이더|스윙\s*매매|상따|눌림\s*매매|차트\s*매매|수급\s*매매|비중\s*조절|매매\s*원칙)/.test(t)
+      && /(분석|정리|기법|전략|원칙|매매|투자|트레이더|차트|수급|강의|노하우)/.test(t);
+  }
   function lifeCatFor(o){
     o = o || {};
     var key = String(o.cat || '').toLowerCase();
-    if (CAT_MAP[key]) return CAT_MAP[key];
     var t = [o.title, o.headline, o.kind, o.request, String(o.body || o.text || '').slice(0, 500)].join(' ');
+    /* 기법·전문 분석은 분류가 life/deep/content 일 때만 경제·재테크로 올린다(쇼핑·리뷰는 그대로) */
+    if (isTechniqueText(t) && (!CAT_MAP[key] || CAT_MAP[key] === 'life')) return 'econ';
+    if (CAT_MAP[key]) return CAT_MAP[key];
     if (/도서|책|신간|서평|그림책|독서/.test(t)) return 'book';
     if (/체험단|내돈내산|리뷰|후기|사용기|써보니/.test(t)) return 'revu';
     if (/지원금|연말정산|금리|대출|적금|예금|재테크|세금|물가|환율|청약/.test(t)) return 'econ';
@@ -37046,19 +37271,53 @@ var CSVoice = (function () {
     try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
     return true;
   }
+  /* 🧹 리서치 내부 메타(정합성 점검·확보 건수·부족분·타 품번·확인 범위)는 스튜디오 참고 자료로 넘기지 않는다.
+     스튜디오가 이 문장을 소재로 삼아 '블로그 검색 결과 점검 보고서'를 쓰던 문제(2026-12-04). */
+  var META_LINE_RE = /정합성|확인\s*범위|요청한?.{0,24}(?:건|개|편)\s*중|부족분|임의로\s*(?:데이터|생성|채우)|타\s*제품|다른\s*품번|품번|필터링|노이즈|본문\s*미확인|블로그\s*검색\s*결과|수집된\s*블로그|출처\s*링크|접근\s*제한/;
+  var META_HEAD_RE = /^(?:[■#\s]*\d?[.)]?\s*)?(확인\s*범위|출처\s*링크|동일\s*상품\s*블로그|경쟁\s*블로그\s*딥서치|검색\s*결과|블로그\s*검색|수치\s*·\s*동향\s*비교)/;
+  function cleanHandoffMeta(text){
+    var lines = String(text || '').split('\n'), out = [], skip = 0;
+    lines.forEach(function (line) {
+      var t = String(line || '').trim();
+      if (!t) { out.push(''); return; }
+      /* ■ 1. 핵심 요약 / ## 확인 범위 같은 머리글도 같은 규칙으로 본다 */
+      if (/^(?:#{1,4}\s+|[■#])/.test(t)) {
+        if (META_HEAD_RE.test(t)) { skip = 1; return; }
+        skip = 0; out.push(line); return;
+      }
+      if (skip) return;
+      if (/^\[.*(?:블로그|검색 결과).*\]$/.test(t)) return;
+      if (META_LINE_RE.test(t)) return;
+      out.push(line);
+    });
+    return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function cleanHandoffTitle(t){
+    return String(t || '')
+      .replace(/\s*(?:및|와|과)?\s*블로그\s*검색\s*결과\s*(?:점검|분석|정리)/g, '')
+      .replace(/\s*(?:및|와|과)?\s*검색\s*결과\s*정합성\s*점검/g, '')
+      .replace(/\s*상위\s*블로그\s*딥서치\s*리포트/g, '')
+      .replace(/\s*실무\s*보고서/g, '')
+      .replace(/\s*정합성\s*점검/g, '')
+      .replace(/\s{2,}/g, ' ').replace(/[\s,·]+$/, '').trim();
+  }
   function materialText(o){
-    var parts = [], t = String(o.title || '').trim();
+    var parts = [], t = cleanHandoffTitle(String(o.title || '').trim());
     if (t) parts.push(t);
     var h = String(o.headline || '').trim();
     if (h && h !== t) parts.push('요약: ' + h);
-    var b = String(o.body || o.text || '').trim();
+    var b = cleanHandoffMeta(String(o.body || o.text || '').trim());
     if (b) parts.push(b);
     var rep = o.report || {};
     (rep.sections || []).slice(0, 6).forEach(function (sec) {
       var head = String((sec && sec.heading) || '').trim();
       if (!head) return;
-      var bl = ((sec && sec.bullets) || []).map(function (x) { return '- ' + String(x); }).join('\n');
-      parts.push('## ' + head + (bl ? '\n' + bl : ''));
+      if (META_HEAD_RE.test(head)) return;              /* 확인 범위·출처 링크·블로그 목록 섹션은 통째로 뺀다 */
+      var bl = ((sec && sec.bullets) || []).map(function (x) { return String(x); })
+        .filter(function (x) { return x && !META_LINE_RE.test(x); })
+        .map(function (x) { return '- ' + x; }).join('\n');
+      if (!bl) return;
+      parts.push('## ' + head + '\n' + bl);
     });
     var extra = [];
     (o.products || []).slice(0, 3).forEach(function (p) {
@@ -37076,7 +37335,7 @@ var CSVoice = (function () {
   function applyDraft(o, opts){
     o = o || {};
     var stock = isStockDraft(o);
-    var title = String(o.title || '').replace(/^\[폭스기자\]\s*/, '').trim();
+    var title = cleanHandoffTitle(String(o.title || '').replace(/^\[폭스기자\]\s*/, '').trim());
     var material = materialText(o);
     var cat = stock ? '' : lifeCatFor(o);
     if (stock){
@@ -37222,7 +37481,7 @@ var CSVoice = (function () {
       var sub=document.createElement('div');sub.style.cssText='font-size:11px;color:#C3CFE2;margin-bottom:6px';
       sub.textContent=(h.title||'제목 없음')+' — '+nm+' 화면으로 옮기고 주제·자료를 채웠습니다. ▶ 생성만 누르세요.';
       var cp=document.createElement('button');cp.textContent='📋 본문 복사';cp.style.cssText='background:#1B2740;color:#EDF2FA;border:1px solid #334155;border-radius:8px;padding:4px 8px;cursor:pointer;margin-right:6px';
-      cp.onclick=function(){try{navigator.clipboard.writeText(h.body||'');cp.textContent='✅ 복사됨';}catch(e){}};
+      cp.onclick=function(){try{navigator.clipboard.writeText(String(h.body||'').replace(/\[FOX_STICKER:[a-z0-9_]+\]/g,'').replace(/\n{3,}/g,'\n\n'));cp.textContent='✅ 복사됨';}catch(e){}};
       var x=document.createElement('button');x.textContent='✕';x.style.cssText='background:none;border:0;color:#8EA2BF;cursor:pointer';x.onclick=function(){b.remove();};
       b.appendChild(ttl);b.appendChild(sub);b.appendChild(cp);b.appendChild(x);document.body.appendChild(b);
       return;
