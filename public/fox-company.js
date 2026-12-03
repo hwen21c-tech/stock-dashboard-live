@@ -352,6 +352,17 @@
       R(r.x + ((fy * 7) % (r.w - 30)) + 8, fy + 4, 16, 1, isDark() ? 'rgba(0,0,0,.16)' : 'rgba(120,80,40,.12)');
       R(r.x + ((fy * 13) % (r.w - 60)) + 30, fy + 7, 10, 1, isDark() ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.35)');
     }
+    // 창문 빛이 바닥에 떨어지는 사각형
+    var wlx = r.x + r.w - (L.compact ? 56 : 66);
+    ctx.globalAlpha = isDark() ? .10 : .35;
+    ctx.fillStyle = isDark() ? '#8FD7F2' : '#FFF6D8';
+    ctx.beginPath();
+    ctx.moveTo(wlx, r.y + wallH);
+    ctx.lineTo(wlx + 52, r.y + wallH);
+    ctx.lineTo(wlx + 30, r.y + r.h - 6);
+    ctx.lineTo(wlx - 22, r.y + r.h - 6);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
     // 걸레받이
     R(r.x, r.y + r.h - 4, r.w, 4, isDark() ? '#3A2A1B' : '#A97F52');
 
@@ -964,6 +975,13 @@
     DEPTS.forEach(function (d) { drawRoom(p, d.key, L.rooms[d.key]); });
     if (L.rooms.meeting) drawRoom(p, 'meeting', L.rooms.meeting);
     drawLobby(p);
+
+    // 부드러운 비네트 — 평면도에 깊이를 준다
+    var vg = ctx.createRadialGradient(CW / 2, CH / 2, Math.min(CW, CH) * 0.30, CW / 2, CH / 2, Math.max(CW, CH) * 0.72);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, isDark() ? 'rgba(0,0,0,.34)' : 'rgba(80,60,30,.10)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, CW, CH);
 
     // 복도 강아지 여우 2마리
     pups.forEach(function (pg) {
