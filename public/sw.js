@@ -11,7 +11,7 @@ self.addEventListener('activate', (e) => {
       // 포켓몬 배틀 월드(/pokemon/, 접두사 pkm-world-)와 eBook(/ebook/, 접두사 ebook-reader-),
       // 쇼츠 스튜디오(/shorts-editor.html, 접두사 shorts-studio-)의
       // 오프라인 캐시는 건드리지 않는다 — 각각 독립 앱.
-      return Promise.all(keys.filter((key) => !key.startsWith('pkm-world-') && !key.startsWith('ebook-reader-') && !key.startsWith('shorts-studio-')).map((key) => caches.delete(key)));
+      return Promise.all(keys.filter((key) => !key.startsWith('pkm-world-') && !key.startsWith('ebook-reader-') && !key.startsWith('shorts-studio-') && !key.startsWith('studio-v2-')).map((key) => caches.delete(key)));
     }).then(() => self.clients.claim())
   );
 });

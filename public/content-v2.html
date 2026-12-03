@@ -2760,8 +2760,13 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
   html[data-theme="light"] .advset{background:#f8fafc}
   /* B-버그2 · 3 — 탭 경계: ✍️ 생활·수익에서는 📈 주식 테마를 감춘다(🦊 폭스시그널 전용) */
   html[data-cs-view="life"] #blogAutoThemes [data-bat="stock"]{display:none !important}
-  /* 카테고리 칩 6개 = 2열 3행 (예전 5개 시절 '마지막 칩 전체폭' 규칙 해제) */
-  .lc5chips .lc5chip:last-child{grid-column:auto}
+  /* 카테고리 칩 7개 = 모바일 2열(마지막 1개 전체폭) · 640px↑ 4열 — 400px·1280px 모두 깨지지 않게 */
+  .lc5chips{grid-template-columns:1fr 1fr}
+  .lc5chips .lc5chip:last-child{grid-column:1 / -1}
+  @media (min-width:640px){
+    .lc5chips{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .lc5chips .lc5chip:last-child{grid-column:auto}
+  }
   .lc5head b{line-height:1.35}
   /* 문맥 전환형 하단 바 */
   .studiobar .bar-def,.studiobar .bar-ctx{display:contents}
@@ -3090,13 +3095,13 @@ html[data-theme="light"] .fxpkhead .x{color:#334155;border-color:#cbd5e1}
 
     <!-- ✍️ 생활·수익 전용 — 카테고리 · 페르소나 OS (creator-studio 이식) -->
     <div class="life-only" id="lifeStep1Cat">
-  <!-- ===== 🗂️ 생활·수익 전용 카테고리 6종 + 오늘의 추천 후보 (2026-11-29) ===== -->
+  <!-- ===== 🗂️ 생활·수익 전용 카테고리 7종 + 오늘의 추천 후보 (2026-11-29 · 2026-12-03 여행·라이프 복구) ===== -->
   <div class="lc5" id="lc5">
     <div class="lc5head">
       <b>🗂️ 카테고리 — 고르면 테마·톤·구조가 한 번에 세팅됩니다</b>
       <span class="lc5now" id="lc5Now">아직 안 고름</span>
     </div>
-    <div class="lc5chips" id="lc5Chips" role="group" aria-label="생활·수익 전용 카테고리 6종"></div>
+    <div class="lc5chips" id="lc5Chips" role="group" aria-label="생활·수익 전용 카테고리 7종"></div>
     <div class="lc5search">
       <input type="text" id="lc5Q" maxlength="40" placeholder="(선택) 검색어 — 비우면 오늘 기준으로 찾습니다" aria-label="오늘의 추천 검색어">
       <button class="btn primary" id="lc5SearchBtn" type="button" data-mode="news">📰 오늘의 기사 후보</button>
@@ -15307,7 +15312,7 @@ var CSVoice = (function () {
     selfhelp:'selfhelp', '도서자기계발':'selfhelp', '자기계발':'selfhelp', '책':'selfhelp', '독서':'selfhelp',
     economy:'economy', '도서경제':'economy',
     econ:'econ', '경제재테크':'econ', '경제':'econ', '재테크':'econ',
-    life:'life', '생활정보':'life', '폭스생활정보':'life', '여행라이프':'life',
+    life:'life', '생활정보':'life', '폭스생활정보':'life', '여행라이프':'travel',
     shopping:'life', '쇼핑':'life', '쇼핑커넥트':'life', '쇼핑연결':'life',
     revu:'revu', '리뷰':'revu', '내돈내산':'revu', '체험단':'revu',
     daily:'daily', '일상에세이':'daily', '일상':'daily', '에세이':'daily', '일기':'daily',
@@ -16455,6 +16460,11 @@ var CSVoice = (function () {
         ph:'예) 12월에 신청할 정부 지원금 3가지',
         btn:'🔍 오늘의 생활정보 후보 찾기',
         q:['12월에 신청할 정부 지원금','연말정산·건강검진 일정','이번 주말 전국 축제·행사','아기 이유식·기저귀 비교'] },
+      /* ✈️ 여행·라이프 (2026-12-03 복구 — 「📰 생활정보」를 덮어쓰지 않고 별개 카테고리로 함께 둔다) */
+      travel: { label:'여행·라이프', emoji:'✈️', theme:'travel', tone:'친근한 육아/생활 구어체', struct:'체크리스트형',
+        ph:'예) 12월 아이와 당일치기 눈꽃 나들이',
+        btn:'🔍 오늘의 여행·라이프 후보 찾기',
+        q:['12월 아이와 눈꽃 나들이','실내 키즈 명소 3곳','온천 가족 여행 준비물','주차·입장료까지 정리'] },
       /* 🛍️ 쇼핑 커넥트 — 칩 줄에는 넣지 않고 전용 영역(shopConn)에서 고른다. 양식은 생활정보(life)를 그대로 쓴다. */
       shopping: { label:'쇼핑 커넥트', emoji:'🛍️', theme:'life', tone:'객관 스펙·가격 비교 큐레이션 톤', struct:'고민 상황 → 체크포인트 → 스펙·가격 비교 → 상황별 추천',
         ph:'예) 아기 치약 6종 실제 판매가 비교',
@@ -16466,7 +16476,7 @@ var CSVoice = (function () {
         btn:'☕ 오늘의 일상 후보 찾기', newsBtn:'☕ 오늘의 일상 후보',
         q:['어제 대한민국 축구경기 져서 아쉬움','오늘 아이들과 동탄 호수공원 산책','비 오는 일요일 오후에','퇴근길에 본 노을'] }
     };
-    var LC5_ORDER = ['econ','book','deals','revu','life','daily'];
+    var LC5_ORDER = ['econ','book','deals','revu','life','travel','daily'];
     var LC5_FOX = {
       hello:{ file:'official_1.png', label:'안녕!' },
       best:{ file:'official_2.png', label:'최고👍' },
@@ -16487,8 +16497,7 @@ var CSVoice = (function () {
     };
     var KEY_LC5 = 'content_lc5_active_v1';
     var LC5 = { key: lsGet(KEY_LC5, ''), items: [], at: 0, busy: false, src: '' };
-    /* 🔁 옛 카테고리 키(travel = 여행·라이프)는 생활정보로 옮긴다(2026-12-03) */
-    if (LC5.key === 'travel') { LC5.key = 'life'; lsSet2(KEY_LC5, 'life'); }
+    /* ✈️·📰 2026-12-03 — 여행·라이프(travel)를 생활정보(life)로 덮어쓰지 않는다. 저장값을 그대로 살린다. */
 
     function lc5Def(k){ return LC5_DEF[k] || null; }
     function lc5Base(){ try { return (window.CSAI && typeof window.CSAI.run === 'function') ? LC5_ORIGIN : ''; } catch(e){ return ''; } }
@@ -34751,6 +34760,7 @@ var CSVoice = (function () {
     book: ['official_1.jpg', 'it_1.jpg', 'season_1.jpg'],
     deals: ['shop_1.jpg', 'travel_1.jpg', 'family_2.jpg'],
     revu: ['shop_2.jpg', 'cook_ok.jpg', 'family_1.jpg'],
+    travel: ['travel_1.jpg', 'travel_2.jpg', 'family_1.jpg'],
     daily: ['season_1.jpg', 'family_2.jpg', 'cook_start.jpg']
   };
   function foxUrl(file) { try { return new URL('assets/fox/' + file, location.href).href; } catch (e) { return 'assets/fox/' + file; } }
@@ -35001,6 +35011,21 @@ var CSVoice = (function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   window.CS2_SHOP = { search: shopSearch, draft: shopDraft, img: imgSearch };
+})();
+</script>
+<!-- 📲 단독 PWA — 관제탑(sw.js · scope '/')과 분리된 스튜디오 전용 서비스 워커 (2026-12-03) -->
+<script>
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var SW = '/content-v2-sw.js';
+  var SCOPE = '/content-v2.html';
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register(SW, { scope: SCOPE }).then(function (reg) {
+      try { console.log('[studio-pwa] sw ready · scope=' + (reg && reg.scope)); } catch (e) {}
+    }).catch(function (err) {
+      try { console.warn('[studio-pwa] sw 등록 실패', err); } catch (e) {}
+    });
+  });
 })();
 </script>
 </body>

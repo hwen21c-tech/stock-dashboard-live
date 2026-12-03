@@ -2860,8 +2860,8 @@ function blogStructBlock(b){
   return `\n[블로그 구조 — 이 뼈대로 쓴다] ${st}\n- ${g}\n- 위 섹션 순서와 충돌하면 [블로그 양식]의 구성 순서를 우선한다(양식이 있으면 구조의 뼈대는 양식이 정한다).`;
 }
 
-/* 🗂️ 생활·수익 5개 전용 카테고리 — 문체·구성·오늘의 추천 검색 (2026-11-29)
-   · econ(경제·재테크) · book(도서) · deals(특가) · revu(리뷰) · travel(여행·라이프)
+/* 🗂️ 생활·수익 전용 카테고리 — 문체·구성·오늘의 추천 검색 (2026-11-29 · 2026-12-03 여행·라이프 복구)
+   · econ(경제·재테크) · book(도서) · deals(특가) · revu(리뷰) · life(생활정보) · travel(여행·라이프) · shopping · daily
    · 블로그·쇼츠 프롬프트와 topic_search(검색 그라운딩)가 같은 정의를 같이 쓴다. */
 const LIFE_CATS = {
   econ: {
@@ -2896,7 +2896,17 @@ const LIFE_CATS = {
     structure:
       '장단점 표(같은 기준으로 나란히) → 실사용 팁 3개 → 이건 사지 마세요(비추천 대상)',
   },
-  /* 📰 폭스 생활정보(2026-12-03 — 기존 「여행·라이프」를 전면 개편).
+  /* ✈️ 폭스 여행·라이프(2026-12-03 복구 — 「생활정보」와 별개 카테고리로 함께 둔다).
+     · 여행·나들이·캠핑 소재는 이 카테고리가 맡는다. 생활정보(life)는 지원금·일정·육아살림·꿀팁만. */
+  travel: {
+    label: '폭스 여행·라이프',
+    search:
+      '오늘 기준 이번 주~이번 달에 실제로 가볼 만한 국내 여행·나들이 — 축제·전시·눈꽃·온천·캠핑·실내 키즈 명소 중 운영 기간·요금·예약 정보가 확인되는 것',
+    tone: '동행자(아이·부모) 눈높이의 친근한 구어체. 현장에서 겪을 일을 먼저 짚는다.',
+    structure:
+      '준비물 체크 → 시간대별 동선 → 주차·입장료·예약 팁 → 비·한파일 때 대안',
+  },
+  /* 📰 폭스 생활정보(2026-12-03 — 새 카테고리로 추가. 「여행·라이프」와 별개로 함께 쓴다).
      · 지원금·혜택 / 계절 축제·행사 / 세금·검진 일정 / 육아·살림 비교를 한 카테고리로 받는다.
      · subtypes(세부 성격)는 화면의 4개 칩과 같은 순서·같은 뼈대다 — 글 구조 선택과 프롬프트가 같이 쓴다. */
   life: {
@@ -2938,8 +2948,8 @@ const LIFE_CATS = {
       '공감 도입 → 그날의 장면 풀기 → 마음 한 켠 → 가벼운 여운 → 이웃에게 묻는 질문',
   },
 };
-/* 🔁 옛 저장값 호환 — 「여행·라이프」 시절 카테고리 키(travel)는 생활정보로 읽는다. */
-const LIFE_CAT_ALIAS = { travel: 'life', lifeinfo: 'life', shop: 'shopping', shopconnect: 'shopping' };
+/* 🔁 옛 저장값 호환 — 생활정보 표기 변형만 받는다. travel 은 이제 별개 카테고리라 별칭에서 뺐다(2026-12-03). */
+const LIFE_CAT_ALIAS = { lifeinfo: 'life', shop: 'shopping', shopconnect: 'shopping' };
 function lifeCat(key){ const k = s(key, 16); return LIFE_CATS[k] || LIFE_CATS[LIFE_CAT_ALIAS[k]] || null; }
 /* 🚦 이 글은 '생활·수익' 글인가 — true 면 주식 시황 전용 꼬리말·프롬프트를 절대 붙이지 않고,
    분량도 생활 글 기준(2,400~3,200자·소제목 6개 이상)을 쓴다(2026-11-29).
@@ -5201,7 +5211,7 @@ async function handleTopicSearch(res, body, keyConfigured){
       ok: false,
       action: 'topic_search',
       reason: 'bad_category',
-      message: 'category 는 econ / book / deals / revu / life / shopping 중 하나여야 합니다.',
+      message: 'category 는 econ / book / deals / revu / life / travel / shopping / daily 중 하나여야 합니다.',
     });
   }
   if (!keyConfigured) return send(res, 503, noKeyBody());
