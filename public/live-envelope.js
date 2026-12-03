@@ -877,7 +877,9 @@
         fibSide: 'left',
         hideHandles: true,
         levels: function () { return chartLevels(); },
-        band: { period: 20, pct: 0.2 },
+        /* 엔벨로프 ±20% 밴드 — 2026-12-04 "선 좀 진하게": 굵기 1.9px·거의 불투명한 하늘색·옅은 채움.
+           종가베팅(±10%)은 cfg.band 를 주지 않아 기존(1px·보라 0.55) 그대로다. */
+        band: { period: 20, pct: 0.2, color: 'rgba(56,189,248,0.92)', fill: 'rgba(56,189,248,0.055)', lineWidth: 1.9, dash: [5, 3] },
         key: function () { return code; },
         getCandles: function () { return []; }
       });

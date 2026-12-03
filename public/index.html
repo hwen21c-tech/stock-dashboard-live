@@ -4929,8 +4929,11 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
       ctx.closePath();
       ctx.fillStyle = (bandCfg && bandCfg.fill) || 'rgba(168,85,247,0.07)';
       ctx.fill();
-      ctx.setLineDash([3, 3]);
-      ctx.lineWidth = 1;
+      /* 밴드 테두리 굵기·점선·투명도는 cfg.band 로 조절한다.
+         기본값(lineWidth 1 · [3,3] · alpha 1)은 그대로라 종가베팅(±10%) 등 기존 밴드는 모양이 바뀌지 않는다. (2026-12-04) */
+      ctx.setLineDash((bandCfg && Array.isArray(bandCfg.dash)) ? bandCfg.dash : [3, 3]);
+      ctx.lineWidth = (bandCfg && num(bandCfg.lineWidth)) ? Number(bandCfg.lineWidth) : 1;
+      ctx.globalAlpha = (bandCfg && bandCfg.alpha != null && isFinite(bandCfg.alpha)) ? Number(bandCfg.alpha) : 1;
       ctx.strokeStyle = (bandCfg && bandCfg.color) || 'rgba(192,132,252,0.55)';
       [bandUp, bandLo].forEach(function (arr) {
         ctx.beginPath();
@@ -4942,6 +4945,7 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
         }
         ctx.stroke();
       });
+      ctx.globalAlpha = 1;
       ctx.restore();
     }
 

@@ -686,7 +686,7 @@
       getCandles: function () { return embedded; }
     };
     if (kind === 'jb') cfg.band = { period: 20, pct: 0.1 };
-    if (kind === 'env') cfg.band = { period: 20, pct: 0.2 };
+    if (kind === 'env') cfg.band = { period: 20, pct: 0.2, color: 'rgba(56,189,248,0.92)', fill: 'rgba(56,189,248,0.055)', lineWidth: 1.9, dash: [5, 3] };
     if (kind === 'env') {
       cfg.shade = function () {
         var p = envPlan(s);
