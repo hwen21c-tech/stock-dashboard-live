@@ -225,6 +225,19 @@ python3 scripts/rescan_strategies.py --check          # 네트워크 없이 현�
 옵션: `stock-live?codes=005930,000660`(종목 지정), `?fresh=1`(메모리 캐시 무시),
 `stock-chart?count=120`(봉 수 20~200), `deals-shopping?sort=asc|sim|date|dsc`.
 
+### 🛍️ 스튜디오 — 제품 공식사진 (2026-12-03)
+
+| 요청 | 설명 |
+|---|---|
+| `POST /api/content-ai` `{action:'official-image', q:'아기 바디워시'}` | 에누리 실측 상품 4~8개 — 상품명·가격·판매처·몰 수·공식 썸네일·상품 링크(`items`·`photos` 동일 배열) |
+| `POST /api/content-ai` `{action:'official-image', q:'https://…상품 URL'}` | 그 페이지의 `og:image`·`twitter:image`·JSON-LD `Product.image`. 네이버 쇼핑·스마트스토어는 서버 접속 차단(HTTP 418) → 주소의 검색어/상품명으로 에누리 폴백, 그것도 안 되면 상품명을 함께 넣어 달라고 사실대로 안내 |
+| `GET /api/content-ai?mode=img-proxy&url=…&name=파일.jpg` | 쇼핑·도서 이미지 원클릭 저장(CORS 무관). 도메인 화이트리스트 + 사설망 차단(SSRF) + Referer 보정 |
+| `POST {action:'shopping-search', q:URL}` · `{action:'image-search', kind:'product', q:URL}` | 같은 경로로 분기한다(새 서버리스 파일 없음 — Vercel 12개 한도 유지) |
+
+- 화이트리스트: `*.danuri.io`·`*.enuri.com`·`*.pstatic.net`·`*.phinf.naver.net`·`*.aladin.co.kr`·`*.coupangcdn.com`·`*.gmarket.co.kr`·`*.ssgcdn.com` 등 쇼핑·도서 CDN만.
+- 프론트(`content-v2.html`·`preview-content-v2.html`): 쇼핑 커넥트·리뷰 카테고리의 사진 자리는 `🔍 제품 공식사진 찾기`(최대 6장 `⬇ 저장`, `🖼️ 무료 사진`으로 전환), `🖼️ 도서 표지 · 상품 공식 이미지` 입력란은 책 제목·상품명·네이버 쇼핑 URL 모두 받는다.
+- 검증: 라이브 `content-v2.html`에서 쇼핑 커넥트 → 사진 자리 '아기 바디워시' → 6장 모두 HTTP 200·`naturalWidth>0`, `⬇ 저장`은 `product-1.jpg` 16,908바이트로 내려받힘, 콘솔 오류 0(2026-12-03).
+
 ### 데이터 소스
 - 지수·국내종목: `polling.finance.naver.com/api/realtime` (키 불필요)
 - 52주 신고가: `m.stock.naver.com/api/stocks/high52week/{KOSPI,KOSDAQ}`
