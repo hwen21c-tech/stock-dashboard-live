@@ -3207,13 +3207,13 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
 
     <!-- ✍️ 생활·수익 전용 — 카테고리 · 페르소나 OS (creator-studio 이식) -->
     <div class="life-only" id="lifeStep1Cat">
-  <!-- ===== 🗂️ 생활·수익 전용 카테고리 7종 + 오늘의 추천 후보 (2026-11-29 · 2026-12-03 여행·라이프 복구) ===== -->
+  <!-- ===== 🗂️ 생활·수익 전용 카테고리 8종 + 오늘의 추천 후보 (2026-11-29 · 2026-12-03 여행·라이프 복구 · 2026-12-04 주식·투자) ===== -->
   <div class="lc5" id="lc5">
     <div class="lc5head">
       <b>🗂️ 카테고리 — 고르면 테마·톤·구조가 한 번에 세팅됩니다</b>
       <span class="lc5now" id="lc5Now">아직 안 고름</span>
     </div>
-    <div class="lc5chips" id="lc5Chips" role="group" aria-label="생활·수익 전용 카테고리 7종"></div>
+    <div class="lc5chips" id="lc5Chips" role="group" aria-label="생활·수익 전용 카테고리 8종"></div>
     <div class="lc5search">
       <input type="text" id="lc5Q" maxlength="40" placeholder="(선택) 검색어 — 비우면 오늘 기준으로 찾습니다" aria-label="오늘의 추천 검색어">
       <button class="btn primary" id="lc5SearchBtn" type="button" data-mode="news">📰 오늘의 기사 후보</button>
@@ -17681,8 +17681,15 @@ var CSVoice = (function () {
        · deals/revu = data/*.json 실측을 먼저 읽고, 검색어가 있으면 API를 더한다.
        ================================================================== */
     var LC5_ORIGIN = 'https://stock-dashboard-live-bice.vercel.app';
-    var LC5_THEME_NAME = { economy:'경제 책', selfhelp:'자기계발', hottem:'SNS 핫템 가격비교', living:'생활지혜', travel:'여행(특가)', daily:'일상·에세이', econ:'경제·재테크', revu:'리뷰', life:'생활정보', shopping:'쇼핑 커넥트' };
+    var LC5_THEME_NAME = { economy:'경제 책', selfhelp:'자기계발', hottem:'SNS 핫템 가격비교', living:'생활지혜', travel:'여행(특가)', daily:'일상·에세이', econ:'경제·재테크', revu:'리뷰', life:'생활정보', shopping:'쇼핑 커넥트', stockbook:'주식·투자(기법·도서)' };
     var LC5_DEF = {
+      /* 📘 주식·투자(기법·도서) — 2026-12-04 저녁 신설. 사용자가 "이걸 메인으로 쓴다"고 한 카테고리.
+         · theme·양식 = stockbook → 고르면 전용 양식 칩·🏆 블로거 양식 1·2·3번(기법 해설·도서 심층 분석·대가 비교)·
+           폭스 대표 이미지(차트 여우)까지 한 번에 켜진다. 아래 「① 카테고리 양식」과 같은 양식 칩을 쓰므로 양방향으로 맞는다. */
+      stockbook: { label:'주식·투자(기법·도서)', emoji:'📘', theme:'stockbook', tone:'전문 분석형', struct:'체크리스트형',
+        ph:'예) 『진보를 위한 주식투자』 — 진입 기준·손절 원칙 정리',
+        btn:'🔍 오늘의 기법·도서 후보 찾기',
+        q:['이 책의 진입 기준 정리','대가의 손절 원칙 비교','주식 투자 기법 3가지 비교','초보가 흔히 틀리는 지점'] },
       econ: { label:'경제·재테크', emoji:'💰', theme:'econ', tone:'정보 전달 전문가 톤', struct:'비교분석형',
         ph:'예) 연말정산 환급금, 12월에 확인할 것',
         btn:'🔍 오늘의 경제·재테크 후보 찾기',
@@ -17720,7 +17727,8 @@ var CSVoice = (function () {
         btn:'☕ 오늘의 일상 후보 찾기', newsBtn:'☕ 오늘의 일상 후보',
         q:['어제 대한민국 축구경기 져서 아쉬움','오늘 아이들과 동탄 호수공원 산책','비 오는 일요일 오후에','퇴근길에 본 노을'] }
     };
-    var LC5_ORDER = ['econ','book','deals','revu','life','travel','daily'];
+    /* 📘 주식·투자(기법·도서)를 첫 칸에 둔다 — 사용자가 이 카테고리를 메인으로 쓴다(2026-12-04) */
+    var LC5_ORDER = ['stockbook','econ','book','deals','revu','life','travel','daily'];
     var LC5_FOX = {
       hello:{ file:'official_1.png', label:'안녕!' },
       best:{ file:'official_2.png', label:'최고👍' },
@@ -17843,6 +17851,23 @@ var CSVoice = (function () {
       if (!quiet) lc5Msg('카테고리를 고르면 오늘 기준 후보 4~5개를 찾아 드립니다 — 지금은 아래 🧩 카테고리·페르소나 OS로 골랐습니다.');
       return true;
     }
+    /* 카테고리 선택 공통 뒷정리 — 위 메인 칩(lc5Pick)과 아래 양식 칩(lc5Adopt)이 어느 쪽에서 눌려도 같은 안내를 낸다 */
+    function lc5Announce(note){
+      if (!LC5.key){ lc5Msg('카테고리를 고르면 오늘 기준 후보 4~5개를 찾아 드립니다.'); return; }
+      var d = lc5Def(LC5.key);
+      if (LC5.key === 'daily'){
+        lc5Msg('☕ <b>폭스 일상·에세이</b> — 위 <b>[주제 · 키워드]</b>에 오늘의 한 줄만 적고 <b>[🤖 AI 본문 생성]</b>을 누르면, 오늘 실제 소식으로 날짜·결과를 맞춘 따뜻한 1인칭 에세이가 나옵니다. (표·주식 꼬리말 없음, 여우 스티커 자동)');
+        say('☕ 폭스 일상·에세이 — 한 줄 메모만 적고 [🤖 AI 본문 생성]을 누르면 됩니다.');
+        return;
+      }
+      if (LC5.key === 'stockbook'){
+        lc5Msg((note ? note + ' ' : '') + '✅ <b>📘 주식·투자(기법·도서)</b> — 테마·전용 양식·폭스 대표 이미지를 한 번에 켰습니다. <b>🏆 블로거 양식</b>에서 <b>1번·기법 해설</b>·<b>2번·도서 심층 분석</b>·<b>3번·대가 비교</b>를 고르면 구성·호흡·말투와 생성 프롬프트가 그 양식으로 바뀝니다. <button class="btn small primary" type="button" data-lc5-gostyle="1" style="margin-top:6px">🏆 블로거 양식 3종 바로 열기</button>');
+        say('📘 주식·투자(기법·도서) — 전용 양식 3종(기법 해설·도서 심층 분석·대가 비교)과 폭스 대표 이미지를 켰습니다.');
+        return;
+      }
+      lc5Msg('✅ <b>' + esc(d.label) + '</b> 준비됨 — 「' + esc(d.btn.replace('🔍 ', '')) + '」를 누르면 오늘 후보를 찾습니다. 양식·톤·구조도 이 카테고리 기본값으로 맞춰 두었습니다.');
+      say('🗂️ ' + d.label + ' — 검색 버튼·예시·테마(' + (LC5_THEME_NAME[d.theme] || d.theme) + ')·톤·구조를 한 번에 바꿨습니다.');
+    }
     function lc5Pick(k){
       if (!lc5Def(k)) return;
       LC5.key = (LC5.key === k) ? '' : k;   /* 같은 칩을 다시 누르면 해제 */
@@ -17855,15 +17880,18 @@ var CSVoice = (function () {
       var list = q('#lc5List'); if (list){ list.hidden = true; list.innerHTML = ''; }
       lc5Render(); lc5Sync();
       try { if (LC5.key && window.CS2_CLEAR_AUTO_STOCK) window.CS2_CLEAR_AUTO_STOCK(); } catch (eCA) {}
-      if (!LC5.key){ lc5Msg('카테고리를 고르면 오늘 기준 후보 4~5개를 찾아 드립니다.'); return; }
-      var d = lc5Def(LC5.key);
-      if (LC5.key === 'daily'){
-        lc5Msg('☕ <b>폭스 일상·에세이</b> — 위 <b>[주제 · 키워드]</b>에 오늘의 한 줄만 적고 <b>[🤖 AI 본문 생성]</b>을 누르면, 오늘 실제 소식으로 날짜·결과를 맞춘 따뜻한 1인칭 에세이가 나옵니다. (표·주식 꼬리말 없음, 여우 스티커 자동)');
-        say('☕ 폭스 일상·에세이 — 한 줄 메모만 적고 [🤖 AI 본문 생성]을 누르면 됩니다.');
-        return;
-      }
-      lc5Msg('✅ <b>' + esc(d.label) + '</b> 준비됨 — 「' + esc(d.btn.replace('🔍 ', '')) + '」를 누르면 오늘 후보를 찾습니다. 양식·톤·구조도 이 카테고리 기본값으로 맞춰 두었습니다.');
-      say('🗂️ ' + d.label + ' — 검색 버튼·예시·테마(' + (LC5_THEME_NAME[d.theme] || d.theme) + ')·톤·구조를 한 번에 바꿨습니다.');
+      lc5Announce('');
+    }
+    /* 🔁 양방향 — 아래 「① 카테고리 양식」에서 📘 주식·투자(기법·도서) 같은 카테고리 양식을 직접 눌러도
+       위 메인 📁 카테고리 칩이 함께 켜지게 한다(2026-12-04). 테마는 이미 그 칩이 세팅했으므로 다시 칠하지 않는다. */
+    function lc5Adopt(k, note){
+      if (!lc5Def(k) || LC5.key === k) return false;
+      LC5.key = k; lsSet2(KEY_LC5, k); LC5.items = []; LC5.src = '';
+      try { lsSet2(KEY_ACT, ''); dropPersona(); renderCats(); } catch(e1){}
+      var list = q('#lc5List'); if (list){ list.hidden = true; list.innerHTML = ''; }
+      lc5Render(); lc5Sync();
+      lc5Announce(note || '아래 양식 칩에서 골라 위 카테고리도 함께 켰습니다.');
+      return true;
     }
 
     function lc5CardHtml(it, i){
@@ -18403,6 +18431,9 @@ var CSVoice = (function () {
         if (k) setTopic(k);
       });
       document.addEventListener('click', function(ev){
+        /* 🏆 블로거 양식 3종 바로 열기 — 위 메인 카테고리에서 고른 뒤 스크롤 없이 양식 선택으로 (2026-12-04) */
+        var gs = ev.target.closest ? ev.target.closest('[data-lc5-gostyle]') : null;
+        if (gs){ ev.preventDefault(); var sbx = q('#styleBox') || q('#bloggerPick'); if (sbx){ seen(sbx, 'center'); hi(sbx, 2400); } return; }
         /* 🔄 스티커 바꾸기 — 카드 버튼 · 16장 그리드 · 배경/닫기 */
         if (ev.target && ev.target.classList && ev.target.classList.contains('foxpick')){ lc5FoxPickClose(); return; }
         var sw = ev.target.closest ? ev.target.closest('[data-foxsw]') : null;
@@ -18442,17 +18473,25 @@ var CSVoice = (function () {
         if (!hit) return;
         var keep = !!window.CS2_THEME_KEEP;
         setTimeout(function(){
-          if (keep) return;
-          var d2 = lc5Def(LC5.key);
-          if (!d2) return;
           var cur = '';
           try { cur = (window.CS2_BLOG_AUTO && CS2_BLOG_AUTO.theme) ? CS2_BLOG_AUTO.theme() : ''; } catch(e0){}
-          if (cur && cur !== d2.theme){
+          if (!cur) return;
+          var d2 = lc5Def(LC5.key);
+          if (keep) return;
+          if (d2 && cur === d2.theme) return;   /* 이미 그 카테고리 테마 — 그대로 둔다 */
+          if (d2){
             var nm = '';
             try { var on = document.querySelector('#blogAutoThemes [data-bat].on'); nm = on ? String(on.textContent || '').trim() : ''; } catch(e1){}
             lc5Desel(true);
             lc5Msg('아래 <b>블로그 양식·테마</b>에서 <b>' + esc(nm || cur) + '</b>를 직접 골라 카테고리를 해제했습니다 — 다시 고르면 그 카테고리 테마로 함께 맞춥니다.');
           }
+          /* 위 메인 📁 카테고리와 양방향 — 아래 양식 칩이 생활 카테고리의 테마면 위 카테고리도 함께 켠다 */
+          var hitKey = '';
+          for (var ci = 0; ci < LC5_ORDER.length; ci++){
+            var k2 = LC5_ORDER[ci], dk2 = lc5Def(k2);
+            if (dk2 && dk2.theme === cur){ hitKey = k2; break; }
+          }
+          if (hitKey && LC5.key !== hitKey) lc5Adopt(hitKey, '아래 양식 칩에서 골라 위 카테고리도 함께 켰습니다.');
         }, 40);
       }, true);
     })();
@@ -34006,7 +34045,7 @@ var CSVoice = (function () {
   /* ---------- 테마 칩 → ②번 버튼 강조 전환 ---------- */
   var NAMES = { travel: '✈️ 여행(특가)', selfhelp: '📘 자기계발', economy: '💹 경제', novel: '📖 소설',
     stock: '📈 주식시장분석', living: '🏠 생활지혜', cooking: '🍳 요리', parenting: '👨‍👩‍👧 육아', hottem: '🏷️ SNS 핫템',
-    econ: '💰 경제·재테크', revu: '🎁 리뷰', daily: '☕ 일상·에세이' };
+    econ: '💰 경제·재테크', revu: '🎁 리뷰', daily: '☕ 일상·에세이', stockbook: '📘 주식·투자(기법·도서)' };
   function theme(){
     try { if (window.CS2_BLOG_AUTO && window.CS2_BLOG_AUTO.theme) return window.CS2_BLOG_AUTO.theme() || ''; } catch (e) {}
     var on = document.querySelector('#formChips .fchip.on');
@@ -36553,6 +36592,8 @@ var CSVoice = (function () {
   var FOX_BY = {
     life: ['family_1.jpg', 'official_1.jpg', 'season_1.jpg'],
     shopping: ['shop_1.jpg', 'shop_2.jpg', 'official_2.jpg'],
+    /* 📘 주식·투자(기법·도서) — 차트 보는 여우·매수 대기 여우를 앞에 둔다(2026-12-04) */
+    stockbook: ['stock_chart.jpg', 'stock_wait.jpg', 'official_2.jpg'],
     econ: ['official_2.jpg', 'stock_chart.jpg', 'season_2.jpg'],
     book: ['official_1.jpg', 'it_1.jpg', 'season_1.jpg'],
     deals: ['shop_1.jpg', 'travel_1.jpg', 'family_2.jpg'],

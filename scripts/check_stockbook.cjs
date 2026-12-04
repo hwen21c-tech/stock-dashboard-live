@@ -81,3 +81,15 @@ ok('⑤ 소설·비투자 책은 핸드오프 없음', fc.stockBookStudioOf('이
 ok('⑤ 연말정산 책은 핸드오프 없음', fc.stockBookStudioOf('연말정산 책 3권', [{ title: '연말정산 완전정복' }], '연말정산') === null);
 
 console.log('\n' + (process.exitCode ? '❌ 실패' : '🎉 통과') + ' — ' + pass + '개 검사');
+
+/* ⑥ 양식 1·2·3번이 생성 프롬프트에서 서로 다른 뼈대를 쓴다 — 사용자 "양식 3개" 요청(2026-12-04 저녁) */
+function withPreset(id, name) {
+  return __promptBlog(Object.assign({}, base, { stylePreset: Object.assign({}, STYLE, { id, name }) })).user;
+}
+const p6a = withPreset('stockbook', '기법 해설');
+const p6b = withPreset('stockbook2', '도서 심층 분석');
+const p6c = withPreset('stockbook3', '대가 비교');
+ok('⑥ 1번 기법 해설 — 진입 기준·손절 뼈대', has(p6a, '「1번 · 기법 해설」') && has(p6a, '실전 투자·매매 기법과 진입 기준'));
+ok('⑥ 2번 도서 심층 분석 — 논리 3단 뼈대', has(p6b, '「2번 · 도서 심층 분석」') && has(p6b, '핵심 논리 3단') && !has(p6b, '「1번 · 기법 해설」'));
+ok('⑥ 3번 대가 비교 — 대가별 비교표 뼈대', has(p6c, '「3번 · 대가 비교」') && has(p6c, '대가별 진입 기준 비교표') && !has(p6c, '「2번 · 도서 심층 분석」'));
+ok('⑥ 세 양식 모두 금지·분량 계약 유지', [p6a, p6b, p6c].every((t) => has(t, '매수/매도 권유') && has(t, '2,400~3,200자') && has(t, '📌 도서·출처 기본 정보')));
