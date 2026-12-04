@@ -35,6 +35,8 @@ GitHub Actions 가 실행한다. 피클 크레딧을 쓰지 않고, Gemini API +
   · 12:20·16:05 는 본문 발송 뒤 Gemini 를 한 번 더 불러 쇼츠 대본(5~7컷·자막/나레이션)과
     인포그래픽 모델(컷 1:1·rotation 약세→강세)을 만들고, validate_shorts_bundle 규칙을
     통과하면 public/data/content_auto_latest.json 의 slots.lunch / slots.close 에 반영한다.
+    파일을 쓰고 푸시까지 끝나면 개인 텔레그램(PA_CHAT_ID / TELEGRAM_PRIVATE_CHAT_ID)으로
+    "🎬 [12/4 점심] 쇼츠 대본 도착! 바로 만들기: …/shorts-studio-pro.html" 한 통을 보낸다.
     (--dry-run 이면 생성·검증만. 쇼츠가 실패해도 텔레그램 발송은 이미 끝나 있다)
   · 텔레그램 공개 헤더에는 작성 주체 표기를 넣지 않는다(2026-11-26 사용자 요청).
   · Actions 에서는 JSON 만 커밋·push 한다(contents: write 필요).
@@ -61,6 +63,9 @@ GitHub Actions 가 실행한다. 피클 크레딧을 쓰지 않고, Gemini API +
   GEMINI_API_KEY        Gemini API 키 (필수)
   TELEGRAM_BOT_TOKEN    텔레그램 봇 토큰 (필수, --dry-run 이면 없어도 됨)
   TELEGRAM_CHAT_ID      채널/채팅 id  예) @fox_signal_stock
+  PA_CHAT_ID / TELEGRAM_PRIVATE_CHAT_ID
+                        개인 텔레그램 chat_id — 쇼츠 대본 도착 알림 전용(숫자 id).
+                        없으면 알림만 건너뛰고 본문·대본 반영은 그대로 진행한다.
 
 중복 발송 방지 (기본 동작)
   · --dry-run 도 --force 도 없는 일반 운영 실행이면, 시작하자마자 발송 원장
@@ -248,6 +253,10 @@ FLOW_TIMELINE_URL = os.environ.get(
 # 🎬 낮 쇼츠 대본 자동 반영 대상 — 12:20 점심 · 16:05 정규마감
 CONTENT_AUTO_REL = os.path.join("public", "data", "content_auto_latest.json")
 SHORTS_MODES = ("lunch", "close")
+# 쇼츠 스튜디오(만들기 화면) — 대본이 도착하면 개인 텔레그램 알림에 이 링크를 붙인다.
+SHORTS_STUDIO_URL = "https://stock-dashboard-live-bice.vercel.app/shorts-studio-pro.html"
+# 개인 텔레그램 chat_id 를 넘겨받는 환경변수 이름 — personal_alerts.py 와 같은 값을 쓴다.
+PRIVATE_CHAT_ENVS = ("PA_CHAT_ID", "TELEGRAM_PRIVATE_CHAT_ID", "TELEGRAM_HOME_CHAT_ID")
 
 # 회차 이름 → 모드. 새 회차는 여기만 늘리면 된다.
 SLOT_MODES = {
@@ -6656,7 +6665,9 @@ SHORTS_SYSTEM = """너는 한국 주식 채널 '폭스시그널'의 세로형 �
 
 [인포그래픽 모델 규칙]
 9. infographicModel.cuts 는 대본 컷과 1:1(같은 개수·같은 순서). 각 컷은 반드시 아래 'cut 예시'와 같은 모양이다.
+   대본의 컷 블록 수와 cuts 개수는 **정확히 같아야 한다** — 6컷 대본이면 cuts 도 6개다.
    role 은 summary / supply / themes / rotation / action / signals / conclusion 중 하나.
+   cuts 에는 **반드시 rotation 컷을 하나 넣는다**(점심·마감 공통, 대본에도 같은 자리에 '빠지는 쪽 → 받는 쪽' 컷).
 10. kpi 는 **문자열 배열이 아니라 객체 배열**이다 — [{"disp": "+8,936억", "label": "외국인 현물", "v": 1}, {...}]).
     disp = 화면에 띄울 표기(단위 포함), label = 무엇인지, v = 숫자(양수면 1, 음수면 -1, 비율·지수면 그 값).
     kpi 는 컷마다 2개(rotation 은 [0]=약세·음수, [1]=강세·양수 고정).
@@ -7082,6 +7093,54 @@ def apply_shorts_bundle(mode, payload, slot_label, script_dir, write=False, push
                 os.path.abspath(root) + os.sep) else f for f in written],
             "git": notes, "pushed": bool(notes) and all("푸시 완료" in n for n in notes),
             "slotLabel": slot_label}
+
+
+def private_chat_ids():
+    """개인 텔레그램 chat_id 후보 — personal_alerts.py 와 같은 값(PA_CHAT_ID 우선).
+
+    채널(@fox_signal_stock)과 헷갈리지 않게 숫자 chat_id 만 받는다 — 개인 알림이
+    공개 채널로 새어 나가는 사고를 막는다.
+    """
+    out = []
+    for key in PRIVATE_CHAT_ENVS:
+        v = (os.environ.get(key) or "").strip()
+        if v and re.match(r"^-?\d+$", v) and v not in out:
+            out.append(v)
+    return out
+
+
+def shorts_alert_text(mode, now=None):
+    """쇼츠 대본 도착 알림 한 줄 — 예) 🎬 [12/4 점심] 쇼츠 대본 도착! 바로 만들기: <링크>"""
+    now = now or kst_now()
+    word = "점심" if mode == "lunch" else "정규 마감"
+    return (f"🎬 [{now.month}/{now.day} {word}] 쇼츠 대본 도착!"
+            f" 바로 만들기: {SHORTS_STUDIO_URL}")
+
+
+def notify_shorts_arrival(mode, token, dry_run=False):
+    """쇼츠 대본이 저장·푸시된 뒤 개인 텔레그램으로 도착 알림을 보낸다.
+
+    실패해도 예외를 던지지 않는다(본문 발송·대본 반영은 이미 끝났다).
+    """
+    text = shorts_alert_text(mode)
+    chats = private_chat_ids()
+    if dry_run:
+        log(f"DRY-RUN — 쇼츠 도착 알림 생략 · {text}")
+        return {"ok": True, "sent": False, "reason": "dry-run", "text": text}
+    if not token:
+        log("⚠️ 쇼츠 도착 알림 생략 — TELEGRAM_BOT_TOKEN 없음")
+        return {"ok": False, "sent": False, "reason": "missing bot token", "text": text}
+    if not chats:
+        log("⚠️ 쇼츠 도착 알림 생략 — 개인 텔레그램 chat_id 없음"
+            "(TELEGRAM_PRIVATE_CHAT_ID 시크릿 또는 chat_id 입력 필요)")
+        return {"ok": False, "sent": False, "reason": "missing private chat id", "text": text}
+    try:
+        mid = send_telegram(token, chats[0], text)
+        log(f"✓ 쇼츠 도착 알림 → 개인 텔레그램({chats[0]}) message_id={mid}")
+        return {"ok": True, "sent": True, "chat": chats[0], "message_id": mid, "text": text}
+    except Exception as e:  # noqa: BLE001
+        log(f"⚠️ 쇼츠 도착 알림 실패 — {str(e)[:120]}")
+        return {"ok": False, "sent": False, "reason": str(e)[:160], "text": text}
 
 
 def run_shorts_auto(script_dir, api_key, mode, ftext, body, models, dry_run, push=False,
@@ -7691,7 +7750,9 @@ def main(argv=None):
     #   발송을 마친 뒤에 돌린다 — 쇼츠가 느리거나 실패해도 텔레그램은 이미 나갔다.
     #   · --dry-run : 생성·검증만 (파일·git 손대지 않음)
     #   · 운영 실행 : content_auto_latest.json slots[mode] 반영 + 커밋·푸시
+    #   · 저장·푸시가 끝나면 개인 텔레그램으로 "🎬 쇼츠 대본 도착" 한 통(만들기 링크).
     shorts_info = None
+    shorts_alert = None
     if mode in SHORTS_MODES:
         if args.no_ai or args.no_shorts or not api_key:
             log("🎬 쇼츠 대본 생략 — --no-ai/--no-shorts 또는 Gemini 키 없음")
@@ -7705,6 +7766,17 @@ def main(argv=None):
                 log(f"⚠️ 쇼츠 자동 생성 실패 — {str(e)[:120]}")
                 shorts_info = {"ok": False, "reason": str(e)[:160]}
 
+            # 도착 알림은 '파일에 쓰고(모의 아닌 운영) 푸시까지 끝났을 때'만 —
+            # 스튜디오가 읽는 파일이 실제로 바뀌지 않았는데 "도착"이라고 말하지 않는다.
+            saved = bool(shorts_info and shorts_info.get("ok") and shorts_info.get("written"))
+            if saved and push_git and not shorts_info.get("pushed"):
+                log("⚠️ 쇼츠 도착 알림 보류 — 커밋·푸시가 완료되지 않았습니다")
+                shorts_info["alert_skipped"] = "push failed"
+            elif args.dry_run and shorts_info and shorts_info.get("ok"):
+                shorts_alert = notify_shorts_arrival(mode, tg_token, dry_run=True)
+            elif saved:
+                shorts_alert = notify_shorts_arrival(mode, tg_token, dry_run=args.dry_run)
+
     if args.out_text:
         os.makedirs(os.path.dirname(os.path.abspath(args.out_text)), exist_ok=True)
         with open(args.out_text, "w", encoding="utf-8") as fh:
@@ -7716,7 +7788,7 @@ def main(argv=None):
             "validation": validation, "generations": gens, "message": message,
             "message_chars": len(message),
             "message_id": message_id, "slot": slot, "facts": facts, "facts_text": ftext,
-            "shorts": shorts_info,
+            "shorts": shorts_info, "shortsAlert": shorts_alert,
         })
     return 0
 
@@ -7736,6 +7808,18 @@ def print_summary(path):
     print(f"- 본문 길이: **{d.get('message_chars') or len(d.get('message') or '')}자** (텔레그램 한도 4,096자)")
     print(f"- 텔레그램 message_id: `{d.get('message_id')}`")
     print(f"- 검증: `{d.get('validation')}`")
+    sh = d.get("shorts")
+    if sh:
+        if sh.get("ok"):
+            cuts = sh.get("cuts") or len(((sh.get("payload") or {}).get("infographicModel") or {}).get("cuts") or [])
+            print(f"- 🎬 쇼츠 대본: **저장 완료** · {cuts}컷 · 「{sh.get('title') or sh.get('slotLabel') or ''}」")
+        else:
+            probs = sh.get("problems") or [sh.get("reason")]
+            print(f"- 🎬 쇼츠 대본: **실패** — {' / '.join(str(p) for p in probs[:2] if p)}")
+    al = d.get("shortsAlert")
+    if al:
+        where = al.get("chat") or "-"
+        print(f"- 📲 도착 알림: {'발송 완료 → ' + str(where) if al.get('sent') else '미발송(' + str(al.get('reason')) + ')'}")
     for g in d.get("generations") or []:
         status = "OK" if g.get("ok") else "FAIL"
         chars = f"{g.get('chars')}자 " if g.get("chars") else ""
