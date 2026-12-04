@@ -11884,7 +11884,13 @@ var CSVoice = (function () {
         legacy(); resolve(false);
       });
     }
-    return { mdToHtml: mdToHtml, mdToPlain: mdToPlain, copyRich: copyRich, copyPlain: copyPlain, copyViaEvent: copyViaEvent, emojiSafe: emojiSafe, naverTidy: naverTidy, pasteHtmlOf: pasteHtmlOf, ytBoxHtml: ytBoxHtml, ytBlock: ytBlock, ytOn: ytOn };
+    function buildNaverClip(md){
+      var inner = pasteHtmlOf(mdToHtml(md, 'naver', { copy: true }).replace(/<img\b[^>]*>/gi, ''));
+      var html = naverTidy(pasteHtmlOf(emojiSafe(inner + pasteHtmlOf(ytBlock('naver')))));
+      var plain = mdToPlain(md);
+      return { html: html, plain: plain };
+    }
+    return { mdToHtml: mdToHtml, mdToPlain: mdToPlain, copyRich: copyRich, copyPlain: copyPlain, copyViaEvent: copyViaEvent, emojiSafe: emojiSafe, naverTidy: naverTidy, pasteHtmlOf: pasteHtmlOf, ytBoxHtml: ytBoxHtml, ytBlock: ytBlock, ytOn: ytOn, buildNaverClip: buildNaverClip };
   })();
   try { window.CS_RICH = RICH; } catch(e){}
   /* 검증용 — 자가진단이 읽는 제목·주제 상태를 테스트에서 직접 세팅할 수 있게 공개한다 */
@@ -11911,14 +11917,13 @@ var CSVoice = (function () {
     } else fallback();
   });
 
-  function copyDraftRich(flavor){
+  function copyDraftRich(flavor, customMsg){
     var txt = currentDraftText();
     if (!txt || !txt.trim()){ toast('복사할 내용이 없습니다. 먼저 본문을 생성해 주세요.'); return; }
     if (!PHOTO.includeInRich) txt = stripPhotoSlots(txt);
-    var msg = flavor === 'tistory'
+    var msg = customMsg || (flavor === 'tistory'
       ? '📋 티스토리 서식으로 복사했습니다 — 여우·사진은 [자리] 글로만 들어갑니다. 파일은 미리보기에서 저장해 직접 올리세요.'
-      : '📋 네이버 복사 완료 — 이미지는 빠지고 [🦊 여우 이미지 자리]·[📷 사진 자리] 글로만 들어갑니다. 붙여넣은 뒤 사진은 직접 올리세요.';
-    /* 배지도 실제 복사가 끝난 뒤에만 바꾼다 — 예전에는 차단돼도 '복사됨'으로 남았다(2026-12-04) */
+      : '📋 네이버 복사 완료 — 이미지는 빠지고 [🦊 여우 이미지 자리]·[📷 사진 자리] 글로만 들어갑니다. 붙여넣은 뒤 사진은 직접 올리세요.');
     var pr = RICH.copyRich(txt, msg, flavor);
     function markStat(){ outStat.textContent = flavor === 'tistory' ? '티스토리 복사됨' : '네이버 복사됨'; }
     if (pr && pr.then) pr.then(function(ok){ if (ok) markStat(); else outStat.textContent = '복사 차단됨'; });
@@ -11932,10 +11937,10 @@ var CSVoice = (function () {
       var txt = currentDraftText();
       if (!txt || !txt.trim()){ toast('복사할 내용이 없습니다. 먼저 본문을 생성해 주세요.'); return; }
       var ids = (window.CS2_LC5 && window.CS2_LC5.foxIds) ? window.CS2_LC5.foxIds(txt) : [];
-      copyDraftRich('naver');
-      toast(ids.length
-        ? '📋 글을 복사했습니다 — 여우 스티커 ' + ids.length + '장은 [🦊 여우 이미지 자리] 글로만 들어갑니다(외부 이미지가 섞이면 네이버 발행이 막힘). 미리보기의 [⬇ 여우 이미지 저장]으로 파일을 받아 직접 올려 주세요.'
-        : '📋 글을 복사했습니다(스티커는 본문에 없음) — 네이버·티스토리 에디터에 붙여넣으세요.', 5600);
+      var msg = ids.length
+        ? '📋 글을 복사했습니다 — 여우 스티커 ' + ids.length + '장은 [🦊 여우 이미지 자리] 글로만 들어갑니다. 미리보기의 [⬇ 여우 이미지 저장]으로 파일을 받아 직접 올려 주세요.'
+        : '📋 글을 복사했습니다(스티커는 본문에 없음) — 네이버·티스토리 에디터에 붙여넣으세요.';
+      copyDraftRich('naver', msg);
     });
   })();
   (function(){
@@ -11975,6 +11980,38 @@ var CSVoice = (function () {
       if (on){ renderWhitePreview(); toast('흰 배경 미리보기 — 실제 블로그 바탕에서의 모습입니다.'); }
       syncDraftView();
     });
+    if (!box.dataset.copyHooked) {
+      box.dataset.copyHooked = '1';
+      document.addEventListener('copy', function(e){
+        var bodyEl = document.getElementById('outWhiteBody');
+        if (!bodyEl || !e.clipboardData) return;
+        var sel = window.getSelection();
+        if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+        var anchorNode = sel.anchorNode;
+        if (!anchorNode || !bodyEl.contains(anchorNode)) return;
+        var fullText = bodyEl.textContent.replace(/\s+/g, '');
+        var selText = sel.toString().replace(/\s+/g, '');
+        if (fullText && selText.length >= fullText.length * 0.9){
+          var txt = currentDraftText();
+          if (typeof PHOTO !== 'undefined' && !PHOTO.includeInRich && typeof stripPhotoSlots === 'function') txt = stripPhotoSlots(txt);
+          if (txt && RICH.buildNaverClip){
+            var clip = RICH.buildNaverClip(txt);
+            e.clipboardData.setData('text/html', clip.html);
+            e.clipboardData.setData('text/plain', clip.plain);
+            e.preventDefault();
+            return;
+          }
+        }
+        var wrap = document.createElement('div');
+        wrap.appendChild(sel.getRangeAt(0).cloneContents());
+        wrap.querySelectorAll('button, .wbselect').forEach(function(el){ el.remove(); });
+        var partHtml = RICH.naverTidy(RICH.pasteHtmlOf(RICH.emojiSafe(wrap.innerHTML)));
+        var partPlain = wrap.innerText || wrap.textContent || '';
+        e.clipboardData.setData('text/html', partHtml);
+        e.clipboardData.setData('text/plain', partPlain);
+        e.preventDefault();
+      }, true);
+    }
     var y = $('#ytBoxOn');
     if (y) y.addEventListener('change', renderWhitePreview);
     /* 📑 한 번에 전체 선택·복사 — 폰에서 길게 눌러 드래그하지 않아도 되게 본문(#outWhiteBody)을 통째로 선택하고
