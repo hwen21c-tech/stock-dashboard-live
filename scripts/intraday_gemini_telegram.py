@@ -7812,7 +7812,8 @@ def print_summary(path):
     if sh:
         if sh.get("ok"):
             cuts = sh.get("cuts") or len(((sh.get("payload") or {}).get("infographicModel") or {}).get("cuts") or [])
-            print(f"- 🎬 쇼츠 대본: **저장 완료** · {cuts}컷 · 「{sh.get('title') or sh.get('slotLabel') or ''}」")
+            saved_txt = "저장 완료" if sh.get("written") else "검증 통과(모의 실행 — 파일 미기록)"
+            print(f"- 🎬 쇼츠 대본: **{saved_txt}** · {cuts}컷 · 「{sh.get('title') or sh.get('slotLabel') or ''}」")
         else:
             probs = sh.get("problems") or [sh.get("reason")]
             print(f"- 🎬 쇼츠 대본: **실패** — {' / '.join(str(p) for p in probs[:2] if p)}")
