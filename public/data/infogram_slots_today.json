@@ -763,8 +763,254 @@
    ],
    "errors": [],
    "savedBy": "intraday_gemini_telegram"
+  },
+  "after": {
+   "slot": "after",
+   "type": "C",
+   "label": "통합마감",
+   "kicker": "AFTER",
+   "expected": "20:05",
+   "date": "2026-12-04",
+   "dateLabel": "2026-12-04(금)",
+   "measuredAt": "17:30",
+   "measuredIso": "2026-12-04T17:30:56+09:00",
+   "sessionLabel": "정규장 마감 (15:30 이후 · 시간외 반영)",
+   "indices": [
+    {
+     "name": "코스피",
+     "value": "5,241.55",
+     "change": "-276.72p",
+     "pct": -5.01,
+     "stale": false,
+     "prevClose": 5518.27,
+     "open": 5619.51,
+     "high": 5682.55,
+     "low": 5226.87,
+     "valueText": "25,087,971백만",
+     "breadth": {
+      "up": 127.0,
+      "down": 759.0,
+      "flat": 24.0,
+      "upper": 1.0,
+      "lower": 0.0
+     }
+    },
+    {
+     "name": "코스닥",
+     "value": "711.39",
+     "change": "-44.74p",
+     "pct": -5.92,
+     "stale": false,
+     "prevClose": 756.13,
+     "open": 758.77,
+     "high": 759.68,
+     "low": 708.47,
+     "valueText": "8,850,043백만",
+     "breadth": {
+      "up": 288.0,
+      "down": 1404.0,
+      "flat": 58.0,
+      "upper": 8.0,
+      "lower": 0.0
+     }
+    }
+   ],
+   "futures": {
+    "value": 813.3,
+    "pct": -5.32,
+    "label": "코스피200 선물",
+    "session": "15:45 마감",
+    "basis": 0.52,
+    "asOf": "17:29:55"
+   },
+   "supply": {
+    "foreign": -9909,
+    "organ": 4577,
+    "personal": -4052,
+    "etc": null,
+    "futForeign": 13504,
+    "basis": "시간외 집계 17:30",
+    "from": "시간별 흐름",
+    "bizdate": "20261204",
+    "verdict": {
+     "label": "엇갈림(현물 매도·선물 매수)",
+     "spot": -8667.0,
+     "fut": 13504.0,
+     "text": "엇갈림(현물 매도·선물 매수) — 현물 -8,667억 / 선물 +13,504억"
+    }
+   },
+   "kosdaqSupply": {
+    "foreign": 1242,
+    "organ": -4335,
+    "personal": 3179,
+    "at": "17:30"
+   },
+   "themes": [
+    {
+     "name": "양자암호/양자컴퓨팅",
+     "pct": 6.09,
+     "pctBasis": "대금 300억↑ 2종목 평균",
+     "valueEok": 6634,
+     "rise": 18,
+     "fall": 7,
+     "count": 26,
+     "leader": "엑스게이트",
+     "leaderPct": 24.56,
+     "stocks": [
+      {
+       "name": "엑스게이트",
+       "pct": 24.56,
+       "eok": 5721,
+       "price": 32200
+      },
+      {
+       "name": "한국정보인증",
+       "pct": 29.94,
+       "eok": 913,
+       "price": 8420
+      }
+     ]
+    },
+    {
+     "name": "보안주(정보)",
+     "pct": 3.77,
+     "pctBasis": "대금 300억↑ 3종목 평균",
+     "valueEok": 1202,
+     "rise": 32,
+     "fall": 19,
+     "count": 52,
+     "leader": "한컴위드",
+     "leaderPct": 23.89,
+     "stocks": [
+      {
+       "name": "한컴위드",
+       "pct": 23.89,
+       "eok": 1202,
+       "price": 5990
+      }
+     ]
+    },
+    {
+     "name": "재택근무/스마트워크",
+     "pct": 1.07,
+     "pctBasis": "대금 300억↑ 1종목 평균",
+     "valueEok": 592,
+     "rise": 7,
+     "fall": 8,
+     "count": 15,
+     "leader": "파수AI",
+     "leaderPct": 23.47,
+     "stocks": [
+      {
+       "name": "파수AI",
+       "pct": 23.47,
+       "eok": 592,
+       "price": 10520
+      }
+     ]
+    }
+   ],
+   "timeline": [
+    {
+     "t": "08:50",
+     "kospi": "",
+     "kospiPct": null,
+     "foreign": null,
+     "organ": null,
+     "personal": null,
+     "lead": "LS ELECTRIC",
+     "leadPct": "+1.80%"
+    },
+    {
+     "t": "11:00",
+     "kospi": "",
+     "kospiPct": null,
+     "foreign": 6819,
+     "organ": -971,
+     "personal": -7804,
+     "lead": "신성델타테크",
+     "leadPct": "+29.97%"
+    },
+    {
+     "t": "15:00",
+     "kospi": "5,229.43",
+     "kospiPct": -5.23,
+     "foreign": -9893,
+     "organ": 6843,
+     "personal": -6382,
+     "lead": "엑스게이트",
+     "leadPct": "+24.76%"
+    }
+   ],
+   "after": {
+    "label": "12/4(금) 17:30",
+    "sessionLabel": "시간외 세션 진행 중 (NXT 애프터마켓 15:30~20:00 · 시간외 단일가 16:00~18:00)",
+    "withAfter": 48,
+    "universe": 71,
+    "top": [
+     {
+      "name": "SK하이닉스",
+      "overPct": -5.98,
+      "overValueText": "39,533억"
+     },
+     {
+      "name": "두산에너빌리티",
+      "overPct": -8.59,
+      "overValueText": "3,110억"
+     },
+     {
+      "name": "레인보우로보틱스",
+      "overPct": -15.1,
+      "overValueText": "2,341억"
+     }
+    ],
+    "nxtTop": [
+     {
+      "name": "신성델타테크",
+      "pct": 29.97,
+      "valueText": "865억"
+     },
+     {
+      "name": "고려제강",
+      "pct": 12.09,
+      "valueText": "297억"
+     },
+     {
+      "name": "신성에스티",
+      "pct": 11.19,
+      "valueText": "192억"
+     }
+    ]
+   },
+   "disclosures": [],
+   "breadth": {
+    "up": 127.0,
+    "down": 759.0
+   },
+   "dartAsOf": "",
+   "briefSummary": "코스피 5,241.55 (-5.01%) · 외인 -9,909억 · 대금 1위 양자암호/양자컴퓨팅 +6.09%",
+   "sources": [
+    {
+     "label": "네이버 지수 실측",
+     "asOf": "17:30"
+    },
+    {
+     "label": "관제탑 테마 실측",
+     "asOf": "17:30:37"
+    },
+    {
+     "label": "투자자별 수급",
+     "asOf": "17:30"
+    },
+    {
+     "label": "DART 공시",
+     "asOf": "17:30"
+    }
+   ],
+   "errors": [],
+   "savedBy": "intraday_gemini_telegram"
   }
  },
- "updatedAt": "16:05",
+ "updatedAt": "17:30",
  "note": "정시(장전·점심·장마감·통합마감) 실측 스냅샷 — 스튜디오 인포그램이 이 값을 우선 쓴다"
 }
