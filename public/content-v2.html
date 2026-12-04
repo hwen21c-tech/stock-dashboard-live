@@ -24043,6 +24043,10 @@ var CSVoice = (function () {
   }
   function m7copyHtml(html, plain, okMsg){
     function done(){ toast(okMsg || '서식(HTML)으로 복사했습니다 — 스마트에디터에 붙여넣으세요.'); }
+    /* 0️⃣ copy 이벤트에 직접 setData — 화면 선택 + execCommand 는 삼성 인터넷에서 서식 없이 평문만 나갔다(2026-12-04). */
+    try {
+      if (window.CS_RICH && window.CS_RICH.copyViaEvent && window.CS_RICH.copyViaEvent(html, plain)){ done(); return; }
+    } catch (e0) {}
     function fallback(){
       try {
         var host = document.createElement('div');
