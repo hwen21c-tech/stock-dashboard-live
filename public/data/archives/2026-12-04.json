@@ -1,0 +1,114 @@
+{
+ "schema": 1,
+ "date": "2026-12-04",
+ "label": "2026-12-04(금)",
+ "kind": "auto",
+ "badge": "🤖 자정 자동저장",
+ "savedAt": "2026-12-04T16:10:32+09:00",
+ "generatedBy": "scripts/archive_daily_snapshot.py",
+ "title": "12/04 아카이브 — 직전 정규장(12/02) 종가 코스피 5,348.86 (+1.22%) / 코스닥 732.20 (+0.07%)",
+ "closeDate": "2026-12-02",
+ "closeMatchesDate": false,
+ "summaryLine": "코스피 5,348.86 (+1.22%) · 코스닥 732.20 (+0.07%) · 야간선물 840.05 (+2.38%) · 주도테마 2차전지, 2차전지(소재/부품), 초전도체",
+ "indices": {
+  "kospi": {
+   "name": "코스피",
+   "value": "5,348.86",
+   "pct": "+1.22%",
+   "raw": 5348.86,
+   "pctRaw": 1.22,
+   "status": "CLOSE",
+   "asOf": "2026-12-02T16:15:00+09:00",
+   "closeDate": "2026-12-02",
+   "source": "MANJU_DATA.mood.kospi"
+  },
+  "kosdaq": {
+   "name": "코스닥",
+   "value": "732.20",
+   "pct": "+0.07%",
+   "raw": 732.2,
+   "pctRaw": 0.07,
+   "status": "CLOSE",
+   "asOf": "2026-12-02T16:15:00+09:00",
+   "closeDate": "2026-12-02",
+   "source": "MANJU_DATA.mood.kosdaq"
+  },
+  "source": "deploy_repo/index.html · window.MANJU_DATA.mood"
+ },
+ "nightFutures": {
+  "value": "840.05",
+  "pct": "+2.38%",
+  "raw": 840.05,
+  "pctRaw": 2.38,
+  "label": "상단 티커 야간선물 값(한투 KIS 실시간 반영)",
+  "source": "MANJU_DATA.mood.nightFuture"
+ },
+ "nightFuturesNote": "생성 시점에 관제탑이 표기한 야간선물 값입니다. 세션 진행 중이면 진행 값, 마감 뒤면 마감 확정값입니다.",
+ "nasdaqFutures": {
+  "value": "27,265.00",
+  "pct": "-1.08%",
+  "asOf": "12/02 16:35",
+  "symbol": "NQ=F",
+  "source": "MANJU_DATA.mood.nq"
+ },
+ "fx": {
+  "value": "1,326.50",
+  "pct": "-0.19%",
+  "asOf": "2026-12-02",
+  "source": "MANJU_DATA.mood.fx"
+ },
+ "supply": {
+  "scanBasis": "2026-12-03(목)",
+  "scanConfirmed": true,
+  "scanSource": "sd_live/public/data/supply-latest.json"
+ },
+ "themes": [
+  {
+   "rank": 1,
+   "name": "2차전지",
+   "top4Avg": 18.87,
+   "top5Avg": 16.68,
+   "avgPct": -1.87,
+   "sumValueText": "1,115억",
+   "riseRatio": 14.3,
+   "leader": "파인텍",
+   "leaderPct": 29.98
+  },
+  {
+   "rank": 2,
+   "name": "2차전지(소재/부품)",
+   "top4Avg": 12.21,
+   "top5Avg": 10.33,
+   "avgPct": -3.54,
+   "sumValueText": "844억",
+   "riseRatio": 9.9,
+   "leader": "신성델타테크",
+   "leaderPct": 29.97
+  },
+  {
+   "rank": 3,
+   "name": "초전도체",
+   "top4Avg": 17.08,
+   "top5Avg": 15.12,
+   "avgPct": 2.41,
+   "sumValueText": "769억",
+   "riseRatio": 53.3,
+   "leader": "신성델타테크",
+   "leaderPct": 29.97
+  }
+ ],
+ "themeBasis": "12/4(금) 정규장 마감",
+ "themeSource": "sd_live/public/data/last-dynamic-themes.json",
+ "manjuPicks": [],
+ "manjuNote": null,
+ "briefings": [],
+ "briefingCount": 0,
+ "missing": [
+  "수급 기준일 불일치( mood 20261202 ≠ 20261204 ) — 확정치로 쓰지 않음",
+  "종목별 수급 스캔 기준일(20261203)이 아카이브 날짜(20261204)와 다름",
+  "만쥬 픽 카드(data-manju-code)를 찾지 못함",
+  "briefings 디렉터리 없음",
+  "지수가 직전 정규장(2026-12-02) 종가입니다 — 2026-12-04 마감값이 아닙니다"
+ ],
+ "note": "자정 23:59 브리핑 종료 후 관제탑 값 그대로 남긴 자동 아카이브입니다. 값이 없으면 null/— 이며 추정치를 넣지 않습니다."
+}
