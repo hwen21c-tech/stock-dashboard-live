@@ -11774,20 +11774,23 @@ var CSVoice = (function () {
            { run: function(){ return domCopy() ? verifyFilled() : false; } },
            { run: plainWrite, plain: true },
            { run: legacyPlain, plain: true }];
-      var idx = 0;
+      var idx = 0, settle = null;
+      var promise = new Promise(function(res){ settle = res; });
       function next(){
         if (idx >= chain.length){
           toast('복사가 차단되었습니다 — [📋 텍스트만 복사]를 누르거나, [📑 한 번에 전체 선택·복사]로 본문을 선택한 뒤 화면의 [복사]를 눌러 주세요.', 7000);
+          settle(false);
           return;
         }
         var step = chain[idx++], out;
         try { out = step.run(); } catch(e){ out = false; }
         Promise.resolve(out).then(function(ok){
-          if (ok){ done(step.plain ? DEMOTE : null); return; }
+          if (ok){ done(step.plain ? DEMOTE : null); settle(true); return; }
           next();
         });
       }
       next();
+      return promise;   /* 호출부가 실제 성공 여부로 배지를 바꿀 수 있게 */
     }
     /* 📋 텍스트만 복사(2026-12-04) — 서식(HTML) 붙여넣기를 막는 에디터(네이버 모바일 스마트에디터)용.
        마크다운 기호(##·**·==·>)를 걷어 낸 순수 text/plain 이라 이모지가 있어도 잘리지 않는다. */
@@ -11855,8 +11858,11 @@ var CSVoice = (function () {
     var msg = flavor === 'tistory'
       ? '📋 티스토리 서식으로 복사했습니다 — 여우·사진은 [자리] 글로만 들어갑니다. 파일은 미리보기에서 저장해 직접 올리세요.'
       : '📋 네이버 복사 완료 — 이미지는 빠지고 [🦊 여우 이미지 자리]·[📷 사진 자리] 글로만 들어갑니다. 붙여넣은 뒤 사진은 직접 올리세요.';
-    RICH.copyRich(txt, msg, flavor);
-    outStat.textContent = flavor === 'tistory' ? '티스토리 복사됨' : '네이버 복사됨';
+    /* 배지도 실제 복사가 끝난 뒤에만 바꾼다 — 예전에는 차단돼도 '복사됨'으로 남았다(2026-12-04) */
+    var pr = RICH.copyRich(txt, msg, flavor);
+    function markStat(){ outStat.textContent = flavor === 'tistory' ? '티스토리 복사됨' : '네이버 복사됨'; }
+    if (pr && pr.then) pr.then(function(ok){ if (ok) markStat(); else outStat.textContent = '복사 차단됨'; });
+    else markStat();
     renderWhitePreview();
   }
   (function(){
