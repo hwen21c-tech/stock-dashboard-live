@@ -8945,6 +8945,7 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
     <div id="supplyLiveStamp" style="font-size:10.5px; font-weight:700; color:#94a3b8; background:rgba(56,189,248,0.07); border:1px solid rgba(56,189,248,0.25); border-radius:6px; padding:6px 10px; margin-bottom:10px; line-height:1.45;">
       ⚡ 현재가·등락률 실시간 연결 중 (/api/stock-live) — 외인·기관·연기금 순매수 금액은 KRX 장마감 확정치이며 실시간이 아닙니다.
     </div>
+    <div id="supBasisLine" style="font-size:10.5px;font-weight:800;color:#fbbf24;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.3);border-radius:6px;padding:6px 10px;margin-bottom:10px;line-height:1.5">📋 확정 수급 기준일 확인 중…</div>
     <div class="panel-box blue" style="border-color:#0284c7;">
       <div class="sec-head" style="border-bottom-color:#0284c7; color:#38bdf8;">
         <span>💰 수급 주도주 4대 핵심 분석 (시총 1,000억+ · 최소 50억+ 순매수)</span>
@@ -8954,7 +8955,7 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
       <!-- SUPPLY OVERVIEW BANNER -->
       <div style="background:#111827; border:1px solid #1e3a8a; border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:11.5px; color:#cbd5e1; line-height:1.45;">
         <strong style="color:#38bdf8;">⏱️ 당일 시간대별 수급 유지도 총평:</strong><br>
-        📋 거래소 확정 수급 기준일 2026-11-23(월) — 아래 카드의 외인·기관 금액은 그날 종가 × 순매수 주수입니다(장중 실시간 아님 · 확정 400종목 후보).<strong style="color:#fef08a;">시간별 수급 추이 바</strong>를 통해 장 막판까지 자금이 유지되었는지 즉시 확인하실 수 있습니다.
+        <span id="supOverviewNote">📋 카드의 기준일은 바로 위 <b>📋 확정 수급 기준일</b> 배지를 따릅니다 — 외인·기관 금액은 그날 종가 × 순매수 주수(거래소 확정치, 장중 실시간 아님)입니다. <strong style="color:#fef08a;">시간별 수급 추이 바</strong>를 통해 장 막판까지 자금이 유지되었는지 즉시 확인하실 수 있습니다.</span>
       </div>
 
       <!-- 📌 핀 고정 종목 전용 영역 — 오늘 확정 수급 목록 밖으로 나가도 이 탭에 남는다 (live-supply.js + strategy-pins.js) -->
@@ -8969,300 +8970,31 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
       <div class="supply-grid-4">
         <div class="panel-box" style="margin-bottom:0; background:#111827; border-color:#0284c7;">
           <div class="sec-head" style="border-bottom-color:#0284c7; color:#60a5fa; font-size:12.5px;">
-            <span>🌏 외국인 주도 순매수 (11/23 확정)</span>
-            <span class="sub">코스피·코스닥 외인 확정 순매수 상위 · 6종목</span>
+            <span id="supForeignHead">🌏 외국인 주도 순매수 (11/23 확정)</span>
+            <span class="sub">코스피·코스닥 외인 확정 순매수 상위 · <span id="supForeignCount">6종목</span></span>
           </div>
-          <!-- 삼성전자우 -->
-          <div class="supply-stock-card" data-code="005935" data-name="삼성전자우" onclick="openDetail('삼성전자우 [수급 1위]', '+0.14%', '외인 +388억', '【거래소 확정 2026-11-23(월)】 외국인 +388억 · 기관 -193억 · 개인 -196억.【종가】 144,500원 (+0.14%) · 당일 거래대금 5,892억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">삼성전자우</span><span class="ssc-price up">144,500원 (+0.14%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">외인 +388억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">115조 9,426억</span>
-            </div>
-            <div class="ssc-desc">외국인 +388억 · 기관 -193억 · 개인 -196억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- GS -->
-          <div class="supply-stock-card" data-code="078930" data-name="GS" onclick="openDetail('GS [수급 2위]', '-6.91%', '외인 +304억', '【거래소 확정 2026-11-23(월)】 외국인 +304억 · 기관 -95억 · 개인 -225억.【종가】 70,000원 (-6.91%) · 당일 거래대금 586억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">GS</span><span class="ssc-price down">70,000원 (-6.91%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">외인 +304억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">6조 5,027억</span>
-              <span class="s-badge streak">외인 3일 연속</span>
-            </div>
-            <div class="ssc-desc">외국인 +304억 · 기관 -95억 · 개인 -225억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- SK스퀘어 -->
-          <div class="supply-stock-card" data-code="402340" data-name="SK스퀘어" onclick="openDetail('SK스퀘어 [수급 3위]', '+2.07%', '외인 +231억', '【거래소 확정 2026-11-23(월)】 외국인 +231억 · 기관 +59억 · 개인 -270억.【종가】 691,000원 (+2.07%) · 당일 거래대금 4,340억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">SK스퀘어</span><span class="ssc-price up">691,000원 (+2.07%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">외인 +231억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">91조 1,595억</span>
-            </div>
-            <div class="ssc-desc">외국인 +231억 · 기관 +59억 · 개인 -270억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- 이수페타시스 -->
-          <div class="supply-stock-card" data-code="007660" data-name="이수페타시스" onclick="openDetail('이수페타시스 [수급 4위]', '+4.60%', '외인 +219억', '【거래소 확정 2026-11-23(월)】 외국인 +219억 · 기관 -109억 · 개인 -110억.【종가】 72,800원 (+4.60%) · 당일 거래대금 982억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">이수페타시스</span><span class="ssc-price up">72,800원 (+4.60%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">외인 +219억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">5조 3,442억</span>
-            </div>
-            <div class="ssc-desc">외국인 +219억 · 기관 -109억 · 개인 -110억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- 삼성SDI -->
-          <div class="supply-stock-card" data-code="006400" data-name="삼성SDI" onclick="openDetail('삼성SDI [수급 5위]', '-0.25%', '외인 +167억', '【거래소 확정 2026-11-23(월)】 외국인 +167억 · 기관 +29억 · 개인 -186억.【종가】 401,500원 (-0.25%) · 당일 거래대금 2,058억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">삼성SDI</span><span class="ssc-price down">401,500원 (-0.25%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">외인 +167억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">32조 3,551억</span>
-              <span class="s-badge streak">외인 2일 연속</span>
-            </div>
-            <div class="ssc-desc">외국인 +167억 · 기관 +29억 · 개인 -186억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- LG이노텍 -->
-          <div class="supply-stock-card" data-code="011070" data-name="LG이노텍" onclick="openDetail('LG이노텍 [수급 6위]', '-2.24%', '외인 +144억', '【거래소 확정 2026-11-23(월)】 외국인 +144억 · 기관 -46억 · 개인 -70억.【종가】 261,500원 (-2.24%) · 당일 거래대금 626억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">LG이노텍</span><span class="ssc-price down">261,500원 (-2.24%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">외인 +144억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">6조 1,883억</span>
-            </div>
-            <div class="ssc-desc">외국인 +144억 · 기관 -46억 · 개인 -70억 (확정 11/23 종가 기준)</div>
-          </div>
-
+          <div id="supForeignBuy"></div>
         </div>
         <div class="panel-box" style="margin-bottom:0; background:#111827; border-color:#0284c7;">
           <div class="sec-head" style="border-bottom-color:#0284c7; color:#60a5fa; font-size:12.5px;">
-            <span>🏢 기관 주도 순매수 (11/23 확정)</span>
-            <span class="sub">기관 확정 순매수 상위 · 6종목</span>
+            <span id="supOrganHead">🏢 기관 주도 순매수 (11/23 확정)</span>
+            <span class="sub">기관 확정 순매수 상위 · <span id="supOrganCount">6종목</span></span>
           </div>
-          <!-- 삼성전자 -->
-          <div class="supply-stock-card" data-code="005930" data-name="삼성전자" onclick="openDetail('삼성전자 [기관 1위]', '-1.37%', '기관 +1,194억', '【거래소 확정 2026-11-23(월)】 외국인 -82억 · 기관 +1,194억 · 개인 -1,217억.【종가】 180,600원 (-1.37%) · 당일 거래대금 34,494억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">삼성전자</span><span class="ssc-price down">180,600원 (-1.37%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">기관 +1,194억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">1,055조 8,379억</span>
-            </div>
-            <div class="ssc-desc">외국인 -82억 · 기관 +1,194억 · 개인 -1,217억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- 에이피알 -->
-          <div class="supply-stock-card" data-code="278470" data-name="에이피알" onclick="openDetail('에이피알 [기관 2위]', '+8.70%', '기관 +400억', '【거래소 확정 2026-11-23(월)】 외국인 -145억 · 기관 +400억 · 개인 -250억.【종가】 256,000원 (+8.70%) · 당일 거래대금 1,407억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">에이피알</span><span class="ssc-price up">256,000원 (+8.70%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">기관 +400억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">9조 5,842억</span>
-            </div>
-            <div class="ssc-desc">외국인 -145억 · 기관 +400억 · 개인 -250억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- 삼성전기 -->
-          <div class="supply-stock-card" data-code="009150" data-name="삼성전기" onclick="openDetail('삼성전기 [기관 3위]', '+2.97%', '기관 +389억', '【거래소 확정 2026-11-23(월)】 외국인 +34억 · 기관 +389억 · 개인 -418억.【종가】 797,000원 (+2.97%) · 당일 거래대금 7,059억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">삼성전기</span><span class="ssc-price up">797,000원 (+2.97%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">기관 +389억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">59조 5,309억</span>
-            </div>
-            <div class="ssc-desc">외국인 +34억 · 기관 +389억 · 개인 -418억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- 로보티즈 -->
-          <div class="supply-stock-card" data-code="108490" data-name="로보티즈" onclick="openDetail('로보티즈 [기관 4위]', '+6.85%', '기관 +224억', '【거래소 확정 2026-11-23(월)】 외국인 -46억 · 기관 +224억 · 개인 -167억.【종가】 249,500원 (+6.85%) · 당일 거래대금 979억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">로보티즈</span><span class="ssc-price up">249,500원 (+6.85%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">기관 +224억</span>
-              <span class="s-badge streak">코스닥</span>
-              <span class="s-badge gold">3조 6,604억</span>
-            </div>
-            <div class="ssc-desc">외국인 -46억 · 기관 +224억 · 개인 -167억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- 두산 -->
-          <div class="supply-stock-card" data-code="000150" data-name="두산" onclick="openDetail('두산 [기관 5위]', '+4.74%', '기관 +195억', '【거래소 확정 2026-11-23(월)】 외국인 -82억 · 기관 +195억 · 개인 -125억.【종가】 552,000원 (+4.74%) · 당일 거래대금 792억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">두산</span><span class="ssc-price up">552,000원 (+4.74%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">기관 +195억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">7조 8,591억</span>
-            </div>
-            <div class="ssc-desc">외국인 -82억 · 기관 +195억 · 개인 -125억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- 셀트리온 -->
-          <div class="supply-stock-card" data-code="068270" data-name="셀트리온" onclick="openDetail('셀트리온 [기관 6위]', '-4.93%', '기관 +193억', '【거래소 확정 2026-11-23(월)】 외국인 -55억 · 기관 +193억 · 개인 -129억.【종가】 202,500원 (-4.93%) · 당일 거래대금 916억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">셀트리온</span><span class="ssc-price down">202,500원 (-4.93%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">기관 +193억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">47조 62억</span>
-              <span class="s-badge streak">기관 3일 연속</span>
-            </div>
-            <div class="ssc-desc">외국인 -55억 · 기관 +193억 · 개인 -129억 (확정 11/23 종가 기준)</div>
-          </div>
-
+          <div id="supOrganBuy"></div>
         </div>
         <div class="panel-box" style="margin-bottom:0; background:#111827; border-color:#ef4444;">
           <div class="sec-head" style="border-bottom-color:#ef4444; color:#f87171; font-size:12.5px;">
-            <span>🚨 외국인 집중 순매도 (11/23 확정)</span>
-            <span class="sub">차익 매물 출회 경계 · 6종목</span>
+            <span id="supSellHead">🚨 외국인 집중 순매도 (11/23 확정)</span>
+            <span class="sub">차익 매물 출회 경계 · <span id="supSellCount">6종목</span></span>
           </div>
-          <!-- SK하이닉스 -->
-          <div class="supply-stock-card" data-code="000660" data-name="SK하이닉스" onclick="openDetail('SK하이닉스 [외인 순매도 1위]', '-1.08%', '외인 -1,852억', '【거래소 확정 2026-11-23(월)】 외국인 -1,852억 · 기관 -301억 · 개인 -1,725억.【종가】 1,101,000원 (-1.08%) · 당일 거래대금 42,480억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">SK하이닉스</span><span class="ssc-price down">1,101,000원 (-1.08%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#7f1d1d; color:#fecaca;">외인 -1,852억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">778조 1,858억</span>
-            </div>
-            <div class="ssc-desc">외국인 -1,852억 · 기관 -301억 · 개인 -1,725억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- 하나금융지주 -->
-          <div class="supply-stock-card" data-code="086790" data-name="하나금융지주" onclick="openDetail('하나금융지주 [외인 순매도 2위]', '-4.76%', '외인 -243억', '【거래소 확정 2026-11-23(월)】 외국인 -243억 · 기관 +187억 · 개인 +57억.【종가】 118,000원 (-4.76%) · 당일 거래대금 755억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">하나금융지주</span><span class="ssc-price down">118,000원 (-4.76%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#7f1d1d; color:#fecaca;">외인 -243억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">31조 7,519억</span>
-              <span class="s-badge streak">기관 2일 연속</span>
-            </div>
-            <div class="ssc-desc">외국인 -243억 · 기관 +187억 · 개인 +57억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- 레인보우로보틱스 -->
-          <div class="supply-stock-card" data-code="277810" data-name="레인보우로보틱스" onclick="openDetail('레인보우로보틱스 [외인 순매도 3위]', '+0.98%', '외인 -236억', '【거래소 확정 2026-11-23(월)】 외국인 -236억 · 기관 +129억 · 개인 +106억.【종가】 412,000원 (+0.98%) · 당일 거래대금 829억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">레인보우로보틱스</span><span class="ssc-price up">412,000원 (+0.98%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#7f1d1d; color:#fecaca;">외인 -236억</span>
-              <span class="s-badge streak">코스닥</span>
-              <span class="s-badge gold">7조 9,927억</span>
-              <span class="s-badge streak">기관 5일 연속</span>
-            </div>
-            <div class="ssc-desc">외국인 -236억 · 기관 +129억 · 개인 +106억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- NAVER -->
-          <div class="supply-stock-card" data-code="035420" data-name="NAVER" onclick="openDetail('NAVER [외인 순매도 4위]', '-6.68%', '외인 -195억', '【거래소 확정 2026-11-23(월)】 외국인 -195억 · 기관 -496억 · 개인 +688억.【종가】 150,800원 (-6.68%) · 당일 거래대금 2,272억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">NAVER</span><span class="ssc-price down">150,800원 (-6.68%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#7f1d1d; color:#fecaca;">외인 -195억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">22조 9,407억</span>
-            </div>
-            <div class="ssc-desc">외국인 -195억 · 기관 -496억 · 개인 +688억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- KB금융 -->
-          <div class="supply-stock-card" data-code="105560" data-name="KB금융" onclick="openDetail('KB금융 [외인 순매도 5위]', '-4.86%', '외인 -182억', '【거래소 확정 2026-11-23(월)】 외국인 -182억 · 기관 +58억 · 개인 +122억.【종가】 145,000원 (-4.86%) · 당일 거래대금 1,689억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">KB금융</span><span class="ssc-price down">145,000원 (-4.86%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#7f1d1d; color:#fecaca;">외인 -182억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">51조 4,297억</span>
-              <span class="s-badge streak">기관 2일 연속</span>
-            </div>
-            <div class="ssc-desc">외국인 -182억 · 기관 +58억 · 개인 +122억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- 주성엔지니어링 -->
-          <div class="supply-stock-card" data-code="036930" data-name="주성엔지니어링" onclick="openDetail('주성엔지니어링 [외인 순매도 6위]', '+0.48%', '외인 -158억', '【거래소 확정 2026-11-23(월)】 외국인 -158억 · 기관 +51억 · 개인 +45억.【종가】 145,800원 (+0.48%) · 당일 거래대금 2,379억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">주성엔지니어링</span><span class="ssc-price up">145,800원 (+0.48%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#7f1d1d; color:#fecaca;">외인 -158억</span>
-              <span class="s-badge streak">코스닥</span>
-              <span class="s-badge gold">6조 7,769억</span>
-            </div>
-            <div class="ssc-desc">외국인 -158억 · 기관 +51억 · 개인 +45억 (확정 11/23 종가 기준)</div>
-          </div>
-
+          <div id="supForeignSell"></div>
         </div>
         <div class="panel-box" style="margin-bottom:0; background:#111827; border-color:#0284c7;">
           <div class="sec-head" style="border-bottom-color:#0284c7; color:#60a5fa; font-size:12.5px;">
-            <span>🏛️ 외인·기관 동반 순매수 (11/23 확정)</span>
-            <span class="sub">양 주체 동반 매수 · 6종목</span>
+            <span id="supDualHead">🏛️ 외인·기관 동반 순매수 (11/23 확정)</span>
+            <span class="sub">양 주체 동반 매수 · <span id="supDualCount">6종목</span></span>
           </div>
-          <!-- 삼성전기 -->
-          <div class="supply-stock-card" data-code="009150" data-name="삼성전기" onclick="openDetail('삼성전기 [동반 1위]', '+2.97%', '외인 +34억 · 기관 +389억', '【거래소 확정 2026-11-23(월)】 외국인 +34억 · 기관 +389억 · 개인 -418억.【종가】 797,000원 (+2.97%) · 당일 거래대금 7,059억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">삼성전기</span><span class="ssc-price up">797,000원 (+2.97%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">외인 +34억 · 기관 +389억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">59조 5,309억</span>
-            </div>
-            <div class="ssc-desc">외국인 +34억 · 기관 +389억 · 개인 -418억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- SK스퀘어 -->
-          <div class="supply-stock-card" data-code="402340" data-name="SK스퀘어" onclick="openDetail('SK스퀘어 [동반 2위]', '+2.07%', '외인 +231억 · 기관 +59억', '【거래소 확정 2026-11-23(월)】 외국인 +231억 · 기관 +59억 · 개인 -270억.【종가】 691,000원 (+2.07%) · 당일 거래대금 4,340억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">SK스퀘어</span><span class="ssc-price up">691,000원 (+2.07%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">외인 +231억 · 기관 +59억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">91조 1,595억</span>
-            </div>
-            <div class="ssc-desc">외국인 +231억 · 기관 +59억 · 개인 -270억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- 삼성SDI -->
-          <div class="supply-stock-card" data-code="006400" data-name="삼성SDI" onclick="openDetail('삼성SDI [동반 3위]', '-0.25%', '외인 +167억 · 기관 +29억', '【거래소 확정 2026-11-23(월)】 외국인 +167억 · 기관 +29억 · 개인 -186억.【종가】 401,500원 (-0.25%) · 당일 거래대금 2,058억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">삼성SDI</span><span class="ssc-price down">401,500원 (-0.25%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">외인 +167억 · 기관 +29억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">32조 3,551억</span>
-              <span class="s-badge streak">외인 2일 연속</span>
-            </div>
-            <div class="ssc-desc">외국인 +167억 · 기관 +29억 · 개인 -186억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- 현대차 -->
-          <div class="supply-stock-card" data-code="005380" data-name="현대차" onclick="openDetail('현대차 [동반 4위]', '-2.55%', '외인 +35억 · 기관 +120억', '【거래소 확정 2026-11-23(월)】 외국인 +35억 · 기관 +120억 · 개인 -154억.【종가】 248,500원 (-2.55%) · 당일 거래대금 836억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">현대차</span><span class="ssc-price down">248,500원 (-2.55%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">외인 +35억 · 기관 +120억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">50조 5,614억</span>
-              <span class="s-badge streak">외인 5일 연속</span>
-            </div>
-            <div class="ssc-desc">외국인 +35억 · 기관 +120억 · 개인 -154억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- LS ELECTRIC -->
-          <div class="supply-stock-card" data-code="010120" data-name="LS ELECTRIC" onclick="openDetail('LS ELECTRIC [동반 5위]', '+2.10%', '외인 +68억 · 기관 +24억', '【거래소 확정 2026-11-23(월)】 외국인 +68억 · 기관 +24억 · 개인 -91억.【종가】 112,000원 (+2.10%) · 당일 거래대금 655억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">LS ELECTRIC</span><span class="ssc-price up">112,000원 (+2.10%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">외인 +68억 · 기관 +24억</span>
-              <span class="s-badge streak">코스피</span>
-              <span class="s-badge gold">16조 8,000억</span>
-            </div>
-            <div class="ssc-desc">외국인 +68억 · 기관 +24억 · 개인 -91억 (확정 11/23 종가 기준)</div>
-          </div>
-
-          <!-- 안랩 -->
-          <div class="supply-stock-card" data-code="053800" data-name="안랩" onclick="openDetail('안랩 [동반 6위]', '+3.06%', '외인 +58억 · 기관 +25억', '【거래소 확정 2026-11-23(월)】 외국인 +58억 · 기관 +25억 · 개인 -85억.【종가】 114,500원 (+3.06%) · 당일 거래대금 500억.【계산】 순매수 주수 × 그날 종가 ÷ 1억 (네이버 투자자별 매매동향)', '확정 종가 등락률(2026-11-23(월))', '당일 순매수(확정)')">
-            <div class="ssc-top"><span class="ssc-name">안랩</span><span class="ssc-price up">114,500원 (+3.06%)</span></div>
-            <div class="ssc-badges">
-              <span class="s-badge net" style="background:#065f46; color:#6ee7b7;">외인 +58억 · 기관 +25억</span>
-              <span class="s-badge streak">코스닥</span>
-              <span class="s-badge gold">1조 2,740억</span>
-              <span class="s-badge streak">기관 3일 연속</span>
-            </div>
-            <div class="ssc-desc">외국인 +58억 · 기관 +25억 · 개인 -85억 (확정 11/23 종가 기준)</div>
-          </div>
-
+          <div id="supDualBuy"></div>
         </div>
 
       </div>
@@ -17775,6 +17507,8 @@ function openDetail(title, v1, v2, desc, label1, label2) {
           }
         }
 
+        /* 2026-12-04 — 핫스왑 전 접힘 상태를 찍어 두고 교체 뒤 그대로 되돌린다 */
+        var __csnap = (typeof window.__collapseSnapshot === 'function') ? window.__collapseSnapshot() : null;
         for (var j = 0; j < tabIds.length; j++) {
           var curTab = document.getElementById(tabIds[j]);
           var newTab = doc.getElementById(tabIds[j]);
@@ -17800,6 +17534,8 @@ function openDetail(title, v1, v2, desc, label1, label2) {
           }
         }
 
+        if (__csnap && typeof window.__collapseRestore === 'function') { try { window.__collapseRestore(__csnap); } catch (eCs) {} }
+        window.__collapseSwapped = true;
         if (keepTlOpen) {
           try {
             var tbNew = document.getElementById('tlBox');
@@ -24604,6 +24340,222 @@ window.BijoongTab = {
 window.addEventListener('DOMContentLoaded', function(){
   if (window.HourlyPulse) window.HourlyPulse.mount({ mount: 'hourlyPulse' });
 });
+</script>
+<style id="collapseUxCss">
+/* ===================================================================
+   2026-12-04 — 접기/펼치기 전수 수리 (1/3): 모바일 터치 영역
+   · 기존 버튼은 45×21px 로 손가락으로 누르면 빗나가기 쉬웠다.
+   · 최소 52×32px + 6/12px 패딩 + touch-action:manipulation 으로 넓힌다.
+   · 시각적 크기만 키우고 글자·색은 그대로 둔다.
+   =================================================================== */
+.op-toggle,.pm-toggle,.se-toggle,.hf-toggle,.tl-toggle,
+#tabKkangto .kk-col-b,#tabKkangto .kk-col-b{
+  min-height:32px; min-width:52px; padding:6px 12px; box-sizing:border-box;
+  display:inline-flex; align-items:center; justify-content:center;
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  position:relative; z-index:2; line-height:1.2;
+}
+.hb-fold-h{min-height:32px; touch-action:manipulation;}
+@media (max-width:430px){
+  .op-toggle,.pm-toggle,.se-toggle,.hf-toggle,.tl-toggle,
+  #tabKkangto .kk-col-b{padding:6px 10px;}
+}
+</style>
+<script id="collapseRouter">
+/* ===================================================================
+   2026-12-04 — 접기/펼치기 전수 수리 (2/3): 클릭 위임(핫스왑 내성)
+   원인: 20초 실시간 갱신이 아니라 '배포 핫스왑'(applyHotSwap)이
+         탭 innerHTML 을 통째로 갈아끼우면서, addEventListener 로
+         붙여 둔 버튼(pm·se·op·ih·hb·fk·cp)의 핸들러가 사라지고
+         접힘 클래스도 정적 HTML 기본값(펼침)으로 되돌아갔다.
+         → 새로고침 전까지 '접기'를 눌러도 아무 일이 없었다.
+   해결: 버튼 클릭을 문서 단일 위임(캡처 1회)으로 처리한다.
+         노드가 갈아끼워져도 문서 리스너는 살아 있으므로 항상 동작한다.
+   =================================================================== */
+(function () {
+  'use strict';
+  if (window.__collapseRouterReady) return;
+  window.__collapseRouterReady = true;
+
+  var MAP = {
+    pmToggleBtn: { box: 'premarketRadarBox', cls: 'pm-collapsed', ls: null },
+    seToggleBtn: { box: 'stockeasySnap',     cls: 'collapsed',    ls: null },
+    opToggleBtn: { box: 'openingPicksBox',   cls: 'collapsed',    ls: null },
+    ihToggleBtn: { box: 'intradayHongBox',   cls: 'collapsed',    ls: 'intradayHongCollapsed' },
+    hbToggleBtn: { box: 'hamburgerBox',      cls: 'collapsed',    ls: 'hamburgerCollapsed' },
+    fkToggleBtn: { box: 'fkZoneBox',         cls: 'collapsed',    ls: 'fkZoneCollapsed' },
+    cpToggleBtn: { box: 'closingPicksBox',   cls: 'collapsed',    ls: null }
+  };
+  /* 엔진이 공개한 토글을 먼저 쓴다 — 내부 상태 변수(pmCollapsed 등)까지
+     같이 뒤집혀야 15초 폴링·장 개시 시점에 화면이 되돌아가지 않는다. */
+  var ENGINE = {
+    pmToggleBtn: 'pmToggleRadar',
+    seToggleBtn: 'toggleStockeasySnap',
+    opToggleBtn: 'openPicksToggle',
+    hfToggleBtn: 'hfToggle',
+    tlToggleBtn: 'tlToggle'
+  };
+
+  function paint(btn, col) {
+    if (!btn) return;
+    btn.textContent = col ? '펼치기' : '접기';
+    btn.setAttribute('aria-expanded', col ? 'false' : 'true');
+  }
+
+  function generic(id) {
+    var m = MAP[id];
+    if (!m) return false;
+    var box = document.getElementById(m.box);
+    var btn = document.getElementById(id);
+    if (!box || !btn) return false;
+    var col = box.classList.toggle(m.cls);
+    paint(btn, col);
+    if (m.ls) { try { localStorage.setItem(m.ls, col ? '1' : '0'); } catch (e) {} }
+    /* 접힘 요약줄이 있는 박스는 즉시 한 줄을 채워 준다 */
+    if (id === 'pmToggleBtn' && col) {
+      var line = document.getElementById('pmCollapsedLine');
+      if (line && !line.textContent.trim()) line.innerHTML = '<b>접힘 요약</b> · 펼치면 실시간 3트랙이 열립니다';
+    }
+    if (id === 'cpToggleBtn') { try { if (window.ClosingPicks && window.ClosingPicks.render) window.ClosingPicks.render(); } catch (e) {} }
+    return true;
+  }
+
+  function handle(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    /* ① 접기/펼치기 버튼 (pm·se·op·ih·hb·fk·cp·hf·tl) */
+    var btn = t.closest('#pmToggleBtn,#seToggleBtn,#opToggleBtn,#ihToggleBtn,#hbToggleBtn,#fkToggleBtn,#cpToggleBtn,#hfToggleBtn,#tlToggleBtn');
+    if (btn && btn.id) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var fn = ENGINE[btn.id];
+      if (fn && typeof window[fn] === 'function') { try { window[fn](); return; } catch (e) {} }
+      if (generic(btn.id)) return;
+      return;
+    }
+
+    /* ② 깡토 ①② 박스 — 헤더 전체와 '▲ 접기' 버튼 둘 다 */
+    var kkBtn = t.closest('#tabKkangto .kk-col-b');
+    var kkHead = t.closest('#tabKkangto .kk-sec[data-kkc] .kk-sec-h');
+    if (kkBtn || kkHead) {
+      var sec = t.closest('.kk-sec[data-kkc]') || (kkBtn && kkBtn.closest('.kk-sec'));
+      if (sec) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var key = sec.getAttribute('data-kkc');
+        var col = sec.classList.toggle('kk-collapsed');
+        var b2 = sec.querySelector('.kk-col-b');
+        if (b2) b2.textContent = col ? '▼ 펼치기' : '▲ 접기';
+        sec.setAttribute('data-kkcol', col ? '1' : '0');
+        try {
+          var st = JSON.parse(localStorage.getItem('kk_col_state_v1') || '{}') || {};
+          st[key] = col;
+          localStorage.setItem('kk_col_state_v1', JSON.stringify(st));
+        } catch (e) {}
+        return;
+      }
+    }
+
+    /* ③ 햄버거 박스 안 '📖 매매원칙 보기' */
+    var pb = t.closest('#hbPrincipleBtn');
+    if (pb) {
+      var pbody = document.getElementById('hbPrincipleBody');
+      if (!pbody) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      var open = pbody.hidden;
+      pbody.hidden = !open;
+      pb.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var hint = document.getElementById('hbPrincipleHint');
+      if (hint) hint.textContent = open ? '접기 ▴' : '펼치기 ▾';
+      return;
+    }
+
+    /* ④ 🆕 신규상장주 카드 — 배포 핫스왑 뒤에는 모듈이 옛 노드를 붙들고 있어
+          inline 핸들러가 새 카드를 접지 못한다. 교체가 있었으면 직접 토글한다.
+          (핫스왑 전에는 모듈이 st.touched 까지 관리하므로 건드리지 않는다) */
+    if (window.__collapseSwapped) {
+      var ih = t.closest('#ipoThemeHead');
+      if (ih) {
+        var card = document.getElementById('ipoThemeCard');
+        if (!card) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        var c = card.getAttribute('data-collapsed') !== '0';
+        card.setAttribute('data-collapsed', c ? '0' : '1');
+        ih.setAttribute('aria-expanded', c ? 'true' : 'false');
+        return;
+      }
+      var wb = t.closest('#watchBox .watch-head');
+      if (wb) {
+        var wbox = document.getElementById('watchBox');
+        if (!wbox) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        var wc = wbox.classList.toggle('collapsed');
+        wb.setAttribute('aria-expanded', wc ? 'false' : 'true');
+        try { localStorage.setItem('themeWatchCollapsed', wc ? '1' : '0'); } catch (e) {}
+        return;
+      }
+    }
+  }
+  document.addEventListener('click', handle, true);
+
+  /* ---------- 접힘 상태 스냅샷 / 복원 (핫스왑이 부른다) ---------- */
+  window.__collapseSnapshot = function () {
+    var out = { boxes: {}, kk: {} };
+    Object.keys(MAP).forEach(function (id) {
+      var m = MAP[id];
+      var el = document.getElementById(m.box);
+      if (el) out.boxes[m.box] = el.classList.contains(m.cls);
+    });
+    var wb = document.getElementById('watchBox');
+    if (wb) out.watch = wb.classList.contains('collapsed');
+    var ip = document.getElementById('ipoThemeCard');
+    if (ip) out.ipo = ip.getAttribute('data-collapsed') === '0';
+    document.querySelectorAll('#tabKkangto .kk-sec[data-kkc]').forEach(function (s) {
+      out.kk[s.getAttribute('data-kkc')] = s.classList.contains('kk-collapsed');
+    });
+    return out;
+  };
+  window.__collapseRestore = function (snap) {
+    if (!snap) return;
+    Object.keys(MAP).forEach(function (id) {
+      var m = MAP[id];
+      var box = document.getElementById(m.box);
+      var btn = document.getElementById(id);
+      if (!box) return;
+      var col = !!snap.boxes[m.box];
+      box.classList.toggle(m.cls, col);
+      paint(btn, col);
+    });
+    if (typeof snap.watch === 'boolean') {
+      var wb = document.getElementById('watchBox');
+      if (wb) {
+        wb.classList.toggle('collapsed', snap.watch);
+        var wh = wb.querySelector('.watch-head');
+        if (wh) wh.setAttribute('aria-expanded', snap.watch ? 'false' : 'true');
+      }
+    }
+    if (typeof snap.ipo === 'boolean') {
+      var ip = document.getElementById('ipoThemeCard');
+      if (ip) {
+        ip.setAttribute('data-collapsed', snap.ipo ? '0' : '1');
+        var ih = document.getElementById('ipoThemeHead');
+        if (ih) ih.setAttribute('aria-expanded', snap.ipo ? 'true' : 'false');
+      }
+    }
+    Object.keys(snap.kk || {}).forEach(function (k) {
+      var sec = document.querySelector('#tabKkangto .kk-sec[data-kkc="' + k + '"]');
+      if (!sec) return;
+      var col = !!snap.kk[k];
+      sec.classList.toggle('kk-collapsed', col);
+      var b = sec.querySelector('.kk-col-b');
+      if (b) b.textContent = col ? '▼ 펼치기' : '▲ 접기';
+    });
+  };
+})();
 </script>
 </body>
 </html>
