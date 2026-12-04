@@ -182,6 +182,32 @@ def static_checks():
           'STATIC 콘텐츠·수익화팀 창작 앱 바로가기(AURA·이모티콘·쇼츠)')
     check('8부서' in h and '7부서' not in h, 'STATIC 화면 문구 7부서→8부서')
 
+    # 🧠 자연어 의도 라우터 · 매주 반복 · 확인 배지 · 빠른 칩 (2026-12-04)
+    check('function extractIntentWithAI' in fc3 and 'AI_INTENT_SCHEMAS' in fc3 and 'normalizeAIIntent' in fc3,
+          'STATIC AI 의도 라우터(extractIntentWithAI · 스키마 · 정규화)')
+    check("b && b.natural === false" in fc3, 'STATIC 버튼·루틴은 AI 라우터 통과(natural:false)')
+    check("'aiintent:'" in fc3, 'STATIC AI 의도 결과 캐시(3분)')
+    check('function weekdayOfText' in fc3 and '욜' in fc3, 'STATIC 요일 축약(목욜) 해석')
+    check('const REPEAT_WEEKS = 8' in fc3 and '매주 ' in fc3 and 'repeatWeekly: true' in fc3,
+          'STATIC 매주 ○요일 반복 파서(REPEAT_WEEKS=8)')
+    check('function bridgeAddEvents' in fc3 and 'added.items' in fc3, 'STATIC 반복 일정 구글 브릿지 다건 전달(bridgeAddEvents)')
+    check("function newWorkEvent" in fc3 and "src: 'fox-company'" in fc3, 'STATIC 대시보드 일정 항목 src=fox-company')
+    check('지금 업무 대시보드에 바로 넣기' in a and '확인 대기 (아직 저장 안 됨)' in a and '실제 저장 완료' in a,
+          'STATIC 확인 대기 배지 · [✅ 지금 업무 대시보드에 바로 넣기] 버튼')
+    check('function confirmInsert' in a and 'action: \'write\'' in a and 'confirmAction: true' in a,
+          'STATIC 바로 넣기 버튼이 확인 게이트 넘어 바로 등록(confirmInsert)')
+    check("'⚡ 빠른 수정 — 누르면 바로 재실행'" in a and 'QUICK_CHIPS' in a and 'chip-q' in a,
+          'STATIC 결과 밑 빠른 수정 칩(QUICK_CHIPS)')
+    check("state.typed = true" in a and "extra.natural = !!state.typed" in a,
+          'STATIC 타이핑한 지시만 AI 라우터(input → state.typed)')
+    check('function lastArtifactContext' in fc3 and 'contextToPrompt' in fc3 and '[직전 산출물' in fc3,
+          'STATIC 부서 직전 산출물 맥락 연결(lastArtifactContext · contextToPrompt)')
+    check("aiIntentFor('secretary', text, b)" in fc3 and "const aiIntent = await aiIntentFor(dept.key, task, b)" in fc3,
+          'STATIC 비서 쓰기·dept_add 경로에 AI 의도 주입')
+    check("aiIntentFor('secretary', text, b)" in fc3, 'STATIC dept_add 게이트에 AI 의도 주입')
+    check("aiIntent.action === 'add_event'" in fc3, 'STATIC AI가 add_event/add_todo로 분류하면 지시어 달라도 등록')
+    check("rAi.type === '배송형' || rAi.type === '방문형'" in fc3, 'STATIC 체험단 · AI 의도 유형 필터 적용')
+
 
 # ────────────────────────────── UNIT ──────────────────────────────
 def find_node():
@@ -429,6 +455,48 @@ def unit_review_conditions():
     check('얼굴은 사진에 담지 않고' in al, 'UNIT 체험단 · 신청 한마디에 얼굴 미노출 반영')
 
 
+def unit_secretary_weekly():
+    """🗓️ 비서 반복 일정 + 실쓰기 — '매주 목요일 … 넣어줘' 미리보기(0건) → 실쓰기 8건 → 재시도 중복 → AI 의도 폴백."""
+    d = _run_unit_case('secretary')
+    if not d:
+        return
+    dry = d.get('dry') or {}
+    check(dry.get('ok') and dry.get('dry') and dry.get('repeatWeekly') and dry.get('weekday') == 4,
+          'UNIT 비서 · 매주 목요일 반복 인식(weekday=4)', json.dumps(dry, ensure_ascii=False)[:90])
+    check(dry.get('count') == 8, 'UNIT 비서 · 미리보기 8주치 안내', '%s회' % dry.get('count'))
+    check('매주 목요일 (총 8회' in (dry.get('message') or ''), 'UNIT 비서 · 안내 문구 형식', (dry.get('message') or '')[:60])
+    check(dry.get('needsConfirm') is True, 'UNIT 비서 · 미리보기에 확인 요청 플래그')
+    check(d.get('dryPuts') == 0, 'UNIT 비서 · 미리보기는 0건 쓰기(dry)', 'puts=%s' % d.get('dryPuts'))
+    real = d.get('real') or {}
+    ev = d.get('evAfter') or []
+    check(real.get('ok') and real.get('inserted') == 8 and len(ev) == 8,
+          'UNIT 비서 · 실쓰기 8건(업무 대시보드 doc.ev)', 'ids=%s nid=%s' % ((real.get('ids') or [])[:2], d.get('docNid')))
+    dates = [e.get('date') for e in ev]
+    check(len(set(dates)) == 8 and all(dates[i + 1] > dates[i] for i in range(7)),
+          'UNIT 비서 · 8주 연속 날짜(중복 없이 오름차순)', ','.join(dates[:3]) + '…')
+    check(all((e.get('src') or '') == 'fox-company' for e in ev), 'UNIT 비서 · 모든 건 src=fox-company')
+    again = d.get('again') or {}
+    check(again.get('dup') is True and again.get('ok'), 'UNIT 비서 · 재시도는 8회 모두 중복(dup)', (again.get('message') or '')[:44])
+    parse = d.get('parse') or {}
+    check(parse.get('date') == d.get('expectFirst') and parse.get('weekday') == 4,
+          'UNIT 비서 · 목욜 축약·가장 가까운 목요일', json.dumps(parse, ensure_ascii=False))
+    check(parse.get('time') == '02:00', 'UNIT 비서 · 오전/오후 없는 2시는 02:00(규칙 유지)', str(parse.get('time')))
+    ai_ok = d.get('aiOk') or {}
+    check(ai_ok.get('ok') and (ai_ok.get('intent') or {}).get('repeatWeekly') is True and (ai_ok.get('intent') or {}).get('weekday') == 4,
+          'UNIT AI 의도 · 비서 repeatWeekly·weekday 구조화', json.dumps(ai_ok.get('intent') or {}, ensure_ascii=False)[:90])
+    wa = d.get('withAi') or {}
+    check(wa.get('time') == '14:00' and wa.get('repeatWeekly') is True,
+          'UNIT AI 의도 · AI 값이 규칙 파싱보다 우선(2시→14:00)', str(wa.get('time')))
+    check(not (d.get('aiFail') or {}).get('ok'), 'UNIT AI 의도 · 실패 시 규칙 폴백 경로 열림', str((d.get('aiFail') or {}).get('reason')))
+    check((d.get('planAi') or {}).get('by') == 'gemini' and (d.get('planAi') or {}).get('n') == 3,
+          'UNIT AI 의도 · 리서치 topic_blog 우선 적용', json.dumps(d.get('planAi')))
+    check((d.get('newsAi') or {}).get('by') == 'gemini' and (d.get('newsAi') or {}).get('q') == '경제 재테크',
+          'UNIT AI 의도 · 기사 목록 키워드 구조화', json.dumps(d.get('newsAi'), ensure_ascii=False))
+    ri = d.get('riAi') or {}
+    check(ri.get('wantN') == 8 and ri.get('type') == '배송형' and ri.get('faceFree') is True,
+          'UNIT 체험단 · 구어체(8개만·얼굴 안나오는) 규칙 파싱', json.dumps(ri, ensure_ascii=False))
+
+
 # ────────────────────────────── E2E ──────────────────────────────
 def make_report(dept, head):
     return {
@@ -483,6 +551,18 @@ class ApiMock:
                 return
             head = self.writes.pop(0) if self.writes else NEW_HEAD
             rep = make_report(body.get('dept') or 'content', head)
+            if body.get('dept') == 'secretary':
+                if body.get('confirmAction'):
+                    rep['inserted'] = {'ok': True, 'kind': 'event', 'count': 8, 'message': '매주 목요일 8회를 업무 대시보드에 넣었습니다(2026-12-10 ~ 2027-01-28)',
+                                       'item': {'id': 401, 'date': '2026-12-10', 'time': '10:00', 'title': '주간회의'},
+                                       'items': [{'id': 400 + i, 'date': '2026-12-%02d' % (9 + i), 'time': '10:00', 'title': '주간회의'} for i in range(1, 9)],
+                                       'repeatWeekly': True, 'weekday': 4, 'dates': ['2026-12-10', '2027-01-28']}
+                elif '매주' in (body.get('task') or ''):
+                    rep['inserted'] = {'ok': True, 'dry': True, 'needsConfirm': True, 'kind': 'event', 'repeatWeekly': True, 'weekday': 4, 'count': 8,
+                                       'dates': ['2026-12-10', '2026-12-17', '2026-12-24', '2026-12-31', '2027-01-07', '2027-01-14', '2027-01-21', '2027-01-28'],
+                                       'dupDates': [], 'title': '주간회의', 'time': '10:00',
+                                       'item': {'date': '2026-12-10', 'time': '10:00', 'title': '주간회의'},
+                                       'message': '확인 대기 — 매주 목요일 (총 8회, 첫 날짜 2026-12-10 ~ 2027-01-28) 10:00 주간회의'}
             if body.get('dept') == 'review':
                 rep['picks'] = [{'title': '테스트 캠페인 A', 'platform': '레뷰', 'deadline': '2026-12-10', 'dday': 'D-6',
                                  'applyLine': '얼굴은 사진에 담지 않고, 직접 써 본 점만 솔직하게 쓰겠습니다.',
@@ -939,6 +1019,63 @@ def e2e(url, shot):
         ov2 = page.evaluate('() => ({sw: document.documentElement.scrollWidth, iw: window.innerWidth})')
         check(ov2['sw'] <= ov2['iw'] + 2, 'E2E 400px 전광판·빌더 포함 가로 넘침 없음', str(ov2))
 
+        # ── 9) 🗓️ 비서 매주 반복 · 확인 대기 배지 · 바로 넣기 버튼 · 빠른 수정 칩 · 도구 근거 (2026-12-04) ──
+        page.set_viewport_size({'width': 1280, 'height': 1000})
+        page.click('#tab-ask')
+        page.click('#pills button:has-text("비서")')
+        page.wait_for_timeout(250)
+        # 9-1) 미리보기(확인 대기) — 8주치 안내 · 0건 쓰기
+        mock.writes = []
+        page.fill('#taskInput', '매주 목요일 오전 10시 주간회의 넣어줘')
+        page.click('#runBtn')
+        check(wait_for(lambda: '확인 대기 (아직 저장 안 됨)' in text(page, '#reportBox'), 20),
+              'E2E 비서 · ⏳ 확인 대기 (아직 저장 안 됨) 배지 표시', text(page, '#reportBox')[:50].replace('\n', ' '))
+        check('총 8회' in text(page, '#reportBox'), 'E2E 비서 · 미리보기에 8주치 안내',
+              text(page, '#reportBox').replace('\n', ' ')[:80])
+        big = page.locator('#reportBox button:has-text("지금 업무 대시보드에 바로 넣기")')
+        check(big.count() == 1, 'E2E 비서 · [✅ 지금 업무 대시보드에 바로 넣기] 버튼 1개', str(big.count()))
+        bb = big.first.bounding_box()
+        check(bb and bb['height'] >= 44 and bb['width'] >= 260, 'E2E 비서 · 넣기 버튼 큼직(400px 에서도 누름)',
+              'w=%s h=%s' % (bb and round(bb['width']), bb and round(bb['height'])))
+        # 9-2) 바로 넣기 클릭 → 실제 저장 완료 배지 전환
+        big.first.click()
+        check(wait_for(lambda: '실제 저장 완료' in text(page, '#reportBox'), 25),
+              'E2E 비서 · 클릭 1번에 실등록 → ✅ 실제 저장 완료 배지 전환', text(page, '#reportBox').replace('\n', ' ')[:70])
+        done = text(page, '#reportBox')
+        check('8건' in done or '8회' in done, 'E2E 비서 · 저장 완료에 건수 표시', done.replace('\n', ' ')[:80])
+        check('확인 대기 (아직 저장 안 됨)' not in done, 'E2E 비서 · 완료 후 대기 배지 사라짐')
+        check('work_dashboard_v3 8건 저장 완료' in text(page, '#reportBox'),
+              'E2E 비서 · 도구 근거 배지(work_dashboard_v3 8건)', text(page, '#reportBox').replace('\n', ' ')[-160:])
+
+        # 9-3) ⚡ 빠른 수정 칩 — 비서팀 결과 아래 칩 · 클릭 시 규칙 기반 즉시 재실행
+        check(page.locator('#reportBox button.chip-q').count() >= 1, 'E2E 비서 · ⚡ 빠른 수정 칩 표시',
+              str(page.locator('#reportBox button.chip-q').count()))
+        wq = mock.write_count
+        page.locator('#reportBox button.chip-q').first.click()
+        check(wait_pump(page, lambda: mock.write_count > wq, 15), 'E2E 비서 · 칩 클릭 → 재실행(다시 타이핑 없이)')
+        check(mock.last_dept == 'secretary', 'E2E 비서 · 칩 재실행 대상 = 비서팀', mock.last_dept)
+        wait_for(lambda: not page.is_disabled('#runBtn'), 15)
+
+        # 9-4) 모바일 400px — 대기 카드가 화면에 들어오고 버튼이 눌린다(다음 지시에서 확인)
+        page.set_viewport_size({'width': 400, 'height': 884})
+        page.wait_for_timeout(300)
+        page.fill('#taskInput', '매주 수요일 21시 팀스탠드업 넣어줘')
+        page.click('#runBtn')
+        check(wait_for(lambda: '확인 대기 (아직 저장 안 됨)' in text(page, '#reportBox'), 20),
+              'E2E 비서(400px) · 대기 배지 표시')
+        big2 = page.locator('#reportBox button:has-text("지금 업무 대시보드에 바로 넣기")')
+        check(big2.count() == 1, 'E2E 비서(400px) · 넣기 버튼 존재')
+        big2.first.scroll_into_view_if_needed()
+        page.wait_for_timeout(250)
+        b2 = big2.first.bounding_box()
+        check(b2 is not None and -5 <= b2['y'] <= 884 and b2['height'] >= 44,
+              'E2E 비서(400px) · 버튼이 화면 안 · 44px 이상', 'y=%s h=%s' % (b2 and round(b2['y']), b2 and round(b2['height'])))
+        page.screenshot(path=shot.replace('.png', '_weekly_m.png'))
+        ok('E2E 비서 반복 일정 모바일(400) 스크린샷', shot.replace('.png', '_weekly_m.png'))
+        big2.first.click()
+        check(wait_for(lambda: '실제 저장 완료' in text(page, '#reportBox'), 25),
+              'E2E 비서(400px) · 바로 넣기 → 실제 저장 완료', text(page, '#reportBox').replace('\n', ' ')[:70])
+
         # ⑤ 스크린샷 — PC 1280 · 모바일 400 (후보 패널은 콘텐츠팀에서)
         page.set_viewport_size({'width': 1280, 'height': 1000})
         page.click('#pills button:has-text("콘텐츠")')
@@ -1024,6 +1161,7 @@ def main():
     unit_research_product_blogs()
     unit_review_conditions()
     unit_topic_research()
+    unit_secretary_weekly()
 
     srv = None
     target = url

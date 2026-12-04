@@ -82,7 +82,7 @@
     rules: {}, bridge: '', bridgeKey: '', busy: {}, reports: {}, lastError: {}, mode: 'new',
     startedAt: Date.now(), officeAt: '', hover: null, bubble: null, bubbleUntil: 0,
     lastTask: {}, lastResult: {}, lastTaskAt: {}, resultAt: {}, jobId: {}, resultJob: {}, jobSeq: 0,
-    lastErrorAt: {}, connErr: {}, connOk: false,
+    lastErrorAt: {}, connErr: {}, connOk: false, typed: false,
     boxFilter: 'all', boxQ: '', votes: {}, batch: null, routine: null, routineRun: null, handoff: null,
     rvAuto: false
   };
@@ -1828,28 +1828,47 @@
       nx.appendChild(box2);
       h.appendChild(nx);
     }
+    renderToolBadge(r, h);
+    renderQuickChips(r, key, h);
     if (r.audit) {
       h.appendChild(el('div', 'audit', '수치 대조 ' + r.audit.supported + '/' + r.audit.total + (r.audit.unsupported && r.audit.unsupported.length ? ' · 자료에 없는 값: ' + r.audit.unsupported.join(', ') : ' · 모두 실측 자료에 있음')));
     }
     if (r.inserted) {
       if (r.inserted.ok && r.inserted.dry) {
+        /* ⏳ 확인 대기 — 아직 저장 안 됨을 배지로 분명히, 버튼은 크게(400px 폭에서도 누를 수 있게) */
         var gate = el('div', 'card gold');
-        gate.style.marginTop = '8px';
-        gate.appendChild(el('div', 'h-eyebrow', '✅ 확인 후 실행'));
-        gate.appendChild(el('div', 'hl', '🗓️ ' + r.inserted.item.date + ' ' + (r.inserted.item.time || '시간 미정') + ' · ' + r.inserted.item.title + (r.inserted.kind === 'todo' ? ' (할 일)' : ' (일정)')));
-        gate.appendChild(el('div', 'small', '아직 등록하지 않았습니다. 확인을 누르면 업무 대시보드' + (state.bridge ? '와 구글 캘린더' : '') + '에 함께 들어갑니다.'));
-        var ga = el('div', 'acts');
-        var gb = el('button', 'approve', '✅ 확인 후 등록');
+        gate.style.marginTop = '10px';
+        gate.style.border = '2px solid #b45309';
+        var badge = el('div', null, '⏳ 확인 대기 (아직 저장 안 됨)');
+        badge.style.cssText = 'display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px';
+        gate.appendChild(badge);
+        var line = r.inserted.repeatWeekly
+          ? '🔁 매주 ' + (WD_KO[r.inserted.weekday] || '') + '요일 · 총 ' + r.inserted.count + '회 (' + r.inserted.dates[0] + ' ~ ' + r.inserted.dates[r.inserted.dates.length - 1] + ')' + (r.inserted.time ? ' · ' + r.inserted.time : '')
+          : '🗓️ ' + r.inserted.item.date + ' ' + (r.inserted.item.time || '시간 미정') + ' · ' + r.inserted.item.title;
+        var hl = el('div', 'hl', line);
+        hl.style.marginTop = '8px';
+        gate.appendChild(hl);
+        if (r.inserted.repeatWeekly) {
+          gate.appendChild(el('div', 'small', '첫날 ' + r.inserted.dates[0] + ' · 8주치를 한 번에 넣습니다' + (r.inserted.title ? ' · ' + r.inserted.title : '') + (r.inserted.kind === 'todo' ? ' (할 일)' : ' (일정)')));
+        } else {
+          gate.appendChild(el('div', 'small', (r.inserted.item.title || '') + (r.inserted.kind === 'todo' ? ' (할 일)' : ' (일정)')));
+        }
+        var note = el('div', 'small', '아래 버튼을 누르면 업무 대시보드' + (state.bridge ? '와 구글 캘린더' : '') + '에 실제로 저장됩니다.');
+        note.className = 'small gate-note';
+        gate.appendChild(note);
+        var gb = el('button', 'approve', '✅ 지금 업무 대시보드에 바로 넣기');
         gb.type = 'button';
-        gb.addEventListener('click', function () { runTask({ confirmAction: true }); });
+        gb.style.cssText = 'display:block;width:100%;margin-top:10px;padding:15px 12px;font-size:16px;font-weight:900;line-height:1.25';
+        gb.addEventListener('click', function () { confirmInsert(r.inserted, gate, badge, gb, key); });
+        gate.appendChild(gb);
         var gc = el('button', null, '취소');
         gc.type = 'button';
         gc.addEventListener('click', function () { gate.remove(); });
-        ga.appendChild(gb); ga.appendChild(gc);
-        gate.appendChild(ga);
+        gate.appendChild(gc);
         h.appendChild(gate);
+        try { gate.scrollIntoView({ block: 'center' }); } catch (e) {}
       } else {
-        var ins = el('div', 'small', r.inserted.ok ? '🗓️ ' + r.inserted.message + ' (' + (r.inserted.item.date || '') + ' ' + (r.inserted.item.time || '') + ')' : '⚠️ ' + (r.inserted.errorDetail || '일정 등록 실패'));
+        var ins = el('div', 'small', r.inserted.ok ? '✅ 실제 저장 완료 — ' + r.inserted.message : '⚠️ ' + (r.inserted.errorDetail || '일정 등록 실패'));
         ins.style.color = r.inserted.ok ? 'var(--ok)' : 'var(--warn)';
         ins.style.marginTop = '6px';
         h.appendChild(ins);
@@ -2083,6 +2102,9 @@
     if (state.busy[key]) { toast('이 직원은 지금 작업 중입니다.', '⏳'); return; }
     if (state.batch) { toast('배치가 도는 중입니다 — 끝나면 다시 지시하세요.', '🧩'); return; }
     if (!(extra && (extra.force || extra.confirmAction)) && maybeBatch(task, key)) return;
+    /* 🧠 직접 타이핑한 지시만 AI 의도 라우터 대상(칩·빌더·루틴은 즉시 규칙) */
+    extra = extra || {};
+    if (!extra.confirmAction) { extra.natural = !!state.typed; state.typed = false; }
     runTaskNow(task, key, extra);
   }
 
@@ -2147,6 +2169,7 @@
       body.filters = { type: RV.type === 'delivery' ? '배송형' : '', faceFree: RV.face === 'off', area: RV.area === 'dongtan' ? '동탄' : '', n: RV.n };
     }
     if (extra && extra.confirmAction) body.confirmAction = true;
+    if (extra && extra.natural != null) body.natural = !!extra.natural;
     clearSlow();
     slowTimer = setTimeout(function () { if (state.busy[key]) showSlowNotice(key); }, 25000);
     post(body, 80000).then(function (r) {
@@ -2162,6 +2185,8 @@
         state.lastError[key] = '';
         state.lastErrorAt[key] = 0;
         state.handoff = null;
+        state.lastInsert = state.lastInsert || {};
+        if (r.inserted && r.inserted.item) state.lastInsert[key] = r.inserted.item;
         setStatus(key, 'idle');
         state.lastResult[key] = (r.report && (r.report.headline || r.report.title)) || '완료했습니다.';
         state.resultJob[key] = jobId;
@@ -3240,6 +3265,118 @@
     $('modalTitle').textContent = '📌 할 일 확인';
     $('modalSub').textContent = r.text || r.request || '';
     $('modal').classList.remove('hidden');
+  }
+
+  /* 🧠 타이핑한 자연어만 AI 의도 라우터로 보낸다 — 칩·빌더·루틴(프로그램이 채운 값)은 규칙 기반 즉시 */
+  var WD_KO = ['일', '월', '화', '수', '목', '금', '토'];
+
+  /* ⏳ 확인 대기 카드의 큰 버튼 — 다시 쓰지 않고 바로 이 응답의 내용으로 등록한다 */
+  function confirmInsert(ins, gate, badge, btn, key) {
+    btn.disabled = true;
+    btn.textContent = '⏳ 넣는 중…';
+    var text = ins.request || (state.lastTask && state.lastTask[key]) || String($('taskInput').value || '').trim();
+    post({ action: 'write', dept: key, task: text, rules: state.rules[key] || '', mode: 'new', confirmAction: true }, 80000).then(function (x) {
+      if (x && x.ok && x.inserted && x.inserted.ok && !x.inserted.dry) {
+        state.reports[key] = x;
+        if (badge) {
+          badge.textContent = '✅ 실제 저장 완료 (' + (x.inserted.count || 1) + '건)';
+          badge.style.cssText = 'display:inline-block;background:#dcfce7;color:#166534;border:1px solid #22c55e;border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px';
+        }
+        btn.textContent = '✅ 넣었습니다';
+        toast('업무 대시보드에 저장 완료 — ' + x.inserted.message, '✅');
+        log('ok', '일정 등록: ' + x.inserted.message);
+        renderReport(key);
+        loadArtifacts(); loadMorning(true);
+      } else {
+        btn.disabled = false;
+        btn.textContent = '✅ 지금 업무 대시보드에 바로 넣기';
+        toast(errText(x), '⚠️');
+        log('err', '일정 등록 실패: ' + errText(x));
+      }
+    });
+  }
+
+  /* 🔍 실제 도구 실행 근거 배지 — 서버가 방금 호출한 도구·건수를 한 줄로 */
+  function toolBadges(r) {
+    var out = [];
+    (r.relay || []).forEach(function (x) { if (x && x.label) out.push(x.icon + ' ' + x.label); });
+    (r.sources || []).forEach(function (x) { if (x && x.label) out.push('🔗 ' + x.label); });
+    if (r.inserted && r.inserted.ok && !r.inserted.dry) {
+      out.push('🗓️ work_dashboard_v3 ' + (r.inserted.count || 1) + '건 저장 완료');
+    } else if (r.inserted && r.inserted.ok && r.inserted.dry) {
+      out.push('🗓️ work_dashboard_v3 저장 대기(확인 필요)');
+    }
+    if (r.google && r.google.ok) out.push('📆 구글 캘린더 ' + ((r.google.rows || r.google.events || []).length) + '건 전달');
+    if (r.aiIntent) out.push('🧠 AI 의도 해석(' + r.aiIntent.model + ')');
+    return out;
+  }
+  function renderToolBadge(r, h) {
+    var lines = toolBadges(r);
+    if (!lines.length) return;
+    var b = el('div', 'audit', '🔍 ' + lines.join(' · '));
+    b.style.marginTop = '6px';
+    h.appendChild(b);
+  }
+
+  /* ⚡ 결과 밑 빠른 수정 칩 — 조건만 바꿔 다시 실행(다시 타이핑하지 않는다) */
+  var QUICK_CHIPS = {
+    secretary: [
+      { label: '🗓️ 일정 목록 다시 보기', task: '오늘 일정과 마감 임박 할 일 3줄로 정리' },
+      { label: '🔁 매주 반복으로', task: '매주 {TITLE} 넣어줘' },
+    ],
+    review: [
+      { label: '📦 배송형만', task: '체험단 {N}건 배송형만 찾아줘' },
+      { label: '🚶 방문형만', task: '체험단 {N}건 방문형만 찾아줘' },
+      { label: '🔢 10개로 늘리기', task: '체험단 10건 찾아줘' },
+      { label: '🙈 얼굴노출 없이', task: '체험단 {N}건 얼굴노출 안되는 조건으로 찾아줘' },
+    ],
+    research: [
+      { label: '🌐 블로그 5개로', task: '{KW} 관련 블로그 5개 딥서치해서 정리해줘' },
+      { label: '🌱 초보 눈높이로', task: '{KW} 관련 기사를 초보자 눈높이로 정리해줘' },
+      { label: '📰 기사 5개', task: '{KW} 관련 기사 5개 찾아줘' },
+    ],
+    content: [
+      { label: '🌐 블로그 5개로', task: '{KW} 관련 블로그 5개 딥서치해서 원고 써줘' },
+      { label: '📝 원고 1편만', task: '{KW} 원고 1편 써줘' },
+    ],
+    economy: [
+      { label: '📊 시황 다시 보기', task: '오늘 시장 흐름 3줄로 정리해줘' },
+    ],
+  };
+  QUICK_CHIPS.monetize = QUICK_CHIPS.content;
+  function quickChipsOf(r, key) {
+    var list = QUICK_CHIPS[key] || [];
+    if (!list.length) return [];
+    var kw = '';
+    var req = String(r.request || state.lastTask[key] || '');
+    var mq = req.match(/(?:관련|관한)\s*([가-힣A-Za-z0-9+\s]{2,18}?)\s*(?:기사|블로그|원고|딥서치|찾아|정리|좀)/);
+    if (mq) kw = mq[1].trim();
+    var lastIns = state.lastInsert && state.lastInsert[key];
+    var title = lastIns && lastIns.title ? lastIns.title : '';
+    return list.map(function (c) {
+      return { label: c.label.replace('{N}', String((r.picks && r.picks.length) || 5)), task: c.task.replace('{KW}', kw || req.slice(0, 18)).replace('{TITLE}', title) };
+    });
+  }
+  function renderQuickChips(r, key, h) {
+    var chips = quickChipsOf(r, key);
+    if (!chips.length) return;
+    var sec = el('div', 'sec');
+    sec.appendChild(el('h4', null, '⚡ 빠른 수정 — 누르면 바로 재실행'));
+    var box = el('div', 'acts');
+    box.style.flexWrap = 'wrap';
+    chips.forEach(function (c) {
+      if (!c.task || c.task.indexOf('{') >= 0) return;
+      var b = el('button', 'collab chip-q', c.label);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        $('taskInput').value = c.task;
+        state.typed = false;         /* 프로그램이 채운 값 — 규칙 기반 즉시 */
+        runTask({ force: true });
+      });
+      box.appendChild(b);
+    });
+    sec.appendChild(box);
+    h.appendChild(sec);
   }
 
   /* ⏱️ 25초 지연 안내 */
@@ -4366,6 +4503,8 @@
     $('tab-tele').addEventListener('click', function () { switchTab('tele'); });
     $('tab-log').addEventListener('click', function () { switchTab('log'); });
     $('runBtn').addEventListener('click', runTask);
+    /* 🧠 사람이 직접 친 글자만 AI 의도 라우터 대상 — 칩·빌더·루틴이 채운 값은 규칙 기반 즉시 */
+    $('taskInput').addEventListener('input', function () { state.typed = true; });
     $('taskInput').addEventListener('keydown', function (ev) {
       if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') runTask();
     });

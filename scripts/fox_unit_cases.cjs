@@ -252,12 +252,83 @@ async function caseTopics() {
   }));
 }
 
+/* ── 4) 비서: '매주 목요일 오전 10시 주간회의 넣어줘' — 미리보기 8주치 안내 → 실쓰기 8건 → 재시도 중복 ── */
+const WORK_ROW = () => ({
+  code: 'work_dashboard_v3',
+  data: { j: JSON.stringify({ v: 4, nid: 400, ev: [], td: [] }) },
+  updated_at: '2026-12-04T00:00:00.000Z',
+});
+
+async function caseSecretary() {
+  const store = WORK_ROW();
+  let puts = 0, gets = 0;
+  global.fetch = async (url, opts) => {
+    const u = String(url);
+    if (u.indexOf('/rest/v1/family_sync') >= 0) {
+      if (opts && opts.method === 'POST' && typeof opts.body === 'string' && opts.body.indexOf('[') === 0) {
+        const row = JSON.parse(opts.body)[0];
+        /* 업무 대시보드 행만 반영 — 산출물함 같은 다른 행은 그대로 둔다 */
+        if (row.code === 'work_dashboard_v3' && row.data && typeof row.data === 'object' && row.data.j) {
+          puts += 1;
+          store.code = row.code; store.data = row.data; store.updated_at = row.updated_at;
+        }
+        return jsonRes([]);
+      }
+      gets += 1;
+      return jsonRes([store]);
+    }
+    return notFound();
+  };
+  const mod = require(MOD);
+  const TASK = '매주 목요일 오전 10시 주간회의 넣어줘';
+  /* ① 미리보기 — 0건 쓰기, 8주치 안내 */
+  const dry = await runWrite(mod, { action: 'dept_add', text: TASK }, false);
+  const dryPuts = puts;
+  /* ② 실제 쓰기 (confirm:true) */
+  const real = await runWrite(mod, { action: 'dept_add', text: TASK, confirm: true }, false);
+  const doc = JSON.parse(store.data.j || JSON.stringify({ v: 4, nid: 400, ev: [], td: [] }));
+  const evAfter = doc.ev.map((e) => ({ id: e.id, date: e.date, time: e.time, title: e.title, src: e.src }));
+  /* ③ 다시 넣기 — 8회 모두 중복(확인 게이트 통과) */
+  const again = await runWrite(mod, { action: 'dept_add', text: TASK, confirm: true }, false);
+  /* ④ 규칙 파서 직접 — '목욜' 축약 · 요일 계산 */
+  const parse = mod.parseWhen('매주 목욜 2시 주간회의 잡아줘');
+  const today = new Date(Date.now() + 9 * 3600 * 1000);
+  const thuDiff = (4 - today.getUTCDay() + 7) % 7;
+  const expectFirst = new Date(today.getTime() + thuDiff * 86400000).toISOString().slice(0, 10);
+  /* ⑤ AI 의도 — 실패 폴백 / 성공 주입 */
+  const aiFail = await mod.extractIntentWithAI('secretary', '매주 목욜 2시 주간회의 잡아줘', { stub: { ok: false, reason: 'stub_fail' }, fresh: true });
+  const aiOk = await mod.extractIntentWithAI('secretary', '매주 목욜 2시 주간회의 잡아줘', {
+    fresh: true,
+    stub: { ok: true, text: JSON.stringify({ action: 'add_event', title: '주간회의', time: '14:00', repeatWeekly: true, weekday: 4 }), model: 'stub' },
+  });
+  const withAi = await mod.secretaryAdd('매주 목욜 2시 주간회의 잡아줘', { dry: true, intent: aiOk.intent });
+  console.error('DBG withAi ' + JSON.stringify(withAi).slice(0, 200));
+  /* ⑥ AI 의도 → 부서 파서 우선 적용 */
+  const planAi = mod.topicBlogPlan('경제 쪽으로 뭐 좀 찾아줘', { intent: 'topic_blog', itemCount: 3, blogCount: 3 });
+  const newsAi = mod.newsListPlan('요즘 경제 기사 좀 모아줘', { intent: 'news', itemCount: 5, keyword: '경제 재테크' });
+  const riAi = mod.reviewIntent('배송형이고 얼굴 안나오는 거 8개만');
+  console.log(JSON.stringify({
+    dry: { ok: dry.ok, dry: !!dry.dry, repeatWeekly: !!dry.repeatWeekly, weekday: dry.weekday, count: dry.count,
+           message: dry.message, needsConfirm: !!dry.needsConfirm, first: dry.dates && dry.dates[0], last: dry.dates && dry.dates[dry.dates.length - 1], title: dry.title, time: dry.time },
+    dryPuts, real: { ok: real.ok, inserted: real.inserted, count: real.count, message: real.message, ids: (real.items || []).map((x) => x.id) },
+    evAfter, docNid: doc.nid,
+    again: { ok: again.ok, dup: !!again.dup, message: again.message },
+    parse: { date: parse.date, time: parse.time, repeatWeekly: parse.repeatWeekly, weekday: parse.weekday },
+    expectFirst,
+    aiFail: { ok: aiFail.ok, reason: aiFail.reason },
+    aiOk: { ok: aiOk.ok, intent: aiOk.intent, model: aiOk.model },
+    withAi: { time: withAi.time, repeatWeekly: !!withAi.repeatWeekly, count: withAi.count, message: withAi.message },
+    planAi, newsAi, riAi: { wantN: riAi.wantN, type: riAi.type, faceFree: riAi.faceFree },
+  }));
+}
+
 (async () => {
   const which = process.argv[2] || 'research';
   try {
     if (which === 'research') await caseResearch();
     else if (which === 'review') await caseReview();
     else if (which === 'topics') await caseTopics();
+    else if (which === 'secretary') await caseSecretary();
     else { console.error('unknown case: ' + which); process.exit(2); }
   } catch (e) {
     console.error('CASE_ERROR ' + (e && e.stack ? e.stack : e));
