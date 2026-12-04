@@ -15348,6 +15348,7 @@ var CSVoice = (function () {
         if (tt){ tt.value = mat.thumb; try { tt.dispatchEvent(new Event('input', { bubbles: true })); } catch(e){} }
         try { if (window.CS2_PHOTO && window.CS2_PHOTO.draw) window.CS2_PHOTO.draw(); } catch(e){}
         if (st) st.textContent = def.icon + ' ' + def.name + ' 재료 준비됨';
+        if (def.liveNow) liveNowBadge();     /* 블로그 화면에도 지금 시각 배지줄 */
         var card = $('#chartCard');
         if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
         toast(def.icon + ' ' + def.name + ' 재료로 바꿨습니다 — 📈 주식 시황 · ' + def.blogNo + '번 양식 · 크림 그래프·썸네일까지 다시 그렸습니다.');
