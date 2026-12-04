@@ -70,6 +70,7 @@
   DEPTS.forEach(function (d) { DEPT_BY[d.key] = d; });
 
   var STATE_LABEL = { idle: '대기', work: '작업 중', appr: '승인 대기', bad: '오류', done: '완료' };
+  var STUDIO_BLOG = 'https://stock-dashboard-live-bice.vercel.app/content-v2.html';
   /* 🎨 책상 실시간 상태 색 — my-virtual-office 감성 (2026-12-05)
      대기(회색) · 작업/검색 중(파랑 펄스) · 승인 대기(호박) · 오류(빨강) · 완료(초록) */
   var ST = {
@@ -117,7 +118,9 @@
     rvAuto: false,
     /* 2단계(2026-12-05) — 🧠 기억 메모 · ⏳ 결재함 · 🔁 연쇄 루틴 */
     memo: {}, inbox: [], inboxN: null, inboxAt: '', modalKind: '', routines: [], routinePresets: [],
-    lastArt: {}
+    lastArt: {},
+    /* 🎯 2026-12-05 — 결과 목록에서 고른 항목(후속 지시는 이 항목만 대상) */
+    selected: null
   };
   DEPTS.forEach(function (d) { state.status[d.key] = 'idle'; state.busy[d.key] = false; });
 
@@ -1920,6 +1923,176 @@
     runTaskNow(task, key, { force: true, mode: 'new' });
   }
 
+  /* ══════════════════════════════════════════════════════════════════
+   * 🎯 항목 선택 → 후속 지시 (2026-12-05)
+   *   결과 목록(책·체험단·블로그·기사·상품·특가·종목)의 한 행을 누르면 그 항목의
+   *   전체 데이터가 selectedItem 으로 고정되고, 그 행 바로 아래에 후속 버튼이 뜨다.
+   *   채팅창에 "심화분석해줘" · "리뷰 블로그 5개 찾아줘" 를 쳐도 selectedItem 이 함께 간다.
+   * ══════════════════════════════════════════════════════════════════ */
+  function selectableOf(r) {
+    var out = [];
+    var seen = {};
+    function add(kind, n, title, sub, url, data) {
+      title = String(title || '').trim();
+      if (title.length < 2) return;
+      var k = kind + '|' + title;
+      if (seen[k]) return;
+      seen[k] = 1;
+      out.push({
+        kind: kind, n: n || (out.length + 1), title: title.slice(0, 140),
+        sub: String(sub || '').slice(0, 200), url: String(url || '').slice(0, 400),
+        data: data || null
+      });
+    }
+    (r.books || []).forEach(function (b) {
+      var price = b.priceText || (b.price != null ? Number(b.price).toLocaleString('ko-KR') + '원' : '');
+      add('book', b.n, b.title, [b.authors, b.publisher, price, b.salesPoint ? '판매지수 ' + Number(b.salesPoint).toLocaleString('ko-KR') : ''].filter(Boolean).join(' · '), b.page || b.url || '', b);
+    });
+    (r.picks || (r.data && r.data.picks) || []).forEach(function (p) {
+      add('review', p.n, p.title, [p.platform, p.type, p.deadline ? '마감 ' + p.deadline : '', p.dday].filter(Boolean).join(' · '), p.url || '', p);
+    });
+    (r.blogs || []).forEach(function (b) {
+      add('blog', b.n, b.title, [b.blog, b.read ? '본문 확인' : '본문 미확인', b.chars ? b.chars + '자' : ''].filter(Boolean).join(' · '), b.url || '', b);
+    });
+    (r.articles || []).forEach(function (a) {
+      add('news', a.n, a.title, [a.press, a.when].filter(Boolean).join(' · '), a.url || a.link || '', a);
+    });
+    (r.topics || []).forEach(function (t) { add('topic', t.n, t.title, t.keyword || '', '', t); });
+    (r.products || []).forEach(function (p) {
+      add('product', null, p.name, [p.priceText, p.seller].filter(Boolean).join(' · '), p.url || '', p);
+    });
+    (r.deals || []).forEach(function (d) {
+      add('deal', d.n, d.title, [d.price, d.discountPct ? d.discountPct + '% 할인' : ''].filter(Boolean).join(' · '), d.url || '', d);
+    });
+    if (r.stock && r.stock.code) add('stock', 1, r.stock.name || r.stock.code, r.stock.code, '', r.stock);
+    return out;
+  }
+
+  function selectedIs(it) {
+    var s = state.selected;
+    return !!(s && s.kind === it.kind && s.title === it.title);
+  }
+
+  function selectItem(it, key) {
+    state.selected = {
+      n: it.n, kind: it.kind, title: it.title, sub: it.sub, url: it.url,
+      data: it.data, dept: key || state.sel
+    };
+    renderSelectedChip();
+    renderReport(state.sel);
+    renderBox();
+    toast('🎯 ' + (it.n ? it.n + '번 ' : '') + '「' + String(it.title).slice(0, 22) + '」 선택 — 후속 지시는 이 항목만 대상입니다.', '🎯');
+    beep(700, .05);
+  }
+
+  function clearSelection(key) {
+    state.selected = null;
+    renderSelectedChip();
+    if (key || state.sel) renderReport(key || state.sel);
+    renderBox();
+  }
+
+  function renderSelectedChip() {
+    var box = $('selChip');
+    if (!box) return;
+    var s = state.selected;
+    box.innerHTML = '';
+    if (!s) { box.className = 'selchip'; return; }
+    box.className = 'selchip on';
+    var t = el('span', 'sc-t', '🎯 선택: ' + (s.n ? s.n + '. ' : '') + String(s.title).slice(0, 34));
+    box.appendChild(t);
+    box.appendChild(el('span', 'sc-n', '후속 지시는 이 항목만 대상'));
+    var x = el('button', 'sc-x', '✕');
+    x.type = 'button';
+    x.title = '선택 해제';
+    x.setAttribute('aria-label', '선택 해제');
+    x.addEventListener('click', function () { clearSelection(state.sel); toast('선택을 해제했습니다.', '✕'); });
+    box.appendChild(x);
+  }
+
+  /* 후속 버튼 — 선택한 항목을 물고 바로 실행한다 */
+  function followButtons(it, key) {
+    var bar = el('div', 'sfollow');
+    bar.appendChild(el('span', 'sf-tag', '🎯 이 항목으로'));
+    var b1 = el('button', 'sf-btn', '🔍 심화분석');
+    b1.type = 'button';
+    b1.addEventListener('click', function (e) { e.stopPropagation(); runFollowup('analyze', it); });
+    var b2 = el('button', 'sf-btn', '📝 리뷰 블로그 5개');
+    b2.type = 'button';
+    b2.addEventListener('click', function (e) { e.stopPropagation(); runFollowup('blog', it); });
+    var b3 = el('button', 'sf-btn', '✍️ 스튜디오 넘기기');
+    b3.type = 'button';
+    b3.addEventListener('click', function (e) { e.stopPropagation(); runFollowup('studio', it); });
+    bar.appendChild(b1); bar.appendChild(b2); bar.appendChild(b3);
+    return bar;
+  }
+
+  function runFollowup(kind, it) {
+    state.selected = { n: it.n, kind: it.kind, title: it.title, sub: it.sub, url: it.url, data: it.data, dept: it.dept || state.sel };
+    if (kind === 'studio') { studioFromItem(it); return; }
+    var dept = 'research';
+    var task = kind === 'analyze' ? '이 항목 심화분석해줘' : '이 항목 리뷰 블로그 5개 찾아줘';
+    state.sel = dept;
+    switchTab('ask');
+    renderAll();
+    $('taskInput').value = task;
+    log('req', '🎯 선택 항목 후속 — ' + String(it.title).slice(0, 40));
+    runTaskNow(task, dept, { selectedItem: state.selected, mode: 'new' });
+  }
+
+  /* ✍️ 스튜디오 넘기기 — 고른 항목 하나만 핸드오프(주식·투자 책은 stockbook 양식) */
+  function studioFromItem(it) {
+    var d = (it.data && typeof it.data === 'object') ? it.data : {};
+    var isStock = /(주식|증권|주가|코스피|코스닥|종목|매매|트레이딩|투자)/.test([it.title, d.authors || '', it.sub || ''].join(' '));
+    var book = it.kind === 'book' ? { title: it.title, authors: d.authors || '', publisher: d.publisher || '', image: d.image || '', page: d.page || it.url || '' } : null;
+    var a = {
+      dept: it.kind === 'book' ? 'research' : (it.dept || state.sel),
+      cat: it.kind === 'book' ? 'book' : (it.kind || ''),
+      title: it.title, headline: it.sub || '', request: '',
+      text: [it.title, it.sub, it.url].filter(Boolean).join('\n'),
+      books: book ? [book] : [],
+      studio: isStock ? (STUDIO_BLOG + '?go=blog&theme=stockbook') : ''
+    };
+    openStudio(a);
+  }
+
+  function renderSelection(r, key, h) {
+    var items = selectableOf(r);
+    if (!items.length) return;
+    var sec = el('div', 'sec sellist-sec');
+    sec.appendChild(el('h4', null, '🎯 항목 선택 — 1개를 누르면 그 항목만 후속 지시'));
+    sec.appendChild(el('div', 'small', '행을 누르면 선택되고 바로 아래에 후속 버튼이 뜹니다. 채팅창에 “심화분석해줘” · “리뷰 블로그 5개 찾아줘”를 쳐도 선택한 항목만 대상으로 실행됩니다.'));
+    var list = el('div', 'sellist');
+    items.slice(0, 12).forEach(function (it) {
+      var on = selectedIs(it);
+      var row = el('div', 'selrow' + (on ? ' on' : ''));
+      row.setAttribute('role', 'button');
+      row.setAttribute('tabindex', '0');
+      row.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var top = el('div', 'seltop');
+      top.appendChild(el('span', 'sn', (it.n || '•') + '.'));
+      top.appendChild(el('span', 'st', it.title));
+      row.appendChild(top);
+      if (it.sub) row.appendChild(el('div', 'ss', it.sub));
+      if (it.url) {
+        var u = el('div', 'su', String(it.url).replace(/^https?:\/\//, '').slice(0, 70));
+        row.appendChild(u);
+      }
+      row.addEventListener('click', function (e) {
+        if (e.target && e.target.tagName === 'BUTTON') return;
+        if (selectedIs(it)) { clearSelection(key); return; }
+        selectItem(it, key);
+      });
+      row.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectItem(it, key); }
+      });
+      if (on) row.appendChild(followButtons(it, key));
+      list.appendChild(row);
+    });
+    sec.appendChild(list);
+    h.appendChild(sec);
+  }
+
   function renderReport(key) {
     var box = $('reportBox');
     box.innerHTML = '';
@@ -1968,6 +2141,8 @@
       d.appendChild(u);
       h.appendChild(d);
     });
+    /* 🎯 목록이 있는 결과 — 행을 눌러 1개를 고르면 그 항목만 후속 지시 대상이 된다 */
+    renderSelection(r, key, h);
     if (rep.actions && rep.actions.length) {
       var a = el('div', 'sec');
       a.appendChild(el('h4', null, '오늘 할 일'));
@@ -1989,7 +2164,18 @@
       var tb = el('button', 'sbtn', '✈️ 텔레그램');
       tb.type = 'button';
       tb.addEventListener('click', function () { sendTelegram(rep.title || '폭스 컴퍼니', rep.deliverable.text, key); });
+      var typ = el('span', 'typ'); typ.textContent = (r.toolsUsed && r.toolsUsed.length) ? '🛠️ ' + r.toolsUsed.join(' · ') : (r.route === 'tool-calling' ? '🛠️ tool calling' : '');
+      if (typ.textContent) { typ.style.marginLeft = 'auto'; typ.style.fontSize = '10px'; typ.style.color = 'var(--info)'; bar.appendChild(typ); }
       bar.appendChild(cb); bar.appendChild(tb);
+      var sb = null;
+      if (r.studio) {
+        sb = el('button', 'sbtn', '📱 스튜디오로 열기');
+        sb.type = 'button';
+        sb.addEventListener('click', function () {
+          openStudio({ studio: r.studio, title: rep.title, headline: rep.headline, text: (rep.deliverable || {}).text || '', books: r.books || [], dept: r.dept, request: r.request, cat: (r.artifact && r.artifact.cat) || '' });
+        });
+        bar.appendChild(sb);
+      }
       dv.appendChild(bar);
       var pre = el('pre', null, rep.deliverable.text);
       dv.appendChild(pre);
@@ -2281,7 +2467,7 @@
   }
 
   function renderAll() {
-    renderCounters(); renderPills(); renderHead(); renderReport(state.sel); renderBox(); renderTele();
+    renderCounters(); renderPills(); renderHead(); renderReport(state.sel); renderBox(); renderTele(); renderSelectedChip();
   }
 
   /* ────────────────────────── 탭 선택 ────────────────────────── */
@@ -2395,6 +2581,15 @@
     log('req', '[' + d.name + '] ' + (state.mode === 'continue' ? '이어서' : '새 작업') + ' 지시: ' + task);
     var t0 = Date.now();
     var body = { action: 'write', dept: key, task: task, rules: state.rules[key] || '', mode: modeWanted };
+    /* 🎯 고른 항목이 있으면 어떤 지시든 함께 보낸다 — 서버가 그 항목만 대상으로 도구를 실행한다 */
+    var selNow = (extra && extra.selectedItem) || state.selected;
+    if (selNow) {
+      body.selectedItem = {
+        n: selNow.n, kind: selNow.kind, title: selNow.title, sub: selNow.sub,
+        url: selNow.url, data: selNow.data, dept: selNow.dept
+      };
+      log('req', '🎯 선택 항목 전달 — ' + String(selNow.title).slice(0, 40));
+    }
     if (modeWanted === 'continue') {
       var prev = state.reports[key];
       if (prev && prev.report) {
@@ -3604,6 +3799,7 @@
   /* 🔍 실제 도구 실행 근거 배지 — 서버가 방금 호출한 도구·건수를 한 줄로 */
   function toolBadges(r) {
     var out = [];
+    if (r.toolsUsed && r.toolsUsed.length) out.push('🛠️ 도구 호출 — ' + r.toolsUsed.join(' · '));
     (r.relay || []).forEach(function (x) { if (x && x.label) out.push(x.icon + ' ' + x.label); });
     (r.sources || []).forEach(function (x) { if (x && x.label) out.push('🔗 ' + x.label); });
     if (r.inserted && r.inserted.ok && !r.inserted.dry) {

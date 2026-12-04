@@ -290,6 +290,28 @@ a.tag.linkTag{text-decoration:none;border-color:var(--fox);color:var(--fox2);fon
 .pickrow{border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:6px 8px;margin-top:5px}
 .pickrow .pt{font-size:11px;color:var(--ink2);line-height:1.45;overflow-wrap:anywhere}
 .pickrow .acts{margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+/* 🎯 항목 선택 → 후속 지시 (2026-12-05) */
+.selchip{display:none;align-items:center;gap:6px;margin-top:5px;padding:6px 9px;border-radius:9px;border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));background:color-mix(in srgb,var(--gold) 10%,var(--panel));font-size:11px;color:var(--ink2);line-height:1.35}
+.selchip.on{display:flex;flex-wrap:wrap}
+.selchip .sc-t{font-weight:800;color:var(--gold);overflow-wrap:anywhere}
+.selchip .sc-n{font-size:10px;color:var(--muted)}
+.selchip .sc-x{margin-left:auto;border:1px solid var(--line2);background:var(--panel);color:var(--muted);border-radius:7px;padding:2px 7px;font-size:11px;line-height:1.2}
+.sellist-sec{margin-top:10px}
+.sellist{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.selrow{border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:6px 8px;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+.selrow:hover{border-color:var(--fox)}
+.selrow:focus-visible{outline:2px solid var(--fox);outline-offset:1px}
+.selrow.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--panel2));box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 35%,transparent)}
+.selrow .seltop{display:flex;gap:5px;align-items:baseline}
+.selrow .sn{font-family:'Galmuri11',monospace;font-size:10px;color:var(--gold);flex:0 0 auto}
+.selrow .st{font-size:11.5px;color:var(--ink);font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.selrow .ss{font-size:10px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.selrow .su{font-family:'Galmuri11',monospace;font-size:9.5px;color:var(--info);margin-top:2px;overflow-wrap:anywhere}
+.selrow .sfollow{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line2);display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.selrow .sf-tag{font-size:9.5px;color:var(--gold);font-weight:800}
+.selrow .sf-btn{font-size:10.5px;padding:5px 8px;border-radius:8px;border:1px solid color-mix(in srgb,var(--gold) 40%,var(--line2));background:var(--panel);color:var(--ink);font-weight:700}
+.selrow .sf-btn:hover{background:color-mix(in srgb,var(--gold) 14%,var(--panel));border-color:var(--gold)}
+@media(max-width:520px){.selrow .sf-btn{font-size:10px;padding:6px 7px}.selchip{font-size:10.5px}}
 .relayline{font-family:'Galmuri11',monospace;font-size:9.5px;color:var(--info);background:var(--infoSoft);border:1px solid color-mix(in srgb,var(--info) 35%,var(--line));border-radius:8px;padding:4px 7px;margin-top:6px;overflow-wrap:anywhere}
 .rtrow{display:flex;gap:4px;align-items:center}
 .rtrow select{flex:0 0 104px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:5px 4px;font-size:11px}
@@ -770,6 +792,7 @@ html.light .ticker{background:linear-gradient(180deg,#0F1A2B,#132238)}
             </span>
           </div>
           <textarea id="taskInput" rows="2" maxlength="400" placeholder="예: 오늘 일정과 마감 임박 할 일 3줄로 정리해줘"></textarea>
+          <div class="selchip" id="selChip" role="status" aria-live="polite"></div>
           <div class="askbar">
             <button type="button" class="mic" id="micBtn" title="음성으로 지시 (Chrome·Edge)" aria-label="음성 지시">🎤</button>
             <button type="button" class="runbtn" id="runBtn">🚀 지시 실행</button>

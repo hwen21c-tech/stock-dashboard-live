@@ -334,6 +334,28 @@ def static_checks():
           'STATIC 연쇄 루틴 카드 렌더·펼침·편집기')
     check("body.context = '■ 직전 단계('" in a, 'STATIC ↳ 단계는 앞 단계 결과를 context 로 전달')
 
+    # 6) 🛠️ Gemini Tool Calling + 🎯 선택 항목 후속 (2026-12-05)
+    check('const TOOL_DECLS' in fc3 and 'function geminiToolTurn' in fc3 and 'async function runToolRouter' in fc3,
+          'STATIC Tool Calling 엔진(functionDeclarations · 라우터)')
+    check("mode: turn === 0 ? 'ANY' : 'AUTO'" in fc3 and 'TOOL_TURNS_MAX = 3' in fc3,
+          'STATIC 1턴 강제 도구 호출(ANY) + 최대 3턴 루프')
+    check('functionResponse' in fc3 and 'functionCalls' in fc3, 'STATIC functionResponse 로 결과를 모델에 반환')
+    check("route: 'tool-calling'" in fc3 and "'tool_failed'" in fc3, 'STATIC route · 도구 실패 코드')
+    check('function selectedItemOf' in fc3 and 'selectedPromptLine' in fc3 and 'function selectedFollowupOf' in fc3,
+          'STATIC 선택 항목 고정(selectedItem · 후속 규칙)')
+    check('fatal: true' in fc3 and 'userMessage' in fc3, 'STATIC 도구 실패는 솔직한 오류 카드')
+    check("if (!trace.length) return { failed: 'no_tool_call'" in fc3, 'STATIC 도구 미호출 응답은 기존 경로 폴백')
+    check('function selectableOf' in a and 'function renderSelection' in a and 'function selectItem' in a,
+          'STATIC 결과 목록 → 행 클릭 선택(selectableOf · renderSelection · selectItem)')
+    check('function followButtons' in a and '🔍 심화분석' in a and '📝 리뷰 블로그 5개' in a and '✍️ 스튜디오 넘기기' in a,
+          'STATIC 선택 행 바로 아래 후속 버튼 3개')
+    check('body.selectedItem = {' in a and 'selNow = (extra && extra.selectedItem) || state.selected' in a,
+          'STATIC 지시 실행 시 selectedItem 함께 전송')
+    check('function renderSelectedChip' in a and 'id="selChip"' in h, 'STATIC 입력창 위 🎯 선택 칩(selChip)')
+    check('function runFollowup' in a and 'function studioFromItem' in a and 'STUDIO_BLOG' in a,
+          'STATIC 후속 실행 · 스튜디오 핸드오프')
+    check('r.toolsUsed' in a and '🛠️ 도구 호출' in a, 'STATIC 결과 카드에 도구 호출 배지')
+
 
 # ────────────────────────────── UNIT ──────────────────────────────
 def find_node():
@@ -461,6 +483,74 @@ def unit_candidate_directives(directives):
         if mode == 'deep-news':
             q = r.get('query') or ''
             check(len(q) >= 4 and '경제' in q, 'UNIT 후보 지시문 · 뉴스 검색어에 후보 제목이 살아 있음', q[:44])
+
+
+def unit_tool_calling():
+    """🛠️ Gemini Tool Calling — 8부서 도구 19개 · 선택 항목 후속 규칙 · 라우터 폴백."""
+    node = find_node()
+    mod = json.dumps(os.path.join(ROOT, 'lib', 'fox-company-v3.js'))
+    js = (
+        "const m=require(%s);"
+        "const NAMES=['add_schedule_pending','add_todo_pending','get_schedule_summary',"
+        "'search_aladin_books','search_naver_blog','search_battery_kb','web_deep_research','deep_analyze_item',"
+        "'search_revu_campaigns','draft_content','handoff_to_studio','get_market_live','diagnose_stock','search_naver_news',"
+        "'get_kids_learning_status','check_api_health','audit_content_rules','get_publish_stats','get_hot_deals'];"
+        "const decls=m.TOOL_DECLS;const all=[];Object.keys(decls).forEach(k=>decls[k].forEach(d=>all.push(d.name)));"
+        "const sel={n:1,kind:'book',title:'진보를 위한 주식투자',data:{authors:'이광수'}};"
+        "(async()=>{const r=await m.runToolRouter({dept:{key:'research',name:'x',staff:'y',deliverable:'z'},task:'책 찾아줘',body:{},base:'http://127.0.0.1:9',started:Date.now(),keyConfigured:false,prevCtx:null,rules:'',memo:'',selectedItem:null,trace:[]});"
+        "console.log(JSON.stringify({names:all,deptCounts:Object.keys(decls).map(k=>decls[k].length),missing:NAMES.filter(n=>all.indexOf(n)<0),"
+        "types:all.map(n=>{const d=[].concat(...Object.values(decls)).find(x=>x.name===n);return n+'='+(d&&d.parameters&&d.parameters.type);}),"
+        "f1:m.selectedFollowupOf('심화분석해줘',sel),f2:m.selectedFollowupOf('리뷰 블로그 5개 찾아줘',sel),"
+        "f3:m.selectedFollowupOf('스튜디오로 넘겨줘',sel),f4:m.selectedFollowupOf('심화분석해줘',null),"
+        "noKey:r,turns:m.TOOL_TURNS_MAX,router:typeof m.runToolRouter,gemini:typeof m.geminiToolTurn}));})();"
+        % mod)
+    try:
+        out = subprocess.run([node, '-e', js], capture_output=True, text=True, timeout=90)
+    except Exception as e:  # noqa
+        bad('UNIT Tool Calling 실행', str(e))
+        return
+    if out.returncode != 0:
+        bad('UNIT Tool Calling 실행', (out.stderr or '')[-300:])
+        return
+    d = json.loads(out.stdout.strip().splitlines()[-1])
+    check(not d.get('missing'), 'UNIT 도구 19개 모두 등록', str(d.get('missing'))[:80])
+    check(len(d.get('names') or []) == 19, 'UNIT 도구 선언 수 19', str(len(d.get('names') or [])))
+    check(sorted(d.get('deptCounts') or []) == [1, 1, 2, 2, 2, 3, 3, 5], 'UNIT 부서별 도구 수(3·5·1·2·3·1·2·2)', str(d.get('deptCounts')))
+    check(all(t.endswith('=OBJECT') for t in (d.get('types') or [])), 'UNIT 모든 도구 파라미터 OBJECT', str((d.get('types') or [])[:2]))
+    f1 = d.get('f1') or {}
+    check(f1.get('tool') == 'deep_analyze_item' and (f1.get('args') or {}).get('title') == '진보를 위한 주식투자',
+          'UNIT "심화분석해줘" → 선택 항목 심화분석', json.dumps(f1, ensure_ascii=False)[:90])
+    f2 = d.get('f2') or {}
+    check(f2.get('tool') == 'search_naver_blog' and (f2.get('args') or {}).get('count') == 5 and (f2.get('args') or {}).get('query') == '진보를 위한 주식투자',
+          'UNIT "리뷰 블로그 5개" → 선택 항목 블로그 5건', json.dumps(f2, ensure_ascii=False)[:90])
+    check((d.get('f3') or {}).get('tool') == 'handoff_to_studio', 'UNIT "스튜디오로 넘겨줘" → 핸드오프', json.dumps(d.get('f3'), ensure_ascii=False)[:60])
+    check(d.get('f4') is None, 'UNIT 선택 항목 없으면 후속 규칙 없음(라우터가 고른다)')
+    check(d.get('noKey') is None, 'UNIT 키 없으면 라우터 null → 기존 규칙 경로', str(d.get('noKey')))
+    check(d.get('turns') == 3, 'UNIT 도구 루프 최대 3턴', str(d.get('turns')))
+    check(d.get('router') == 'function' and d.get('gemini') == 'function', 'UNIT 라우터·도구 호출 함수 존재')
+
+
+def unit_tool_loop_stub():
+    """가짜 fetch 로 functionCall → functionResponse 2턴 루프를 실제로 돌린다(네트워크 0)."""
+    node = find_node()
+    script = os.path.join(ROOT, 'scripts', 'fox_tool_stub_test.cjs')
+    try:
+        out = subprocess.run([node, script, os.path.join(ROOT, 'lib', 'fox-company-v3.js')],
+                             capture_output=True, text=True, timeout=120)
+    except Exception as e:  # noqa
+        bad('UNIT 도구 2턴 루프 실행', str(e))
+        return
+    if out.returncode != 0:
+        bad('UNIT 도구 2턴 루프 실행', (out.stderr or '')[-300:])
+        return
+    d = json.loads(out.stdout.strip().splitlines()[-1])
+    check(d.get('payload') is True and d.get('tools') == ['search_naver_blog'], 'UNIT 도구 호출 → 실행', str(d.get('tools')))
+    check(d.get('turns') == 2 and d.get('hasFnResp'), 'UNIT 2턴 루프(functionResponse 반환)', 'turns=%s' % d.get('turns'))
+    check(d.get('route') == 'tool-calling', 'UNIT 응답 route=tool-calling', str(d.get('route')))
+    check('한우 블로그' in (d.get('title') or ''), 'UNIT 최종 보고서 = 모델 JSON', str(d.get('title')))
+    check('한우 블로그 1' in (d.get('deliverable') or '') and 'https://blog.naver.com/fox/1' in (d.get('deliverable') or ''),
+          'UNIT 실측 목록이 산출물에 남음(제목·URL)', str(d.get('listSection')))
+    check((d.get('blogs') or 0) >= 2, 'UNIT 실측 블로그 2건', str(d.get('blogs')))
 
 
 def unit_depts():
@@ -1914,6 +2004,8 @@ def main():
     unit_apply_pending()
     unit_step2()
     unit_step2_memo_live_shape()
+    unit_tool_calling()
+    unit_tool_loop_stub()
 
     srv = None
     target = url
