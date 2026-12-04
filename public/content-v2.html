@@ -379,6 +379,10 @@
   }
   .fchip:hover{background:#122136}
   .fchip.on{background:linear-gradient(135deg,rgba(56,189,248,.26),rgba(168,85,247,.2));border-color:rgba(56,189,248,.75);color:#f0f9ff;box-shadow:0 2px 12px rgba(56,189,248,.16)}
+  /* 📘 주식·투자(기법·도서) — 전용 양식은 눈에 띄게(2026-12-04) */
+  .fchip.featured{border-color:rgba(251,191,36,.78);color:#fde68a;background:linear-gradient(135deg,rgba(251,191,36,.18),rgba(249,115,22,.12));box-shadow:0 2px 12px rgba(251,191,36,.16)}
+  .bat.featured{border-color:rgba(251,191,36,.72);color:#fde68a;background:linear-gradient(135deg,rgba(251,191,36,.16),rgba(249,115,22,.1))}
+  .fchip.featured.on{background:linear-gradient(135deg,rgba(251,191,36,.34),rgba(249,115,22,.24));border-color:rgba(251,191,36,.95);color:#fffbeb}
   .chipwrap.has-edit .fchip{border-radius:999px 0 0 999px;border-right:none;padding-right:9px}
   .chipedit{
     display:inline-flex;align-items:center;justify-content:center;
@@ -1648,6 +1652,9 @@ html[data-theme="light"] .timeline i{display:block;height:100%;display:flex;alig
 html[data-theme="light"] .tl1{background:linear-gradient(135deg,#0284c7,#dae3ef)}
 html[data-theme="light"] .fchip{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-size:12px;font-weight:800;color:#27364a;background:#ffffff;border:1px solid rgba(2,132,199,.3);border-radius:999px;padding:7px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:all .15s}
 html[data-theme="light"] .fchip:hover{background:#ffffff}
+html[data-theme="light"] .fchip.featured{color:#92400e;background:#fffbeb;border-color:rgba(217,119,6,.55)}
+html[data-theme="light"] .bat.featured{color:#92400e;background:#fffbeb;border-color:rgba(217,119,6,.55)}
+html[data-theme="light"] .fchip.featured.on{background:linear-gradient(135deg,#fef3c7,#ffedd5);border-color:rgba(217,119,6,.9);color:#78350f}
 html[data-theme="light"] .chipedit{display:inline-flex;align-items:center;justify-content:center;width:26px;border-radius:0 999px 999px 0;font-size:10.5px;background:#ffffff;border:1px solid rgba(2,132,199,.3);color:#0369a1}
 html[data-theme="light"] .chipedit:hover{background:#fbfcfe}
 html[data-theme="light"] .sec-list li{display:flex;gap:8px;align-items:flex-start;font-size:11.8px;font-weight:700;color:#1b2534;background:rgba(255,255,255,.5);border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-width:0}
@@ -8491,6 +8498,12 @@ var CSVoice = (function () {
 
   /* ================= blog forms ================= */
   var DEFAULT_FORMS = [
+    /* 📘 주식·투자(기법·도서) — 2026-12-04 신설. 책·대가의 기법을 '실전 기준'으로 정리하는 전용 양식.
+       · 제목에 '기법·매매법'이 없어도(예: 진보를 위한 주식투자) 이 양식이면 서버가 기법·진입기준·손절 구조로 쓴다.
+       · 5단 + 📌 도서·출처 기본 정보 순서는 서버 content-ai.js 의 stockbookBlock 과 같은 뼈대다. */
+    { id:'stockbook', emoji:'📘', name:'주식·투자(기법·도서)', tone:'전문 분석형',
+      sections:['책·대가의 핵심 주장 한 줄','실전 기법과 진입 기준 — 조건·수치','손절·익절·리스크 관리 원칙','비중 조절과 실전 예시','초보가 흔히 틀리는 지점과 자료의 한계','📌 도서·출처 기본 정보'],
+      highlight:'책·자료에 있는 수치·조건만 쓴다. 없는 종목·수익률은 [확인 필요]. 매수/매도 권유·수익 보장·리딩방 유도 금지. "직장인은 주기를 길게" 같은 일반론으로 분량 채우지 않기.' },
     { id:'travel', emoji:'✈️', name:'여행(특가)', tone:'친근한 리뷰형',
       sections:['한 줄 요약 (얼마에 어디를)','왜 지금 싼가 — 특가 조건·기간','가족 동선 체크 (아이·이동·주차)','실제 비용 계산 — 항공+숙소+식비','예약 링크·주의사항'],
       highlight:'가격과 조건(기간·포함/불포함)은 실측값만. 확인 안 된 가격은 쓰지 않기.' },
@@ -8562,7 +8575,7 @@ var CSVoice = (function () {
       var wrap = document.createElement('div');
       wrap.className = 'chipwrap' + (custom ? ' has-edit' : '');
       var chip = document.createElement('button');
-      chip.className = 'fchip' + (state.selectedFormId === f.id ? ' on' : '');
+      chip.className = 'fchip' + (state.selectedFormId === f.id ? ' on' : '') + (f.id === 'stockbook' ? ' featured' : '');
       chip.setAttribute('data-id', f.id);
       chip.setAttribute('aria-pressed', state.selectedFormId === f.id ? 'true' : 'false');
       chip.innerHTML = '<span>' + esc(f.emoji || '📝') + '</span>' + esc(f.name);
@@ -8984,7 +8997,7 @@ var CSVoice = (function () {
       foxPunch: (window.CS2_IS_FOX && window.CS2_IS_FOX() && window.FOXPUNCH ? '1' : ''),   /* 🦊 시황 글에만 펀치력 프롬프트 */
       toneChoice: lifeTonePick(th),
       blogStructure: lifeStructPick(th),
-      category: (th !== 'stock' && window.CS2_LC5 ? window.CS2_LC5.current() : ''),   /* 주식 시황 글에는 생활 카테고리를 붙이지 않는다 */
+      category: (th !== 'stock' && th !== 'stockbook' && window.CS2_LC5 ? window.CS2_LC5.current() : ''),   /* 주식 시황·📘 주식·투자(기법·도서) 글에는 생활 카테고리를 붙이지 않는다 */
       photos: MINE.list.map(function(p){ return { name: p.name, mime: p.mime, data: p.b64, memo: p.memo || '' }; })
     };
     if (isLife){
@@ -12606,6 +12619,38 @@ var CSVoice = (function () {
         rules:['작가 이력은 확인된 것만 쓴다', '줄거리에 결말을 쓰지 않는다']
       }
     },
+    /* 📘 주식·투자(기법·도서) — 2026-12-04 신설. 책·대가의 기법을 '실전 기준'으로 번역하는 전용 양식.
+       · 제목에 '기법·매매법'이 없어도(예: 진보를 위한 주식투자) 이 테마를 고르면 서버가 기법 구조로 쓴다.
+       · 5단 + 📌 도서·출처 기본 정보 순서는 서버 content-ai.js stockbookBlock 과 같은 뼈대다(한쪽만 고치지 않는다). */
+    stockbook: {
+      1: {
+        id:'stockbook', name:'기법 해설', label:'1번 기법 해설 스타일',
+        who:'책·대가의 주장을 진입 기준·손절·비중 규칙으로 번역해 독자가 자기 계좌에 대입하게 만드는 실전 해설',
+        structure:['책·대가의 핵심 주장 한 줄','실전 기법과 진입 기준 — 조건·수치','손절·익절·리스크 관리 원칙','비중 조절과 실전 예시','초보가 흔히 틀리는 지점과 자료의 한계','📌 도서·출처 기본 정보'],
+        rhythm:'주장 1문장 → 근거 2~3문장 → "그래서 기준은 이 숫자" 1문장으로 끊는다. 수치를 쓴 문장 다음에는 그 수치가 왜 기준인지 한 줄 붙인다.',
+        symbols:['==핵심 기준 문장== 형광펜 3~5곳', '| 구분 | 기준 | 확인할 값 | 표', '> 책·자료 인용(출처 표기)', '📌 도서·출처 기본 정보'],
+        voice:'"저자는 ~라고 말한다 / 이 기준을 그대로 쓰면 ~다" 해설체. 단정 대신 조건으로 쓴다.',
+        rules:['책·자료에 없는 수치·종목·수익률을 만들지 않는다 — 모르면 [확인 필요]', '매수·매도 권유·수익 보장·리딩방 유도 금지', '"직장인은 주기를 길게" 같은 대상 독자 일반론으로 분량을 채우지 않는다', '자료 속 사례는 시간 순서로만 재구성한다(없으면 "자료 없음")']
+      },
+      2: {
+        id:'stockbook2', name:'도서 심층 분석', label:'2번 도서 심층 분석 스타일',
+        who:'책의 논리를 먼저 세우고, 그 논리가 실제 매매 규칙(진입·청산·비중)으로 바뀌는 지점을 따라가는 심층 분석',
+        structure:['이 책이 답하는 질문','핵심 논리 3단 — 주장·근거·전제','논리가 매매 규칙이 되는 지점(진입·청산)','리스크 관리와 비중','반론과 자료의 한계','📌 도서·출처 기본 정보'],
+        rhythm:'논리 1개 = 문단 1개(3~4문장). 소제목 첫 문장이 주장이고 뒤에 근거·조건을 붙인다. 인용은 인용구로 분리한다.',
+        symbols:['> 대표 문장 인용(출처 표기)', '| 논리 | 근거 | 내 판단 | 표', '==핵심 기준 문장== 형광펜 3~5곳', '📌 도서·출처 기본 정보'],
+        voice:'"~라고 주장한다", "조건을 보면 ~다" 분석체. 저자 주장과 내 해석을 문단으로 나눈다.',
+        rules:['책에 없는 문장을 인용하지 않는다(쪽수는 [확인 필요])', '수치는 출처·시점 없이 쓰지 않는다', '매수·매도 권유·수익 보장 금지', '감상 위주 서평으로 흐르지 않는다 — 기법·기준이 중심이다']
+      },
+      3: {
+        id:'stockbook3', name:'대가 비교', label:'3번 대가 비교 스타일',
+        who:'두세 대가·책의 기준을 같은 표에 놓고 무엇이 같고 무엇이 다른지 가려내는 비교형',
+        structure:['비교 대상과 비교 기준','대가별 진입 기준 비교표','손절·익절·비중의 차이','내 계좌에 맞는 조합','이 비교의 한계와 확인할 것','📌 도서·출처 기본 정보'],
+        rhythm:'대상마다 같은 항목 순서로 2~3문장. 비교표 다음에는 "그래서 무엇이 다른가" 1문단을 반드시 붙인다.',
+        symbols:['| 구분 | A 대가 | B 대가 | 표', '✔ 같은 점 / ✔ 다른 점', '==내 기준으로 고른 한 줄== 형광펜 3곳', '📌 도서·출처 기본 정보'],
+        voice:'"A 는 ~, B 는 ~로 갈린다" 비교체. 우열을 단정하지 않고 조건 차이로 설명한다.',
+        rules:['비교 대상의 주장을 섞지 않는다 — 누구 말인지 문장마다 밝힌다', '자료에 없는 대가·책을 끌어오지 않는다', '어느 쪽이 낫다고 단정하지 않는다(조건이 다르다고 쓴다)', '표의 값은 자료에 있는 것만']
+      }
+    },
     stock: {
       1: {
         id:'stock', name:'현실적인 이상주의자', label:'1번 현실적인 이상주의자 스타일', who:'5줄 요약 → 수급표 → 코멘트 → 체크리스트로 끝까지 읽히는 시황 구성',
@@ -13255,6 +13300,7 @@ var CSVoice = (function () {
 
   function guessTheme(form){
     if (!form) return null;
+    if (form.id === 'stockbook') return 'stockbook';   /* 📘 주식·투자(기법·도서) — 이름의 '주식'에 걸려 stock 으로 새지 않게 먼저 본다 */
     if (REF[form.id]) return form.id;
     var n = form.name || '';
     if (/주식|증시|시황/.test(n)) return 'stock';
@@ -13281,6 +13327,8 @@ var CSVoice = (function () {
   function renderRefs(){
     var f = getForm(state.selectedFormId);
     var theme = guessTheme(f);
+    /* 📘 주식·투자(기법·도서)는 전용 참고 글 목록이 없어 경제·도서(책) 참고 링크를 빌린다 */
+    if (theme === 'stockbook') theme = 'economy';
     var badge = $('#refTheme'), list = $('#refList'), btn = $('#refAllBtn');
     if (!theme){
       badge.textContent = '연결 테마 없음';
@@ -13318,6 +13366,7 @@ var CSVoice = (function () {
     revu: { q:'써 보고 남는 게 있을까?', n:'장점·단점 3줄 정리', h:'직접 써 본 솔직 후기' },
     daily: { q:'그날의 장면이 남을까?', n:'장면·마음 3줄', h:'조용한 일상 기록' },
     novel: { q:'끝까지 읽을 만할까?', n:'줄거리·인물·문장 3', h:'스포 없이 솔직 후기' },
+    stockbook: { q:'진입 기준은 뭘까?', n:'기준·손절 3가지 정리', h:'읽고 정리한 실전 기준' },
     stock: { q:'어디까지 봐야 할까?', n:'지수·수급 3줄 정리', h:'리스크까지 솔직 정리' },
     living: { q:'진짜 편해질까?', n:'전/후 3가지 비교', h:'직접 해보고 정리' },
     cooking: { q:'실패 없이 될까?', n:'재료·시간 3줄 정리', h:'해보고 솔직 후기' },
@@ -16401,6 +16450,7 @@ var CSVoice = (function () {
     travel:    { icon: '✈️', name: '여행(특가)',              brand: '🐧 펭귄특가' },
     living:    { icon: '🏠', name: '생활지혜',                brand: '🍑 피치홈' },
     selfhelp:  { icon: '📘', name: '도서 · 자기계발',         brand: '📘 도서' },
+    stockbook: { icon: '📘', name: '주식·투자(기법·도서)',     brand: '📘 주식·투자' },
     economy:   { icon: '💹', name: '도서 · 경제',             brand: '💹 경제' },
     econ:      { icon: '💰', name: '경제·재테크',              brand: '💰 경제·재테크' },
     shopping:  { icon: '🛍️', name: '쇼핑 커넥트',             brand: '🛍️ 쇼핑 커넥트' },
@@ -16418,6 +16468,11 @@ var CSVoice = (function () {
       hooks: ['외인이 3일째 팔고 있다. 오늘도 같은 이유였을까?', '어제 짚은 기준선, 오늘 지켜졌나?'],
       seo: '제목 1곳·소제목 2곳 이상에 <b>“코스피 마감 시황”·“내일 증시 전망”</b> 같은 검색어를 자연스럽게',
       photos: ['[📸 ② 수급 그래프(flow.png)]', '[📸 ③ 종목 대비(sectors.png)]', '[📸 🧾 증거 카드]']
+    },
+    stockbook: {
+      hooks: ['이 책이 말한 진입 기준, 숫자로 확인해 봤습니다', '손절을 어디에 두라고 했는지가 이 책의 핵심입니다'],
+      seo: '제목에 <b>책 제목 + “정리”·“기법”</b>, 소제목에 <b>진입 기준·손절·비중</b>',
+      photos: ['[📸 책 표지]', '[📸 핵심 도표·차트]', '[📸 진입·손절 기준 표]']
     },
     hottem: {
       hooks: ['이 물건, 국내에서 사면 O원 더 냅니다', '장바구니에 담아 둔 그 가격, 직구에서는 달랐습니다'],
@@ -16779,7 +16834,8 @@ var CSVoice = (function () {
   function blogAutoThemesRender(){
     var host = document.getElementById('blogAutoThemes');
     if (!host) return;
-    var h = '';
+    /* 📘 주식·투자(기법·도서) — 참고 글 묶음(REF) 없이 전용 양식만 있는 테마라 테마줄 맨 앞에 따로 붙인다(2026-12-04) */
+    var h = '<button type="button" class="bat featured" data-bat="stockbook" aria-pressed="false">📘 주식·투자</button>';
     REF_ORDER.forEach(function (k) {
       var t = REF[k] || {};
       var short = { travel: '여행', selfhelp: '자기계발', economy: '경제 책', econ: '경제·재테크', shopping: '쇼핑', life: '생활정보', novel: '소설', stock: '주식', living: '생활', revu: '리뷰', daily: '일상', cooking: '요리', parenting: '육아', hottem: 'SNS핫템' }[k] || t.name || k;
@@ -16938,6 +16994,16 @@ var CSVoice = (function () {
     }
     if (th) { try { blogAutoSetTheme(th, 0); } catch (e2) {} }
     try { blogAutoSync(true); } catch (e3) {}
+    /* 🔁 양식 칩이 늦게 그려지는 순간에는 setTheme(칩 클릭)이 헛돌아 URL 테마가 무시됐다 —
+       한 번 더 확인해 붙이고, 그사이 엉뚱한 테마로 세팅됐으면 다시 세팅한다(2026-12-04). */
+    if (th) setTimeout(function () {
+      try {
+        if (blogAutoTheme() === th) return;
+        blogAutoSetTheme(th, 0);
+        blogAutoSync(true);
+        blogAutoStart(document.getElementById('blogAutoBtn'));
+      } catch (e7) {}
+    }, 420);
     setTimeout(function () { try { blogAutoStart(document.getElementById('blogAutoBtn')); } catch (e4) {} }, th ? 90 : 700);
   }
   if (GO_BLOG){
@@ -37744,6 +37810,23 @@ var CSVoice = (function () {
     if (extra.length) parts.push('## 실측 자료\n' + extra.join('\n'));
     return parts.join('\n\n').slice(0, 5900);
   }
+  /* 📘 주식·투자(기법·도서) — 폭스 컴퍼니 '도서 리서치'가 주식·투자·매매 책이면 이 전용 양식을 기본 선택한다(2026-12-04).
+     · 증시 산출물(dept economy)은 예전처럼 🦊 화면으로 간다 — 이 판단은 생활 초안에만 적용한다. */
+  var STOCK_BOOK_RE = /(주식|증권|주가|코스피|코스닥|종목|매매|트레이딩|차트\s*매매|수급\s*매매|투자\s*(?:기법|전략|원칙|방법|매뉴얼|서적|도서))/;
+  function isStockBookDraft(o){
+    o = o || {};
+    if (!(o.books && o.books.length)) return false;
+    var bt = (o.books || []).slice(0, 5).map(function (x) { return (x && (x.title || x.name)) || ''; }).join(' ');
+    var t = [o.title, o.headline, o.kind, o.request, o.catLabel, bt].join(' ');
+    return STOCK_BOOK_RE.test(String(t || ''));
+  }
+  function pickStockbookForm(){
+    /* 카테고리(생활・수익 5종)가 켜져 있으면 그 테마가 양식을 덮는다 — 먼저 끄고 전용 양식 칩을 누른다 */
+    try { if (window.CS2_LC5 && window.CS2_LC5.deselect) window.CS2_LC5.deselect(true); } catch (e0) {}
+    var chip = document.querySelector('#formChips .fchip[data-id="stockbook"]');
+    if (!chip) return false;
+    try { chip.click(); return true; } catch (e) { return false; }
+  }
   /* 🧹 핵심 — 부서 초안을 스튜디오에 얹는다. 생활 초안이면 증시 화면·증시 초안을 먼저 격리한다. */
   function applyDraft(o, opts){
     o = o || {};
@@ -37751,16 +37834,18 @@ var CSVoice = (function () {
     var title = cleanHandoffTitle(String(o.title || '').replace(/^\[폭스기자\]\s*/, '').trim());
     var material = materialText(o);
     var cat = stock ? '' : lifeCatFor(o);
+    var stockBook = !stock && isStockBookDraft(o);   /* 📘 주식·투자(기법·도서) 도서 리서치 */
     if (stock){
       ensureView('fox');
     } else {
       clearAutoStock();      /* 피클 자동 시황 초안 → 🦊 탭으로 격리(돌아가면 복원) */
       ensureView('life');
-      setLifeCat(cat);       /* 카테고리 → 테마·톤·구조까지 자동 정렬 */
+      if (stockBook) pickStockbookForm();   /* 주식·투자 책 → 전용 양식(카테고리 대신) */
+      else setLifeCat(cat);                 /* 카테고리 → 테마·톤·구조까지 자동 정렬 */
     }
     if (title) setVal('#topic', Array.from(title).slice(0, 80).join(''));
     if (material) setVal('#srcMaterial', material);
-    window.__foxHandoffApplied = { stock: stock, cat: cat, title: title, chars: material.length, from: (opts && opts.from) || '' };
+    window.__foxHandoffApplied = { stock: stock, cat: cat, stockBook: stockBook, title: title, chars: material.length, from: (opts && opts.from) || '' };
     /* 🦊 첫 화면 자동 전환(boot)이 ✍️ 를 덮지 않게 — 생활 초안일 때만 */
     window.__CS2_SKIP_BOOT_FOX = !stock;
     if (!stock && !window.__CS2_BOOT_GUARD){
@@ -37771,7 +37856,7 @@ var CSVoice = (function () {
           if (document.documentElement.getAttribute('data-cs-view') !== 'life') {
             window.__CS2_SKIP_BOOT_FOX = true;
             ensureView('life');
-            setLifeCat(cat);
+            if (stockBook) pickStockbookForm(); else setLifeCat(cat);
             if (title && !q('#topic').value) setVal('#topic', Array.from(title).slice(0, 80).join(''));
             if (material && !q('#srcMaterial').value) setVal('#srcMaterial', material);
           }

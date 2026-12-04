@@ -3396,7 +3396,7 @@ function lifeCat(key){ const k = s(key, 16); return LIFE_CATS[k] || LIFE_CATS[LI
    · 카테고리·페르소나 OS 나 아래 '블로그 양식·테마'처럼 theme 만 고른 경우에도 주식 시장(theme=stock)이
      아니면 같은 생활 글 기준을 쓴다 — 같은 테마를 골랐는데 글자수가 900자/2,400자로 갈리면 안 된다. */
 const LIFE_THEMES = { selfhelp: 1, economy: 1, novel: 1, living: 1, cooking: 1, parenting: 1, travel: 1, hottem: 1,
-  econ: 1, revu: 1, daily: 1, life: 1, shopping: 1 };   /* 2026-12-02 경제·재테크/리뷰/일상 · 2026-12-03 생활정보/쇼핑 */
+  econ: 1, revu: 1, daily: 1, life: 1, shopping: 1, stockbook: 1 };   /* 2026-12-02 경제·재테크/리뷰/일상 · 2026-12-03 생활정보/쇼핑 · 2026-12-04 주식·투자(기법·도서) */
 function isLifePost(b){
   if (lifeCat(b && b.category)) return true;
   const act = s(b && b.action, 20);
@@ -3688,7 +3688,9 @@ function lifeSubtypeOf(b) {
 }
 function officialBoxBlock(b) {
   if (!isLifePost(b)) return '';
-  if (isTechniqueTopic(b && b.topic)) return '';   /* 기법 분석 글에 지원금·신청처 박스를 붙이지 않는다 */
+  /* 기법 분석 글·📘 주식·투자(기법·도서) 글은 지원금·신청처 박스를 붙이지 않는다
+     (전용 양식은 📌 도서·출처 기본 정보 박스를 stockbookBlock 이 직접 정한다 — 박스가 두 개가 되면 실패) */
+  if (isTechniquePost(b)) return '';
   const hasStyle = !!(b && b.stylePreset && s(b.stylePreset.name, 60));
   if (hasStyle && b.stylePreset.prose) return '';   /* 산문형 양식 — 표·정리 박스를 넣지 않는다 */
   const cat = s(b && b.category, 12);
@@ -3709,7 +3711,7 @@ function officialBoxBlock(b) {
 function catBlock(b){
   /* 🎯 기법·전문 분석 글은 생활·쇼핑 카테고리의 구성·금지어를 그대로 쓰지 않는다.
      (생활정보 블록은 '주식 용어를 쓰지 않는다'고 막아, 매매법 분석 글에서 주도주·수급을 못 쓰게 만든다) */
-  if (isTechniqueTopic(b && b.topic)) {
+  if (isTechniquePost(b)) {
     return [
       '\n[카테고리 — 🎯 기법·전문 분석 글. 이 글은 생활정보 글이 아니다]',
       '- 문체: 근거를 먼저 말하고 단정 대신 조건으로 쓴다. ~입니다체로 담백하게.',
@@ -3867,8 +3869,42 @@ function isTechniqueTopic(topic){
   const t = String(topic || '');
   return TECHNIQUE_RE.test(t) && TECHNIQUE_HINT_RE.test(t);
 }
+/* 📘 주식·투자(기법·도서) 전용 양식 — 화면의 양식 칩이 이 값을 보낸다(2026-12-04).
+   · 사용자 확정: 제목에 '기법·매매법'이 없어도(예: 진보를 위한 주식투자) 이 양식을 고르면
+     책·자료를 실전 기법·진입 기준·손절 구조로 쓴다. 그래서 제목 정규식(isTechniqueTopic)과 별개로
+     '양식이 골라졌는가'를 본다 — 양식 이름·stylePreset.id 둘 중 하나만 와도 잡는다. */
+const STOCKBOOK_NAME_RE = /(주식|증권)\s*[·・\/]\s*투자|기법\s*[·・\/]\s*도서|stockbook/i;
+function isStockbookForm(b){
+  if (!b) return false;
+  if (/^stockbook/i.test(s(b.stylePreset && b.stylePreset.id, 40))) return true;
+  const nm = [b.form && b.form.name, b.stylePreset && b.stylePreset.name, b.topic].map((x) => String(x || '')).join(' ');
+  return STOCKBOOK_NAME_RE.test(nm);
+}
+/* 이 글을 '기법·전문 분석' 규칙으로 쓸 것인가 — 제목 기반(TECHNIQUE_RE) 또는 전용 양식 선택 */
+function isTechniquePost(b){ return isTechniqueTopic(b && b.topic) || isStockbookForm(b); }
 function isDailyEssay(b){
   return s(b && b.category, 12) === 'daily' && !isTechniqueTopic(b && b.topic);
+}
+/* 📘 주식·투자(기법·도서) 전용 양식 — 2026-12-04 사용자 확정 구성.
+   ① 핵심 주장 → ② 기법·진입 기준 → ③ 손절·익절·리스크 → ④ 비중·실전 예시 → ⑤ 초보 오해·자료 한계 → 📌 도서/출처 정보.
+   · 화면 STYLE_PRESETS.stockbook 의 1번 구조와 같은 순서다(한쪽만 고치지 않는다).
+   · 제목에 '기법'이 없어도 이 양식을 고르면 이 블록이 카테고리·양식 문구보다 먼저다. */
+function stockbookBlock(b){
+  return `\n[📘 주식·투자(기법·도서) 전용 양식 — 이 규칙이 카테고리 구성·블로그 양식보다 먼저다]
+- 이 글은 책·자료를 읽고 정리한 '실전 투자 기법 분석'이다. 서평(감상)도 시황 브리핑도 아니다.
+- 금지: "직장인이라 바쁘니 매매 주기를 길게 잡으세요" 같은 대상 독자 일반론·격려로 분량 채우기, 매수/매도 권유, 수익 보장, 리딩방·텔레그램 유도, 생활정보(지원금·축제·육아템) 화제 섞기.
+- [참고 자료]에 없는 수치·종목·수익률·기간을 만들지 않는다. 모르면 "[확인 필요]", 자료에 아예 없는 항목은 "자료 없음"이라고 밝힌다.
+- 소제목은 아래 5단 + 📌 박스 순서로 만든다("## " 로 달고 번호는 붙이지 않는다):
+  ① 책·대가의 핵심 주장 한 줄 — 누가(저자·트레이더·자료) 무엇을 왜 주장하는지. 저자 주장과 내 해석을 문장 안에서 구분한다("저자는 ~라고 말한다").
+  ② 실전 투자·매매 기법과 진입 기준 — 조건과 수치(전일 상한가·신고가, 박스권 지지, 이동평균, 거래대금, 거래량 배수, 수급 주체 등 자료에 있는 값만). 수치마다 "왜 그 값이 기준인지" 1~2문장을 붙인다.
+  ③ 손절·익절·리스크 관리 원칙 — 어떤 가격·조건에서 나가는지, 무효 조건은 무엇인지. 손절 폭·손익비·최대 허용 손실은 자료에 있는 값으로 적는다.
+  ④ 비중 조절과 실전 예시 — 한 종목 비중·분할 매수·현금 비중 규칙, 그리고 자료 속 사례를 시간 순서로 재구성한다(자료에 없으면 "자료 없음", 사례를 지어내지 않는다).
+  ⑤ 초보가 흔히 틀리는 지점과 자료의 한계 — 이 기법을 오해할 때 생기는 일 3가지 + 확인하지 못한 부분과 추가로 확인할 것.
+  📌 도서·출처 기본 정보 — 글 맨 끝에서 "### 📌 도서·출처 기본 정보" 로 2열 표(항목 | 내용) 3~6행. 책이면 제목·저자·출판사·발행일·분량(쪽수), 영상·블로그면 채널·제목·게시일·길이. 확인된 값만 쓰고 모르면 "[확인 필요]". 이 박스는 글 전체에서 1개.
+- 비교표 1개 이상: 「| 구분 | 기준 | 확인할 값 |」 또는 「| 단계 | 진입 조건 | 손절·이탈 조건 |」. 표의 값은 자료에 있는 것만.
+- 기법 이름(예: 주도주 매매법·눌림 매매·종가베팅)을 제목·첫 200자·소제목 2곳·본문에 합쳐 7회 이상 쓴다(장문은 12회 이상).
+- 투자 판단은 단정하지 않는다. "이 조건이면 관찰한다", "이 기준을 벗어나면 무효"로 쓴다.
+- 분량: 2,400~3,200자(공백 포함) · "## " 소제목 6개 이상 · ①~⑤ 소제목마다 문단 3개 이상.`;
 }
 function techniqueBlock(b){
   const t = String((b && b.topic) || '');
@@ -3907,7 +3943,7 @@ function promptBlog(b) {
   const gaps = arr(b.gaps, 6).map((x) => `- ${s(x, 120)}`).join('\n');
   /* 생활·수익 + 전용 카테고리 글이면 양식은 말투·호흡만(rhythmOnly) — 구성 뼈대는 카테고리가 정한다 */
   const styleRhythmOnly = !!(life && catLife);
-  const style = styleBlock(b.stylePreset, life, { rhythmOnly: styleRhythmOnly || isTechniqueTopic(b.topic) });
+  const style = styleBlock(b.stylePreset, life, { rhythmOnly: styleRhythmOnly });
   const photos = blogPhotos(b);
   const photoList = photos.map((p) => `${p.n}) ${p.name}${p.memo ? ' — 메모: ' + p.memo : ''}`).join('\n');
   const photoRule = photos.length
@@ -3921,7 +3957,8 @@ function promptBlog(b) {
 - 사진으로 채우지 못한 곳이 필요하면 "[📸 사진: 묘사 | search: 영문검색어]"를 최대 2곳만 쓴다. (사진이 있는 주제에 없는 사진을 지어내지 않는다)`
     : '';
   const tech = isTechniqueTopic(b.topic);   /* 기법·전문 분석 — 일반론 금지 블록 강제 */
-  const techBlock = tech ? techniqueBlock(b) : '';
+  const sb = isStockbookForm(b);            /* 📘 주식·투자(기법·도서) 양식 — 제목과 무관하게 구조 고정 */
+  const techBlock = sb ? stockbookBlock(b) : (tech ? techniqueBlock(b) : '');
   const intro = pickIntro(b.category, b.introStyle);
   const foxIds = foxIdsFor(b);
   /* 🦊 폭스시그널 펀치력은 '주식 시황 글' 전용 — 생활·수익 글에는 프롬프트 자체를 붙이지 않는다.
@@ -3969,7 +4006,8 @@ function promptBlog(b) {
   const foxBlock = `\n[여우 스티커 — 본문에 정확히 2~3장. 이 목록의 id 만 쓴다]\n${foxStickerLines(foxIds)}\n- 넣는 자리: 소제목과 소제목 사이(그 섹션 마지막 문단 다음 줄). **반드시 단독 줄로** \`[FOX_STICKER:id]\` 만 쓴다. 다른 말·이모지를 같은 줄에 붙이지 않는다.\n- 도입부 1장 + 중간(핵심) 1장 + 마무리 1장 이하. 같은 id 를 두 번 쓰지 않는다. 표 안에는 넣지 않는다.\n- 결과 JSON 의 stickers 배열에 넣은 id 와 자리(where)를 적는다.`;
   const user = [
     `주제: ${s(b.topic, 200)}`,
-    life ? `\n[🚫 증시 금지 — 이 글은 생활·수익 글이다]\n- 코스피·코스닥·지수·선물·야간선물·수급·테마주·종목·기준선 같은 증시 이야기를 한 줄도 쓰지 않는다.\n- [참고 자료]에 그런 문장이 섞여 있어도 이 글 주제와 무관하면 인용하지 않는다.\n- 생활 카테고리(쇼핑·도서·리뷰·경제·생활정보)의 대상만 다룬다.` : '',
+    /* 📘 주식·투자(기법·도서)·기법 분석 글은 주식 용어가 본론이다 — 생활 글 금지 문구를 붙이지 않는다 */
+    (life && !tech && !sb) ? `\n[🚫 증시 금지 — 이 글은 생활·수익 글이다]\n- 코스피·코스닥·지수·선물·야간선물·수급·테마주·종목·기준선 같은 증시 이야기를 한 줄도 쓰지 않는다.\n- [참고 자료]에 그런 문장이 섞여 있어도 이 글 주제와 무관하면 인용하지 않는다.\n- 생활 카테고리(쇼핑·도서·리뷰·경제·생활정보)의 대상만 다룬다.` : '',
     life ? lenContract : '',
     form.name ? `양식: ${s(form.name, 40)} / 말투: ${s(form.tone, 40)}` : `말투: ${s(form.tone, 40) || '친근한 리뷰형'}`,
     sections ? `\n[반드시 이 순서로 섹션을 구성 — 소제목에 1) 같은 번호를 붙이지 않는다]\n${sections}` : '',
@@ -4063,7 +4101,7 @@ function promptBlogBoost(b){
   const issues = arr(b.issues, 14).map((x) => '- ' + s(x, 240)).filter((x) => x.length > 3).join('\n');
   const kw = arr(b.seoKeywords, 7).map((x) => s(x, 40)).filter(Boolean);
   const titles = arr(b.titles, 3).map((x) => (typeof x === 'string' ? x : s(x && x.text, 80))).filter(Boolean);
-  const tech = isTechniqueTopic(topic);
+  const tech = isTechniqueTopic(topic) || isStockbookForm(b);
   return {
     system:
       '너는 한국어 블로그 원고를 발행 직전에 고치는 전문 편집자다. 새 사실을 만들지 않고, 주어진 원고의 사실·수치·[확인 필요]·사진 자리·스티커 마커를 그대로 둔 채 ' +
@@ -4105,7 +4143,7 @@ function promptAppendLife(b, cur){
   const hasStyle = !!(b && b.stylePreset && s(b.stylePreset.name, 60));
   const prose = !!(hasStyle && b.stylePreset.prose);
   const styleName = hasStyle ? s(b.stylePreset.name, 40) : '';
-  const tech = isTechniqueTopic(b && b.topic);
+  const tech = isTechniquePost(b);
   const styleHint = hasStyle && !tech
     ? `[문체 — 「${styleName}」 양식 그대로]\n- 새 소제목도 같은 양식으로 쓴다: ${s(b.stylePreset.rhythm, 240) || '앞 문단과 같은 호흡'}${prose ? '\n- "① ② ③" 번호 라벨·"💡 예를 들면" 라벨·체크리스트·비교표 금지. 이야기 문단으로 푼다.' : ''}\n- 위 양식의 말투: ${s(b.stylePreset.voice, 240) || '앞 문단과 같은 말투'}\n`
     : '';
@@ -14654,6 +14692,15 @@ module.exports = async function handler(req, res) {
     __raw: parsed ? undefined : out.text.slice(0, 20000),
   });
 };
+
+/* 🧪 검증용 — 프롬프트 빌더를 테스트에서 직접 부를 수 있게 붙인다(런타임 동작에는 영향 없음).
+ *    scripts/check_stockbook.cjs 가 이 값으로 '제목에 기법이 없는 주식 책' 프롬프트를 검사한다. */
+module.exports.__promptBlog = promptBlog;
+module.exports.__promptBlogBoost = promptBlogBoost;
+module.exports.__catBlock = catBlock;
+module.exports.__officialBoxBlock = officialBoxBlock;
+module.exports.__isTechniquePost = isTechniquePost;
+module.exports.__isStockbookForm = isStockbookForm;
 
 /* 🛡️ 2026-11-27: 예기치 못한 예외가 500(빈 응답)으로 나가지 않도록 핸들러를 감싼다.
  *    · 프론트는 ok:false + reason:'internal_error' 를 받고 직전 값을 유지한다.
