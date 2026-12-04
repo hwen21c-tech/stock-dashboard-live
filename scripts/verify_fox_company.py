@@ -102,6 +102,12 @@ def static_checks():
     fc3 = open(os.path.join(ROOT, 'lib', 'fox-company-v3.js'), encoding='utf-8').read()
     check('function reviewIntent' in fc3 and 'sameProductBlogs' in fc3 and 'researchBlogCount' in fc3,
           'STATIC 리서치 동일 상품 · 체험단 조건 파서')
+    check('function reviewKeywords' in fc3 and 'REVIEW_CTRL_WORDS' in fc3,
+          'STATIC 체험단 키워드 파서(공통 제어어 제외)')
+    check('keywords: { type: \'array\', items: { type: \'string\' } }' in fc3 and 'keywords: arr(x.keywords, 4)' in fc3,
+          'STATIC AI 의도 스키마에 체험단 keywords 포함')
+    check('kwList.length && !pick.picks.length' in fc3 and '조건 일치 캠페인이 0건입니다' in fc3,
+          'STATIC 체험단 키워드 0건 → 엉뚱한 상품 대신 0건 보고')
     check('function topicBlogPlan' in fc3 and 'function runTopicResearch' in fc3 and 'CONTENT_TOPIC_RE' in fc3,
           'STATIC 리서치 · 콘텐츠 소재 분리(경제·재테크 → 쇼핑 아님)')
     shop = open(os.path.join(ROOT, 'lib', 'shop-search.js'), encoding='utf-8').read()
@@ -541,6 +547,45 @@ def unit_review_conditions():
     check(all('TOP 5' not in x for x in (d.get('summary') or [])), 'UNIT 체험단 · 요약에도 TOP 5 없음')
     al = ' '.join(d.get('applyLines') or [])
     check('얼굴은 사진에 담지 않고' in al, 'UNIT 체험단 · 신청 한마디에 얼굴 미노출 반영')
+
+
+def unit_review_keywords():
+    """체험단 — '한우 배송형 체험단 찾아줘' → 한우만(우마음 나인 선물세트), 디젤 클리너 0건, 없으면 솔직히 0건."""
+    d = _run_unit_case('reviewkw')
+    if not d:
+        return
+    ri = d.get('riHanwoo') or {}
+    check(ri.get('keywords') == ['한우'] and ri.get('type') == '배송형' and ri.get('explicit') is True,
+          'UNIT 체험단 키워드 · 지시문에서 한우 추출', json.dumps(ri, ensure_ascii=False))
+    check((d.get('riConds') or {}).get('keywords') == [],
+          'UNIT 체험단 키워드 · 공통 제어어는 키워드 아님', json.dumps(d.get('riConds') or {}, ensure_ascii=False))
+    ai = d.get('aiOk') or {}
+    check(ai.get('ok') and ai.get('keywords') == ['한우'],
+          'UNIT AI 의도 · 체험단 keywords 구조화', json.dumps(ai, ensure_ascii=False))
+    check(d.get('norm') == ['한우', '선물세트'], 'UNIT AI 의도 · keywords 공백 정리', json.dumps(d.get('norm'), ensure_ascii=False))
+    r1 = d.get('r1') or {}
+    p1 = [p.get('title') or '' for p in (r1.get('picks') or [])]
+    check(r1.get('ok') and (r1.get('kw') == ['한우']), 'UNIT 체험단 키워드 · 핸들러가 키워드 필터 적용', json.dumps(r1.get('kw'), ensure_ascii=False))
+    check(len(p1) == 3 and all('한우' in t for t in p1), 'UNIT 체험단 키워드 · 한우 3건만', ' / '.join(t[:20] for t in p1))
+    check(any('우마음' in t for t in p1), 'UNIT 체험단 키워드 · [우마음 나인] 한우 선물세트 포함', ' / '.join(t[:26] for t in p1))
+    check(not any('디젤' in t for t in p1), 'UNIT 체험단 키워드 · 디젤 클리너 0건')
+    r2 = d.get('r2') or {}
+    p2 = [p.get('title') or '' for p in (r2.get('picks') or [])]
+    check(r2.get('kw') == ['한우'] and len(p2) == 3 and all('한우' in t for t in p2) and not any('디젤' in t for t in p2),
+          'UNIT 체험단 키워드 · AI 가 읽은 키워드로도 디젤 0건', ' / '.join(t[:18] for t in p2))
+    r3 = d.get('r3') or {}
+    check(r3.get('ok') and not (r3.get('picks') or []), 'UNIT 체험단 키워드 0건 · 다른 상품으로 채우지 않음')
+    check("'골프' 조건 일치 캠페인이 0건입니다" in (r3.get('headline') or '') and
+          ('현재 수집본(%s건)' % (r3.get('total'),)) in (r3.get('headline') or ''),
+          'UNIT 체험단 키워드 0건 · "현재 수집본(N건) 중 OO 0건" 문구', r3.get('headline') or '')
+    check('디젤' not in json.dumps(r3, ensure_ascii=False), 'UNIT 체험단 키워드 0건 · 보고서에 엉뚱한 상품 없음')
+    check((r3.get('liveAll') or 0) > 0, 'UNIT 체험단 키워드 0건 · 키워드 빼고 마감 전 몇 건인지 밝힘', str(r3.get('liveAll')))
+    r4 = d.get('r4') or {}
+    b4 = ' '.join(sum([(x.get('bullets') or []) for x in (r4.get('sections') or [])], []))
+    check(not (r4.get('picks') or []) and (r4.get('keywordLive') or 0) == 1,
+          'UNIT 체험단 키워드 · 필수 키워드(캠핑)만 있는 캠페인도 찾아냄', str(r4.get('keywordLive')))
+    check("키워드 '캠핑'만 보면 마감 전 1건이 있지만" in b4 and '방문형' in b4,
+          'UNIT 체험단 키워드 0건 · 유형 조건에서 빠졌다고 설명', b4[:70])
 
 
 def unit_secretary_weekly():
@@ -1771,6 +1816,7 @@ def main():
     unit_grammar()
     unit_research_product_blogs()
     unit_review_conditions()
+    unit_review_keywords()
     unit_topic_research()
     unit_secretary_weekly()
     unit_apply_pending()

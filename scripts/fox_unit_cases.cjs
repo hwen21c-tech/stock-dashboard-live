@@ -161,6 +161,71 @@ async function caseReview() {
   }));
 }
 
+/* ── 2-b) 체험단 키워드: '한우 배송형 체험단 찾아줘' → 한우만 · 디젤 클리너 0 · 없으면 솔직히 0건 ── */
+function reviewKwCampaigns() {
+  const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  const day = (n) => new Date(Date.now() + 9 * 3600 * 1000 + n * 86400000).toISOString().slice(0, 10);
+  const items = [];
+  let id = 0;
+  const push = (o) => { id += 1; items.push(Object.assign({ id: String(8000 + id), platformName: '테스트플랫폼', category: '기타', categoryRaw: '기타',
+    media: '블로그', applicants: 100, capacity: 10, deadline: day(5), announce: day(7), dday: '5 일 남음', city: null,
+    offer: '제공내역', applyUrl: 'https://example.com/k' + id, url: 'https://example.com/k' + id, keywords: [],
+    flags: { aiBanned: null, extraCost: null, visitRequired: false, faceRequired: null } }, o)); };
+  /* 마감이 가장 급한 '디젤 클리너' — 키워드가 없으면 1등으로 뽑히던 함정 */
+  push({ title: '디젤 클리너 1개', type: '배송형', deadline: day(2), dday: '2 일 남음', offer: '디젤 클리너 1개' });
+  push({ title: '[ 우마음 나인 ] 한우 투뿔 골드프라임 선물세트', type: '배송형', deadline: day(4), dday: '4 일 남음',
+    offer: '[우마음 나인] 한우 투뿔 골드프라임 선물세트', keywords: ['한우', '선물세트'] });
+  push({ title: '한우사골곰탕 1kg 1개', type: '배송형', deadline: day(3), dday: '3 일 남음', offer: '한우사골곰탕 1kg' });
+  push({ title: '[ 바른한상 ] 1등급 한우 골라담기', type: '배송형', deadline: day(5), dday: '5 일 남음',
+    offer: '1등급 한우 골라담기', keywords: ['한우'] });
+  push({ title: '한우 파인다이닝 코스 요리 2인', type: '방문형', deadline: day(6), dday: '6 일 남음',
+    flags: { aiBanned: null, extraCost: null, visitRequired: true, faceRequired: null } });
+  /* 제목에는 '캠핑'이 없고 필수 키워드에만 있는 캠페인 — keywords 필드 매칭 검사 */
+  push({ title: '벤딕트 선풍기', type: '배송형', deadline: day(4), dday: '4 일 남음', offer: '선풍기 1개', keywords: ['캠핑'] });
+  for (let i = 0; i < 8; i++) push({ title: '배송형 캠페인 ' + (i + 1), type: '배송형', deadline: day(6), dday: '6 일 남음' });
+  return { meta: { collectedAt: new Date().toISOString(), date: today }, campaigns: items };
+}
+
+async function caseReviewKeywords() {
+  const data = reviewKwCampaigns();
+  global.fetch = async (url) => {
+    const u = String(url);
+    if (u.indexOf('revu-campaigns.json') >= 0) return jsonRes(data);
+    return notFound();
+  };
+  const mod = require(MOD);
+  const T_HANWOO = '한우 배송형 체험단 찾아줘';
+  const T_PLAIN = '배송형 체험단 찾아줘';
+  const picksOf = (r) => ((r && r.picks) || []).map((p) => ({ title: p.title, type: p.type, url: p.url }));
+  const rep = (r) => (r && r.report) || {};
+  /* ① 규칙 파서 키워드 */
+  const riHanwoo = mod.reviewIntent(T_HANWOO);
+  const riConds = mod.reviewIntent('체험단 리스트 10개, 배송형이고 얼굴노출 안되는 조건으로 뽑아줘');
+  /* ② 규칙 경로 — AI 없이도 한우만 */
+  const r1 = await runWrite(mod, { action: 'write', dept: 'review', task: T_HANWOO }, false);
+  /* ③ AI 경로 — 지시문에 키워드가 없어도 AI 가 읽은 키워드로 거른다(캐시에 stub 주입) */
+  const aiStub = await mod.extractIntentWithAI('review', T_PLAIN, {
+    fresh: true,
+    stub: { ok: true, text: JSON.stringify({ type: '배송형', count: 5, keywords: ['한우'], noFaceExposure: false }), model: 'stub' },
+  });
+  const r2 = await runWrite(mod, { action: 'write', dept: 'review', task: T_PLAIN }, false);
+  /* ④ 키워드 0건 — 엉뚱한 상품으로 채우지 않고 솔직히 0건 */
+  const r3 = await runWrite(mod, { action: 'write', dept: 'review', task: '골프 배송형 체험단 찾아줘' }, false);
+  /* ⑤ 유형 조건이 키워드와 겹쳐 0건일 때 — 키워드만 보면 몇 건인지 밝힌다 */
+  const r4 = await runWrite(mod, { action: 'write', dept: 'review', task: '캠핑 방문형 2개 체험단' }, false);
+  const norm = mod.normalizeAIIntent('review', { type: '배송형', count: 3, keywords: ['한우', ' 선물세트 ', ''] });
+  console.log(JSON.stringify({
+    riHanwoo: { keywords: riHanwoo.keywords, type: riHanwoo.type, explicit: riHanwoo.explicit },
+    riConds: { keywords: riConds.keywords, type: riConds.type, wantN: riConds.wantN },
+    aiOk: { ok: aiStub.ok, keywords: (aiStub.intent || {}).keywords, type: (aiStub.intent || {}).type },
+    norm: norm.keywords,
+    r1: { ok: !!r1.ok, picks: picksOf(r1), headline: rep(r1).headline, kw: ((r1.data || {}).filters || {}).keywords },
+    r2: { ok: !!r2.ok, picks: picksOf(r2), headline: rep(r2).headline, kw: ((r2.data || {}).filters || {}).keywords },
+    r3: { ok: !!r3.ok, picks: picksOf(r3), headline: rep(r3).headline, summary: rep(r3).summary || [], sections: (rep(r3).sections || []).map((x) => ({ heading: x.heading, bullets: x.bullets })), total: (r3.data || {}).total, liveAll: (r3.data || {}).liveAll, aiReason: r3.aiReason },
+    r4: { ok: !!r4.ok, picks: picksOf(r4), headline: rep(r4).headline, keywordLive: (r4.data || {}).keywordLive, sections: (rep(r4).sections || []).map((x) => ({ heading: x.heading, bullets: x.bullets })) },
+  }));
+}
+
 /* ── 3) 리서치: '경제·재테크 아이템 3개, 각 블로그 5개' — 쇼핑 안 감 · 무관한 글 0 ── */
 async function caseTopics() {
   const TOPIC_TASK = '경제, 재테크 아이템으로 쓸만한 아이템 3개, 그리고 각 아이템에 대해 블로그 5개 선정해줘';
@@ -400,6 +465,7 @@ async function caseApply() {
   try {
     if (which === 'research') await caseResearch();
     else if (which === 'review') await caseReview();
+    else if (which === 'reviewkw') await caseReviewKeywords();
     else if (which === 'topics') await caseTopics();
     else if (which === 'secretary') await caseSecretary();
     else if (which === 'apply') await caseApply();
