@@ -11608,11 +11608,13 @@ var CSVoice = (function () {
       try {
         var host = document.createElement('div');
         host.innerHTML = s;
+        /* 블록 사이 공백 텍스트노드는 지우지 않고 줄바꿈 하나만 남긴다(2026-12-04) —
+           지우면 클립보드 HTML 이 '><' 로 뭉개져 보인다. 안쪽 <p>·<span> 사이 띄어쓰기는 손대지 않는다. */
         Array.prototype.slice.call(host.childNodes).forEach(function (n) {
-          if (n.nodeType === 3 && !String(n.nodeValue || '').trim()) host.removeChild(n);
+          if (n.nodeType === 3 && !String(n.nodeValue || '').trim()) n.nodeValue = '\n';
         });
-        s = host.innerHTML;
-      } catch (e) { s = s.replace(/>\n+</g, '><'); }
+        s = host.innerHTML.replace(/>\n+</g, '>\n<');
+      } catch (e) { s = s.replace(/>\n+</g, '>\n<'); }
       return s.replace(/^\s+|\s+$/g, '');
     }
     /* 🚫 이모지 안전 모드(2026-12-04, 사용자 제보 스크린샷) — 네이버 모바일 스마트에디터(blog.naver.com)는
@@ -11641,7 +11643,7 @@ var CSVoice = (function () {
       EMOJI_WORDS.forEach(function(p){ if (s.indexOf(p[0]) >= 0) s = s.split(p[0]).join(p[1]); });
       s = s.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '');   /* 남은 4바이트 이모지(서로게이트 페어) */
       s = s.replace(/[\uFE0E\uFE0F\u200D\u20E3]/g, '');       /* 변형 선택자 · ZWJ · 키캡 */
-      s = s.replace(/>\s+</g, '><');
+      /* 태그 사이 공백·줄바꿈은 압축하지 않는다(2026-12-04) — '>\s+<' 로 붙이면 문단 경계·띄어쓰기가 뭉개진다. */
       return s;
     }
     /* 🧼 네이버 붙여넣기 호환 정리 — <img>·<svg>·background-image 와 비표준 속성(role·aria-*·data-*·class·id·on*)
@@ -11673,22 +11675,22 @@ var CSVoice = (function () {
       function done(msg){
         toast(msg == null ? (flavor === 'naver' ? '이모지 잘림 방지 적용 ✓ ' + okBase : okBase) : msg);
       }
-      /* 1️⃣ 화면에 실제로 그려진 DOM 을 선택해 execCommand('copy')
-         · 예전처럼 z-index:-1·pointer-events:none 이면 삼성 인터넷이 '보이지 않는 상자'로 보고 빈 선택을 복사하고도
-           true 를 돌려줬다(토스트만 뜨고 붙여넣기는 비어 있음). 화면 맨 위(9999)에 1% 투명도로 잠깐 올리고
-           focus 한 뒤 복사하고 즉시 걷어 낸다. */
+      /* 2️⃣ 화면에 실제로 그려진 DOM 을 선택해 execCommand('copy') — ClipboardItem 이 막힌 환경의 폴백.
+         · contenteditable 을 주거나 host.focus() 를 하면 삼성 인터넷은 그 상자를 '입력창'으로 보고
+           서식 없는 평문만 복사해 버린다(2026-12-04 제보). 그래서 일반 div 에 user-select:text 만 주고
+           z-index:-1·pointer-events:none 도 쓰지 않는다(숨은 상자는 빈 선택을 복사하고도 true 를 돌려줬다).
+           화면 맨 위(9999)에 1% 투명도로 잠깐 올려 선택만 하고, 복사 직후 걷어 낸다. */
       function domCopy(){
         var ok = false, host = null, sel = null;
         try {
           host = document.createElement('div');
-          host.setAttribute('contenteditable', 'true');
           host.setAttribute('aria-hidden', 'true');
           host.style.cssText = 'position:fixed;left:0;top:0;width:min(100vw,720px);max-height:60vh;overflow:hidden;' +
             'opacity:0.01;z-index:9999;pointer-events:auto;background-color:#ffffff;color:#1f2937;' +
+            'user-select:text;-webkit-user-select:text;-webkit-touch-callout:none;' +
             'font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic","맑은 고딕",sans-serif;font-size:14px;line-height:1.85';
           host.innerHTML = html;
           document.body.appendChild(host);
-          try { host.focus({ preventScroll: true }); } catch (e0) { try { host.focus(); } catch (e1) {} }
           var rng = document.createRange();
           rng.selectNodeContents(host);
           sel = window.getSelection();
@@ -11699,7 +11701,8 @@ var CSVoice = (function () {
         try { if (host && host.parentNode) host.parentNode.removeChild(host); } catch(e){}
         return !!ok;
       }
-      /* 2️⃣ ClipboardItem(text/html + text/plain) — promise 가 실제로 성공했을 때만 성공으로 친다 */
+      /* 1️⃣ ClipboardItem(text/html + text/plain) — 삼성 인터넷 포함 전 브라우저 1순위.
+         promise 가 실제로 성공했을 때만 성공으로 친다. */
       function clipboardItemCopy(){
         return new Promise(function(resolve){
           try {
@@ -11761,19 +11764,13 @@ var CSVoice = (function () {
           } catch(e){ resolve(true); }
         });
       }
-      /* 브라우저별 순서 — 삼성 인터넷은 화면 선택 복사가 네이버에 가장 잘 붙고,
-         안드로이드 크롬·일반 브라우저는 ClipboardItem 이 가장 정확하다(실패를 promise 로 알려 준다). */
-      var isSamsung = false;
-      try { isSamsung = /SamsungBrowser/i.test(String(navigator.userAgent || '')); } catch(e){}
-      var chain = isSamsung
-        ? [{ run: function(){ return domCopy() ? verifyFilled() : false; } },
-           { run: clipboardItemCopy },
-           { run: plainWrite, plain: true },
-           { run: legacyPlain, plain: true }]
-        : [{ run: clipboardItemCopy },
-           { run: function(){ return domCopy() ? verifyFilled() : false; } },
-           { run: plainWrite, plain: true },
-           { run: legacyPlain, plain: true }];
+      /* 순서(2026-12-04) — 삼성 인터넷을 포함한 '모든 브라우저'에서 ClipboardItem(text/html + text/plain)이 1순위.
+         이모지는 emojiSafe 가 미리 걷어 내므로 '첫 이모지 뒤 끊김' 없이 서식째 들어간다(실패도 promise 로 알려 준다).
+         ClipboardItem 이 없거나 실패하면 화면 선택 복사(domCopy, 일반 div) → text/plain 순서로 떨어진다. */
+      var chain = [{ run: clipboardItemCopy },
+                   { run: function(){ return domCopy() ? verifyFilled() : false; } },
+                   { run: plainWrite, plain: true },
+                   { run: legacyPlain, plain: true }];
       var idx = 0, settle = null;
       var promise = new Promise(function(res){ settle = res; });
       function next(){
