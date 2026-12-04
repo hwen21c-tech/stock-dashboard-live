@@ -208,6 +208,72 @@ def static_checks():
     check("aiIntent.action === 'add_event'" in fc3, 'STATIC AI가 add_event/add_todo로 분류하면 지시어 달라도 등록')
     check("rAi.type === '배송형' || rAi.type === '방문형'" in fc3, 'STATIC 체험단 · AI 의도 유형 필터 적용')
 
+    # ══════════ 2단계(2026-12-05) — 메모 · 상태색 · 합동 회의 · 결재함 · 연쇄 루틴 ══════════
+    # 1) 🧠 부서별 영구 메모
+    check('function memoDocOf' in fc3 and 'async function memoAdd' in fc3 and 'async function memoDel' in fc3,
+          'STATIC 기억 메모 저장·삭제(메모 객체 · memoAdd · memoDel)', 'fox_company_rules_v1 v2')
+    check('function memoryInstruction' in fc3 and 'MEMO_VERB' in fc3 and 'MEMO_LEAD' in fc3,
+          'STATIC "앞으로 ~ 기억해" 감지(선행어+동사)')
+    check("action === 'memo'" in fc3 and "action === 'memo_add'" in fc3 and "action === 'memo_del'" in fc3,
+          'STATIC 기억 메모 액션(memo · memo_add · memo_del)')
+    check('act: \'company_memo\'' in fc3 or "action: 'company_memo'" in fc3, 'STATIC 메모만 남긴 응답 company_memo')
+    check('memoRulesCached' in fc3 and '[부서 기억 메모' in fc3,
+          'STATIC AI 의도 라우터에 기억 메모 주입(프롬프트 자동 반영)')
+    check('rulesGet()' in fc3 and "'- ' + x.text" in fc3, 'STATIC 프롬프트용 지침은 메모 합본(rulesGet)')
+    check("action: 'memo_add'" in a and "action: 'memo_del'" in a and 'function addMemo' in a and 'function delMemo' in a,
+          'STATIC 프론트 기억 메모 추가·삭제(memo_add · memo_del)')
+    check('id="memoList"' in h and 'id="memoInput"' in h and 'id="memoAdd"' in h and '🧠 기억 메모' in h,
+          'STATIC 부서 패널 🧠 기억 메모 DOM')
+    check('r.memorized' in a and '이 부서가 기억했습니다' in a, 'STATIC 메모 응답을 결과 카드에 표시')
+    check("r.action === 'company_memo' || r.memoSaved" in a, 'STATIC company_memo 응답 처리(작업 완료 대신)')
+
+    # 2) 🎨 책상 실시간 상태 색·작업 칩 (5상태)
+    for key, color in (('idle', '#94A3B8'), ('work', '#3B82F6'), ('appr', '#F59E0B'), ('bad', '#EF4444'), ('done', '#22C55E')):
+        check("%s: { label: " % key in a and color in a, 'STATIC 상태색 %s %s' % (key, color))
+    check('function stPulse' in a and 'function statusSnapshot' in a and 'stk.chip' in a,
+          'STATIC 책상 모니터·테두리 색 + 작업 칩(대기/작업/승인/오류/완료)')
+    check('window.foxCompanyStatus' in a and "setAttribute('data-st'" in a,
+          'STATIC 상태 검사 훅(foxCompanyStatus · data-st)')
+    check("setStatus(key, 'done')" in a and 'doneTimers' in a, 'STATIC 완료(초록) 표시·12초 뒤 복귀')
+    check('.pill .dot.done' in h and 'stpulse' in h, 'STATIC 부서 알약 완료 점·파랑 펄스')
+
+    # 3) 🤝 합동 회의
+    check('function meetingDepts' in fc3 and 'MEETING_TOPIC_RE' in fc3 and 'async function meetingRun' in fc3,
+          'STATIC 합동 회의 — 주제로 2~3부서 선택 + 회의 실행')
+    check('MEETING_SCHEMA' in fc3 and 'function normMeeting' in fc3 and 'function meetingFallback' in fc3,
+          'STATIC 합동 회의 스키마·정규화·실측 폴백')
+    check("action === 'meeting'" in fc3 and '합동 회의' in fc3, 'STATIC action=meeting')
+    check('id="btnMeeting"' in h and 'function openMeeting' in a and 'function meetRun' in a,
+          'STATIC 🤝 합동 회의 버튼·모달(openMeeting · meetRun)')
+    check("action: 'meeting'" in a and '합의 실행안' in a and 'planbox' in a,
+          'STATIC 합동 회의 결과 카드(부서 의견 + 합의안)')
+    check("if (k === 'meeting') { openMeeting('')" in a, 'STATIC 평면도 회의 테이블 클릭 → 합동 회의')
+
+    # 4) ⏳ 아침 1초 결재함
+    check('async function inboxBuild' in fc3 and 'function inboxItemsFrom' in fc3 and 'inboxDecide' in fc3,
+          'STATIC 결재함 수집·결정 기록(inboxBuild · inboxItemsFrom)')
+    check("action === 'inbox'" in fc3 and "action === 'inbox_act'" in fc3 and 'async function inboxGo' in fc3,
+          'STATIC 결재함 액션(inbox · inbox_act · inboxGo)')
+    for k in ('review', 'artifact', 'secretary', 'econ'):
+        check("kind: '%s'" % k in fc3, 'STATIC 결재함 항목 종류 %s' % k)
+    check('id="cApprBox"' in h and 'function openInbox' in a and 'function inboxAct' in a,
+          'STATIC 상단 ⏳ 결재 버튼 · 결재함 모달(openInbox · inboxAct)')
+    check("'✅ ' + (it.goLabel" in a and '❌ 패스' in a, 'STATIC [✅ 진행] / [❌ 패스] 원클릭 버튼')
+    check("$('cApprBox').addEventListener('click', openInbox)" in a, 'STATIC ⏳ 결재 클릭 → 결재함')
+
+    # 5) 🔁 연쇄 루틴 (여러 개 + carry)
+    check('function routinePresets' in fc3 and 'preset-hot' in fc3 and 'preset-morning' in fc3 and 'preset-money' in fc3,
+          'STATIC 연쇄 루틴 프리셋 3개')
+    check('async function routineList' in fc3 and 'routineDel' in fc3 and 'carry' in fc3,
+          'STATIC 연쇄 루틴 다건 저장·삭제·carry')
+    check("b.del" in fc3 and "const saved = await routineSave(b.name, b.steps, b.id)" in fc3,
+          'STATIC routine 액션 save/del/id')
+    check('id="routinePanel"' in h and 'id="rtnList"' in h and 'id="rtnNew"' in h,
+          'STATIC 🔁 연쇄 루틴 패널 DOM')
+    check('function renderRoutinePanel' in a and 'function rtnToggle' in a and 'function openRoutineEditor' in a,
+          'STATIC 연쇄 루틴 카드 렌더·펼침·편집기')
+    check("body.context = '■ 직전 단계('" in a, 'STATIC ↳ 단계는 앞 단계 결과를 context 로 전달')
+
 
 # ────────────────────────────── UNIT ──────────────────────────────
 def find_node():
@@ -497,6 +563,122 @@ def unit_secretary_weekly():
           'UNIT 체험단 · 구어체(8개만·얼굴 안나오는) 규칙 파싱', json.dumps(ri, ensure_ascii=False))
 
 
+def unit_step2():
+    """2단계 5기능 — 기억 메모 파서 · 메모 병합 · 합동 회의 선택/폴백 · 결재함 항목 · 루틴 프리셋"""
+    node = find_node()
+    js = r'''
+const m = require(LIB);
+const memCases = [
+  '앞으로 배송형·얼굴미노출 위주로만 기억해',
+  '앞으로 배송형 위주로만 기억해 두고 5개 찾아줘',
+  '매주 목요일 주간회의 넣어줘',
+  '기억나? 어제 그거',
+  '이제부터 블로그 글은 부드러운 권고형으로 써줘 명심해',
+].map((t) => m.memoryInstruction(t));
+const memoLegacy = m.memoDocOf({ rules: { content: '표 위주로 3줄만' } });
+const memoMerged = m.memoDocOf({ memo: { content: [{ id: 'x', text: '부드러운 권고형', src: 'user' }] }, rules: { content: '옛 지침' } });
+const presets = m.routinePresets();
+const meetDepts = m.meetingDepts('체험단 수익화 블로그 전략');
+const meetAuto = m.meetingDepts('그냥 좋은 하루');
+const meetOne = m.meetingDepts('증시');
+const fb = m.meetingFallback('수익 늘리기', ['content', 'monetize'], {});
+const normBad = m.normMeeting({ opinions: [{ dept: 'nope', line: 'a' }, { dept: 'content', line: 'b' }], plan: { title: 't', summary: 's', steps: [] } }, 't', ['content', 'monetize'], fb);
+const normGood = m.normMeeting({ opinions: [{ dept: 'content', line: '콘텐츠 의견' }, { dept: 'monetize', line: '수익화 의견' }], plan: { title: '합의', summary: '요약', steps: ['1단계', '2단계'], owner: '콘텐츠' } }, 't', ['content', 'monetize'], fb);
+const inbox = m.inboxItemsFrom({
+  today: '2026-12-05',
+  arts: [{ id: 'a1', dept: 'content', title: '블로그 초안', status: 'pending', catLabel: '✍️ 콘텐츠', at: '2026-12-05T00:10:00Z' },
+         { id: 'a2', dept: 'research', title: '이미 승인됨', status: 'approved', at: '2026-12-05T00:10:00Z' }],
+  revu: { items: [{ id: 'c1', title: '테스트 캠페인', platformName: '레뷰', type: '방문형', deadline: '2026-12-07', dday: 'D-2', offer: '제공', applyUrl: 'https://x/y' },
+                  { id: 'c2', title: '먼 캠페인', platformName: '레뷰', type: '배송형', deadline: '2026-12-30', dday: 'D-25', offer: '제공' }] },
+  alerts: { wl: ['삼성전자'], isToday: true, date: '2026-12-05' },
+  tabs: { themes: [{ name: '시스템반도체', avgPct: 5.6 }] },
+  work: { doc: { ev: [{ id: 1, date: '2026-12-05', time: '23:00', title: '주간회의' }], td: [{ id: 2, t: '보고서 제출', due: '2026-12-06' }] }, updatedAt: 'x' },
+  dec: { 'art:a2': { act: 'pass', at: '2026-12-05T00:00:00Z' } },
+});
+const inboxNoDup = m.inboxItemsFrom({ today: '2026-12-05', dec: { 'review:c1': { act: 'go', at: 'x' } },
+  revu: { items: [{ id: 'c1', title: '테스트', platformName: '레뷰', type: '방문형', deadline: '2026-12-07', dday: 'D-2' }] } });
+console.log(JSON.stringify({ memCases, memoLegacy, memoMerged, presets, meetDepts, meetAuto, meetOne, fb, normBad, normGood, inbox, inboxNoDup }));
+'''.replace('LIB', json.dumps(os.path.join(ROOT, 'lib', 'fox-company-v3.js')))
+    try:
+        out = subprocess.run([node, '-e', js], capture_output=True, text=True, timeout=90)
+    except Exception as e:  # noqa
+        bad('UNIT 2단계 실행', str(e))
+        return
+    if out.returncode != 0:
+        bad('UNIT 2단계 실행', (out.stderr or '')[-400:])
+        return
+    d = json.loads(out.stdout.strip().splitlines()[-1])
+
+    mc = d.get('memCases') or []
+    check(len(mc) >= 5, 'UNIT 기억 메모 · 케이스 5개 실행', str(len(mc)))
+    check((mc[0] or {}).get('line') == '배송형·얼굴미노출 위주로만' and not (mc[0] or {}).get('rest'),
+          'UNIT 기억 메모 · "앞으로 ~ 기억해" → 규칙 문장만', json.dumps(mc[0], ensure_ascii=False))
+    check((mc[1] or {}).get('rest') == '5개 찾아줘', 'UNIT 기억 메모 · 기억+일 같이 → 남은 일 유지', json.dumps(mc[1], ensure_ascii=False))
+    check(mc[2] is None, 'UNIT 기억 메모 · 일반 지시는 메모 아님(주간회의)')
+    check(mc[3] is None, 'UNIT 기억 메모 · "기억나?" 같은 잡담은 걸러냄')
+    check((mc[4] or {}).get('line', '').startswith('블로그 글은 부드러운 권고형'), 'UNIT 기억 메모 · 명심해 문장', json.dumps(mc[4], ensure_ascii=False))
+
+    lg = (d.get('memoLegacy') or {}).get('content') or []
+    check(len(lg) == 1 and lg[0].get('src') == 'rule' and lg[0].get('text') == '표 위주로 3줄만',
+          'UNIT 기억 메모 · 옛 1문장 지침을 rule 메모로 승격', json.dumps(lg, ensure_ascii=False)[:120])
+    mg = (d.get('memoMerged') or {}).get('content') or []
+    check(len(mg) == 2 and any(x.get('text') == '부드러운 권고형' for x in mg) and any(x.get('text') == '옛 지침' for x in mg),
+          'UNIT 기억 메모 · 새 메모 + 옛 지침 함께 보존', json.dumps([x.get('text') for x in mg], ensure_ascii=False))
+
+    pr = d.get('presets') or []
+    check(len(pr) == 3, 'UNIT 연쇄 루틴 · 프리셋 3개', str(len(pr)))
+    check(all(2 <= len(p.get('steps') or []) <= 3 for p in pr), 'UNIT 연쇄 루틴 · 각 2~3단계',
+          ' / '.join('%s=%d' % (p.get('name', '')[:8], len(p.get('steps') or [])) for p in pr))
+    check(any((p.get('steps') or [{}])[0].get('dept') == 'research' and any(s.get('carry') for s in p.get('steps') or [])
+              for p in pr if p.get('id') == 'preset-hot'),
+          'UNIT 연쇄 루틴 · 핫템 리서치→콘텐츠(↳ carry)')
+
+    md = d.get('meetDepts') or []
+    check(len(md) == 3 and 'content' in md and 'review' in md, 'UNIT 합동 회의 · 주제로 3부서 선택', ','.join(md))
+    check(len(d.get('meetAuto') or []) >= 2, 'UNIT 합동 회의 · 주제가 안 걸려도 최소 2부서', ','.join(d.get('meetAuto') or []))
+    check(len(d.get('meetOne') or []) >= 2, 'UNIT 합동 회의 · 1부서만 걸리면 2부서로 보충', ','.join(d.get('meetOne') or []))
+    fb = d.get('fb') or {}
+    check(len(fb.get('opinions') or []) == 2 and len((fb.get('plan') or {}).get('steps') or []) == 2,
+          'UNIT 합동 회의 · 실측 폴백(부서별 1줄 + 2단계)', json.dumps(fb, ensure_ascii=False)[:120])
+    check((fb.get('plan') or {}).get('owner') == '콘텐츠', 'UNIT 합동 회의 · 폴백 담당자', str((fb.get('plan') or {}).get('owner')))
+    nb = d.get('normBad') or {}
+    check(len(nb.get('opinions') or []) == 2 and len(((nb.get('plan') or {}).get('steps')) or []) == 2,
+          'UNIT 합동 회의 · 엉뚱한 부서·빈 단계는 폴백으로', json.dumps(nb, ensure_ascii=False)[:120])
+    ng = d.get('normGood') or {}
+    check((ng.get('plan') or {}).get('title') == '합의' and len((ng.get('opinions') or [])) == 2,
+          'UNIT 합동 회의 · 정상 응답은 그대로', json.dumps((ng.get('plan') or {}), ensure_ascii=False)[:100])
+
+    ib = d.get('inbox') or []
+    kinds = [x.get('kind') for x in ib]
+    check('review' in kinds and 'artifact' in kinds and 'secretary' in kinds and 'econ' in kinds,
+          'UNIT 결재함 · 네 팀 항목 모두 등장', ','.join(kinds))
+    check(kinds[0] == 'review', 'UNIT 결재함 · 마감 임박 체험단이 맨 위', ','.join(kinds))
+    check(all(x.get('id') for x in ib), 'UNIT 결재함 · 항목마다 id(결정 기록 키)')
+    check(not any(x.get('ref') == 'a2' for x in ib), 'UNIT 결재함 · 이미 결정된 산출물은 제외(pass)')
+    check(any(x.get('ref') == 'c1' and x.get('url') == 'https://x/y' for x in ib), 'UNIT 결재함 · 체험단 신청 URL 유지')
+    check(not any(x.get('ref') == 'c2' for x in ib), 'UNIT 결재함 · D-25 처럼 먼 캠페인은 아침 결재함 아님')
+    check(not d.get('inboxNoDup'), 'UNIT 결재함 · 오늘 결정한 건은 다시 안 뜸', str(len(d.get('inboxNoDup') or [])))
+
+
+def unit_step2_memo_live_shape():
+    """메모 저장 응답 모양 — 프론트가 그대로 그릴 수 있는지(텍스트·id·src)."""
+    node = find_node()
+    js = ("const m=require(%s);const d=m.memoDocOf({memo:{content:[{id:'a',text:'한 줄',src:'user'}]}});"
+          "console.log(JSON.stringify({rules:m.memoRulesOf(d)}));"
+          % json.dumps(os.path.join(ROOT, 'lib', 'fox-company-v3.js')))
+    try:
+        out = subprocess.run([node, '-e', js], capture_output=True, text=True, timeout=60)
+    except Exception as e:  # noqa
+        bad('UNIT 메모 응답 모양 실행', str(e))
+        return
+    if out.returncode != 0:
+        bad('UNIT 메모 응답 모양 실행', (out.stderr or '')[-300:])
+        return
+    d = json.loads(out.stdout.strip().splitlines()[-1])
+    r = (d.get('rules') or {}).get('content') or ''
+    check(r.strip() == '- 한 줄', 'UNIT 기억 메모 · 프롬프트 문장은 "- 줄" 목록', r)
+
+
 # ────────────────────────────── E2E ──────────────────────────────
 def make_report(dept, head):
     return {
@@ -530,6 +712,14 @@ class ApiMock:
         self.directives = []        # 🔎 후보 클릭으로 실제 실행된 지시문(task · q)
         self.last_filters = None    # 🛍️ 체험단 구조화 filters(body.filters)
         self.last_candidates = None # ☑ 후보 다중 선택(body.candidates)
+        # 2단계(2026-12-05) — 기억 메모 · 결재함 · 합동 회의 · 연쇄 루틴
+        self.memo = {}
+        self.inbox_items = [dict(x) for x in INBOX_ITEMS]
+        self.inbox_acts = []
+        self.last_meeting = None
+        self.routines_saved = []
+        self.last_context = ''
+        self.write_bodies = []
 
     def handler(self, route):
         try:
@@ -539,6 +729,80 @@ class ApiMock:
             body = {}
         action = body.get('action') or ''
         self.log.append(action)
+        if action == 'memo':
+            rules = {k: '\n'.join('- ' + x['text'] for x in v) for k, v in self.memo.items() if v}
+            self._json(route, {'ok': True, 'action': 'memo', 'memo': self.memo, 'rules': rules})
+            return
+        if action == 'memo_add':
+            dept = body.get('dept') or ''
+            txt = (body.get('text') or '').strip()
+            self.memo.setdefault(dept, [])
+            added = not any(x['text'] == txt for x in self.memo[dept])
+            if added:
+                self.memo[dept].insert(0, {'id': 'm%d' % (len(self.memo[dept]) + 1), 'text': txt, 'src': 'user', 'at': '2026-12-05T00:00:00Z'})
+            self._json(route, {'ok': True, 'action': 'memo_add', 'dept': dept, 'memo': self.memo[dept], 'added': added,
+                               'message': ('🧠 기억해 뒀습니다 — ' if added else '이미 기억하고 있습니다 — ') + txt})
+            return
+        if action == 'memo_del':
+            dept = body.get('dept') or ''
+            self.memo[dept] = [x for x in self.memo.get(dept, []) if x['id'] != body.get('id')]
+            self._json(route, {'ok': True, 'action': 'memo_del', 'dept': dept, 'memo': self.memo[dept], 'message': '메모를 지웠습니다.'})
+            return
+        if action == 'inbox':
+            self._json(route, {'ok': True, 'action': 'inbox', 'items': self.inbox_items, 'count': len(self.inbox_items),
+                               'asOf': '12/05(금) 07:40', 'sources': ['체험단 수집', '산출물함'], 'errors': []})
+            return
+        if action == 'inbox_act':
+            self.inbox_acts.append({'id': body.get('id'), 'act': body.get('act'), 'item': body.get('item')})
+            self.inbox_items = [x for x in self.inbox_items if x.get('id') != body.get('id')]
+            it = body.get('item') or {}
+            msg = '체험단 진행으로 기록했습니다.' if it.get('kind') == 'review' else (
+                '결재 승인 — ' + str(it.get('title') or '')[:40] if it.get('kind') == 'artifact' else '기록했습니다.')
+            self._json(route, {'ok': True, 'action': 'inbox_act', 'id': body.get('id'), 'act': body.get('act'),
+                               'message': msg, 'url': it.get('url') or ''})
+            return
+        if action == 'meeting':
+            self.last_meeting = body
+            keys = body.get('depts') or ['content', 'review', 'monetize']
+            names = {'content': '콘텐츠·스튜디오팀', 'review': '체험단·리뷰팀', 'monetize': '수익화 PRO팀', 'economy': '경제·증시팀'}
+            icons = {'content': '✍️', 'review': '🛍️', 'monetize': '💰', 'economy': '📈'}
+            shorts = {'content': '콘텐츠', 'review': '체험단', 'monetize': '수익화', 'economy': '증시'}
+            ops = [{'dept': k, 'name': names.get(k, k), 'icon': icons.get(k, '•'), 'line': '%s 의견 — 실측 기준 한 줄' % shorts.get(k, k)} for k in keys]
+            plan = {'title': '🤝 ' + str(body.get('topic') or '') + ' — 합의 실행안', 'summary': '세 부서가 같은 주제로 모였습니다.',
+                    'steps': ['1) 콘텐츠가 소재 1개를 정한다', '2) 체험단이 그 소재로 캠페인을 찾는다', '3) 수익화가 순서를 정한다'],
+                    'owner': '콘텐츠', 'firstAction': '1) 콘텐츠가 소재 1개를 정한다', 'caution': ''}
+            self._json(route, {'ok': True, 'action': 'meeting', 'topic': body.get('topic'),
+                               'depts': [{'key': k, 'name': names.get(k, k), 'short': shorts.get(k, k), 'icon': icons.get(k, k)} for k in keys],
+                               'opinions': ops, 'plan': plan, 'aiOk': True, 'model': 'stub',
+                               'text': '회의록 본문', 'artifact': {'id': 'm1', 'title': plan['title'], 'status': 'pending', 'cat': 'meeting', 'catLabel': '🤝 합의안'},
+                               'generatedAtKst': '12/05(금) 07:41', 'elapsedMs': 900})
+            return
+        if action == 'routine':
+            if body.get('save'):
+                one = {'id': body.get('id') or 'r1', 'name': body.get('name') or '내 연쇄 루틴', 'steps': body.get('steps') or [], 'preset': False}
+                self.routines_saved = [x for x in self.routines_saved if x.get('id') != one['id']] + [one]
+                self._json(route, {'ok': True, 'action': 'routine_save', 'routine': one, 'routines': self.routines_saved,
+                                   'presets': PRESETS, 'list': self.routines_saved + PRESETS})
+                return
+            if body.get('del'):
+                self.routines_saved = [x for x in self.routines_saved if x.get('id') != body.get('del')]
+                self._json(route, {'ok': True, 'action': 'routine_del', 'routines': self.routines_saved, 'presets': PRESETS, 'list': self.routines_saved + PRESETS})
+                return
+            self._json(route, {'ok': True, 'action': 'routine', 'routine': PRESETS[0], 'routines': self.routines_saved,
+                               'presets': PRESETS, 'list': self.routines_saved + PRESETS, 'defaults': PRESETS[1]})
+            return
+        if action == 'write':
+            self.last_context = body.get('context') or ''
+            self.write_bodies.append(body)
+            if '기억해' in (body.get('task') or '') and not body.get('confirmAction'):
+                dept = body.get('dept') or 'secretary'
+                line = '배송형·얼굴미노출 위주로만'
+                self.memo.setdefault(dept, [])
+                if not any(x['text'] == line for x in self.memo[dept]):
+                    self.memo[dept].insert(0, {'id': 'mm1', 'text': line, 'src': 'user', 'at': '2026-12-05T00:00:00Z'})
+                self._json(route, {'ok': True, 'action': 'company_memo', 'dept': dept, 'memoSaved': True,
+                                   'memo': self.memo[dept], 'message': '🧠 기억해 뒀습니다 — ' + line})
+                return
         if action == 'write':
             self.write_count += 1
             self.last_task = body.get('task') or ''
@@ -677,6 +941,32 @@ CAND_SHOP = {
                'image': '', 'url': 'https://example.com/p', 'mallCount': 12}],
 }
 
+# 2단계(2026-12-05) — 결재함 · 연쇄 루틴 목업
+INBOX_ITEMS = [
+    {'id': 'review:c1', 'kind': 'review', 'ref': 'c1', 'team': 'review', 'teamName': '체험단·리뷰팀', 'icon': '🛍️',
+     'title': '테스트 캠페인 A — 마감 임박', 'meta': '레뷰 · 방문형 · 마감 2026-12-07', 'badge': 'D-2',
+     'goLabel': '신청 열기', 'url': 'https://example.com/apply/c1', 'detail': '제품 제공'},
+    {'id': 'art:a9', 'kind': 'artifact', 'ref': 'a9', 'team': 'content', 'teamName': '콘텐츠·스튜디오팀', 'icon': '✍️',
+     'title': '블로그 초안 — 테스트', 'meta': '✍️ 콘텐츠 · 12/05 07:10', 'badge': '결재', 'goLabel': '승인', 'url': '',
+     'detail': '테스트 요약'},
+    {'id': 'econ:삼성전자', 'kind': 'econ', 'ref': '삼성전자', 'team': 'economy', 'teamName': '경제·증시팀', 'icon': '📈',
+     'title': '삼성전자 — 주의 종목 점검', 'meta': '관심종목 · 오늘 알람', 'badge': '주의', 'goLabel': '지금 점검', 'url': '',
+     'detail': '오늘 1위 테마 시스템반도체'},
+]
+PRESETS = [
+    {'id': 'preset-hot', 'name': '핫템 리서치 → 블로그 초안', 'preset': True, 'hint': '리서치 → 콘텐츠',
+     'steps': [{'dept': 'research', 'task': '오늘 뜨는 핫템 상품 1개를 골라 가격·후기·경쟁 블로그를 딥서치해 보고서로 정리'},
+               {'dept': 'content', 'task': '직전 리서치에서 고른 상품 1개로 네이버 블로그 초안을 써줘', 'carry': True}]},
+    {'id': 'preset-morning', 'name': '아침 3분 점검', 'preset': True, 'hint': '비서 → 증시 → 체험단',
+     'steps': [{'dept': 'secretary', 'task': '오늘 일정과 마감 임박 할 일 3줄로 정리'},
+               {'dept': 'economy', 'task': '지금 시장 사실과 주도 테마 3개'},
+               {'dept': 'review', 'task': '이번 주 지원할 체험단 TOP 3와 신청 한마디'}]},
+    {'id': 'preset-money', 'name': '수익화 하루 루틴', 'preset': True, 'hint': '수익화 → 콘텐츠 → 체험단',
+     'steps': [{'dept': 'monetize', 'task': '이번 주 수익 루틴을 3단계로 짜줘'},
+               {'dept': 'content', 'task': '직전 수익 루틴 1단계를 블로그 원고로 써줘', 'carry': True},
+               {'dept': 'review', 'task': '배송형 체험단 3건을 추려서 신청 한마디까지'}]},
+]
+
 
 class Quiet(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
@@ -783,7 +1073,7 @@ def e2e(url, shot):
         check(mock.release(), 'E2E 응답 도착 처리(held route 해제)')
         got_new = wait_for(lambda: NEW_HEAD in text(page, '#bubbleWin'), 10)
         check(got_new, 'E2E 완료 후 새 응답 표시', text(page, '#bwReply')[:40])
-        check(page.get_attribute('#bubbleWin', 'data-state') in ('idle', 'appr'), 'E2E 완료 상태 복귀',
+        check(page.get_attribute('#bubbleWin', 'data-state') in ('idle', 'appr', 'done'), 'E2E 완료 상태 복귀',
               str(page.get_attribute('#bubbleWin', 'data-state')))
         check(OLD_HEAD not in text(page, '#bubbleWin'), 'E2E 완료 후에도 옛 응답 없음')
 
@@ -1076,6 +1366,150 @@ def e2e(url, shot):
         check(wait_for(lambda: '실제 저장 완료' in text(page, '#reportBox'), 25),
               'E2E 비서(400px) · 바로 넣기 → 실제 저장 완료', text(page, '#reportBox').replace('\n', ' ')[:70])
 
+        # ── 10) 🧠 기억 메모 · 🎨 상태색 · 🤝 합동 회의 · ⏳ 결재함 · 🔁 연쇄 루틴 (2026-12-05 2단계) ──
+        page.set_viewport_size({'width': 1280, 'height': 1000})
+        page.click('#tab-ask')
+        # 10-1) 🧠 기억 메모 — 패널에서 추가 → 다음 지시부터 반영 → 삭제
+        page.click('#pills button:has-text("콘텐츠")')
+        page.wait_for_timeout(250)
+        check(page.is_visible('#memoBlock') and page.is_visible('#memoInput'), 'E2E 🧠 기억 메모 패널 표시')
+        page.fill('#memoInput', '부드러운 권고형으로 쓰고 이유 1줄 붙이기')
+        page.click('#memoAdd')
+        check(wait_pump(page, lambda: '부드러운 권고형으로' in text(page, '#memoList'), 10),
+              'E2E 기억 메모 추가 → 목록 표시', text(page, '#memoList')[:50])
+        check('🧠 기억 1' in text(page, '#rulesBadge'), 'E2E 부서 고정 지침 배지에 기억 개수', text(page, '#rulesBadge'))
+        check(mock.memo.get('content') and mock.memo['content'][0]['text'].startswith('부드러운'),
+              'E2E 기억 메모 서버 전송(memo_add)', str(mock.memo.get('content'))[:60])
+        page.locator('#memoList .memoitem button').first.click()
+        check(wait_pump(page, lambda: '부드러운 권고형으로' not in text(page, '#memoList'), 10),
+              'E2E 기억 메모 × 삭제 → 목록에서 사라짐')
+
+        # 10-2) 🎨 책상 상태 색 — 대기(회색) → 완료(초록) → 작업(파랑)
+        st0 = page.evaluate('() => window.foxCompanyStatus()')
+        idle_key = [k for k, v in (st0 or {}).items() if v.get('state') == 'idle']
+        check(bool(idle_key) and st0[idle_key[0]]['color'] == '#94A3B8' and st0[idle_key[0]]['chip'] == '대기',
+              'E2E 상태색 · 대기 = 회색(#94A3B8)', str((st0 or {}).get(idle_key[0] if idle_key else 'game')))
+        mock.writes = []
+        page.fill('#taskInput', '오늘의 소재 3개 정리')
+        page.click('#runBtn')
+        check(wait_for(lambda: text(page, '#selState') != '' and 'done' in page.get_attribute('#cwrap', 'data-st'), 15),
+              'E2E 상태색 · 작업 완료 → done', page.get_attribute('#cwrap', 'data-st'))
+        st1 = page.evaluate('() => window.foxCompanyStatus()')
+        check(st1 and st1['content']['state'] == 'done' and st1['content']['color'] == '#22C55E',
+              'E2E 상태색 · 완료 = 초록(#22C55E)', str((st1 or {}).get('content')))
+        mock.hold_writes = True
+        page.fill('#taskInput', '제목 3안 다시')
+        page.click('#runBtn')
+        page.wait_for_timeout(600)
+        st2 = page.evaluate('() => window.foxCompanyStatus()')
+        check(st2['content']['state'] == 'work' and st2['content']['color'] == '#3B82F6',
+              'E2E 상태색 · 작업·검색 중 = 파랑(#3B82F6)', str((st2 or {}).get('content')))
+        check(mock.release(), 'E2E 상태색 · 완료 응답 해제')
+        wait_for(lambda: not page.is_disabled('#runBtn'), 15)
+
+        # 10-3) 🧠 "앞으로 ~ 기억해" — 자연어 한 줄로 저장(산출물 없이)
+        page.click('#pills button:has-text("체험단")')
+        page.wait_for_timeout(250)
+        page.fill('#taskInput', '앞으로 배송형·얼굴노출 없는 것만 기억해')
+        page.click('#runBtn')
+        check(wait_for(lambda: '기억했습니다' in text(page, '#reportBox'), 15),
+              'E2E 자연어 기억 → 결과 카드에 기억 안내', text(page, '#reportBox')[:60].replace('\n', ' '))
+        check(page.evaluate("() => !!(window.foxCompanyState().reports.review || {}).memorized"),
+              'E2E 자연어 기억은 산출물이 아니라 기억 응답(memorized)', str(mock.log[-3:]))
+        check('배송형' in text(page, '#memoList'), 'E2E 자연어 기억이 🧠 기억 메모 목록에 쌓임', text(page, '#memoList')[:60])
+        st3 = page.evaluate('() => window.foxCompanyStatus()')
+        check(st3['review']['state'] == 'done', 'E2E 기억 저장 후 체험단 상태 = 완료', str(st3['review']))
+
+        # 10-4) ⏳ 결재함 — 상단 버튼 → 카드 → [✅ 진행]/[❌ 패스]
+        page.wait_for_timeout(300)
+        page.click('#cApprBox')
+        check(wait_for(lambda: page.locator('.ibcard').count() == 3, 12), 'E2E ⏳ 결재함 열기 → 카드 3건',
+              str(page.locator('.ibcard').count()))
+        ib = text(page, '#modalBody')
+        check('테스트 캠페인 A' in ib and '블로그 초안' in ib and '삼성전자' in ib,
+              'E2E 결재함 카드 — 체험단·산출물·주의종목', ib.replace('\n', ' | ')[:80])
+        check(page.locator('.ibcard .acts button.pass').count() == 3, 'E2E 카드마다 [❌ 패스] 버튼')
+        go_rev = page.locator('.ibcard.k-review button.go').first
+        check('✅ 신청 열기' in go_rev.inner_text(), 'E2E 체험단 진행 버튼 문구', go_rev.inner_text())
+        try:
+            with ctx.expect_page(timeout=6000) as pi:
+                go_rev.click()
+            pop = pi.value
+            check(True, 'E2E 결재함 ✅ 진행 → 신청 페이지 열림')
+            try:
+                pop.close()
+            except Exception:
+                pass
+        except Exception as e:  # noqa
+            check(False, 'E2E 결재함 ✅ 진행 → 신청 페이지 열림', str(e)[:90])
+        check(wait_pump(page, lambda: any(x.get('act') == 'go' and x.get('id') == 'review:c1' for x in mock.inbox_acts), 12),
+              'E2E 결재함 · 진행 클릭이 서버로(inbox_act go)', str(mock.inbox_acts))
+        check(wait_for(lambda: text(page, '#cAppr') == '2', 10), 'E2E 결재함 · 처리 후 상단 결재 수 감소',
+              text(page, '#cAppr'))
+        page.locator('.ibcard.k-econ button.pass').first.click()
+        check(wait_pump(page, lambda: any(x.get('act') == 'pass' for x in mock.inbox_acts), 12),
+              'E2E 결재함 · [❌ 패스]가 서버로 기록됨', str(mock.inbox_acts[-1] if mock.inbox_acts else ''))
+        page.wait_for_timeout(600)
+        page.screenshot(path=shot.replace('.png', '_inbox.png'))
+        ok('E2E 결재함 스크린샷', shot.replace('.png', '_inbox.png'))
+
+        # 10-5) 🤝 합동 회의 — 주제 → 부서 의견 → 합의 실행안 1개
+        page.click('#modalClose')
+        page.wait_for_timeout(200)
+        page.click('#btnMeeting')
+        check(wait_for(lambda: page.is_visible('#modal') and page.is_visible('#meetTopic'), 8),
+              'E2E 🤝 합동 회의 모달')
+        check(page.locator('.meetdept button').count() == 8, 'E2E 합동 회의 — 참석 부서 8개 선택지',
+              str(page.locator('.meetdept button').count()))
+        page.fill('#meetTopic', '체험단·블로그 수익 전략')
+        page.click('.meetdept button:has-text("콘텐츠")')
+        page.click('.meetdept button:has-text("체험단")')
+        page.click('#meetRunBtn')
+        check(wait_pump(page, lambda: page.locator('.planbox').count() == 1, 20),
+              'E2E 합동 회의 → 합의 실행안 카드')
+        mb = text(page, '#modalBody')
+        check(page.locator('.meetcard').count() >= 2, 'E2E 합동 회의 — 부서별 의견 카드 2개 이상',
+              str(page.locator('.meetcard').count()))
+        check('합의 실행안' in mb and '1)' in mb and '산출물함에 저장됨' in mb,
+              'E2E 합동 회의 결과 — 합의안·단계·산출물 저장 안내', mb.replace('\n', ' | ')[:90])
+        check(mock.last_meeting and mock.last_meeting.get('depts') == ['content', 'review'],
+              'E2E 합동 회의 — 고른 부서 2개가 서버로', str((mock.last_meeting or {}).get('depts')))
+        page.screenshot(path=shot.replace('.png', '_meeting.png'))
+        ok('E2E 합동 회의 스크린샷', shot.replace('.png', '_meeting.png'))
+        page.click('#modalClose')
+
+        # 10-6) 🔁 연쇄 루틴 — 프리셋 카드 → ▶ 한 번에 순서 실행(↳ carry)
+        page.click('#btnRoutine')
+        check(wait_for(lambda: page.is_visible('#rtnBody'), 8), 'E2E 🔁 연쇄 루틴 패널 펼침')
+        check(wait_pump(page, lambda: page.locator('#rtnList .rtncard').count() == 3, 12),
+              'E2E 연쇄 루틴 프리셋 카드 3개', str(page.locator('#rtnList .rtncard').count()))
+        check('핫템 리서치 → 블로그 초안' in text(page, '#rtnList'), 'E2E 프리셋 이름·흐름 표시',
+              text(page, '#rtnList')[:60].replace('\n', ' '))
+        w0 = mock.write_count
+        mock.writes = ['핫템 리서치 보고 — 테스트 상품 A', '블로그 초안 — 테스트 상품 A']
+        page.locator('#rtnList .rtncard').first.locator('button.go').first.click()
+        check(wait_pump(page, lambda: mock.write_count >= w0 + 2, 25),
+              'E2E 연쇄 루틴 ▶ 실행 → 2단계 순차 실행', '%d→%d' % (w0, mock.write_count))
+        bodies = mock.write_bodies[-2:]
+        check(len(bodies) == 2 and bodies[0].get('dept') == 'research' and bodies[1].get('dept') == 'content',
+              'E2E 연쇄 루틴 순서(리서치 → 콘텐츠)', str([x.get('dept') for x in bodies]))
+        check('직전 단계' in (bodies[1].get('context') or ''), 'E2E ↳ 단계가 앞 결과를 맥락으로 받음',
+              (bodies[1].get('context') or '')[:50])
+        wait_for(lambda: not page.is_disabled('#runBtn'), 15)
+        page.set_viewport_size({'width': 400, 'height': 884})
+        page.wait_for_timeout(350)
+        if page.is_hidden('#rtnBody'):
+            page.click('#rtnHead')
+        try:
+            page.locator('#routinePanel').scroll_into_view_if_needed()
+        except Exception:
+            pass
+        page.wait_for_timeout(250)
+        ov3 = page.evaluate('() => ({sw: document.documentElement.scrollWidth, iw: window.innerWidth})')
+        check(ov3['sw'] <= ov3['iw'] + 2, 'E2E 400px 연쇄 루틴 가로 넘침 없음', str(ov3))
+        page.screenshot(path=shot.replace('.png', '_step2_m.png'))
+        ok('E2E 2단계 모바일(400) 스크린샷', shot.replace('.png', '_step2_m.png'))
+
         # ⑤ 스크린샷 — PC 1280 · 모바일 400 (후보 패널은 콘텐츠팀에서)
         page.set_viewport_size({'width': 1280, 'height': 1000})
         page.click('#pills button:has-text("콘텐츠")')
@@ -1162,6 +1596,8 @@ def main():
     unit_review_conditions()
     unit_topic_research()
     unit_secretary_weekly()
+    unit_step2()
+    unit_step2_memo_live_shape()
 
     srv = None
     target = url

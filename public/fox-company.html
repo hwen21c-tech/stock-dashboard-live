@@ -175,8 +175,11 @@ canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:def
 .pill:hover{border-color:var(--fox)}
 .pill[aria-pressed="true"]{background:var(--foxSoft);border-color:var(--fox);color:var(--fox2);font-weight:700}
 .pill .dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
-.pill .dot.work{background:var(--ok);box-shadow:0 0 6px var(--ok)} .pill .dot.appr{background:var(--warn)}
-.pill .dot.bad{background:var(--bad)}
+.pill .dot.work{background:#3B82F6;box-shadow:0 0 6px #3B82F6;animation:stpulse 1.4s ease-in-out infinite}
+.pill .dot.appr{background:#F59E0B}
+.pill .dot.bad{background:#EF4444}
+.pill .dot.done{background:#22C55E}
+@keyframes stpulse{0%,100%{opacity:.45}50%{opacity:1}}
 
 /* ── 우측 커맨드 센터 ───────────────── */
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;position:sticky;top:64px}
@@ -329,6 +332,59 @@ a.tag.linkTag{text-decoration:none;border-color:var(--fox);color:var(--fox2);fon
 .idpop button{font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px dashed var(--line2);background:var(--panel);color:var(--muted)}
 .idpop button:hover{border-color:var(--fox);color:var(--fox2)}
 
+/* ── 🧠 기억 메모 · 🔁 연쇄 루틴 · ⏳ 결재함 (2026-12-05 2단계) ── */
+button.chip-count.appr:hover{border-color:var(--warn);background:var(--warnSoft)}
+.memo{margin-top:8px;border-top:1px dashed var(--line2);padding-top:7px}
+.memo-h{display:flex;align-items:center;gap:6px;font-family:'Galmuri11',monospace;font-size:10px;letter-spacing:.4px;color:var(--info)}
+.memo-h .badge{margin-left:auto;font-family:'Galmuri11',monospace;font-size:10px;padding:2px 6px;border-radius:6px;background:var(--panel3);border:1px solid var(--line2);color:var(--muted)}
+.memolist{display:flex;flex-direction:column;gap:4px;margin-top:5px}
+.memoitem{display:flex;align-items:flex-start;gap:6px;font-size:11px;line-height:1.45;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:4px 7px}
+.memoitem .tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.memoitem .src{font-family:'Galmuri11',monospace;font-size:9px;color:var(--muted);flex:0 0 auto}
+.memoitem button{flex:0 0 auto;width:20px;height:20px;border-radius:6px;border:1px solid var(--line2);background:var(--panel2);font-size:11px;line-height:1;display:grid;place-items:center}
+.memoitem button:hover{border-color:var(--bad);color:var(--bad)}
+.memo-empty{font-size:10.5px;color:var(--muted);padding:3px 0}
+.memo-add{margin-top:5px}
+.rtnlist{display:flex;flex-direction:column;gap:6px}
+.rtncard{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:7px 8px}
+.rtncard .rt{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.rtncard .rt .tag{margin-left:auto;flex:0 0 auto}
+.rtncard .flow{font-family:'Galmuri11',monospace;font-size:9.5px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.rtncard .acts{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.rtncard .acts button{font-size:10.5px;padding:3px 8px;border-radius:7px;border:1px solid var(--line2);background:var(--panel2)}
+.rtncard .acts button:hover{border-color:var(--fox)}
+.rtncard .acts button.go{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.ibcard{border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:11px;background:var(--panel2);padding:8px 10px}
+.ibcard.k-review{border-left-color:var(--fox)}
+.ibcard.k-artifact{border-left-color:var(--warn)}
+.ibcard.k-secretary{border-left-color:var(--info)}
+.ibcard.k-econ{border-left-color:var(--ok)}
+.ibcard .ibh{display:flex;align-items:flex-start;gap:6px}
+.ibcard .ibh .ic{font-size:15px;line-height:1.2}
+.ibcard .ibh .tt{font-size:12px;font-weight:700;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.ibcard .ibh .bd{margin-left:auto;flex:0 0 auto;font-family:'Galmuri11',monospace;font-size:9.5px;padding:2px 6px;border-radius:6px;background:var(--panel3);border:1px solid var(--line2);color:var(--warn)}
+.ibcard .mt{font-size:10.5px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.ibcard .dt{font-size:10.5px;color:var(--ink2);margin-top:3px;line-height:1.45;overflow-wrap:anywhere}
+.ibcard .acts{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.ibcard .acts{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.ibcard .acts button{font-size:12.5px;padding:10px 14px;min-height:44px;border-radius:9px;border:1px solid var(--line2);background:var(--panel);font-weight:700;flex:1 1 auto}
+.ibcard .acts button.go{color:#04120A;background:linear-gradient(180deg,#6EE7A6,#22C55E);border-color:#16A34A}
+.ibcard .acts button.pass{color:var(--muted)}
+.ibcard .acts button:hover{filter:brightness(1.05)}
+.ibcard .acts button.pass:hover{border-color:var(--bad);color:var(--bad)}
+.ibcard.done{opacity:.62;border-left-color:var(--muted)}
+.ibsum{font-family:'Galmuri11',monospace;font-size:11px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.meetcard{border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:8px 9px}
+.meetcard .mh{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700}
+.meetcard .ml{font-size:11px;color:var(--ink2);margin-top:3px;line-height:1.5;overflow-wrap:anywhere}
+.meetdept{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.meetdept button{font-size:11px;padding:5px 9px;border-radius:999px;border:1px solid var(--line2);background:var(--panel3)}
+.meetdept button[aria-pressed="true"]{background:var(--foxSoft);border-color:var(--fox);color:var(--fox2);font-weight:700}
+.planbox{border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line));background:linear-gradient(160deg,var(--okSoft),var(--panel2) 65%);border-radius:12px;padding:10px}
+.planbox h3{margin:0 0 4px;font-size:13px}
+.planbox ol{margin:6px 0 0;padding-left:18px}
+.planbox li{font-size:11.5px;color:var(--ink2);margin-bottom:3px;line-height:1.5}
+
 /* ── 모달 · 토스트 ───────────────────── */
 .modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:12px;background:rgba(4,8,16,.72);backdrop-filter:blur(4px)}
 .sheet{width:min(980px,100%);max-height:92vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line2);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
@@ -452,7 +508,7 @@ html.light .ticker{background:linear-gradient(180deg,#0F1A2B,#132238)}
     <div class="hstat" aria-label="실시간 상태">
       <span class="chip-count work" title="지금 일하는 직원"><span aria-hidden="true">🟢</span> Working <b id="cWork">0</b></span>
       <span class="chip-count idle" title="대기 중"><span aria-hidden="true">⚪</span> Idle <b id="cIdle">8</b></span>
-      <span class="chip-count appr" title="결재 대기 산출물"><span aria-hidden="true">⏳</span> 결재 <b id="cAppr">0</b></span>
+      <button type="button" class="chip-count appr" id="cApprBox" title="오늘 결재함 — 누르면 바로 처리"><span aria-hidden="true">⏳</span> 결재 <b id="cAppr">0</b></button>
       <button type="button" class="chip-count err" id="cErrBox" title="지금 해소되지 않은 오류 — 누르면 활동 로그에서 내용을 봅니다" aria-label="오류 내용 보기"><span aria-hidden="true">⚠️</span> 오류 <b id="cErr">0</b></button>
     </div>
 
@@ -519,7 +575,8 @@ html.light .ticker{background:linear-gradient(180deg,#0F1A2B,#132238)}
         <span class="hint">직원을 <b>클릭</b>하면 머리 위 말풍선 창이 열리고, 회의 테이블은 일정·텔레그램을 엽니다. 우하단 <b>+ − ⛶</b>로 확대·이동.</span>
         <span class="sp">
           <button type="button" class="sbtn" id="btnRefresh" title="부서 실측 카드 다시 불러오기">↻ 실측 갱신</button>
-          <button type="button" class="sbtn gold" id="btnRoutine" title="자주 쓰는 복합 작업을 1클릭으로 순서 실행">🚀 일일 루틴</button>
+          <button type="button" class="sbtn" id="btnMeeting" title="2~3개 부서가 각자 의견을 내고 합의 실행안 1개로 묶습니다">🤝 합동 회의</button>
+          <button type="button" class="sbtn gold" id="btnRoutine" title="자주 쓰는 부서 연쇄를 카드 1번으로 순서 실행">🔁 연쇄 루틴</button>
           <button type="button" class="sbtn gold" id="btnReport">📑 통합 보고서</button>
         </span>
       </div>
@@ -562,6 +619,19 @@ html.light .ticker{background:linear-gradient(180deg,#0F1A2B,#132238)}
 
       <!-- 1. 직원 지시 -->
       <div class="pane" id="pane-ask" role="tabpanel" aria-labelledby="tab-ask">
+        <!-- 🔁 연쇄 루틴 — 부서 2~3단계를 카드 1번으로 순서 실행 -->
+        <div class="card rtn" id="routinePanel" data-open="0">
+          <button type="button" class="idea-h" id="rtnHead" aria-expanded="false" aria-controls="rtnBody">
+            <span>🔁 연쇄 루틴</span><span class="badge" id="rtnBadge">프리셋</span><span class="caret">▾</span>
+          </button>
+          <div class="idea-b" id="rtnBody" hidden>
+            <div class="idea-note" id="rtnNote">자주 쓰는 2~3단계 부서 연쇄를 카드로 저장하고, ▶ 한 번으로 순서대로 돌립니다.</div>
+            <div class="rtnlist" id="rtnList"></div>
+            <div class="inline" style="margin-top:2px">
+              <button type="button" class="sbtn" id="rtnNew">➕ 새 연쇄 루틴</button>
+            </div>
+          </div>
+        </div>
         <div class="card fox" id="deptHead">
           <div class="selhead">
             <div class="av" id="selIcon">🗓️</div>
@@ -578,6 +648,15 @@ html.light .ticker{background:linear-gradient(180deg,#0F1A2B,#132238)}
               <button type="button" id="rulesSave" title="모든 작업에 항상 반영합니다">저장</button>
             </div>
             <div class="rulesnote" id="rulesNote">이 부서의 모든 작업 프롬프트에 항상 함께 전달됩니다.</div>
+          </div>
+          <div class="memo" id="memoBlock">
+            <div class="memo-h">🧠 기억 메모 <span class="badge" id="memoBadge">0</span></div>
+            <div class="memolist" id="memoList"></div>
+            <div class="rulesbox memo-add">
+              <input id="memoInput" type="text" maxlength="200" placeholder="예: 배송형·얼굴미노출 위주로만" aria-label="이 부서가 기억할 한 줄" />
+              <button type="button" id="memoAdd" title="다음 지시부터 항상 반영합니다">🧠 기억</button>
+            </div>
+            <div class="rulesnote" id="memoNote">“앞으로 ~ 기억해”라고 말해도 여기에 쌓입니다. × 로 지웁니다.</div>
           </div>
         </div>
 

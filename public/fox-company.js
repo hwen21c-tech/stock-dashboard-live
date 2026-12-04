@@ -69,7 +69,35 @@
   var DEPT_BY = {};
   DEPTS.forEach(function (d) { DEPT_BY[d.key] = d; });
 
-  var STATE_LABEL = { idle: '대기', work: '일하는 중', appr: '결재 대기', bad: '오류' };
+  var STATE_LABEL = { idle: '대기', work: '작업 중', appr: '승인 대기', bad: '오류', done: '완료' };
+  /* 🎨 책상 실시간 상태 색 — my-virtual-office 감성 (2026-12-05)
+     대기(회색) · 작업/검색 중(파랑 펄스) · 승인 대기(호박) · 오류(빨강) · 완료(초록) */
+  var ST = {
+    idle: { label: '대기', chip: '대기', color: '#94A3B8', glow: '#C9D4E3' },
+    work: { label: '작업·검색 중', chip: '작업', color: '#3B82F6', glow: '#7CC0FF' },
+    appr: { label: '승인 대기', chip: '승인', color: '#F59E0B', glow: '#FCD34D' },
+    bad: { label: '오류', chip: '오류', color: '#EF4444', glow: '#FCA5A5' },
+    done: { label: '완료', chip: '완료', color: '#22C55E', glow: '#86EFAC' }
+  };
+  function stOf(key) { return ST[state.status[key]] || ST.idle; }
+  /* 상태별 모니터·테두리 밝기 — 작업은 파랑 펄스, 승인은 느린 호박 점멸, 오류는 빠른 빨강 점멸 */
+  function stPulse(key) {
+    var st = state.status[key];
+    if (st === 'work') return .62 + .38 * Math.abs(Math.sin(glowPhase * 5.2));
+    if (st === 'appr') return .68 + .32 * Math.abs(Math.sin(glowPhase * 2.2));
+    if (st === 'bad') return .45 + .55 * Math.abs(Math.sin(glowPhase * 7));
+    if (st === 'done') return .78 + .22 * Math.abs(Math.sin(glowPhase * 1.6));
+    return 1;
+  }
+  /* 테스트·디버그용 — 화면 상태를 그대로 돌려준다(색·라벨 포함) */
+  function statusSnapshot() {
+    var o = {};
+    DEPTS.forEach(function (d) {
+      var st = state.status[d.key];
+      o[d.key] = { state: st, label: (ST[st] || ST.idle).label, color: (ST[st] || ST.idle).color, chip: (ST[st] || ST.idle).chip };
+    });
+    return o;
+  }
   var RUN_LABEL = {
     secretary: '🗓️ 일정 확인 중', economy: '📈 시장 읽는 중', content: '✍️ 원고 쓰는 중',
     review: '🛍️ 체험단 고르는 중', research: '🔍 웹 검색 중', game: '🎮 스펙 쓰는 중', system: '⚙️ 점검 중',
@@ -84,7 +112,9 @@
     lastTask: {}, lastResult: {}, lastTaskAt: {}, resultAt: {}, jobId: {}, resultJob: {}, jobSeq: 0,
     lastErrorAt: {}, connErr: {}, connOk: false, typed: false,
     boxFilter: 'all', boxQ: '', votes: {}, batch: null, routine: null, routineRun: null, handoff: null,
-    rvAuto: false
+    rvAuto: false,
+    /* 2단계(2026-12-05) — 🧠 기억 메모 · ⏳ 결재함 · 🔁 연쇄 루틴 */
+    memo: {}, inbox: [], inboxN: null, inboxAt: '', modalKind: '', routines: [], routinePresets: []
   };
   DEPTS.forEach(function (d) { state.status[d.key] = 'idle'; state.busy[d.key] = false; });
 
@@ -782,15 +812,16 @@
   /* ────────────────────────── 상태 캡슐·이름표 ────────────────────────── */
   function statusInfo(key) {
     var st = state.status[key];
-    if (st === 'bad') return { text: '⚠️ 오류', dot: '#ef4444' };
+    if (st === 'bad') return { text: '⚠️ 오류', dot: ST.bad.color, color: ST.bad.color };
+    if (st === 'done') return { text: '✅ 완료', dot: ST.done.color, color: ST.done.color };
     if (st === 'work') {
-      var t = RUN_LABEL[key] || '작업 중';
-      return { text: t, dot: '#22c55e' };
+      var t = RUN_LABEL[key] || '작업·검색 중';
+      return { text: t, dot: ST.work.color, color: ST.work.color };
     }
-    if (st === 'appr') return { text: '⏳ 결재 대기', dot: '#f59e0b' };
+    if (st === 'appr') return { text: '⏳ 승인 대기', dot: ST.appr.color, color: ST.appr.color };
     var desk = state.desks[key];
-    if (desk && desk.badge) return { text: desk.badge, dot: '#94a3b8' };
-    return { text: '일정 없음 · 대기', dot: '#94a3b8' };
+    if (desk && desk.badge) return { text: desk.badge, dot: ST.idle.color, color: ST.idle.color };
+    return { text: '일정 없음 · 대기', dot: ST.idle.color, color: ST.idle.color };
   }
 
   function drawNameTag(key, cx, y) {
@@ -825,8 +856,8 @@
     var maxW = 150;
     if (w > maxW) w = maxW;
     var x = cx - w / 2;
-    RR(x, y, w, 15, 7.5, 'rgba(30,38,52,.92)', 'rgba(15,23,42,.35)', 1);
-    ctx.globalAlpha = state.status[key] === 'bad' ? .6 + .4 * Math.abs(Math.sin(glowPhase * 4)) : 1;
+    RR(x, y, w, 15, 7.5, 'rgba(30,38,52,.92)', info.color, 1.4);
+    ctx.globalAlpha = stPulse(key);
     R(x + 7, y + 6, 4, 4, info.dot);
     ctx.globalAlpha = 1;
     T(txt, x + 14, y + 8, 8.5, '#f1f5f9', 'left', true);
@@ -903,14 +934,19 @@
     // 다리
     R(dk.x + 4, dk.y + dh + 1, 5, 8, p.deskDark);
     R(dk.x + dk.w - 9, dk.y + dh + 1, 5, 8, p.deskDark);
+    /* 🎨 실시간 상태 색 — 책상 앞판 테두리 */
+    var stk = stOf(seat.key);
+    ctx.globalAlpha = stPulse(seat.key);
+    R(dk.x + 1, dk.y + dh - 15, dk.w - 2, 2, stk.color);
+    ctx.globalAlpha = 1;
     // 모니터 2
     var mw = L.compact ? 22 : 25, mh = L.compact ? 15 : 17;
-    var glow = state.status[seat.key] === 'work' ? '#34d399' : state.status[seat.key] === 'bad' ? '#fb7185' : '#9ad9f5';
+    var glow = stk.glow;
     [cx - mw - 4, cx + 4].forEach(function (mx) {
       var my = dk.y + 5;
-      R(mx - 1, my - 1, mw + 2, mh + 2, '#1f2937');
+      R(mx - 1, my - 1, mw + 2, mh + 2, stk.color);
       R(mx, my, mw, mh, '#eaf2fa');
-      ctx.globalAlpha = state.status[seat.key] === 'work' ? .7 + .3 * Math.sin(glowPhase * 4) : 1;
+      ctx.globalAlpha = stPulse(seat.key);
       R(mx + 1, my + 1, mw - 2, mh - 5, glow);
       ctx.globalAlpha = 1;
       R(mx + 1, my + 1, mw - 2, 2, 'rgba(255,255,255,.55)');
@@ -919,12 +955,17 @@
     });
     // 키보드·머그·노트
     R(cx - 13, dk.y + dh - 6, 26, 5, '#eef2f7');
-    R(cx - 12, dk.y + dh - 5, 22, 1, state.status[seat.key] === 'work' ? 'rgba(52,211,153,.8)' : 'rgba(15,23,42,.14)');
+    R(cx - 12, dk.y + dh - 5, 22, 1, state.status[seat.key] === 'work' ? stk.color : 'rgba(15,23,42,.14)');
     R(dk.x + 7, dk.y + 7, 7, 8, '#f8fafc');
     R(dk.x + 7, dk.y + 7, 7, 2, '#cbd5e1');
     R(dk.x + dk.w - 13, dk.y + 6, 9, 8, '#ffffff');
     R(dk.x + dk.w - 12, dk.y + 8, 7, 1, 'rgba(15,23,42,.18)');
     R(dk.x + dk.w - 12, dk.y + 10, 4, 1, 'rgba(15,23,42,.12)');
+    /* 🏷️ 책상 위 작업 칩 — 대기/작업/승인/오류/완료 */
+    var chip = stk.chip;
+    var cwid = L.compact ? 20 : 24;
+    RR(dk.x + 4, dk.y + dh - 12, cwid, 10, 3.5, stk.color, 'rgba(0,0,0,.22)', 1);
+    T(chip, dk.x + 4 + cwid / 2, dk.y + dh - 7, 7, '#ffffff', 'center', true);
   }
 
   function drawSeat(p, key) {
@@ -1364,7 +1405,7 @@
     var head = fresh ? (state.lastResult[key] || (rep && (rep.headline || rep.title)) || '') : '';
     var err = state.lastError[key] || '';
     var pend = (state.artifacts || []).filter(function (a) { return a.dept === key && a.status === 'pending'; }).length;
-    var stTxt = st === 'work' ? (RUN_LABEL[key] || '작업 중') : st === 'appr' ? '⏳ 결재 대기' : st === 'bad' ? '⚠️ 오류' : '대기 중';
+    var stTxt = st === 'work' ? (RUN_LABEL[key] || '작업 중') : st === 'appr' ? '⏳ 승인 대기' : st === 'bad' ? '⚠️ 오류' : st === 'done' ? '✅ 완료' : '대기 중';
     return { d: d, st: st, stTxt: stTxt, lastTask: lastTask, head: head, err: err, pend: pend,
       job: job, resultJob: resultJob, resultAt: fresh ? (state.resultAt[key] || 0) : 0, taskAt: state.lastTaskAt[key] || 0 };
   }
@@ -1389,7 +1430,7 @@
     el2.setAttribute('data-state', o.st || 'idle');
     el2.setAttribute('data-job', o.job);
     el2.setAttribute('data-result-job', o.resultJob);
-    var stColor = o.st === 'work' ? 'var(--ok)' : o.st === 'appr' ? 'var(--warn)' : o.st === 'bad' ? 'var(--bad)' : 'var(--muted)';
+    var stColor = o.st === 'work' ? '#3B82F6' : o.st === 'appr' ? '#F59E0B' : o.st === 'bad' ? '#EF4444' : o.st === 'done' ? '#22C55E' : 'var(--muted)';
     $('bwState').textContent = o.stTxt;
     $('bwState').style.color = stColor;
     var h = '';
@@ -1513,7 +1554,7 @@
       var v = toVirtual(ev);
       var k = hitRoom(v);
       if (!k) return;
-      if (k === 'meeting') { switchTab('tele'); toast('회의실 — 오늘 일정과 텔레그램을 엽니다.', '🗓️'); return; }
+      if (k === 'meeting') { openMeeting(''); return; }
       if (k === 'reception') { openMorningModal(); return; }
       selectDept(k, true);
     });
@@ -1638,10 +1679,16 @@
       else if (s !== 'appr') idle++;
     });
     var appr = (state.artifacts || []).filter(function (a) { return a.status === 'pending'; }).length;
+    var inboxN = (typeof state.inboxN === 'number') ? state.inboxN : appr;
     var errs = errorItems();
     $('cWork').textContent = work;
     $('cIdle').textContent = idle;
-    $('cAppr').textContent = appr;
+    $('cAppr').textContent = inboxN;
+    var ca = $('cAppr');
+    if (ca) {
+      ca.title = '⏳ 결재함 — 오늘 처리할 ' + inboxN + '건 (누르면 열립니다)';
+      ca.setAttribute('aria-label', '결재함 ' + inboxN + '건 열기');
+    }
     $('cErr').textContent = errs.length;
     $('cErrBox').classList.toggle('on', errs.length > 0);
     $('cErrBox').title = errs.length ? ('오류 ' + errs.length + '건 — 누르면 내용을 봅니다: ' + errs[0].text) : '해소되지 않은 오류 없음 — 누르면 활동 로그를 엽니다';
@@ -1650,7 +1697,7 @@
     renderConnState();
     $('tabBoxCnt').textContent = appr;
     $('tabBoxCnt').classList.toggle('hidden', appr === 0);
-    $('mPending').querySelector('b').textContent = appr;
+    $('mPending').querySelector('b').textContent = inboxN;
   }
 
   function renderPills() {
@@ -1662,9 +1709,10 @@
       b.setAttribute('aria-pressed', String(state.sel === d.key));
       var dot = el('span', 'dot');
       var st = state.status[d.key];
-      dot.className = 'dot ' + (st === 'work' ? 'work' : st === 'bad' ? 'bad' : st === 'appr' ? 'appr' : '');
+      dot.className = 'dot ' + (st === 'work' ? 'work' : st === 'bad' ? 'bad' : st === 'appr' ? 'appr' : st === 'done' ? 'done' : '');
       b.appendChild(dot);
       b.appendChild(document.createTextNode(d.icon + ' ' + d.short));
+      b.title = d.name + ' · ' + (ST[st] || ST.idle).label;
       b.addEventListener('click', function () { selectDept(d.key, false); });
       box.appendChild(b);
     });
@@ -1710,8 +1758,11 @@
       chips.appendChild(a);
     });
     var ri = $('rulesInput');
-    if (document.activeElement !== ri) ri.value = state.rules[d.key] || '';
-    $('rulesBadge').textContent = state.rules[d.key] ? '설정됨' : '대표님 룰';
+    var ruleItem = memoOf(d.key).filter(function (x) { return x.src === 'rule'; })[0];
+    if (document.activeElement !== ri) ri.value = (ruleItem && ruleItem.text) || '';
+    var memoN = memoOf(d.key).length;
+    $('rulesBadge').textContent = memoN ? '🧠 기억 ' + memoN : (state.rules[d.key] ? '설정됨' : '대표님 룰');
+    renderMemos();
     var desk = state.desks[d.key];
     var roster = $('roster');
     roster.innerHTML = '';
@@ -1756,6 +1807,23 @@
         rb.addEventListener('click', function () { runTask(); });
         box.appendChild(rb);
       }
+      return;
+    }
+    /* 🧠 기억 메모 응답 — 산출물 대신 이 부서가 기억한 줄을 보여준다 */
+    if (r.memorized) {
+      var mc = el('div', 'card');
+      mc.appendChild(el('div', 'h-eyebrow', '🧠 이 부서가 기억했습니다'));
+      var mm = el('div', 'hl', r.message || '기억해 뒀습니다.');
+      mm.style.marginTop = '5px';
+      mc.appendChild(mm);
+      if ((r.memo || []).length) {
+        var mu = el('ul');
+        mu.style.cssText = 'margin:6px 0 0;padding-left:15px';
+        r.memo.slice(0, 6).forEach(function (x) { var li = el('li', null, x.text); li.style.fontSize = '11.5px'; mu.appendChild(li); });
+        mc.appendChild(mu);
+      }
+      mc.appendChild(el('div', 'small', '다음 지시부터 프롬프트에 항상 함께 전달됩니다. 오른쪽 🧠 기억 메모에서 지울 수 있습니다.'));
+      box.appendChild(mc);
       return;
     }
     var rep = r.report || {};
@@ -2088,11 +2156,29 @@
   /* ══════════════════════════════════════════════════════════════════════
    * 4. 동작
    * ══════════════════════════════════════════════════════════════════════ */
+  var doneTimers = {};
   function setStatus(key, st) {
     state.status[key] = st;
+    if (st === 'done') {
+      /* ✅ 완료는 초록으로 12초 보여주고 승인 대기/대기로 돌아간다 */
+      if (doneTimers[key]) clearTimeout(doneTimers[key]);
+      doneTimers[key] = setTimeout(function () {
+        doneTimers[key] = null;
+        if (state.status[key] !== 'done') return;
+        var hasPending = (state.artifacts || []).some(function (a) { return a.dept === key && a.status === 'pending'; });
+        state.status[key] = hasPending ? 'appr' : 'idle';
+        paintStatus();
+      }, 12000);
+    } else if (doneTimers[key]) { clearTimeout(doneTimers[key]); doneTimers[key] = null; }
+    paintStatus();
+  }
+
+  /* 상태가 바뀌면 상단 카운터·부서 알약·부서 카드·말풍선을 한 번에 다시 그린다 */
+  function paintStatus() {
+    if (cwrap) { try { cwrap.setAttribute('data-st', JSON.stringify(state.status)); } catch (e) {} }
     renderCounters(); renderPills();
-    if (state.sel === key) renderHead();
-    if (state.bubble === key) renderBubbleWin();
+    if (state.sel) renderHead();
+    if (state.bubble) renderBubbleWin();
   }
 
   function runTask(extra) {
@@ -2180,6 +2266,26 @@
       state.busy[key] = false;
       $('runBtn').disabled = false;
       clearSlow();
+      /* 🧠 기억해 둬 — 산출물 없이 메모만 남긴 응답 */
+      if (r && r.ok && (r.action === 'company_memo' || r.memoSaved)) {
+        state.reports[key] = { memorized: true, message: r.message || '기억해 뒀습니다.', memo: r.memo || [] };
+        state.lastError[key] = '';
+        state.lastErrorAt[key] = 0;
+        state.memo = state.memo || {};
+        if (r.memo) state.memo[key] = r.memo;
+        renderMemos();
+        setStatus(key, 'done');
+        state.lastResult[key] = r.message || '기억해 뒀습니다.';
+        state.resultJob[key] = jobId;
+        state.resultAt[key] = Date.now();
+        renderBubbleWin();
+        showBubbleWin(key, 14000);
+        toast(r.message || '기억해 뒀습니다.', '🧠');
+        log('ok', '[' + d.name + '] 기억 메모 저장 — ' + (r.message || ''));
+        renderReport(key);
+        beep(760, .06);
+        return;
+      }
       if (r && r.ok) {
         state.reports[key] = r;
         state.lastError[key] = '';
@@ -2187,7 +2293,7 @@
         state.handoff = null;
         state.lastInsert = state.lastInsert || {};
         if (r.inserted && r.inserted.item) state.lastInsert[key] = r.inserted.item;
-        setStatus(key, 'idle');
+        setStatus(key, 'done');
         state.lastResult[key] = (r.report && (r.report.headline || r.report.title)) || '완료했습니다.';
         state.resultJob[key] = jobId;
         state.resultAt[key] = Date.now();
@@ -2521,7 +2627,7 @@
     lsSet(LS.rules, JSON.stringify(state.rules));
     var patch = {}; patch[key] = v;
     post({ action: 'rules_save', rules: patch }, 15000).then(function (r) {
-      if (r && r.ok) { toast('고정 지침을 저장했습니다. 다음 작업부터 반영됩니다.', '📌'); log('ok', '고정 지침 저장 ' + key + ': ' + v.slice(0, 40)); }
+      if (r && r.ok) { toast('고정 지침을 저장했습니다. 다음 작업부터 반영됩니다.', '📌'); log('ok', '고정 지침 저장 ' + key + ': ' + v.slice(0, 40)); loadMemos(); }
       else { toast('로컬에만 저장했습니다(서버 저장 실패).', '⚠️'); log('warn', '지침 서버 저장 실패: ' + errText(r)); }
       renderHead();
     });
@@ -2932,7 +3038,7 @@
     { key: 'deep', label: '🔍 딥서치' }, { key: 'battery', label: '🔋 배터리' },
     { key: 'stock', label: '📈 증시' }, { key: 'review', label: '🛍️ 체험단' },
     { key: 'secretary', label: '🗓️ 비서' }, { key: 'content', label: '✍️ 콘텐츠' },
-    { key: 'game', label: '🎮 게임' }, { key: 'ops', label: '⚙️ 운영' }
+    { key: 'meeting', label: '🤝 합의안' }, { key: 'game', label: '🎮 게임' }, { key: 'ops', label: '⚙️ 운영' }
   ];
   var CAT_BY = {};
   CATS.forEach(function (c) { CAT_BY[c.key] = c; });
@@ -2943,7 +3049,7 @@
     if (k && CAT_BY[k]) return CAT_BY[k].label;
     var d = a && a.dept;
     return d === 'review' ? '🛍️ 체험단' : d === 'economy' ? '📈 증시' : d === 'secretary' ? '🗓️ 비서'
-      : d === 'research' ? '🔍 딥서치' : d === 'content' ? '✍️ 콘텐츠' : d === 'game' ? '🎮 게임' : '⚙️ 운영';
+      : d === 'research' ? '🔍 딥서치' : d === 'content' ? '✍️ 콘텐츠' : d === 'game' ? '🎮 게임' : d === 'meeting' ? '🤝 합의안' : '⚙️ 운영';
   }
   function catKeyOf(a) {
     if (a && a.cat) return a.cat;
@@ -3526,84 +3632,95 @@
     }
   }
 
-  /* 🚀 나만의 일일 루틴 */
-  function openRoutine() {
-    post({ action: 'routine' }, 15000).then(function (r) {
-      var rtn = (r && r.routine) || { name: '내 루틴', steps: [] };
-      state.routine = rtn;
-      var body = $('modalBody');
-      body.innerHTML = '';
-      var card = el('div', 'card fox');
-      card.appendChild(el('div', 'h-eyebrow', '🚀 나만의 일일 루틴 — 1클릭 배치'));
-      var nameIn = document.createElement('input');
-      nameIn.value = rtn.name || '내 루틴';
-      nameIn.maxLength = 30;
-      nameIn.style.cssText = 'width:100%;margin-top:6px;border-radius:9px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:6px 8px;font-size:12px';
-      card.appendChild(nameIn);
-      var list = el('div');
-      list.style.cssText = 'display:flex;flex-direction:column;gap:5px;margin-top:8px';
-      var steps = (rtn.steps || []).slice(0, 6);
-      var addRow = function (st) {
-        var row = el('div', 'rtrow');
-        var sel = document.createElement('select');
-        DEPTS.forEach(function (d) {
-          var o = document.createElement('option');
-          o.value = d.key; o.textContent = d.icon + ' ' + d.short;
-          if (st && st.dept === d.key) o.selected = true;
-          sel.appendChild(o);
-        });
-        var inp = document.createElement('input');
-        inp.value = (st && st.task) || '';
-        inp.placeholder = '이 부서에 시킬 일';
-        inp.maxLength = 160;
-        var del = el('button', 'sbtn', '✕');
-        del.type = 'button';
-        del.addEventListener('click', function () { row.remove(); });
-        row.appendChild(sel); row.appendChild(inp); row.appendChild(del);
-        list.appendChild(row);
-      };
-      steps.forEach(addRow);
-      if (!steps.length) addRow(null);
-      card.appendChild(list);
-      var addb = el('button', 'sbtn', '+ 단계 추가');
-      addb.type = 'button';
-      addb.style.marginTop = '6px';
-      addb.addEventListener('click', function () { if (list.children.length < 6) addRow(null); });
-      card.appendChild(addb);
-      var acts = el('div', 'acts');
-      var run = el('button', 'approve', '🚀 지금 실행');
-      run.type = 'button';
-      run.addEventListener('click', function () {
-        var out = readRoutineRows(list, nameIn.value);
-        if (!out.steps.length) { toast('단계를 1개 이상 넣어 주세요.', '⚠️'); return; }
-        $('modal').classList.add('hidden');
-        post({ action: 'routine', save: true, name: out.name, steps: out.steps }, 15000).then(function (rr) {
-          if (rr && rr.ok) log('ok', '루틴 저장 — ' + out.steps.length + '단계');
-          runRoutine(out);
-        });
+  /* 🔁 연쇄 루틴 편집기 — 프리셋 카드의 [✎ 편집]·[➕ 새 연쇄 루틴]이 연다 */
+  function openRoutineEditor(rtn) {
+    state.modalKind = 'routine';
+    showModal('🔁 연쇄 루틴', '부서 2~3단계를 순서대로 — ↳ 단계는 앞 단계 결과를 이어받아 씁니다.');
+    var body = $('modalBody');
+    var card = el('div', 'card fox');
+    card.appendChild(el('div', 'h-eyebrow', '① 루틴 이름'));
+    var nameIn = document.createElement('input');
+    nameIn.id = 'rtnName';
+    nameIn.value = (rtn && rtn.name) || '내 연쇄 루틴';
+    nameIn.maxLength = 30;
+    nameIn.style.cssText = 'width:100%;margin-top:6px;border-radius:9px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:6px 8px;font-size:12px';
+    card.appendChild(nameIn);
+    card.appendChild(el('div', 'h-eyebrow', '② 단계 (부서 → 시킬 일)')).style.marginTop = '8px';
+    var list = el('div');
+    list.id = 'rtnRows';
+    list.style.cssText = 'display:flex;flex-direction:column;gap:5px;margin-top:6px';
+    var addRow = function (st) {
+      var row = el('div', 'rtrow');
+      var sel = document.createElement('select');
+      DEPTS.forEach(function (d) {
+        var o = document.createElement('option');
+        o.value = d.key; o.textContent = d.icon + ' ' + d.short;
+        if (st && st.dept === d.key) o.selected = true;
+        sel.appendChild(o);
       });
-      var save = el('button', 'sbtn', '💾 저장만');
-      save.type = 'button';
-      save.addEventListener('click', function () {
-        var out = readRoutineRows(list, nameIn.value);
-        post({ action: 'routine', save: true, name: out.name, steps: out.steps }, 15000).then(function (rr) {
-          if (rr && rr.ok) { toast('루틴을 저장했습니다.', '💾'); log('ok', '루틴 저장 — ' + out.steps.length + '단계'); }
-          else toast(errText(rr), '⚠️');
-        });
-        $('modal').classList.add('hidden');
+      var inp = document.createElement('input');
+      inp.value = (st && st.task) || '';
+      inp.placeholder = '이 부서에 시킬 일';
+      inp.maxLength = 160;
+      var carry = el('button', 'sbtn', '↳');
+      carry.type = 'button';
+      carry.title = '앞 단계 결과를 이어받아 씁니다';
+      carry.setAttribute('aria-pressed', String(!!(st && st.carry)));
+      carry.style.cssText = 'flex:0 0 auto;padding:4px 7px;' + (st && st.carry ? 'border-color:var(--fox);color:var(--fox2)' : '');
+      carry.addEventListener('click', function () {
+        var on = carry.getAttribute('aria-pressed') !== 'true';
+        carry.setAttribute('aria-pressed', String(on));
+        carry.style.borderColor = on ? 'var(--fox)' : '';
+        carry.style.color = on ? 'var(--fox2)' : '';
       });
-      var no = el('button', null, '닫기');
-      no.type = 'button';
-      no.addEventListener('click', function () { $('modal').classList.add('hidden'); });
-      acts.appendChild(run); acts.appendChild(save); acts.appendChild(no);
-      card.appendChild(acts);
-      body.appendChild(card);
-      $('modalTitle').textContent = '🚀 나만의 일일 루틴';
-      $('modalSub').textContent = '자주 쓰는 복합 작업을 1클릭으로 — 순서대로 실행하고 텔레그램으로 요약합니다.';
-      $('modal').classList.add('hidden');
-      $('modal').classList.remove('hidden');
-    });
+      var del = el('button', 'sbtn', '✕');
+      del.type = 'button';
+      del.setAttribute('aria-label', '이 단계 지우기');
+      del.addEventListener('click', function () { row.remove(); });
+      row.appendChild(sel); row.appendChild(inp); row.appendChild(carry); row.appendChild(del);
+      list.appendChild(row);
+    };
+    var steps = ((rtn && rtn.steps) || []).slice(0, 6);
+    steps.forEach(addRow);
+    if (!steps.length) { addRow(null); addRow(null); }
+    card.appendChild(list);
+    var addb = el('button', 'sbtn', '+ 단계 추가');
+    addb.type = 'button';
+    addb.style.marginTop = '6px';
+    addb.addEventListener('click', function () { if (list.children.length < 6) addRow(null); });
+    card.appendChild(addb);
+    var acts = el('div', 'acts');
+    acts.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:8px';
+    var run = el('button', 'approve', '▶ 저장하고 실행');
+    run.type = 'button';
+    run.id = 'rtnRunSave';
+    var save = el('button', 'sbtn', '💾 저장만');
+    save.type = 'button';
+    var no = el('button', 'sbtn', '닫기');
+    no.type = 'button';
+    no.addEventListener('click', function () { $('modal').classList.add('hidden'); });
+    var doSave = function (andRun) {
+      var out = readRoutineRows(list, nameIn.value);
+      if (!out.steps.length) { toast('단계를 1개 이상 넣어 주세요.', '⚠️'); return; }
+      post({ action: 'routine', save: true, id: (rtn && !rtn.preset) ? rtn.id : '', name: out.name, steps: out.steps }, 15000).then(function (rr) {
+        if (rr && rr.ok) {
+          state.routines = rr.list || [];
+          renderRoutinePanel();
+          toast('연쇄 루틴을 저장했습니다.', '💾');
+          log('ok', '연쇄 루틴 저장 — ' + out.name + ' (' + out.steps.length + '단계)');
+          $('modal').classList.add('hidden');
+          if (andRun) runRoutine({ name: out.name, steps: out.steps });
+        } else toast(errText(rr), '⚠️');
+      });
+    };
+    run.addEventListener('click', function () { doSave(true); });
+    save.addEventListener('click', function () { doSave(false); });
+    acts.appendChild(run); acts.appendChild(save); acts.appendChild(no);
+    card.appendChild(acts);
+    body.appendChild(card);
+    body.appendChild(el('div', 'small', '예: 1) 리서치 → 오늘 뜨는 핫템 상품 1개  2) 콘텐츠 ↳ → 그 상품으로 블로그 초안'));
   }
+
   function readRoutineRows(list, name) {
     var steps = [];
     Array.prototype.forEach.call(list.children, function (row) {
@@ -3611,13 +3728,18 @@
       var inp = row.querySelector('input');
       if (!sel || !inp) return;
       var t = String(inp.value || '').trim();
-      if (t) steps.push({ dept: sel.value, task: t });
+      if (!t) return;
+      var cb = row.querySelector('button[aria-pressed]');
+      steps.push({ dept: sel.value, task: t, carry: !!(cb && cb.getAttribute('aria-pressed') === 'true') });
     });
-    return { name: String(name || '내 루틴').slice(0, 30), steps: steps.slice(0, 6) };
+    return { name: String(name || '내 연쇄 루틴').slice(0, 30), steps: steps.slice(0, 6) };
   }
   function runRoutine(rtn) {
-    state.routineRun = { i: 0, total: rtn.steps.length, done: [], name: rtn.name };
-    log('req', '루틴 시작 — ' + rtn.name + ' (' + rtn.steps.length + '단계)');
+    state.routineRun = { i: 0, total: rtn.steps.length, done: [], name: rtn.name, last: '', lastDept: '' };
+    log('req', '연쇄 루틴 시작 — ' + rtn.name + ' (' + rtn.steps.length + '단계)');
+    if (state.tab !== 'ask') switchTab('ask');
+    rtnToggle(false);
+    toast('연쇄 루틴 시작 — ' + rtn.name, '🔁');
     routineStep(rtn);
   }
   function routineStep(rtn) {
@@ -3643,6 +3765,8 @@
     setStatus(st.dept, 'work');
     log('req', '루틴 ' + (r.i + 1) + '/' + r.total + ' · ' + (d.short || st.dept) + ': ' + st.task);
     var body = { action: 'write', dept: st.dept, task: st.task, rules: state.rules[st.dept] || '' };
+    /* ↳ 앞 단계 결과를 이어받는 단계 — 다른 부서라도 그 결과를 맥락으로 넘긴다 */
+    if (st.carry && r.last) body.context = '■ 직전 단계(' + (r.lastDept || '') + ') 결과\n' + r.last;
     if (state.bridge) body.googleBridgeUrl = state.bridge;
     if (state.bridgeKey) body.googleBridgeKey = state.bridgeKey;
     post(body, 80000).then(function (res) {
@@ -3653,7 +3777,11 @@
         state.resultJob[st.dept] = state.jobId[st.dept] || '';
         state.resultAt[st.dept] = Date.now();
         r.done.push({ dept: d.short || st.dept, title: (res.report && res.report.title) || st.task });
-        setStatus(st.dept, 'idle');
+        r.last = String((res.report && (res.report.headline ? res.report.headline + '\n' : '') +
+          ((res.report.deliverable && res.report.deliverable.text) || '') + '\n' +
+          ((res.report.sections || []).map(function (x) { return x.heading + ': ' + (x.bullets || []).join(' / '); }).join('\n'))) || '').slice(0, 1800);
+        r.lastDept = d.short || st.dept;
+        setStatus(st.dept, 'done');
       } else {
         setStatus(st.dept, 'bad');
         log('err', '루틴 실패 ' + (d.short || st.dept) + ': ' + errText(res));
@@ -4350,7 +4478,8 @@
       + '\n\n1) 부서를 고르고 한 줄로 지시하거나, 🧱 단계별 명령 빌더로 4단계만 고르면 지시문이 완성됩니다.'
       + '\n2) 🔎 후보 패널에서 기사·블로그·상품 후보를 체크박스로 골라 [🔍 선택한 N개 딥서치하기] 한 번이면 리서치팀이 그 후보만 봅니다.'
       + '\n3) 체험단팀은 🛍️ 빠른 조건(배송형만·얼굴노출 X·동탄·5/10개)만 눌러도 그대로 반영되고, 캠페인마다 [✍️ 이 캠페인으로 글 쓰기]로 스튜디오에 넘깁니다.'
-      + '\n4) 콘텐츠·수익화팀의 스튜디오 바로가기(콘텐츠 · AURA · 이모티콘 · 쇼츠)로 원고·곡·이모티콘·영상까지 이어집니다.';
+      + '\n4) 콘텐츠·수익화팀의 스튜디오 바로가기(콘텐츠 · AURA · 이모티콘 · 쇼츠)로 원고·곡·이모티콘·영상까지 이어집니다.'
+      + '\n5) ⏳ 결재함 · 🤝 합동 회의 · 🔁 연쇄 루틴 · 🧠 기억 메모로 아침 일을 한 번에 처리하고, 책상 색으로 누가 무엇을 하는지 바로 봅니다.';
   }
   function openHelp() {
     var body = $('modalBody');
@@ -4366,6 +4495,11 @@
     ['부서를 고르고 한 줄로 지시하거나, 🧱 단계별 명령 빌더로 4단계(작업·주제·개수·출력)만 고르면 지시문이 자동으로 완성됩니다.',
       '🔎 후보 패널에서 기사·블로그·상품 후보를 체크박스로 여러 개 골라 [🔍 선택한 N개 딥서치하기]를 누르면 리서치팀이 그 후보들만 봅니다.',
       '체험단팀은 🛍️ 빠른 조건(배송형만 · 얼굴노출 X · 동탄 · 5/10개)만 눌러도 지시문과 서버 필터에 동시에 반영됩니다.',
+      '⏳ 상단 [결재 N]을 누르면 오늘 결재함이 열립니다 — 마감 임박 체험단·결재 대기 산출물·오늘 일정·주의 종목을 [✅ 진행] / [❌ 패스]로 바로 처리합니다.',
+      '🤝 [합동 회의]는 주제 하나로 2~3개 부서가 각자 의견을 내고 합의 실행안 1개로 묶어 산출물함에 넣습니다(회의 테이블을 눌러도 열립니다).',
+      '🔁 [연쇄 루틴]은 자주 쓰는 2~3단계 부서 연쇄를 카드로 저장해 ▶ 한 번에 순서대로 돌립니다(↳ 단계는 앞 단계 결과를 이어받음).',
+      '🧠 부서 패널의 [기억 메모]에 한 줄 남기면, 또는 "앞으로 ~ 위주로만 기억해"라고 말하면 그 부서가 다음 지시부터 항상 지킵니다.',
+      '책상 모니터·테두리·작업 칩 색 = 대기(회색) · 작업·검색(파랑 펄스) · 승인 대기(호박) · 오류(빨강) · 완료(초록).',
       '결과는 오른쪽 [📄 이번 지시 결과]에 남고, [📦 결재·산출물함]에서 복사·텔레그램·스튜디오 넘기기를 합니다.'].forEach(function (t) {
       ol.appendChild(el('li', null, t));
     });
@@ -4492,6 +4626,340 @@
     if (inp) inp.addEventListener('input', function () { if (String(inp.value || '').trim() !== RV_LAST) state.rvAuto = false; });
   }
 
+  /* ══════════════════════════════════════════════════════════════════════
+   * 🧠 기억 메모 · ⏳ 아침 1초 결재함 · 🤝 합동 회의 · 🔁 연쇄 루틴 (2026-12-05 2단계)
+   * ══════════════════════════════════════════════════════════════════════ */
+  function showModal(title, sub) {
+    $('modalTitle').textContent = title || '';
+    $('modalSub').textContent = sub || '';
+    $('modalBody').innerHTML = '';
+    $('modal').classList.remove('hidden');
+  }
+
+  /* ── 🧠 기억 메모 (서버가 진실) ── */
+  function loadMemos() {
+    return post({ action: 'memo' }, 15000).then(function (r) {
+      if (r && r.ok && r.memo) {
+        state.memo = r.memo;
+        renderMemos();
+        if (state.memoAll) state.memoAll = r.memo;
+        DEPTS.forEach(function (d) { if (r.rules && r.rules[d.key]) state.rules[d.key] = r.rules[d.key]; });
+      }
+    });
+  }
+  function memoOf(key) { return (state.memo && state.memo[key]) || []; }
+  function renderMemos() {
+    var box2 = $('memoList');
+    if (!box2) return;
+    var list = memoOf(state.sel);
+    box2.innerHTML = '';
+    $('memoBadge').textContent = list.length + '개';
+    if ($('rulesBadge')) $('rulesBadge').textContent = list.length ? '🧠 기억 ' + list.length : (state.rules[state.sel] ? '설정됨' : '대표님 룰');
+    if (!list.length) {
+      box2.appendChild(el('div', 'memo-empty', '아직 기억한 것이 없습니다 — 아래에 한 줄 적고 [🧠 기억]을 누르세요.'));
+      return;
+    }
+    list.forEach(function (m) {
+      var row = el('div', 'memoitem');
+      row.appendChild(el('span', 'tx', m.text));
+      row.appendChild(el('span', 'src', m.src === 'ai' ? 'AI' : m.src === 'rule' ? '지침' : '내 메모'));
+      var x = el('button', null, '×');
+      x.type = 'button';
+      x.title = '이 기억을 지웁니다';
+      x.setAttribute('aria-label', '기억 삭제: ' + m.text);
+      x.addEventListener('click', function () { delMemo(state.sel, m.id); });
+      row.appendChild(x);
+      box2.appendChild(row);
+    });
+  }
+  function addMemo() {
+    var key = state.sel;
+    var v = String($('memoInput').value || '').trim();
+    if (v.length < 2) { toast('기억할 문장을 2자 이상 적어 주세요.', '⚠️'); return; }
+    post({ action: 'memo_add', dept: key, text: v }, 15000).then(function (r) {
+      if (r && r.ok) {
+        state.memo = state.memo || {};
+        state.memo[key] = r.memo || [];
+        $('memoInput').value = '';
+        renderMemos();
+        toast(r.message || '기억했습니다.', '🧠');
+        log('ok', '기억 메모 + ' + key + ': ' + v.slice(0, 40));
+      } else { toast(errText(r), '⚠️'); log('err', '기억 메모 저장 실패: ' + errText(r)); }
+    });
+  }
+  function delMemo(key, id) {
+    post({ action: 'memo_del', dept: key, id: id }, 15000).then(function (r) {
+      if (r && r.ok) {
+        state.memo = state.memo || {};
+        state.memo[key] = r.memo || [];
+        renderMemos();
+        toast('메모를 지웠습니다.', '🧠');
+        log('ok', '기억 메모 삭제 ' + key);
+      } else toast(errText(r), '⚠️');
+    });
+  }
+
+  /* ── ⏳ 아침 1초 결재함 ── */
+  function refreshInbox(silent) {
+    return post({ action: 'inbox' }, 30000).then(function (r) {
+      if (r && r.ok) {
+        state.inbox = r.items || [];
+        state.inboxN = (typeof r.count === 'number') ? r.count : state.inbox.length;
+        state.inboxAt = r.asOf || stamp();
+        renderCounters();
+        if (state.modalKind === 'inbox' && !$('modal').classList.contains('hidden')) renderInbox();
+      } else if (r) {
+        log('warn', '결재함: ' + errText(r));
+        if (!silent) toast(errText(r), '⚠️');
+      }
+    });
+  }
+  function openInbox() {
+    state.modalKind = 'inbox';
+    showModal('⏳ 아침 1초 결재함', '각 팀이 모아둔 오늘 결재 대기 — [✅ 진행] / [❌ 패스] 원클릭으로 처리합니다.');
+    $('modalBody').appendChild(el('div', 'small', '불러오는 중…'));
+    refreshInbox(true).then(renderInbox);
+  }
+  function renderInbox() {
+    if (state.modalKind !== 'inbox') return;
+    var body = $('modalBody');
+    body.innerHTML = '';
+    var items = state.inbox || [];
+    var sum = el('div', 'ibsum');
+    sum.appendChild(el('span', null, '오늘 결재 ' + items.length + '건'));
+    sum.appendChild(el('span', null, '기준 ' + (state.inboxAt || '—')));
+    body.appendChild(sum);
+    if (!items.length) {
+      body.appendChild(el('div', 'empty', '오늘 결재할 것이 없습니다 — 모두 처리했습니다. ✅'));
+      return;
+    }
+    items.forEach(function (it) {
+      var c = el('div', 'ibcard k-' + String(it.kind || 'etc'));
+      var h = el('div', 'ibh');
+      h.appendChild(el('span', 'ic', it.icon || '•'));
+      h.appendChild(el('span', 'tt', it.title || ''));
+      if (it.badge) h.appendChild(el('span', 'bd', it.badge));
+      c.appendChild(h);
+      if (it.meta) c.appendChild(el('div', 'mt', (it.teamName || '') + ' · ' + it.meta));
+      if (it.detail) c.appendChild(el('div', 'dt', it.detail));
+      var acts = el('div', 'acts');
+      var go = el('button', 'go', '✅ ' + (it.goLabel || '진행'));
+      go.type = 'button';
+      var pass = el('button', 'pass', '❌ 패스');
+      pass.type = 'button';
+      go.addEventListener('click', function () { inboxAct(it, 'go', c, go, pass); });
+      pass.addEventListener('click', function () { inboxAct(it, 'pass', c, go, pass); });
+      acts.appendChild(go);
+      acts.appendChild(pass);
+      c.appendChild(acts);
+      body.appendChild(c);
+    });
+  }
+  function inboxAct(it, act, card, go, pass) {
+    if (go.disabled && pass.disabled) return;
+    go.disabled = true; pass.disabled = true;
+    post({ action: 'inbox_act', id: it.id, act: act, item: { kind: it.kind, ref: it.ref, title: it.title, url: it.url } }, 90000).then(function (r) {
+      if (r && r.ok) {
+        card.classList.add('done');
+        toast(r.message || (act === 'go' ? '진행했습니다.' : '패스했습니다.'), act === 'go' ? '✅' : '❌');
+        log('ok', '결재함 ' + (act === 'go' ? '진행' : '패스') + ' — ' + String(it.title || '').slice(0, 40) + (r.message ? ' · ' + r.message : ''));
+        state.inbox = (state.inbox || []).filter(function (x) { return x.id !== it.id; });
+        state.inboxN = Math.max(0, (state.inboxN || 1) - 1);
+        renderCounters();
+        if (r.url) { try { window.open(r.url, '_blank', 'noopener'); } catch (e) {} }
+        loadArtifacts();
+        setTimeout(renderInbox, 700);
+      } else {
+        go.disabled = false; pass.disabled = false;
+        toast(errText(r), '⚠️');
+        log('err', '결재함 처리 실패: ' + errText(r));
+      }
+    });
+  }
+
+  /* ── 🤝 합동 회의 ── */
+  var MEET = { depts: [], topic: '', busy: false, res: null };
+  function openMeeting(topic) {
+    state.modalKind = 'meeting';
+    MEET = { depts: [], topic: String(topic || ''), busy: false, res: null };
+    showModal('🤝 합동 회의', '주제를 넣으면 2~3개 부서가 각자 1~2줄 의견을 내고, 합의된 실행 기획안 1개로 묶습니다.');
+    renderMeeting();
+  }
+  function renderMeeting() {
+    if (state.modalKind !== 'meeting') return;
+    var body = $('modalBody');
+    body.innerHTML = '';
+    if (MEET.res) {
+      var r = MEET.res;
+      var oc = el('div', 'card');
+      oc.appendChild(el('div', 'h-eyebrow', '🗣️ 부서별 의견 — ' + (r.depts || []).map(function (d) { return d.short; }).join(' · ')));
+      (r.opinions || []).forEach(function (o) {
+        var c = el('div', 'meetcard');
+        c.style.marginTop = '6px';
+        var h = el('div', 'mh');
+        h.appendChild(el('span', null, (o.icon || '•') + ' ' + (o.name || o.dept)));
+        c.appendChild(h);
+        c.appendChild(el('div', 'ml', o.line || ''));
+        oc.appendChild(c);
+      });
+      body.appendChild(oc);
+      var pb = el('div', 'planbox');
+      pb.appendChild(el('h3', null, '🤝 합의 실행안 — ' + (r.plan && r.plan.title || '')));
+      if (r.plan && r.plan.summary) pb.appendChild(el('div', 'ml', r.plan.summary));
+      var ol = document.createElement('ol');
+      ((r.plan && r.plan.steps) || []).forEach(function (x) { ol.appendChild(el('li', null, x)); });
+      pb.appendChild(ol);
+      if (r.plan && r.plan.firstAction) pb.appendChild(el('div', 'small', '먼저: ' + r.plan.firstAction));
+      if (r.plan && r.plan.owner) pb.appendChild(el('div', 'small', '담당: ' + r.plan.owner));
+      if (r.plan && r.plan.caution) pb.appendChild(el('div', 'small', '⚠️ ' + r.plan.caution));
+      var acts = el('div', 'acts');
+      acts.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:8px';
+      var tg = el('button', 'sbtn', '✈️ 텔레그램으로');
+      tg.type = 'button';
+      tg.addEventListener('click', function () { doSendTelegram('🤝 ' + MEET.topic, r.text || '', 'secretary'); });
+      var again = el('button', 'sbtn', '↻ 다른 주제');
+      again.type = 'button';
+      again.addEventListener('click', function () { MEET.res = null; renderMeeting(); });
+      var close = el('button', 'sbtn', '닫기');
+      close.type = 'button';
+      close.addEventListener('click', function () { $('modal').classList.add('hidden'); });
+      acts.appendChild(tg); acts.appendChild(again); acts.appendChild(close);
+      pb.appendChild(acts);
+      body.appendChild(pb);
+      body.appendChild(el('div', 'small', (r.aiOk ? 'AI 합의' : '⚠️ AI 없이 실측 카드로 합의') + ' · ' + (r.generatedAtKst || '') + (r.artifact ? ' · 📦 산출물함에 저장됨(' + r.artifact.catLabel + ')' : '')));
+      return;
+    }
+    var card = el('div', 'card');
+    card.appendChild(el('div', 'h-eyebrow', '① 회의 주제'));
+    var ti = document.createElement('input');
+    ti.id = 'meetTopic';
+    ti.value = MEET.topic;
+    ti.maxLength = 120;
+    ti.placeholder = '예: 12월 체험단·블로그 수익을 어떻게 늘릴까';
+    ti.style.cssText = 'width:100%;margin-top:6px;border-radius:9px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:7px 9px;font-size:12px';
+    ti.addEventListener('input', function () { MEET.topic = ti.value; });
+    ti.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') meetRun(); });
+    card.appendChild(ti);
+    card.appendChild(el('div', 'h-eyebrow', '② 참석 부서 (2~3개 · 비우면 주제로 자동)')).style.marginTop = '8px';
+    var dl = el('div', 'meetdept');
+    DEPTS.forEach(function (d) {
+      var b = el('button', null, d.icon + ' ' + d.short);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(MEET.depts.indexOf(d.key) >= 0));
+      b.addEventListener('click', function () {
+        var i = MEET.depts.indexOf(d.key);
+        if (i >= 0) MEET.depts.splice(i, 1);
+        else if (MEET.depts.length >= 3) { toast('부서는 3개까지입니다.', '🤝'); return; }
+        else MEET.depts.push(d.key);
+        renderMeeting();
+      });
+      dl.appendChild(b);
+    });
+    card.appendChild(dl);
+    body.appendChild(card);
+    var runBtn = el('button', 'runbtn', MEET.busy ? '🤝 회의 중…' : '🤝 회의 시작');
+    runBtn.type = 'button';
+    runBtn.id = 'meetRunBtn';
+    runBtn.disabled = MEET.busy;
+    runBtn.addEventListener('click', meetRun);
+    body.appendChild(runBtn);
+  }
+  function meetRun() {
+    var ti = $('meetTopic');
+    var topic = String((ti && ti.value) || MEET.topic || '').trim();
+    if (topic.length < 2) { toast('회의 주제를 2자 이상 적어 주세요.', '⚠️'); return; }
+    if (MEET.busy) return;
+    MEET.busy = true;
+    MEET.topic = topic;
+    renderMeeting();
+    log('req', '합동 회의 — ' + topic + ' (' + (MEET.depts.length ? MEET.depts.join('·') : '자동') + ')');
+    var keys = MEET.depts.slice();
+    MEET.depts.forEach(function (k) { setStatus(k, 'work'); });
+    post({ action: 'meeting', topic: topic, depts: keys }, 100000).then(function (r) {
+      MEET.busy = false;
+      if (r && r.ok) {
+        MEET.res = r;
+        (r.depts || []).forEach(function (d) { setStatus(d.key, 'done'); });
+        renderMeeting();
+        log('ok', '합동 회의 완료 — ' + (r.depts || []).map(function (d) { return d.short; }).join(' · ') + ' · ' + Math.round((r.elapsedMs || 0) / 100) / 10 + 's');
+        toast('합의 실행안 1개를 만들었습니다.', '🤝');
+        loadArtifacts();
+      } else {
+        (keys.length ? keys : []).forEach(function (k) { setStatus(k, 'bad'); });
+        toast(errText(r), '⚠️');
+        log('err', '합동 회의 실패: ' + errText(r));
+        renderMeeting();
+      }
+    });
+  }
+
+  /* ── 🔁 연쇄 루틴 (프리셋 카드 + 저장) ── */
+  function loadRoutines() {
+    return post({ action: 'routine' }, 15000).then(function (r) {
+      if (r && r.ok) {
+        state.routines = r.list || (r.routines || []).concat(r.presets || []);
+        state.routinePresets = r.presets || [];
+        state.routine = r.routine || state.routine;
+        renderRoutinePanel();
+      } else if (r) log('warn', '연쇄 루틴: ' + errText(r));
+    });
+  }
+  function renderRoutinePanel() {
+    var box2 = $('rtnList');
+    if (!box2) return;
+    box2.innerHTML = '';
+    var list = state.routines || [];
+    $('rtnBadge').textContent = list.length + '개';
+    if (!list.length) { box2.appendChild(el('div', 'memo-empty', '연쇄 루틴을 불러오지 못했습니다.')); return; }
+    list.forEach(function (rt) {
+      var c = el('div', 'rtncard');
+      var h = el('div', 'rt');
+      h.appendChild(el('span', null, (rt.preset ? '⭐ ' : '🔁 ') + rt.name));
+      if (rt.preset) h.appendChild(el('span', 'tag', '기본'));
+      c.appendChild(h);
+      c.appendChild(el('div', 'flow', (rt.steps || []).map(function (x) {
+        return ((DEPT_BY[x.dept] || {}).short || x.dept) + ' ' + String(x.task || '').slice(0, 16) + (String(x.task || '').length > 16 ? '…' : '') + (x.carry ? ' ↳' : '');
+      }).join('  →  ')));
+      var acts = el('div', 'acts');
+      var run = el('button', 'go', '▶ 실행');
+      run.type = 'button';
+      run.setAttribute('aria-label', rt.name + ' 실행');
+      run.addEventListener('click', function () {
+        if (state.routineRun) { toast('이미 루틴이 도는 중입니다.', '🔁'); return; }
+        runRoutine(rt);
+      });
+      acts.appendChild(run);
+      if (!rt.preset) {
+        var ed = el('button', null, '✎ 편집');
+        ed.type = 'button';
+        ed.addEventListener('click', function () { openRoutineEditor(rt); });
+        var rm = el('button', null, '🗑');
+        rm.type = 'button';
+        rm.title = '이 연쇄 루틴을 지웁니다';
+        rm.addEventListener('click', function () {
+          post({ action: 'routine', del: rt.id }, 15000).then(function (r) {
+            if (r && r.ok) { state.routines = r.list || []; renderRoutinePanel(); toast('연쇄 루틴을 지웠습니다.', '🔁'); }
+            else toast(errText(r), '⚠️');
+          });
+        });
+        acts.appendChild(ed); acts.appendChild(rm);
+      }
+      c.appendChild(acts);
+      box2.appendChild(c);
+    });
+  }
+  function rtnToggle(open) {
+    var box2 = $('routinePanel');
+    var body = $('rtnBody');
+    var head = $('rtnHead');
+    if (!box2 || !body) return;
+    var on = open == null ? body.hasAttribute('hidden') : !!open;
+    if (on) body.removeAttribute('hidden'); else body.setAttribute('hidden', '');
+    box2.setAttribute('data-open', on ? '1' : '0');
+    if (head) head.setAttribute('aria-expanded', String(on));
+    if (on) { loadRoutines(); }
+  }
+
   function bind() {
     bindIdea();
     bindTicker();
@@ -4512,8 +4980,20 @@
     $('modeCont').addEventListener('click', function () { setMode('continue'); });
     $('rulesSave').addEventListener('click', saveRules);
     $('rulesInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') saveRules(); });
+    /* 🧠 기억 메모 */
+    if ($('memoAdd')) $('memoAdd').addEventListener('click', addMemo);
+    if ($('memoInput')) $('memoInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') addMemo(); });
+    /* ⏳ 결재함 */
+    if ($('cApprBox')) $('cApprBox').addEventListener('click', openInbox);
+    /* 🤝 합동 회의 · 🔁 연쇄 루틴 */
+    if ($('btnMeeting')) $('btnMeeting').addEventListener('click', function () { openMeeting(''); });
+    if ($('rtnHead')) $('rtnHead').addEventListener('click', function () { rtnToggle(); });
+    if ($('rtnNew')) $('rtnNew').addEventListener('click', function () { openRoutineEditor(null); });
     $('btnRefresh').addEventListener('click', function () { loadOffice(false); loadMorning(true); });
-    if ($('btnRoutine')) $('btnRoutine').addEventListener('click', openRoutine);
+    if ($('btnRoutine')) $('btnRoutine').addEventListener('click', function () {
+      rtnToggle(true);
+      try { $('routinePanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { $('routinePanel').scrollIntoView(); }
+    });
     if ($('boxSearch')) {
       $('boxSearch').addEventListener('input', function () { state.boxQ = this.value; renderBox(); });
     }
@@ -4521,7 +5001,7 @@
     $('btnReport').addEventListener('click', openCompanyReport);
     $('mMore').addEventListener('click', openMorningModal);
     $('mRefresh').addEventListener('click', function () { loadMorning(false); loadSchedule(); });
-    $('mPending').addEventListener('click', function () { switchTab('box'); });
+    $('mPending').addEventListener('click', openInbox);
     if ($('cErrBox')) {
       $('cErrBox').addEventListener('click', showErrors);
     }
@@ -4569,22 +5049,28 @@
     bind();
     fitView();
     setupVoice();
-    log('ok', '폭스 컴퍼니 v4 · 오픈 오피스 시작 (' + API + ')');
+    log('ok', '폭스 컴퍼니 v6 · 오픈 오피스 시작 (' + API + ')');
     renderAll();
     loadRules();
+    loadMemos();
     loadOffice(true);
     loadMorning(true);
     loadArtifacts();
+    refreshInbox(true);
+    loadRoutines();
     setInterval(function () {
       var t = kst();
       $('clock').textContent = t.hh + ':' + t.mi + ':' + t.ss;
     }, 1000);
-    // 5분마다 실측 카드·요약 자동 갱신
-    setInterval(function () { loadOffice(true); loadMorning(true); }, 300000);
+    // 5분마다 실측 카드·요약·결재함 자동 갱신
+    setInterval(function () { loadOffice(true); loadMorning(true); refreshInbox(true); }, 300000);
     // 말풍선 타이머 정리
     setInterval(function () {
       if (state.bubble && Date.now() > state.bubbleUntil) hideBubbleWin();
     }, 1000);
+    /* 검사·디버그용 — 책상 상태(색·라벨)를 그대로 읽을 수 있게 */
+    window.foxCompanyStatus = statusSnapshot;
+    window.foxCompanyState = function () { return state; };
     rafId = requestAnimationFrame(loop);
   }
 
