@@ -1913,13 +1913,16 @@ const THEME_MAP_PICK = [
 ];
 
 /* 🧭 실시간 합집합 — 고정 대표 목록만 쓰면 새 주도 테마(초전도체·유심·CXL 등)가 통째로 빠진다.
- *  · 네이버 테마 랭킹(등락률 순)에서 고정 목록에 없는 테마를 최대 15개 후보로 더한다.
- *  · 후보 전부의 상세(구성종목·거래대금)를 받아 **거래대금 순으로 상한 30개만** 타일로 세운다.
- *    → 오늘 대금이 큰 테마가 히트맵에 남고, 대금이 밀린 테마는 고정 대표라도 빠진다(히트맵 기준은 실시간 대금).
+ *  · 네이버 테마 랭킹(등락률 순)에서 고정 목록에 없는 테마를 최대 20개 후보로 더한다.
+ *  · 🧹 2026-12-04 사용자 지시: 대표 28테마는 대금이 밀려도 **그대로 남기고**,
+ *    동적 테마는 '대금 1·2위 종목이 이미 다른 타일의 1·2위와 같은' 중복만 걸러 새 축만 채운다.
+ *    → S7·IT 대표주·HBM·소캠·CXL 처럼 삼성전자·SK하이닉스를 다시 세운 타일은 빠지고,
+ *      제약·화장품·조선·게임 같은 대표 테마가 30칸 밖으로 밀려나지 않는다.
+ *  · 총 타일 상한 32개 = 대표 28개 + 새 축 테마 최대 4개.
  *  · 상세 요청은 mapLimit(THEME_MAP_FETCH_LIMIT)로 묶어 네이버를 한꺼번에 때리지 않는다.
  *  · 응답 캐시는 그대로(인스턴스 120초 + CDN s-maxage=120). */
-const THEME_MAP_MAX = 30;
-const THEME_MAP_DYNAMIC_MAX = 15;
+const THEME_MAP_MAX = 32;
+const THEME_MAP_DYNAMIC_MAX = 20;
 const THEME_MAP_FETCH_LIMIT = 8;
 
 /** 고정 대표 + 네이버 실시간 급등 테마 후보(중복 번호·같은 이름은 제외) */
@@ -2051,6 +2054,24 @@ function summarizeTheme(detail, label) {
       price: s.price,
     })),
   };
+}
+
+/* 🧹 중복 테마 판정 (2026-12-04 사용자 지시)
+ *  · 타일의 '얼굴'은 대금 1·2·3위 종목이다. 두 타일의 그 세 종목 중 2개 이상이 같으면
+ *    같은 대형주를 다시 세운 타일(S7·HBM·소캠·CXL·IT 대표주)로 보고 동적 후보에서 뺀다.
+ *  · 구성종목 전체가 아니라 상위 3개만 보는 이유: 반도체처럼 넓은 업종은 구성이 겹쳐도
+ *    (초전도체·바이오인식) 타일 얼굴이 다르면 새 축으로 볼 수 있기 때문. */
+function themeLeaderCodes(tile, n) {
+  return ((tile && tile.stocks) || [])
+    .slice(0, n || 3)
+    .map((s) => s && s.code)
+    .filter(Boolean);
+}
+
+/** 두 타일의 대금 상위 3종목이 몇 개 겹치는지 */
+function themeLeaderOverlap(a, b) {
+  const bc = themeLeaderCodes(b);
+  return themeLeaderCodes(a).filter((c) => bc.indexOf(c) !== -1).length;
 }
 
 /* ==========================================================================
@@ -2191,11 +2212,38 @@ async function handleThemeMap(res, fresh) {
       tiles.push(tile);
     });
     const collected = tiles.length;
-    tiles.sort((a, b) => (b.valueEok || 0) - (a.valueEok || 0));
-    if (tiles.length > THEME_MAP_MAX) tiles = tiles.slice(0, THEME_MAP_MAX);
+    /* 🧹 2026-12-04 — 대금 순 상위 30개로 잘라내던 방식을 바꾼다.
+     *  ① 대표 28테마는 전부 남긴다(제약·화장품·조선·게임처럼 대금이 작아도 밀려나지 않는다).
+     *  ② 동적 테마는 대금 순으로 보되, 이미 세운 타일과 대금 상위 3종목이 2개 이상 겹치면 중복으로 뺀다.
+     *  ③ 상한 32개까지 새 축만 채운다. */
+    const byValueDesc = (a, b) => (b.valueEok || 0) - (a.valueEok || 0);
+    const fixedTiles = tiles.filter((t) => !t.dynamic).sort(byValueDesc);
+    const dynTiles = tiles.filter((t) => t.dynamic).sort(byValueDesc);
+    const shown = fixedTiles.slice();
+    const dupDropped = [];
+    const capDropped = [];
+    for (const t of dynTiles) {
+      if (shown.length >= THEME_MAP_MAX) {
+        capDropped.push(t.name || String(t.no));
+        continue;
+      }
+      const dup = shown.find((s) => themeLeaderOverlap(t, s) >= 2);
+      if (dup) {
+        dupDropped.push({
+          name: t.name || null,
+          no: t.no,
+          sameAs: dup.name || null,
+          overlap: themeLeaderOverlap(t, dup),
+        });
+        continue;
+      }
+      shown.push(t);
+    }
+    tiles = shown.sort(byValueDesc);
     selection = {
       basis: 'fixed+naver-rank',
       fixedPicks: cand.fixedCount,
+      fixedShown: fixedTiles.length,
       dynamicCandidates: cand.dynamicCount,
       rankTotal: cand.rankTotal,
       collected,
@@ -2203,6 +2251,12 @@ async function handleThemeMap(res, fresh) {
       cap: THEME_MAP_MAX,
       dynamicShown: tiles.filter((t) => t.dynamic).length,
       dynamicNames: tiles.filter((t) => t.dynamic).map((t) => t.name).filter(Boolean),
+      dedupe: {
+        basis: 'leader-top3',
+        threshold: 2,
+        dropped: dupDropped,
+        capped: capDropped,
+      },
     };
   }
 
@@ -2210,7 +2264,7 @@ async function handleThemeMap(res, fresh) {
   const krxFlat = premarketThemes.tilesAreFlat(tiles);
   let source = 'naver-theme';
   let asOf = generatedAtKst;
-  const tailNote = `대표 테마 + 네이버 실시간 급등 테마 자동 합집합(최대 ${THEME_MAP_MAX}개) · 타일 크기=구성 합산 거래대금 · 등락률=상위 5종목 평균`;
+  const tailNote = `대표 ${THEME_MAP_PICK.length}테마 + 새 축 테마 자동(중복 제외, 최대 ${THEME_MAP_MAX}개) · 타일 크기=구성 합산 거래대금 · 등락률=상위 5종목 평균`;
   let basisLabel = tradeDate && tradeDate === wall.date
     ? `오늘(${tradeDate.slice(5).replace('-', '/')}) 네이버 테마 실측 · ${tailNote}`
     : tradeDate
