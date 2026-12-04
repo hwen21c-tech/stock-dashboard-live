@@ -16996,14 +16996,16 @@ var CSVoice = (function () {
     try { blogAutoSync(true); } catch (e3) {}
     /* 🔁 양식 칩이 늦게 그려지는 순간에는 setTheme(칩 클릭)이 헛돌아 URL 테마가 무시됐다 —
        한 번 더 확인해 붙이고, 그사이 엉뚱한 테마로 세팅됐으면 다시 세팅한다(2026-12-04). */
-    if (th) setTimeout(function () {
-      try {
-        if (blogAutoTheme() === th) return;
-        blogAutoSetTheme(th, 0);
-        blogAutoSync(true);
-        blogAutoStart(document.getElementById('blogAutoBtn'));
-      } catch (e7) {}
-    }, 420);
+    if (th) [420, 1700].forEach(function (ms) {
+      setTimeout(function () {
+        try {
+          if (blogAutoTheme() === th) return;
+          blogAutoSetTheme(th, 0);
+          blogAutoSync(true);
+          blogAutoStart(document.getElementById('blogAutoBtn'));
+        } catch (e7) {}
+      }, ms);
+    });
     setTimeout(function () { try { blogAutoStart(document.getElementById('blogAutoBtn')); } catch (e4) {} }, th ? 90 : 700);
   }
   if (GO_BLOG){
