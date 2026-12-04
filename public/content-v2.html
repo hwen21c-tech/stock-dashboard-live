@@ -11655,34 +11655,51 @@ var CSVoice = (function () {
       } catch (e) { s = s.replace(/>\n+</g, '>\n<'); }
       return s.replace(/^\s+|\s+$/g, '');
     }
-    /* 🚫 이모지 안전 모드(2026-12-04, 사용자 제보 스크린샷) — 네이버 모바일 스마트에디터(blog.naver.com)는
-       text/html 안의 '4바이트 이모지'(UTF-16 서로게이트 페어 🦊·📌·💡…)를 만나면 그 자리에 깨진 이미지 틀 하나를
-       넣고 **그 뒤 본문을 통째로 버린다**. 그래서 붙여넣으면 이모티콘 하나만 들어가고 나머지가 사라졌다.
-       → 화면(outText·outWhite)에는 이모지를 그대로 보여 주고, **클립보드로 나가는 네이버용 HTML 에서만**
-         이모지를 글자 기호([폭스]·[참고]…)로 바꾸고 남은 서로게이트·결합 문자를 지운다. 소제목·굵게·표·인용구는 그대로다. */
+    /* 🚫 이모지 안전 모드(2026-12-04 신설 · 2026-12-05 보강) — 네이버 모바일 스마트에디터(blog.naver.com)와
+       삼성 인터넷은 text/html 안의 '4바이트 이모지'(UTF-16 서로게이트 페어 🦊·📌·💡…)를 만나면 그 자리에
+       깨진 틀 하나를 넣고 **그 뒤 본문을 통째로 버린다**. 그래서 붙여넣으면 🦊🦊 만 남고 본문이 사라졌다.
+       → 화면(outText·outWhite)에는 이모지를 그대로 보여 주고, **클립보드로 나가는 네이버용 html·plain 에서만**
+         이모지를 의미 있는 글자 기호([폭스]·[팁]·[핵심]·●·#·▶ …)로 바꾸고 남은 서로게이트·결합 문자를 지운다.
+         소제목·굵게·표·인용구는 그대로다. */
+
     var EMOJI_WORDS = [
-      ['🦊', '[폭스]'], ['📌', '[참고]'], ['💡', '[예시]'], ['📊', '[지표]'], ['✅', '[체크]'], ['⚠️', '[주의]'], ['⚠', '[주의]'],
-      ['📺', '[영상]'], ['🎬', '[영상]'], ['📷', '[사진]'], ['📸', '[사진]'], ['📚', '[책]'], ['🎯', '[목표]'], ['💰', '[머니]'],
-      ['🚦', '[신호]'], ['📅', '[일정]'], ['🧾', '[요약]'], ['🛡️', '[생존]'], ['🛡', '[생존]'], ['🟢', '[호전]'], ['🟡', '[중립]'],
-      ['🔴', '[경계]'], ['🔄', '[갱신]'], ['🏷️', '[태그]'], ['🏷', '[태그]'], ['📥', '[받기]'], ['🖼️', '[이미지]'], ['🖼', '[이미지]'],
-      ['🔍', '[검색]'], ['🎨', '[그림]'], ['📝', '[메모]'], ['🔔', '[알림]'], ['🚀', '[발행]'], ['🔗', '[링크]'], ['📈', '[상승]'],
-      ['📉', '[하락]'], ['⭐', '[중요]'], ['✨', '[반짝]'], ['💬', '[말]'], ['📢', '[공지]'], ['🙂', ''], ['😀', ''], ['▶️', '▶']
+      ['🦊', '[폭스]'], ['💡', '[팁]'], ['📌', '[핵심]'], ['📸', '[사진]'], ['📷', '[사진]'],
+      ['🖼️', '[이미지]'], ['🖼', '[이미지]'], ['✅', '[체크]'], ['❌', '[주의]'], ['⚠️', '[주의]'], ['⚠', '[주의]'],
+      ['🏷️', '#'], ['🏷', '#'], ['▶️', '▶'], ['▶', '▶'],
+      ['🟢', '●'], ['🟡', '●'], ['🔴', '●'], ['🟠', '●'],
+      ['📊', '[지표]'], ['📺', '[영상]'], ['🎬', '[영상]'], ['📚', '[책]'], ['🎯', '[목표]'], ['💰', '[머니]'],
+      ['🚦', '[신호]'], ['📅', '[일정]'], ['🧾', '[요약]'], ['🛡️', '[생존]'], ['🛡', '[생존]'], ['🔄', '[갱신]'],
+      ['📥', '[받기]'], ['🔍', '[검색]'], ['🎨', '[그림]'], ['📝', '[메모]'], ['🔔', '[알림]'], ['🚀', '[발행]'],
+      ['🔗', '[링크]'], ['📈', '[상승]'], ['📉', '[하락]'], ['⭐', '[중요]'], ['✨', '[반짝]'], ['💬', '[말]'],
+      ['📢', '[공지]'], ['🙂', ''], ['😀', '']
     ];
-    function emojiSafe(html){
-      var s = String(html == null ? '' : html);
+    function emojiSafe(str){
+      var s = String(str == null ? '' : str);
       /* [🦊 여우 이미지 자리] · [📷 사진 자리] 처럼 대괄호 안에 든 자리표시는 대괄호가 겹치지 않게 먼저 바꾼다 */
       s = s.replace(/\[\s*🦊\s*([^\]]*)\]/g, function(_, t){ return '[폭스 ' + String(t).replace(/^\s+|\s+$/g, '') + ']'; });
       s = s.replace(/\[\s*(?:📷|📸)\s*([^\]]*)\]/g, function(_, t){ return '[사진 ' + String(t).replace(/^\s+|\s+$/g, '') + ']'; });
-      /* [📊 핵심 요약] 처럼 대괄호 안에 든 이모지는 대괄호가 겹치지 않게 '['+글자 로 먼저 바꾼다 */
+      /* [📌 핵심 요약] 처럼 대괄호 안에 든 이모지는 대괄호가 겹치지 않게 '['+글자 로 먼저 바꾼다 */
       EMOJI_WORDS.forEach(function(p){
         var w = p[1].replace(/^\[|\]$/g, '');
         if (w && p[0].length > 1) s = s.split('[' + p[0]).join('[' + w);
       });
       EMOJI_WORDS.forEach(function(p){ if (s.indexOf(p[0]) >= 0) s = s.split(p[0]).join(p[1]); });
-      s = s.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '');   /* 남은 4바이트 이모지(서로게이트 페어) */
+      s = s.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '');   /* 남은 4바이트 이모지(서로게이트 페어) — 단 1개도 남기지 않는다 */
       s = s.replace(/[\uFE0E\uFE0F\u200D\u20E3]/g, '');       /* 변형 선택자 · ZWJ · 키캡 */
-      /* 태그 사이 공백·줄바꿈은 압축하지 않는다(2026-12-04) — '>\s+<' 로 붙이면 문단 경계·띄어쓰기가 뭉개진다. */
+      /* ⚠️ 태그 사이 공백·줄바꿈은 절대 압축하지 않는다 — '>\s+<' 로 붙이면 문단 경계·띄어쓰기가 뭉개진다. */
       return s;
+    }
+    /* 남은 4바이트 이모지(서로게이트 페어) 개수 — 복사 직전·직후를 비교해 토스트에 '몇 개 정리'로 보여 준다 */
+    function countSurrogatePairs(str){
+      var m = String(str == null ? '' : str).match(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g);
+      return m ? m.length : 0;
+    }
+    /* 토스트에 싣는 실제 클립보드 바이트 수(UTF-8) */
+    function kbOf(str){
+      var s = String(str == null ? '' : str), n = 0;
+      try { n = window.TextEncoder ? new TextEncoder().encode(s).length : unescape(encodeURIComponent(s)).length; }
+      catch (e) { n = s.length; }
+      return Math.max(0.1, n / 1024).toFixed(1) + 'KB';
     }
     /* 🧼 네이버 붙여넣기 호환 정리 — <img>·<svg>·background-image 와 비표준 속성(role·aria-*·data-*·class·id·on*)
        은 스마트에디터가 거부하거나 '깨진 이미지 틀'로 바꿔 넣는다. 모양은 전부 인라인 style 이라 지워도 그대로다. */
@@ -11705,11 +11722,43 @@ var CSVoice = (function () {
       /* 바깥 <div> 래퍼 없이 블록만 넘긴다(윗줄 글꼴은 각 블록이 이미 인라인으로 갖고 있다) */
       var html = inner + pasteHtmlOf(ytBlock(flavor));
       var plain = mdToPlain(md);
-      var DEMOTE = '서식 복사가 차단되어 일반 텍스트로 복사했습니다.';
-      function done(msg){ toast(msg || okMsg || '네이버 서식(HTML)으로 복사했습니다. 스마트에디터에 바로 붙여넣으세요.'); }
-      /* 1️⃣ 화면에 실제로 그려진 DOM 을 선택해 execCommand('copy') — 삼성 브라우저는 ClipboardItem(text/html)을
-         네이버 에디터에 넘길 때 첫 이모지 뒤를 끊는다. 렌더링된 선택 복사는 그 경로를 거치지 않는다.
-         (display:none·화면 밖 -9999px 이 아니라 화면 안에 투명하게 그려야 삼성 브라우저가 확실히 복사한다) */
+      /* 🚫 네이버용은 '클립보드로 나가는 순간'에만 4바이트 이모지를 글자 기호로 바꾼다(화면은 이모지 그대로).
+         삼성 인터넷·네이버 모바일 스마트에디터가 서로게이트 페어를 만나면 그 뒤 본문을 통째로 버려서
+         붙여넣으면 🦊🦊 만 남았다(2026-12-04·12-05 제보). html·plain 둘 다 정리한다. */
+      var cut = 0;
+      if (flavor === 'naver'){
+        cut = countSurrogatePairs(html) + countSurrogatePairs(plain);
+        html = emojiSafe(html);
+        plain = emojiSafe(plain);
+        cut -= countSurrogatePairs(html) + countSurrogatePairs(plain);   /* 정리 후에도 남았으면 그만큼 빼고 본다 */
+        if (cut < 0) cut = 0;
+      }
+      var size = 'HTML ' + kbOf(html) + ' / 평문 ' + kbOf(plain) +
+        (flavor === 'naver' ? (cut > 0 ? ' · 이모지 ' + cut + '개 정리' : ' · 이모지 정리 완료') : '');
+      /* 토스트에는 실제로 실린 방식과 바이트 수를 함께 남긴다 — 다음 제보 때 어느 경로가 깨졌는지 바로 안다 */
+      function done(method){
+        toast((okMsg || '네이버 서식(HTML)으로 복사했습니다. 스마트에디터에 바로 붙여넣으세요.') +
+          '  [' + method + ' · ' + size + ']');
+        return true;
+      }
+      /* 1️⃣ copy 이벤트에 clipboardData.setData 로 직접 싣는다 — 서식과 이모지 정리가 가장 정확하다.
+         삼성 인터넷은 화면 선택(domCopy)으로는 text/html 을 버리고 평문만, 또는 첫 4바이트 이모지 뒤만 남겼다.
+         임시 textarea 는 execCommand('copy') 가 copy 이벤트를 '확실히' 발사하게 하는 장치다
+         — 빈 선택·포커스 없는 상태에서는 일부 브라우저가 copy 이벤트를 아예 보내지 않는다. */
+      if (copyViaEvent(html, plain)) return Promise.resolve(done('copyViaEvent'));
+      /* 2️⃣ ClipboardItem — 크롬·사파리 표준 경로(서식 유지) */
+      function clipboardItemCopy(){
+        return new Promise(function(resolve){
+          try {
+            if (!(navigator.clipboard && window.ClipboardItem && navigator.clipboard.write)){ resolve(false); return; }
+            navigator.clipboard.write([new ClipboardItem({
+              'text/html': new Blob([html], { type: 'text/html' }),
+              'text/plain': new Blob([plain], { type: 'text/plain' })
+            })]).then(function(){ resolve(true); }).catch(function(){ resolve(false); });
+          } catch (e) { resolve(false); }
+        });
+      }
+      /* 3️⃣ 최후 폴백 — 화면 안에 실제로 그려 둔 DOM 을 선택해 복사(삼성 인터넷에서는 서식이 사라질 수 있다) */
       function domCopy(){
         var ok = false, host = null, sel = null;
         try {
@@ -11731,19 +11780,16 @@ var CSVoice = (function () {
         try { if (host && host.parentNode) host.parentNode.removeChild(host); } catch(e){}
         return !!ok;
       }
-      function plainCopy(){ copyText(plain, DEMOTE); }
-      if (domCopy()){ done(); return; }
-      /* 2️⃣ execCommand 가 막힌 브라우저 — ClipboardItem(text/html + text/plain) */
-      try {
-        if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write){
-          var blobHtml = new Blob([html], { type: 'text/html' });
-          var blobText = new Blob([plain], { type: 'text/plain' });
-          navigator.clipboard.write([new ClipboardItem({ 'text/html': blobHtml, 'text/plain': blobText })])
-            .then(function(){ done(); }).catch(plainCopy);
-          return;
-        }
-      } catch(e){}
-      plainCopy();
+      function plainCopy(){
+        /* 서식은 잃어도 '내용'은 지킨다 */
+        copyText(plain, '서식 복사가 차단되어 일반 텍스트로 복사했습니다.');
+        return false;
+      }
+      return clipboardItemCopy().then(function(ok){
+        if (ok) return done('clipboardItemCopy');
+        if (domCopy()) return done('domCopy');
+        return plainCopy();
+      });
     }
     function copyPlain(md, okMsg){
       var plain = mdToPlain(md);
@@ -11775,7 +11821,7 @@ var CSVoice = (function () {
         legacy(); resolve(false);
       });
     }
-    return { mdToHtml: mdToHtml, mdToPlain: mdToPlain, copyRich: copyRich, copyPlain: copyPlain, ytBoxHtml: ytBoxHtml, ytBlock: ytBlock, ytOn: ytOn };
+    return { mdToHtml: mdToHtml, mdToPlain: mdToPlain, copyRich: copyRich, copyPlain: copyPlain, copyViaEvent: copyViaEvent, emojiSafe: emojiSafe, ytBoxHtml: ytBoxHtml, ytBlock: ytBlock, ytOn: ytOn };
   })();
   try { window.CS_RICH = RICH; } catch(e){}
   /* 검증용 — 자가진단이 읽는 제목·주제 상태를 테스트에서 직접 세팅할 수 있게 공개한다 */

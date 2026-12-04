@@ -5,7 +5,7 @@
    · /api/* · /data/* 는 아예 가로채지 않는다 — 시세·시황·후보가 옛 값으로 굳지 않게.
    · 나머지 자산(js·css·이미지)도 가로채지 않고 브라우저 ETag 재검증에 맡긴다.
    · 이 파일을 고치면 VERSION 을 올려 주세요. (v2: 옛 studio-v2-v1 캐시를 activate에서 전부 삭제) */
-var VERSION = 'v2';
+var VERSION = 'v3';
 var CACHE = 'studio-v2-' + VERSION;
 var OLD_PREFIX = 'studio-v2-';
 var FALLBACK = '/content-v2.html';
