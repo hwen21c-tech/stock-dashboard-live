@@ -1878,7 +1878,9 @@ const THEME_MAP_TTL_MS = 120000;
 const themeMapCache = new Map();
 
 /* 오늘의 테마맵에 세울 대표 테마 — 네이버 테마 번호는 scripts/build_theme_membership.py 산출물 기준.
- *  (화면에 보이는 이름표는 label, 실제 테마명은 네이버 groupInfo.name 을 그대로 쓴다) */
+ *  (화면에 보이는 이름표는 label, 실제 테마명은 네이버 groupInfo.name 을 그대로 쓴다)
+ *  · 2026-12-04: 양자암호/양자컴퓨팅(426)·보안주(정보)(55)·스테이블코인(582) 이 목록에 없어
+ *    화면에서 통째로 빠졌다(사용자 지적). 네이버 테마 번호를 실측 확인해 세 테마를 넣었다. */
 const THEME_MAP_PICK = [
   { no: 155, label: '반도체 대표' },
   { no: 12, label: '반도체 장비' },
@@ -1905,7 +1907,48 @@ const THEME_MAP_PICK = [
   { no: 151, label: '증권' },
   { no: 136, label: '유통' },
   { no: 191, label: '태양광' },
+  { no: 426, label: '양자암호' },
+  { no: 55, label: '보안주' },
+  { no: 582, label: '스테이블코인' },
 ];
+
+/* 🧭 실시간 합집합 — 고정 대표 목록만 쓰면 새 주도 테마(초전도체·유심·CXL 등)가 통째로 빠진다.
+ *  · 네이버 테마 랭킹(등락률 순)에서 고정 목록에 없는 테마를 최대 15개 후보로 더한다.
+ *  · 후보 전부의 상세(구성종목·거래대금)를 받아 **거래대금 순으로 상한 30개만** 타일로 세운다.
+ *    → 오늘 대금이 큰 테마가 히트맵에 남고, 대금이 밀린 테마는 고정 대표라도 빠진다(히트맵 기준은 실시간 대금).
+ *  · 상세 요청은 mapLimit(THEME_MAP_FETCH_LIMIT)로 묶어 네이버를 한꺼번에 때리지 않는다.
+ *  · 응답 캐시는 그대로(인스턴스 120초 + CDN s-maxage=120). */
+const THEME_MAP_MAX = 30;
+const THEME_MAP_DYNAMIC_MAX = 15;
+const THEME_MAP_FETCH_LIMIT = 8;
+
+/** 고정 대표 + 네이버 실시간 급등 테마 후보(중복 번호·같은 이름은 제외) */
+async function buildThemeMapCandidates(errors) {
+  const fixed = THEME_MAP_PICK.map((p) => ({ no: p.no, label: p.label, dynamic: false, rank: null }));
+  const seenNo = new Set(fixed.map((p) => String(p.no)));
+  const seenKey = new Set(fixed.map((p) => themeKey(p.label)));
+  const dynamic = [];
+  let rankTotal = null;
+  try {
+    const rank = await fetchThemeRanking(false);
+    rankTotal = rank && rank.total ? rank.total : null;
+    const rows = (rank && Array.isArray(rank.rows)) ? rank.rows : [];
+    for (const r of rows) {
+      if (dynamic.length >= THEME_MAP_DYNAMIC_MAX) break;
+      if (!r || !r.no || typeof r.changeRate !== 'number') continue;
+      const noKey = String(r.no);
+      if (seenNo.has(noKey)) continue;
+      const k = themeKey(r.name);
+      if (k && seenKey.has(k)) continue;
+      seenNo.add(noKey);
+      if (k) seenKey.add(k);
+      dynamic.push({ no: r.no, label: r.name || null, dynamic: true, rank: r.rank || null, changeRate: r.changeRate });
+    }
+  } catch (e) {
+    errors.push(`theme-rank: ${String((e && e.message) || e)}`);
+  }
+  return { candidates: fixed.concat(dynamic), fixedCount: fixed.length, dynamicCount: dynamic.length, rankTotal };
+}
 
 /** 동시 실행 수를 제한한 map — 네이버 응답을 한꺼번에 수십 개 때리지 않는다 */
 async function mapLimit(items, limit, fn) {
@@ -2121,16 +2164,20 @@ async function handleThemeMap(res, fresh) {
   let tiles = [];
   let tradeDate = null;
   let marketStatus = null;
+  let selection = null;
   if (!pre) {
-    const settled = await mapLimit(THEME_MAP_PICK, 6, (p) => fetchThemeDetail(p.no));
+    const cand = await buildThemeMapCandidates(errors);
+    const picks = cand.candidates;
+    const settled = await mapLimit(picks, THEME_MAP_FETCH_LIMIT, (p) => fetchThemeDetail(p.no));
     settled.forEach((r, i) => {
-      const pick = THEME_MAP_PICK[i];
+      const pick = picks[i];
+      const tag = `${pick.label || pick.no}(${pick.no})`;
       if (!r || r.__error) {
-        errors.push(`${pick.label}(${pick.no}): ${(r && r.__error) || '빈 응답'}`);
+        errors.push(`${tag}: ${(r && r.__error) || '빈 응답'}`);
         return;
       }
       if (!r.name || !r.stocks.length) {
-        errors.push(`${pick.label}(${pick.no}): 구성종목 없음`);
+        errors.push(`${tag}: 구성종목 없음`);
         return;
       }
       if (!tradeDate) {
@@ -2138,27 +2185,44 @@ async function handleThemeMap(res, fresh) {
         if (withAt) tradeDate = String(withAt.tradedAt).slice(0, 10);
       }
       if (!marketStatus && r.marketStatus) marketStatus = r.marketStatus;
-      tiles.push(summarizeTheme(r, pick.label));
+      const tile = summarizeTheme(r, pick.label);
+      tile.dynamic = Boolean(pick.dynamic);
+      tile.themeRank = pick.rank || null;
+      tiles.push(tile);
     });
+    const collected = tiles.length;
     tiles.sort((a, b) => (b.valueEok || 0) - (a.valueEok || 0));
+    if (tiles.length > THEME_MAP_MAX) tiles = tiles.slice(0, THEME_MAP_MAX);
+    selection = {
+      basis: 'fixed+naver-rank',
+      fixedPicks: cand.fixedCount,
+      dynamicCandidates: cand.dynamicCount,
+      rankTotal: cand.rankTotal,
+      collected,
+      shown: tiles.length,
+      cap: THEME_MAP_MAX,
+      dynamicShown: tiles.filter((t) => t.dynamic).length,
+      dynamicNames: tiles.filter((t) => t.dynamic).map((t) => t.name).filter(Boolean),
+    };
   }
 
   /* 🚫 가드: 프리마켓이거나 25개가 전부 0.00% 면 KRX 값을 화면에 내보내지 않는다. */
   const krxFlat = premarketThemes.tilesAreFlat(tiles);
   let source = 'naver-theme';
   let asOf = generatedAtKst;
+  const tailNote = `대표 테마 + 네이버 실시간 급등 테마 자동 합집합(최대 ${THEME_MAP_MAX}개) · 타일 크기=구성 합산 거래대금 · 등락률=상위 5종목 평균`;
   let basisLabel = tradeDate && tradeDate === wall.date
-    ? `오늘(${tradeDate.slice(5).replace('-', '/')}) 네이버 테마 실측 · 타일 크기=구성 합산 거래대금 · 등락률=상위 5종목 평균`
+    ? `오늘(${tradeDate.slice(5).replace('-', '/')}) 네이버 테마 실측 · ${tailNote}`
     : tradeDate
-      ? `직전 거래일(${tradeDate}) 네이버 테마 실측 · 타일 크기=구성 합산 거래대금 · 등락률=상위 5종목 평균`
-      : '네이버 테마 실측 · 등락률=상위 5종목 평균';
+      ? `직전 거래일(${tradeDate}) 네이버 테마 실측 · ${tailNote}`
+      : `네이버 테마 실측 · ${tailNote}`;
   let premarket = false;
   let prevDayLabel = null;
 
   if (pre || krxFlat) {
     let nxt = null;
     try {
-      nxt = await buildNxtThemeTiles(25);
+      nxt = await buildNxtThemeTiles(THEME_MAP_MAX);
     } catch (e) {
       errors.push(`nxt: ${String((e && e.message) || e)}`);
     }
@@ -2196,7 +2260,9 @@ async function handleThemeMap(res, fresh) {
     source,
     premarket,
     prevDayLabel,
-    themeTotal: premarket ? tiles.length : THEME_MAP_PICK.length,
+    themeTotal: tiles.length,
+    fixedPicks: THEME_MAP_PICK.length,
+    selection,
     tiles,
     errors,
     generatedAt: new Date().toISOString(),
