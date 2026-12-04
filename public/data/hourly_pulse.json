@@ -1,48 +1,48 @@
 {
- "date": "2026-12-02",
- "slot": "08:00",
- "savedAt": "2026-12-02 08:10",
+ "date": "2026-12-04",
+ "slot": "14:00",
+ "savedAt": "2026-12-04 14:04",
  "source": "api:/api/stock-live?mode=hourly_pulse",
  "hourlyPulse": {
   "ok": true,
-  "date": "2026-12-02",
-  "slot": "08:00",
-  "phase": "premarket",
-  "tag": "프리마켓",
-  "title": "🕐 08:00 시장 한줄 요약",
+  "date": "2026-12-04",
+  "slot": "14:00",
+  "phase": "regular",
+  "tag": "",
+  "title": "🕐 14:00 시장 한줄 요약",
   "facts": [
    {
-    "key": "premarket",
-    "label": "NXT 프리마켓",
-    "value": "상승 37 · 하락 2 / 40종목",
-    "tone": "up",
-    "sub": "대금 상위 08:10 체결 · 석경에이티 +30.00% · 칩스앤미디어 +22.84%"
+    "key": "index",
+    "label": "지수",
+    "value": "코스피 -3.25% (5,339) · 코스닥 -4.54% (722)",
+    "tone": "down",
+    "sub": "14:00 기준"
    },
    {
-    "key": "night",
-    "label": "야간선물",
-    "value": "+2.38% (840.05)",
-    "tone": "up",
-    "sub": "코스피200 근월물 · KIS"
+    "key": "supply",
+    "label": "현물",
+    "value": "외인 -8,008억 · 기관 +3,227억",
+    "tone": "down",
+    "sub": "14:00 · 현물 코스피+코스닥 누적"
    },
    {
-    "key": "opening",
-    "label": "장전 주목",
-    "value": "치매 +11.64%",
+    "key": "futures",
+    "label": "선물",
+    "value": "외인 +7,095억 · 기관 -7,259억",
     "tone": "up",
-    "sub": "전일(12/01) 1위 테마 · 상위 5종목 평균"
+    "sub": "14:00 · 코스피200 선물 누적"
    }
   ],
-  "line": "프리마켓은 석경에이티 같은 종목이 +30.00% 움직이고 있어요. 야간선물은 +2.38%로 마감했어요. 9시 시초가가 크게 벌어지면 추격보다 9시 30분 눌림을 보세요.",
-  "updatedAt": "08:10",
-  "nextSlot": "09:00",
+  "line": "외인은 현물을 팔면서 선물을 사서 지수 하방을 받치고 있어요. 기관은 현물을 사면서 선물을 크게 팔아 차익성 수급에 가까워요. 현물 숫자만 보고 따라가기보다 선물 방향과 지수 지지를 함께 보세요.",
+  "updatedAt": "14:04",
+  "nextSlot": "15:00",
   "sources": {
-   "index": "naver-polling(현재)",
-   "supply": "코스피+코스닥 누적(장중 잠정)",
+   "index": "naver-minute(슬롯 종가)",
+   "supply": "현물 코스피+코스닥 누적",
    "theme": null,
-   "premarket": "naver-nxt",
-   "nightFutures": "kis-futures(CM)",
-   "opening": "last-dynamic-themes"
+   "premarket": null,
+   "nightFutures": null,
+   "opening": null
   },
   "note": null
  }

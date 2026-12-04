@@ -3340,6 +3340,8 @@ function hourlyComment(t, kp, qp, f, o, ff, theme) {
  *  · 문장 규칙은 lib/hourly-pulse.js 한 곳에 있다(숫자 → 문장, 같은 숫자 = 같은 문장).
  *  · 08:00·09:00 은 프리마켓(NXT) 분위기 + 야간선물 마감 + 장전 주목 테마(전일 강세)를
  *    실제 응답에서만 모은다. 하나도 없으면 그 항을 빼고, 숫자가 전혀 없으면 pulse 를 만들지 않는다.
+ *  · 2026-12-04: 현물(코스피+코스닥)과 코스피200 선물을 함께 본다 — flow 슬롯의 ff·fo(타임라인 실측)
+ *    또는 indexFlowSupply.fut(현재 누적)을 그대로 넘기고, 문장 규칙은 lib/hourly-pulse.js 가 정한다.
  * ========================================================================== */
 const NXT_PULSE_URL = 'https://stock.naver.com/api/domestic/market/stock/default';
 const PULSE_STATIC_TTL_MS = 180000;   // 같은 배포의 data/*.json 은 3분 캐시
