@@ -289,6 +289,15 @@
     "generator": "fallback",
     "chars": 2314,
     "candidates": []
+   },
+   "12:20": {
+    "mode": "lunch",
+    "at": "12:20",
+    "measured": "12:20",
+    "message_id": 128,
+    "generator": "gemini",
+    "chars": 1725,
+    "candidates": []
    }
   }
  }
