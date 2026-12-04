@@ -54,7 +54,8 @@
       chips: ['문법 학습지 진도·약점 점검해줘', '둘째(6살)용 새 산수 미니게임 기획', '첫째 언어 앱에 복습 모드 추가 스펙', '카드팩 뽑기 확률 개선안', '모바일 400px에서 깨지는 곳 점검 스펙'] },
     { key: 'system', name: '시스템·운영실', short: '운영', icon: '⚙️', staff: '운영 여우',
       role: '알람 · 브리핑 상태 · API 헬스',
-      pal: { wall: '#242B33', wall2: '#1B2128', accent: '#94A3B8', shirt: '#475569', hair: '#1F2937', screen: '#38BDF8', rug: '#3B4654', floor: '#59412C' } },
+      pal: { wall: '#242B33', wall2: '#1B2128', accent: '#94A3B8', shirt: '#475569', hair: '#1F2937', screen: '#38BDF8', rug: '#3B4654', floor: '#59412C' },
+      chips: ['8부서 자동화 상태 점검', '오늘 발송 기록 확인', '최근 콘텐츠 발행 규칙 점검'] },
     { key: 'monetize', name: '수익화 PRO팀', short: '수익화', icon: '💰', staff: '수익화 여우',
       role: '블로그·쇼츠·쇼핑커넥트·제휴·체험단 수익화 전략',
       links: [
@@ -1789,10 +1790,11 @@
     /* 🛍️ 체험단 빠른 조건 토글 — 체험단팀에서만 */
     if ($('reviewOpts')) $('reviewOpts').classList.toggle('hidden', d.key !== 'review');
     if (d.key === 'review') renderRevOpts();
-    $('taskInput').placeholder = '예: ' + (d.chips[0] || '오늘 할 일을 정리해줘');
+    var dChips = d.chips || [];
+    $('taskInput').placeholder = '예: ' + (dChips[0] || '오늘 할 일을 정리해줘');
     var chips = $('chips');
     chips.innerHTML = '';
-    d.chips.forEach(function (c) {
+    dChips.forEach(function (c) {
       var b = el('button', null, c);
       b.type = 'button';
       b.addEventListener('click', function () { $('taskInput').value = c; $('taskInput').focus(); });
@@ -2485,6 +2487,7 @@
   }
 
   function selectDept(key, withBubble) {
+    if (state.sel !== key) state.selected = null;
     state.sel = key;
     renderAll();
     if (withBubble) showBubbleWin(key, 15000);
@@ -2977,10 +2980,12 @@
     $('modeNew').style.color = state.mode === 'new' ? 'var(--fox2)' : 'var(--muted)';
     $('modeCont').style.color = state.mode === 'continue' ? 'var(--fox2)' : 'var(--muted)';
     if (state.mode === 'new') {
+      state.selected = null;
       state.lastError[state.sel] = '';
       state.lastErrorAt[state.sel] = 0;
+      renderSelectedChip();
       renderReport(state.sel);
-      toast('새 작업 — 이전 맥락·오류 없이 시작합니다.', '🔄');
+      toast('새 작업 — 이전 맥락·선택·오류 없이 시작합니다.', '🔄');
     } else {
       toast('이어서 — 직전 결과를 맥락으로 함께 보냅니다.', '💬');
     }
@@ -4397,7 +4402,7 @@
     setMode('new');
     $('taskInput').value = task;
     log('req', '후보 선택 → ' + d.name + ' ' + (mode === 'draft' ? '글쓰기' : '딥서치') + ': ' + it.title);
-    runTaskNow(task, target, { force: true, q: it.q || '' });
+    runTaskNow(task, target, { force: true, natural: false, q: it.q || '' });
   }
 
   /* 지시문만 채우기 */
@@ -4755,7 +4760,7 @@
     $('taskInput').value = task;
     state.rvAuto = false;
     log('req', '빌더 실행 → ' + DEPT_BY[key].name + ': ' + task);
-    runTaskNow(task, key, { force: true });
+    runTaskNow(task, key, { force: true, natural: false });
   }
 
   /* ══════════════════════════════════════════════════════════════════════
@@ -4862,6 +4867,7 @@
     log('req', '후보 ' + picks.length + '개 선택 → 리서치팀 딥서치: ' + picks.map(function (p) { return String(p.title || '').slice(0, 20); }).join(', '));
     runTaskNow(task, target, {
       force: true,
+      natural: false,
       q: picks.length === 1 ? (picks[0].q || '') : '',
       candidates: picks.map(function (p) { return { title: p.title, link: p.link, kind: p.kind }; })
     });
