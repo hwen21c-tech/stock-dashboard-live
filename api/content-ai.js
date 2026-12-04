@@ -5461,7 +5461,7 @@ async function handleDeepFetch(res, body){
 const NEWS_RSS_Q = {
   econ: '연말정산 OR 기준금리 OR 환율 OR 물가 OR 대출금리 OR 지원금',
   /* 📘 주식·투자(기법·도서) — 투자서·매매법·대가 기사 (2026-12-04) */
-  stockbook: '주식 투자서 OR 투자 기법 OR 매매법 OR 주식 책 추천 OR 트레이더 인터뷰',
+  stockbook: '주식 투자 기법 OR 매매법 OR 투자서 OR 책',
   /* ☕ 일상 — 고정 키워드 없이 사용자가 쓴 한 줄에서 뽑은 검색어만 쓴다('' = query 그대로) */
   daily: '',
   book: '신간 OR 베스트셀러 OR 책 추천 OR 서점',
