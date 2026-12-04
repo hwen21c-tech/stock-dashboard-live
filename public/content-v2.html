@@ -11767,10 +11767,16 @@ var CSVoice = (function () {
       /* 순서(2026-12-04) — 삼성 인터넷을 포함한 '모든 브라우저'에서 ClipboardItem(text/html + text/plain)이 1순위.
          이모지는 emojiSafe 가 미리 걷어 내므로 '첫 이모지 뒤 끊김' 없이 서식째 들어간다(실패도 promise 로 알려 준다).
          ClipboardItem 이 없거나 실패하면 화면 선택 복사(domCopy, 일반 div) → text/plain 순서로 떨어진다. */
-      var chain = [{ run: clipboardItemCopy },
-                   { run: function(){ return domCopy() ? verifyFilled() : false; } },
-                   { run: plainWrite, plain: true },
-                   { run: legacyPlain, plain: true }];
+      var isSamsung = /SamsungBrowser/i.test(navigator.userAgent || '');
+      var chain = isSamsung
+        ? [{ run: function(){ return domCopy() ? verifyFilled() : false; } },
+           { run: clipboardItemCopy },
+           { run: plainWrite, plain: true },
+           { run: legacyPlain, plain: true }]
+        : [{ run: clipboardItemCopy },
+           { run: function(){ return domCopy() ? verifyFilled() : false; } },
+           { run: plainWrite, plain: true },
+           { run: legacyPlain, plain: true }];
       var idx = 0, settle = null;
       var promise = new Promise(function(res){ settle = res; });
       function next(){
