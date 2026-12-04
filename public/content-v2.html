@@ -11745,7 +11745,37 @@ var CSVoice = (function () {
       } catch(e){}
       plainCopy();
     }
-    return { mdToHtml: mdToHtml, mdToPlain: mdToPlain, copyRich: copyRich, ytBoxHtml: ytBoxHtml, ytBlock: ytBlock, ytOn: ytOn };
+    function copyPlain(md, okMsg){
+      var plain = mdToPlain(md);
+      var ok = okMsg || '📋 텍스트만 복사했습니다 — 마크다운 기호를 걷어 낸 본문 전체입니다. 스마트에디터에 붙여넣으세요.';
+      function legacy(){
+        var done2 = false, ta = null;
+        try {
+          ta = document.createElement('textarea');
+          ta.value = plain;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;z-index:9999';
+          document.body.appendChild(ta);
+          ta.focus(); ta.select();
+          try { ta.setSelectionRange(0, plain.length); } catch(e0){}
+          done2 = document.execCommand('copy');
+        } catch(e){ done2 = false; }
+        try { if (ta && ta.parentNode) ta.parentNode.removeChild(ta); } catch(e){}
+        if (done2) toast(ok);
+        else toast('복사가 차단되었습니다 — 본문을 직접 선택해 복사해 주세요.', 6000);
+      }
+      return new Promise(function(resolve){
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText){
+            navigator.clipboard.writeText(plain).then(function(){ toast(ok); resolve(true); })
+              .catch(function(){ legacy(); resolve(false); });
+            return;
+          }
+        } catch(e){}
+        legacy(); resolve(false);
+      });
+    }
+    return { mdToHtml: mdToHtml, mdToPlain: mdToPlain, copyRich: copyRich, copyPlain: copyPlain, ytBoxHtml: ytBoxHtml, ytBlock: ytBlock, ytOn: ytOn };
   })();
   try { window.CS_RICH = RICH; } catch(e){}
   /* 검증용 — 자가진단이 읽는 제목·주제 상태를 테스트에서 직접 세팅할 수 있게 공개한다 */
