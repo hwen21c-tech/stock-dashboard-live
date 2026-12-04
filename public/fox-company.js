@@ -108,6 +108,8 @@
     sel: 'secretary', tab: 'ask', speed: 1, sound: false,
     status: {}, desks: {}, artifacts: [], morning: null, schedule: null, google: null, saju: null,
     rules: {}, bridge: '', bridgeKey: '', busy: {}, reports: {}, lastError: {}, mode: 'new',
+    /* 🔁 직전 결과 — 새 지시가 도는 동안·실패했을 때 화면에 섞이지 않게 따로 보관한다(2026-12-04) */
+    prevReport: {}, prevAt: {},
     startedAt: Date.now(), officeAt: '', hover: null, bubble: null, bubbleUntil: 0,
     lastTask: {}, lastResult: {}, lastTaskAt: {}, resultAt: {}, jobId: {}, resultJob: {}, jobSeq: 0,
     lastErrorAt: {}, connErr: {}, connOk: false, typed: false,
@@ -168,7 +170,7 @@
 
   function errText(r) {
     if (!r) return '응답 없음';
-    var map = { missing_gemini_key: 'Gemini 키 없음', gemini_quota: 'Gemini 한도 소진', gemini_failed: 'Gemini 응답 실패', no_live_data: '실측 자료 없음', bad_json: '보고서 형식 깨짐', timeout: '시간 초과', network: 'API 연결 실패', no_telegram_token: '텔레그램 토큰 없음', telegram_failed: '텔레그램 발송 실패', no_review_data: '체험단 자료 없음', no_datetime: '날짜·시간 못 읽음', no_title: '제목 못 읽음' };
+    var map = { missing_gemini_key: 'Gemini 키 없음', gemini_quota: 'Gemini 한도 소진', gemini_failed: 'Gemini 응답 실패', no_live_data: '실측 자료 없음', bad_json: '보고서 형식 깨짐', timeout: '시간 초과(응답 지연)', network: 'API 연결 실패', bad_response: '서버 응답 오류(504·연결 끊김)', server_error: '서버 오류', no_book_data: '도서 검색 결과 없음', no_news_data: '기사 검색 결과 없음', no_telegram_token: '텔레그램 토큰 없음', telegram_failed: '텔레그램 발송 실패', no_review_data: '체험단 자료 없음', no_datetime: '날짜·시간 못 읽음', no_title: '제목 못 읽음' };
     var base = map[r.error] || r.error || '알 수 없는 오류';
     var d = String(r.errorDetail || r.message || '').replace(/\s+/g, ' ').trim();
     return d ? base + ' — ' + (d.length > 110 ? d.slice(0, 108) + '…' : d) : base;
@@ -1840,20 +1842,94 @@
     }
   }
 
+  /* 받침에 맞는 조사 — '리서치팀이' / '비서가' */
+  function josaOf(word, withB, withoutB) {
+    var t = String(word || '').trim();
+    if (!t) return withoutB;
+    var c = t.charCodeAt(t.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return withoutB;
+    return ((c - 0xAC00) % 28) ? withB : withoutB;
+  }
+  function hhmmOf(ms) {
+    if (!ms) return '';
+    /* KST 기준 'MM/DD HH:MM' — toISOString 은 UTC라 9시간 어긋난다 */
+    try {
+      var p = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms));
+      var g = function (t) { return (p.find(function (x) { return x.type === t; }) || {}).value || ''; };
+      return g('month') + '/' + g('day') + ' ' + g('hour') + ':' + g('minute');
+    } catch (e) { return ''; }
+  }
+
+  /* ⏳ 새 지시 처리 중 — 옛 결과를 '방금 답'으로 착각하지 않게 결과 영역을 먼저 바꾼다(2026-12-04) */
+  function renderWorkingCard(box, key) {
+    var d = DEPT_BY[key] || {};
+    var who = d.name || '담당';
+    var wc = el('div', 'card gold');
+    wc.id = 'repWorking';
+    wc.appendChild(el('div', 'h-eyebrow', '⏳ 진행 중'));
+    wc.appendChild(el('div', 'hl', '⏳ ' + who + josaOf(who, '이', '가') + ' 새 지시를 처리 중입니다…'));
+    var task = state.lastTask[key] || '';
+    if (task) wc.appendChild(el('div', 'small', '지시: ' + String(task).slice(0, 120)));
+    var pv = state.prevAt[key] ? hhmmOf(state.prevAt[key]) : '';
+    wc.appendChild(el('div', 'small', '결과가 나오면 이 자리에서 바로 바뀝니다.' +
+      (pv ? ' 이전 결과(' + pv + ')는 지우지 않고 📦 결재·산출물함에 그대로 있습니다.' : '')));
+    box.appendChild(wc);
+    return wc;
+  }
+
+  /* ⚠️ 실패 — 옛 결과 대신 실패 원인과 [🔁 다시 시도] 를 보여준다(2026-12-04) */
+  function renderFailureCard(box, key, err) {
+    var d = DEPT_BY[key] || {};
+    var c = el('div', 'card');
+    c.id = 'repFailed';
+    c.style.borderColor = 'color-mix(in srgb, var(--bad, #EF4444) 55%, var(--line))';
+    c.appendChild(el('div', 'h-eyebrow', '⚠️ 이번 지시 실패 — 옛 결과를 보여주지 않습니다'));
+    c.appendChild(el('div', 'hl', (d.short || d.name || '담당') + ' · ' + err));
+    var task = state.lastTask[key] || '';
+    var at = state.lastTaskAt[key] ? hhmmOf(state.lastTaskAt[key]) : '';
+    var meta = [task ? '지시: ' + String(task).slice(0, 110) : '', at ? at + ' 실패' : ''].filter(Boolean).join(' · ');
+    if (meta) c.appendChild(el('div', 'small', meta));
+    var pv = state.prevAt[key] ? hhmmOf(state.prevAt[key]) : '';
+    c.appendChild(el('div', 'small', pv
+      ? '직전 결과(' + pv + ')는 지우지 않고 📦 결재·산출물함에 남아 있습니다 — 이번 답이 아닙니다.'
+      : '이 부서의 이전 결과는 📦 결재·산출물함에서 볼 수 있습니다.'));
+    var acts = el('div', 'inline');
+    acts.style.marginTop = '8px';
+    var rb = el('button', 'sbtn gold', '🔁 다시 시도');
+    rb.type = 'button';
+    rb.id = 'repRetry';
+    rb.addEventListener('click', function () { retryJob(key); });
+    acts.appendChild(rb);
+    var gb = el('button', 'sbtn', '📦 산출물함에서 직전 결과');
+    gb.type = 'button';
+    gb.addEventListener('click', function () { switchTab('box'); });
+    acts.appendChild(gb);
+    c.appendChild(acts);
+    box.appendChild(c);
+    return c;
+  }
+
+  function retryJob(key) {
+    var task = state.lastTask[key] || String($('taskInput').value || '').trim();
+    if (!task) { toast('다시 시도할 지시가 없습니다. 위에 지시를 적어 주세요.', '⚠️'); return; }
+    state.sel = key;
+    $('taskInput').value = task;
+    switchTab('ask');
+    renderAll();
+    log('req', '[' + ((DEPT_BY[key] || {}).name || key) + '] 다시 시도 — ' + task);
+    runTaskNow(task, key, { force: true, mode: 'new' });
+  }
+
   function renderReport(key) {
     var box = $('reportBox');
     box.innerHTML = '';
     var err = state.lastError[key];
     var r = state.reports[key];
+    /* ① 작업 중이면 옛 결과를 그리지 않는다 — 무엇이 도는지·이전 결과가 어디 있는지 먼저 보여준다 */
+    if (state.busy[key]) { renderWorkingCard(box, key); return; }
     if (!r) {
-      var busyNow = !!state.busy[key];
-      box.appendChild(el('div', 'small', err ? '⚠️ ' + err : busyNow ? '⏳ 작업 중… 결과가 나오면 여기에 표시됩니다.' : '아직 지시한 결과가 없습니다. 위에서 부서를 고르고 한 줄 지시를 내려 보세요.'));
-      if (err) {
-        var rb = el('button', 'sbtn', '↻ 재시도');
-        rb.type = 'button'; rb.style.marginTop = '7px';
-        rb.addEventListener('click', function () { runTask(); });
-        box.appendChild(rb);
-      }
+      if (err) renderFailureCard(box, key, err);
+      else box.appendChild(el('div', 'small', '아직 지시한 결과가 없습니다. 위에서 부서를 고르고 한 줄 지시를 내려 보세요.'));
       return;
     }
     /* 🧠 기억 메모 응답 — 산출물 대신 이 부서가 기억한 줄을 보여준다 */
@@ -2294,6 +2370,11 @@
     state.busy[key] = true;
     state.lastTask[key] = task;
     state.lastTaskAt[key] = Date.now();
+    /* 🔁 방금 끝난 결과는 prev 로 옮겨 둔다 — 화면(이번 결과)에는 새 응답만 남긴다 */
+    if (state.reports[key] && !(opts && opts.keepReport)) {
+      state.prevReport[key] = state.reports[key];
+      state.prevAt[key] = state.resultAt[key] || Date.now();
+    }
     state.resultAt[key] = 0;
     state.lastResult[key] = '';
     if (!(opts && opts.keepReport)) state.reports[key] = null;
@@ -2304,7 +2385,8 @@
 
   function runTaskNow(task, key, extra) {
     var d = DEPT_BY[key];
-    var isCont = (extra && extra.mode === 'continue') || state.mode === 'continue';
+    var modeWanted = (extra && extra.mode) || state.mode;
+    var isCont = modeWanted === 'continue';
     var jobId = beginJob(key, task, { keepReport: isCont, keepError: isCont });
     setStatus(key, 'work');
     renderReport(key);
@@ -2312,8 +2394,8 @@
     $('runBtn').disabled = true;
     log('req', '[' + d.name + '] ' + (state.mode === 'continue' ? '이어서' : '새 작업') + ' 지시: ' + task);
     var t0 = Date.now();
-    var body = { action: 'write', dept: key, task: task, rules: state.rules[key] || '', mode: state.mode };
-    if (state.mode === 'continue') {
+    var body = { action: 'write', dept: key, task: task, rules: state.rules[key] || '', mode: modeWanted };
+    if (modeWanted === 'continue') {
       var prev = state.reports[key];
       if (prev && prev.report) {
         body.context = '■ 직전 결과: ' + (prev.report.title || '') + '\n' + (prev.report.headline || '') + '\n\n' +
@@ -2383,6 +2465,8 @@
         if (r.inserted && !r.inserted.ok) log('warn', '일정 등록 실패: ' + (r.inserted.errorDetail || ''));
         beep(880, .07);
       } else {
+        /* ⚠️ 실패 — 옛 결과를 '이번 답'처럼 남기지 않는다(2026-12-04 사용자 지적) */
+        state.reports[key] = null;
         state.lastError[key] = errText(r);
         state.lastErrorAt[key] = Date.now();
         state.resultJob[key] = jobId;
@@ -3620,7 +3704,7 @@
     keep.addEventListener('click', function () { h.remove(); toast('계속 기다립니다.', '⏳'); });
     var retry = el('button', 'sbtn gold', '↻ 재시도');
     retry.type = 'button';
-    retry.addEventListener('click', function () { if (h) h.remove(); runTask({ force: true }); });
+    retry.addEventListener('click', function () { if (h) h.remove(); retryJob(key); });
     acts.appendChild(keep); acts.appendChild(retry);
     h.appendChild(acts);
   }

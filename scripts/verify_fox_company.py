@@ -74,6 +74,21 @@ def static_checks():
     check("state.reports[key] = null" in a and 'beginJob' in a, 'STATIC 새 작업 시작 시 직전 결과 즉시 비움(beginJob)',
           'beginJob/jobId 방어')
     check('isCurrentJob' in a, 'STATIC 늦게 온 이전 응답 무시(isCurrentJob)')
+    # ⏳ 새 지시 실행 즉시 결과 영역 전환 · 실패 카드 (2026-12-04 사용자 지적)
+    check('새 지시를 처리 중입니다' in a and 'renderWorkingCard' in a and "id = 'repWorking'" in a,
+          'STATIC 실행 즉시 결과 영역 → “⏳ ○○팀이 새 지시를 처리 중입니다…”')
+    check('이번 지시 실패 — 옛 결과를 보여주지 않습니다' in a and 'renderFailureCard' in a and 'function retryJob' in a,
+          'STATIC 실패 시 옛 결과 대신 실패 카드')
+    check("'🔁 다시 시도'" in a and "rb.id = 'repRetry'" in a,
+          'STATIC 실패 카드 [🔁 다시 시도] 버튼(repRetry)')
+    check('if (state.busy[key]) { renderWorkingCard(box, key); return; }' in a,
+          'STATIC 작업 중에는 옛 결과를 그리지 않음(보고서 영역 선점)')
+    check('/* ⚠️ 실패 — 옛 결과를' in a and 'state.reports[key] = null;' in a,
+          'STATIC 실패 응답은 이번 결과를 비움(직전 결과는 prevReport 로)')
+    check('state.prevReport[key] = state.reports[key]' in a and 'state.prevAt[key]' in a,
+          'STATIC 직전 결과는 prevReport/prevAt 로 보관(산출물함 안내)')
+    check("no_book_data: '도서 검색 결과 없음'" in a and "bad_response: '서버 응답 오류" in a,
+          'STATIC 오류 문구에 도서 검색·504 표기')
 
     h = open(LIVE_HTML, encoding='utf-8').read()
     check(re.search(r'<button[^>]+id="cErrBox"', h) is not None, 'STATIC 상단 오류 배지가 버튼', 'button#cErrBox')
@@ -110,6 +125,23 @@ def static_checks():
           'STATIC 체험단 키워드 0건 → 엉뚱한 상품 대신 0건 보고')
     check('function topicBlogPlan' in fc3 and 'function runTopicResearch' in fc3 and 'CONTENT_TOPIC_RE' in fc3,
           'STATIC 리서치 · 콘텐츠 소재 분리(경제·재테크 → 쇼핑 아님)')
+    # 📚 도서·서적 요청 분리 (2026-12-04) — "주식 관련 서적 인기순으로 5개"가 소재 5개×블로그 3개로 새지 않게
+    check('function bookRequestOf' in fc3 and 'function researchBookPlan' in fc3 and 'BOOK_REQ_RE' in fc3,
+          'STATIC 도서·서적 요청 분기(bookRequestOf · researchBookPlan)')
+    check("'product_blog', 'topic_blog', 'news', 'books', 'draft'" in fc3,
+          'STATIC AI 의도 스키마에 books 추가')
+    check('intent=books' in fc3 and '베스트셀러' in fc3 and '추천서' in fc3,
+          'STATIC AI 의도 규칙에 books(서적·책·도서·베스트셀러)')
+    check('if (bookRequestOf(t)) return null;' in fc3,
+          'STATIC 소재 리서치(topic_blog)가 책 요청을 가로채지 않음')
+    check('async function runBookResearch' in fc3 and 'searchAladinTop' in fc3 and 'RESEARCH_SAFE_MS = 22000' in fc3,
+          'STATIC 도서 딥서치(알라딘 판매지수순 · 22초 안전 상한)')
+    check('const bplan = researchBookPlan(task, aiIntent);' in fc3,
+          'STATIC 리서치 핸들러가 소재보다 도서를 먼저 본다')
+    check("if (/도서|서적|책|베스트셀러|추천서|신간/.test(k)) return { key: 'book', label: '📚 도서' };" in fc3,
+          'STATIC catOf · 리서치 산출물 📚 도서 분류')
+    check("lines.push({ label: '📚 도서'" in fc3 and 'data.bookDesk' in fc3,
+          "STATIC deskOf('research') 카드에 📚 도서 분기")
     shop = open(os.path.join(ROOT, 'lib', 'shop-search.js'), encoding='utf-8').read()
     check("'https://price.enuri.com' + (it.link" not in shop and 'function absEnuriUrl' in shop,
           'STATIC 에누리 URL · 절대주소에 접두어 미부착')
@@ -586,6 +618,48 @@ def unit_review_keywords():
           'UNIT 체험단 키워드 · 필수 키워드(캠핑)만 있는 캠페인도 찾아냄', str(r4.get('keywordLive')))
     check("키워드 '캠핑'만 보면 마감 전 1건이 있지만" in b4 and '방문형' in b4,
           'UNIT 체험단 키워드 0건 · 유형 조건에서 빠졌다고 설명', b4[:70])
+
+
+def unit_book_research():
+    """📚 '주식 관련 서적 인기순으로 5개 골라줘' — 소재 5개×블로그 3개가 아니라 책 5권(알라딘 판매지수순).
+
+    · AI 의도가 topic_blog 로 잘못 읽혀도(스텁이 그렇게 답한다) 규칙이 이겨서 도서로 간다.
+    · 책 제목·저자·출판사·정가는 알라딘 응답 실측만, 순서는 세일즈포인트(판매지수) 내림차순.
+    """
+    d = _run_unit_case('books')
+    if not d:
+        return
+    check(d.get('ok') is True, 'UNIT 도서 · 요청 성공', 'kind=%s' % d.get('kind'))
+    check(d.get('kind') == '도서 리스트' and d.get('cat') == 'book' and d.get('catLabel') == '📚 도서',
+          'UNIT 도서 · 산출물 kind/cat = 도서(📚)', json.dumps({k: d.get(k) for k in ('kind', 'cat', 'catLabel')}, ensure_ascii=False))
+    check(d.get('bookCount') == 5, 'UNIT 도서 · 지시한 5권', '%s권' % d.get('bookCount'))
+    check(d.get('hasTopicSection') is False and d.get('topicCalls') == 0,
+          'UNIT 도서 · ★소재(N개)×블로그 섹션 없음(블로그 소재로 새지 않음)',
+          'topicCalls=%s' % d.get('topicCalls'))
+    order = d.get('order') or []
+    check(len(order) == 5 and all(order[i] >= order[i + 1] for i in range(len(order) - 1)) and order[0] == 57361,
+          'UNIT 도서 · 판매지수 내림차순(=인기순)', ','.join(str(x) for x in order))
+    check('진보를 위한 주식투자' in (d.get('firstTitle') or ''), 'UNIT 도서 · 1위는 판매지수 최고 책', d.get('firstTitle') or '')
+    check(all(d.get('authors') or []) and all(a and a != '저자 미상' for a in d['authors']),
+          'UNIT 도서 · 저자 실측', ' / '.join((d.get('authors') or [])[:3]))
+    heads = ' '.join(d.get('headings') or [])
+    check('알라딘' in heads and '한 줄 요약' in heads and '확인 범위' in heads,
+          'UNIT 도서 · 섹션(도서 목록 · 한 줄 요약 · 확인 범위)', heads[:70])
+    check((d.get('summaryLines') or 0) >= 5, 'UNIT 도서 · 책마다 한 줄 요약', str(d.get('summaryLines')))
+    check(d.get('summaryCalls') == 1, 'UNIT 도서 · 요약 Gemini 1회(책 목록만 근거)', str(d.get('summaryCalls')))
+    check(d.get('intentCalls') == 1 and d.get('bookIntent') == 'rule',
+          'UNIT 도서 · ★AI가 topic_blog 로 오분류해도 규칙이 도서로 보낸다', 'bookIntent=%s' % d.get('bookIntent'))
+    # 분류기 자체 — 지시문 3형태
+    check((d.get('aiIntentRule') or {}).get('n') == 5 and (d.get('aiIntentRule') or {}).get('q') == '주식',
+          'UNIT 도서 · "서적 인기순 5개" → n=5, 검색어 주식', json.dumps(d.get('aiIntentRule'), ensure_ascii=False))
+    check((d.get('aiIntentBad') or {}).get('by') == 'rule', 'UNIT 도서 · AI 오분류(topic_blog) 무시',
+          json.dumps(d.get('aiIntentBad'), ensure_ascii=False))
+    check((d.get('aiIntentBooks') or {}).get('by') == 'gemini' and (d.get('aiIntentBooks') or {}).get('n') == 5,
+          'UNIT 도서 · AI가 books 로 읽으면 그 값을 우선', json.dumps(d.get('aiIntentBooks'), ensure_ascii=False))
+    check(d.get('topicPlanBlocked') is None, 'UNIT 도서 · topicBlogPlan 이 책 요청을 막음', str(d.get('topicPlanBlocked')))
+    check(d.get('bookQ') == '주식', 'UNIT 도서 · 검색어에 지시어·개수가 안 섞임', str(d.get('bookQ')))
+    check((d.get('elapsedMs') or 0) < 22000, 'UNIT 도서 · 22초 안전 상한 안에서 끝남', '%sms' % d.get('elapsedMs'))
+    check((d.get('budget') or 0) <= 22000, 'UNIT 도서 · RESEARCH_SAFE_MS ≤ 22초', str(d.get('budget')))
 
 
 def unit_secretary_weekly():
@@ -1209,6 +1283,11 @@ def e2e(url, shot):
         check(reply == WORK_MSG, 'E2E 작업 중 문구만 표시', reply[:44])
         check(OLD_HEAD not in inside, 'E2E ★작업 중 옛 응답(OLD) 미노출', '말풍선 전체 검사')
         check(text(page, '#reportBox').find(OLD_HEAD) < 0, 'E2E ★작업 중 오른쪽 보고서에도 옛 응답 없음')
+        # ⏳ 실행 즉시 결과 영역이 '새 지시 처리 중'으로 바뀐다(부서 이름 포함)
+        rw = text(page, '#reportBox')
+        check('새 지시를 처리 중입니다' in rw, 'E2E ★작업 중 결과 영역 = “⏳ ○○팀이 새 지시를 처리 중입니다…”', rw.replace('\n', ' ')[:60])
+        check('지시: 그 상품 블로그 3개 정리' in rw, 'E2E 작업 중 카드에 이번 지시문 표시', rw.replace('\n', ' ')[:70])
+        check(page.is_visible('#repWorking'), 'E2E 작업 중 카드(#repWorking) 표시')
         page.wait_for_timeout(1200)
         check(OLD_HEAD not in text(page, '#bubbleWin') and text(page, '#bwReply') == WORK_MSG,
               'E2E 작업 중 1.2초 뒤에도 옛 응답 없음')
@@ -1261,6 +1340,18 @@ def e2e(url, shot):
         wait_for(lambda: text(page, '#cErr') not in ('0', ''), 10)
         check(text(page, '#cErr') not in ('0', ''), 'E2E 지시 실패(Failed to fetch) → 오류 배지 증가', '오류 ' + text(page, '#cErr'))
         check('API 연결 실패' in text(page, '#bubbleWin'), 'E2E 말풍선에 실패 원인 표시', text(page, '#bwReply')[:34])
+        # ⚠️ 실패 → 옛 결과 대신 실패 카드(원인 + [🔁 다시 시도])
+        fb = text(page, '#reportBox')
+        check('이번 지시 실패' in fb and '옛 결과를 보여주지 않습니다' in fb,
+              'E2E ★실패 시 결과 영역이 실패 카드(옛 결과 없음)', fb.replace('\n', ' ')[:70])
+        check('API 연결 실패' in fb, 'E2E 실패 카드에 원인 표시', fb.replace('\n', ' ')[:80])
+        check(page.locator('#repRetry').count() == 1, 'E2E 실패 카드 [🔁 다시 시도] 버튼',
+              str(page.locator('#repRetry').count()))
+        check(page.is_visible('#repFailed'), 'E2E 실패 카드(#repFailed) 표시')
+        mock.fail_write = False
+        page.click('#repRetry')
+        check(wait_for(lambda: NEW_HEAD in text(page, '#reportBox'), 20),
+              'E2E [🔁 다시 시도] → 새 결과가 이번 지시 결과에 표시', text(page, '#reportBox').replace('\n', ' ')[:60])
         mock.fail_write = False
         page.click('#btnRefresh')
         healed = wait_for(lambda: text(page, '#cErr') == '0' and '연결됨' in text(page, '#connState'), 12)
@@ -1815,6 +1906,7 @@ def main():
     unit_depts()
     unit_grammar()
     unit_research_product_blogs()
+    unit_book_research()
     unit_review_conditions()
     unit_review_keywords()
     unit_topic_research()

@@ -460,6 +460,87 @@ async function caseApply() {
   }));
 }
 
+/* ── 7) 📚 도서·서적: "주식 관련 서적 인기순으로 5개" → 소재 5개×블로그 3개가 아니라 책 5권(판매지수순) ── */
+const BOOKS = [
+  { id: '101', title: '주식 공부는 처음이라', authors: '신현욱', publisher: '다산북스', year: '2026년 10월', price: '18,800', sp: '3,465', rating: '9.9 (31)' },
+  { id: '102', title: '주식 투자의 기쁨', authors: '후지모토 시게루', publisher: '다산북스', year: '2025년 8월', price: '19,800', sp: '18,561', rating: '7.6 (18)' },
+  { id: '103', title: '주식투자 무작정 따라하기', authors: '윤재수', publisher: '길벗', year: '2026년 1월', price: '22,500', sp: '19,215', rating: '9 (8)' },
+  { id: '104', title: '최고의 주식 최적의 타이밍', authors: '윌리엄 J. 오닐', publisher: '굿모닝북스', year: '2012년 6월', price: '17,820', sp: '15,630', rating: '8.6 (27)' },
+  { id: '105', title: '진보를 위한 주식투자', authors: '이광수', publisher: '21세기북스', year: '2025년 12월', price: '19,800', sp: '57,361', rating: '7.2 (32)' },
+];
+function aladinBox(b) {
+  return '<div class="ss_book_box" itemId="' + b.id + '">' +
+    '<img class="front_cover" src="//image.aladin.co.kr/product/' + b.id + '.jpg">' +
+    '<a class="bo3" href="https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=' + b.id + '">' + b.title + '</a>' +
+    '<li><a href="/shop/wsearchresult.aspx?AuthorSearch=\%28' + encodeURIComponent(b.authors) + '\%29">' + b.authors +
+    '</a> (지은이) | ' + b.publisher + ' | ' + b.year + '</li>' +
+    '<li><em>' + b.price + '원</em></li>' +
+    '<li><span class="star_score">' + b.rating + '</span> | 세일즈포인트 :<span class="sales_point"> ' + b.sp + '</span></li>' +
+    '</div>';
+}
+
+async function caseBooks() {
+  const TASK = '주식 관련 서적 인기순으로 5개 골라줘';
+  /* 가짜 키 — 실제 Gemini 대신 아래 fetch 스텁이 답한다(네트워크 0) */
+  process.env.GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'unit-test-key';
+  const calls = { intent: 0, topics: 0, summary: 0, aladin: 0 };
+  global.fetch = async (url, opts) => {
+    const u = String(url);
+    if (u.indexOf('generativelanguage.googleapis.com') >= 0) {
+      let body = {};
+      try { body = JSON.parse((opts && opts.body) || '{}'); } catch (e) {}
+      const props = ((body.generationConfig || {}).responseSchema || {}).properties || {};
+      let out = {};
+      if (props.intent) {
+        /* 😈 AI가 '주식'만 보고 topic_blog 로 잘못 읽는 상황을 그대로 재현한다 */
+        calls.intent++;
+        out = { intent: 'topic_blog', itemCount: 5, blogCount: 3 };
+      } else if (props.topics) {
+        calls.topics++;
+        out = { topics: [{ title: '소재', keyword: '주식', angle: 'a', why: 'b' }] };
+      } else if (props.books) {
+        calls.summary++;
+        out = { intro: '기초부터 실전까지 균형 있게 고릅니다.',
+          books: BOOKS.map((b, i) => ({ n: i + 1, summary: b.title + ' 한 줄 요약', why: '판매지수가 높습니다' })),
+          pick: '진보를 위한 주식투자' };
+      }
+      return jsonRes({ candidates: [{ content: { parts: [{ text: JSON.stringify(out) }] } }] });
+    }
+    if (u.indexOf('aladin.co.kr/search/wsearchresult.aspx') >= 0) {
+      calls.aladin++;
+      /* page=2 는 같은 책을 다시 준다 — 중복 제거도 함께 확인 */
+      return htmlRes('<html><body>' + BOOKS.map(aladinBox).join('') + '</body></html>');
+    }
+    return notFound();
+  };
+  const mod = require(MOD);
+  const t0 = Date.now();
+  const r = await runWrite(mod, { action: 'write', dept: 'research', task: TASK, natural: true }, true);
+  const rep = (r && r.report) || {};
+  const secs = rep.sections || [];
+  const books = r.books || [];
+  console.log(JSON.stringify({
+    ok: !!(r && r.ok), ms: Date.now() - t0, elapsedMs: r.elapsedMs,
+    title: rep.title, headline: rep.headline, kind: (rep.deliverable || {}).kind, cat: (r.artifact || {}).cat,
+    catLabel: (r.artifact || {}).catLabel, bookQuery: r.bookQuery, bookVia: r.bookVia, bookIntent: r.bookIntent,
+    bookCount: books.length,
+    order: books.map((b) => b.salesPoint),
+    firstTitle: (books[0] || {}).title || '',
+    authors: books.map((b) => b.authors),
+    headings: secs.map((s) => s.heading),
+    hasTopicSection: secs.some((s) => /소재 \d|블로그 \d/.test(s.heading || '')),
+    summaryLines: ((secs.filter((s) => /한 줄 요약/.test(s.heading || ''))[0] || {}).bullets || []).length,
+    topicCalls: calls.topics, intentCalls: calls.intent, summaryCalls: calls.summary, aladinCalls: calls.aladin,
+    relay: (r.relay || []).map((x) => x.label),
+    aiIntentRule: mod.researchBookPlan(TASK, null),
+    aiIntentBad: mod.researchBookPlan(TASK, { intent: 'topic_blog', itemCount: 5, blogCount: 3 }),
+    aiIntentBooks: mod.researchBookPlan(TASK, { intent: 'books', itemCount: 5, keyword: '주식' }),
+    topicPlanBlocked: mod.topicBlogPlan(TASK, { intent: 'topic_blog', itemCount: 5, blogCount: 3 }),
+    bookQ: mod.bookQueryOf(TASK),
+    budget: mod.RESEARCH_SAFE_MS,
+  }));
+}
+
 (async () => {
   const which = process.argv[2] || 'research';
   try {
@@ -469,6 +550,7 @@ async function caseApply() {
     else if (which === 'topics') await caseTopics();
     else if (which === 'secretary') await caseSecretary();
     else if (which === 'apply') await caseApply();
+    else if (which === 'books') await caseBooks();
     else { console.error('unknown case: ' + which); process.exit(2); }
   } catch (e) {
     console.error('CASE_ERROR ' + (e && e.stack ? e.stack : e));
