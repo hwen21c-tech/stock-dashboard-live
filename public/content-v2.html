@@ -11815,8 +11815,8 @@ var CSVoice = (function () {
         return !!fired;
       }
       var chain = [
-        { run: syncRichCopy, needHtml: true },
         { run: clipboardItemCopy, needHtml: true },
+        { run: syncRichCopy, needHtml: true },
         { run: evCopy, needHtml: true },
         { run: plainWrite, plain: true },
         { run: legacyPlain, plain: true }
