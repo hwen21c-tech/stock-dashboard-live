@@ -1685,7 +1685,7 @@ html[data-theme="light"] .wvcutnote input{grid-column:1/-1;width:100%;min-width:
 html[data-theme="light"] .wvevichip{grid-column:3;grid-row:1;align-self:center;font:900 13px/1 inherit;padding:5px 7px;border-radius:8px;border:1px solid rgba(15,23,42,.34);background:#ffffff;color:#334155;cursor:pointer;filter:grayscale(1);opacity:.72}
 html[data-theme="light"] .wvbadgerow input[type=text]{min-width:0;flex:1 1 120px;width:auto;background:#ffffff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:11.6px;font-weight:800;color:#1b2534}
 html[data-theme="light"] .wvformula{flex:1 1 172px;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;cursor:pointer;border:1px solid var(--line);border-radius:9px;background:#ffffff;padding:7px 9px}
-html[data-theme="light"] .wvdesign.on[data-wvdesign="penguin"] b{color:#ffffff}
+html[data-theme="light"] .wvdesign.on[data-wvdesign="penguin"] b{color:#0b3b52}
 html[data-theme="light"] .wvdesign.on[data-wvdesign="penguin"] span{color:#0f172a}
 html[data-theme="light"] .wvbody textarea{width:100%;min-width:0;max-width:100%;background:#ffffff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:11.4px;font-weight:700;color:#1b2534;resize:vertical;font-family:inherit}
 html[data-theme="light"] .wvpaste textarea{width:100%;min-width:0;max-width:100%;background:#ffffff;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:11.4px;font-weight:700;color:#1b2534;resize:vertical;font-family:inherit;line-height:1.55;height:104px}
@@ -2506,7 +2506,7 @@ html[data-theme="light"] .tb-more[open]>.tb-panel{background:#ffffff;border-colo
   .top-actions .status-badge{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;padding:5px 8px}
   .tb-more{margin-left:0}
 }
-
+</style>
 <style id="trkCSS">
 /* ===== 💰 3대 수익화 트랙 + 🧩 카테고리·페르소나 OS (2026-11-28) ===== */
 .trkbar{margin:0 0 10px;border:1px solid rgba(245,158,11,.28);border-radius:14px;padding:9px 10px 10px;
@@ -3542,7 +3542,6 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
         <div class="card-head"><span class="num">7</span><h2>제목 5종 · 태그</h2><span class="bdg real" id="titleCardBadge">SEO · 크레딧 0</span></div>
         <div class="titlelist" id="titleList"></div>
         <p class="hint" style="margin-top:7px">제목을 누르면 아래 네이버 검색 미리보기와 대표 썸네일이 그 제목으로 바뀝니다. <b>SEO 5종</b>은 지금 주제·본문으로 로컬 규칙이 뽑은 제목입니다(크레딧 0).</p>
-        <button class="btn small ghost" id="copyTitleBtn" style="margin-top:8px">선택한 제목 복사</button>
         <div class="naver" id="naverPrev"></div>
         <button class="btn small ghost" id="copyTitleBtn" style="margin-top:8px">선택한 제목 복사</button>
         <p class="hint" style="margin-top:8px">제목을 누르면 미리보기가 바뀝니다. 네이버 <b>모바일 검색 결과 제목</b>은 <b>30자</b>부터 줄어들고, PC 검색은 <b>32자</b>에서 잘립니다. 아래 막대의 <b style="color:#fb923c">주황 기준선</b>이 30자 위치입니다.</p>
@@ -11782,7 +11781,41 @@ var CSVoice = (function () {
          · ①·② 는 '성공' 만 믿지 않는다. 읽기 권한이 있으면 클립보드에 text/html 이 실제로 들어갔는지 보고,
            없으면 다음 수단으로 넘어간다 — true 를 돌려줬는데 서식이 없는 경우를 성공으로 세지 않는다(2026-12-04 실패 원인).
          · 성공 토스트에는 실제 실어 보낸 HTML 크기와 글자 수를 적는다(무엇이 들어갔는지 화면에서 바로 알 수 있게). */
+      function syncRichCopy(){
+        var ok = false, fired = false, box = null, back = null;
+        function onCopy(e){
+          try {
+            if (!e || !e.clipboardData) return;
+            e.clipboardData.setData('text/html', html);
+            e.clipboardData.setData('text/plain', plain);
+            e.preventDefault();
+            fired = true;
+          } catch (e0) {}
+        }
+        try {
+          back = document.activeElement;
+          document.addEventListener('copy', onCopy, true);
+          box = document.createElement('div');
+          box.setAttribute('contenteditable', 'true');
+          box.style.cssText = 'position:fixed;left:0;top:0;width:12px;height:12px;overflow:hidden;opacity:0.02;z-index:2147483647;background:#ffffff;color:#1f2937';
+          box.innerHTML = html;
+          document.body.appendChild(box);
+          box.focus();
+          var sel = window.getSelection();
+          var range = document.createRange();
+          range.selectNodeContents(box);
+          sel.removeAllRanges();
+          sel.addRange(range);
+          ok = document.execCommand('copy');
+          sel.removeAllRanges();
+        } catch (e1) { ok = false; }
+        try { document.removeEventListener('copy', onCopy, true); } catch (e2) {}
+        try { if (box && box.parentNode) box.parentNode.removeChild(box); } catch (e3) {}
+        try { if (back && back.focus) back.focus({ preventScroll: true }); } catch (e4) {}
+        return !!fired;
+      }
       var chain = [
+        { run: syncRichCopy, needHtml: true },
         { run: clipboardItemCopy, needHtml: true },
         { run: evCopy, needHtml: true },
         { run: plainWrite, plain: true },
