@@ -11565,18 +11565,22 @@ var CSVoice = (function () {
           return '📸 사진 자리' + (ps.desc ? ' — ' + ps.desc : '') + (ps.q ? ' (검색: ' + ps.q + ')' : '');
         }
         if (/^([-*_])\1{2,}$/.test(t)) return '';
+        function plainInline(x){
+          return String(x)
+            .replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1')
+            .replace(/==([^=\n]+?)==/g, '$1')
+            .replace(/(^|[\s(])\*([^*\n]+?)\*(?=[\s).,!?:]|$)/g, '$1$2');
+        }
         if (isTableRow(t)){
           var cs = splitRow(t);
           if (isSep(cs)) return '';
-          return cs.join('  |  ');
+          /* 표 칸 안의 굵게·코드·형광펜 기호도 걷어 낸다(2026-12-04) — 칸을 그대로 join 하면 **가 남았다 */
+          return cs.map(function(x){ return plainInline(x).replace(/\s+/g, ' ').trim(); }).join('  |  ');
         }
         t = t.replace(/^#{1,6}\s+/, '').replace(/^>\s?/, '');
         t = t.replace(/^([-*])\s+/, '· ');
         t = t.replace(/^(\d+)[.)]\s+/, '$1. ');
-        t = t.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1');
-        t = t.replace(/==([^=\n]+?)==/g, '$1');
-        t = t.replace(/(^|[\s(])\*([^*\n]+?)\*(?=[\s).,!?:]|$)/g, '$1$2');
-        return t;
+        return plainInline(t);
       }).join('\n');
       return body.replace(/\n{3,}/g, '\n\n').trim();
     }
@@ -11597,6 +11601,41 @@ var CSVoice = (function () {
       return !el || !!el.checked;
     }
     function ytBlock(flavor){ return ytOn() ? ytBoxHtml(flavor) : ''; }
+    /* 📋 클립보드에 HTML·평문을 '직접' 싣는다 — copy 이벤트의 clipboardData.setData 경로(2026-12-04 실측 1순위).
+       삼성 인터넷은 화면 선택 + execCommand('copy') 로는 textContent 평문만 쓰고도 true 를 돌려주며 서식이 사라졌다.
+       선택용 textarea(readonly)는 이벤트를 일으키는 최소 장치일 뿐이고, 실제 데이터는 리스너가 넣는다.
+       리스너가 못 돌면 textarea 의 평문이 그대로 나가므로 '내용'은 지켜진다. */
+    function copyViaEvent(htmlStr, plainStr){
+      var ok = false, fired = false, ta = null, back = null;
+      function onCopy(e){
+        try {
+          if (!e || !e.clipboardData) return;
+          e.clipboardData.setData('text/html', htmlStr);
+          e.clipboardData.setData('text/plain', plainStr);
+          e.preventDefault();
+          fired = true;
+        } catch (e0) {}
+      }
+      try {
+        document.addEventListener('copy', onCopy, true);
+        ta = document.createElement('textarea');
+        ta.value = String(plainStr == null ? '' : plainStr);
+        ta.setAttribute('readonly', '');
+        ta.setAttribute('aria-hidden', 'true');
+        ta.setAttribute('tabindex', '-1');
+        ta.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;padding:0;border:0;margin:0;opacity:0.01;z-index:2147483647';
+        try { back = document.activeElement; } catch (eF) { back = null; }
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try { ta.setSelectionRange(0, ta.value.length); } catch (e1) {}
+        ok = document.execCommand('copy');
+      } catch (e2) { ok = false; }
+      try { document.removeEventListener('copy', onCopy, true); } catch (e3) {}
+      try { if (ta && ta.parentNode) ta.parentNode.removeChild(ta); } catch (e4) {}
+      try { if (back && back.focus) back.focus({ preventScroll: true }); } catch (e5) {}
+      return !!(ok && fired);
+    }
     /* 🧹 클립보드 HTML 정리(2026-12-04) — 삼성 브라우저 → 네이버 스마트에디터 ONE 에서 첫 이모지(🦊) 뒤가 끊기던 문제.
        · 바깥 <div> 래퍼를 두지 않고 <p>·<h2>·<h3>·<table>·<blockquote> 블록만 최상위로 내보낸다.
        · 블록 '사이'의 공백 텍스트노드만 걷어 낸다 — <p> 안의 띄어쓰기·인라인 태그 사이 공백은 그대로 둔다. */
@@ -11675,34 +11714,32 @@ var CSVoice = (function () {
       function done(msg){
         toast(msg == null ? (flavor === 'naver' ? '이모지 잘림 방지 적용 ✓ ' + okBase : okBase) : msg);
       }
-      /* 2️⃣ 화면에 실제로 그려진 DOM 을 선택해 execCommand('copy') — ClipboardItem 이 막힌 환경의 폴백.
-         · contenteditable 을 주거나 host.focus() 를 하면 삼성 인터넷은 그 상자를 '입력창'으로 보고
-           서식 없는 평문만 복사해 버린다(2026-12-04 제보). 그래서 일반 div 에 user-select:text 만 주고
-           z-index:-1·pointer-events:none 도 쓰지 않는다(숨은 상자는 빈 선택을 복사하고도 true 를 돌려줬다).
-           화면 맨 위(9999)에 1% 투명도로 잠깐 올려 선택만 하고, 복사 직후 걷어 낸다. */
-      function domCopy(){
-        var ok = false, host = null, sel = null;
-        try {
-          host = document.createElement('div');
-          host.setAttribute('contenteditable', 'true');
-          host.setAttribute('aria-hidden', 'true');
-          host.style.cssText = 'position:fixed;left:0;top:0;width:min(100vw,720px);max-height:60vh;overflow:hidden;' +
-            'opacity:0.01;z-index:-1;pointer-events:none;background-color:#ffffff;color:#1f2937;' +
-            'font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic","맑은 고딕",sans-serif;font-size:14px;line-height:1.85';
-          host.innerHTML = html;
-          document.body.appendChild(host);
-          var rng = document.createRange();
-          rng.selectNodeContents(host);
-          sel = window.getSelection();
-          sel.removeAllRanges(); sel.addRange(rng);
-          ok = document.execCommand('copy');
-        } catch(e){ ok = false; }
-        try { if (sel) sel.removeAllRanges(); } catch(e){}
-        try { if (host && host.parentNode) host.parentNode.removeChild(host); } catch(e){}
-        return !!ok;
+      /* 🔎 클립보드에 실제로 무엇이 들어갔는지 읽어 본다 — 'clipboard-read' 가 이미 허용된 경우에만(권한 팝업 없음).
+         null = 확인 불가(권한·API 없음) → 성공으로 간주, ['text/html', …] = 실제로 확인됨. */
+      function readClipTypes(){
+        return new Promise(function(resolve){
+          try {
+            if (!(navigator.clipboard && navigator.clipboard.read)){ resolve(null); return; }
+            var perms = navigator.permissions;
+            if (!(perms && perms.query)){ resolve(null); return; }
+            perms.query({ name: 'clipboard-read' }).then(function(st){
+              if (!st || st.state !== 'granted'){ resolve(null); return; }
+              navigator.clipboard.read().then(function(items){
+                var types = [];
+                (items || []).forEach(function(it){
+                  ((it && it.types) || []).forEach(function(t){ if (types.indexOf(t) < 0) types.push(t); });
+                });
+                resolve(types);
+              }).catch(function(){ resolve(null); });
+            }).catch(function(){ resolve(null); });
+          } catch (e) { resolve(null); }
+        });
       }
-      /* 1️⃣ ClipboardItem(text/html + text/plain) — 삼성 인터넷 포함 전 브라우저 1순위.
-         promise 가 실제로 성공했을 때만 성공으로 친다. */
+      /* 1️⃣ copy 이벤트에 text/html·text/plain 을 '직접' 실어 보낸다 — 2026-12-04 실측으로 확정된 1순위.
+         (실패 이력: 화면 선택 + execCommand 만 쓰면 삼성 인터넷이 서식 없이 textContent 평문만 보냈다.)
+         구현은 위 copyViaEvent 하나로 모아 둔다 — 흰종이 전체 선택·복사도 같은 경로를 쓴다. */
+      function evCopy(){ return copyViaEvent(html, plain); }
+      /* 2️⃣ ClipboardItem(text/html + text/plain) — copy 이벤트가 막힌 환경의 폴백. promise 가 성공해야 성공. */
       function clipboardItemCopy(){
         return new Promise(function(resolve){
           try {
@@ -11741,44 +11778,25 @@ var CSVoice = (function () {
         try { if (ta && ta.parentNode) ta.parentNode.removeChild(ta); } catch(e){}
         return !!ok;
       }
-      /* domCopy 가 true 를 돌려줘도 빈 복사일 수 있다 — 'clipboard-read' 권한이 이미 허용된 경우에만
-         (권한 팝업을 새로 띄우지 않는다) 실제 클립보드를 읽어 채워졌는지 확인한다. 확인 불가면 성공으로 본다. */
-      function verifyFilled(){
-        return new Promise(function(resolve){
-          try {
-            if (!(navigator.clipboard && navigator.clipboard.read && navigator.permissions && navigator.permissions.query)){ resolve(true); return; }
-            navigator.permissions.query({ name: 'clipboard-read' }).then(function(st){
-              if (!st || st.state !== 'granted'){ resolve(true); return; }
-              navigator.clipboard.read().then(function(items){
-                var hit = false, settled = false;
-                (items || []).forEach(function(it){
-                  if (settled || hit || !it || !it.types || it.types.indexOf('text/plain') < 0) return;
-                  hit = true;
-                  it.getType('text/plain').then(function(b){ return b.text(); })
-                    .then(function(t2){ settled = true; resolve(String(t2 || '').trim().length > 0); })
-                    .catch(function(){ settled = true; resolve(false); });
-                });
-                setTimeout(function(){ if (!settled) resolve(false); }, 900);
-              }).catch(function(){ resolve(true); });
-            }).catch(function(){ resolve(true); });
-          } catch(e){ resolve(true); }
-        });
-      }
-      /* 순서(2026-12-04) — 삼성 인터넷을 포함한 '모든 브라우저'에서 ClipboardItem(text/html + text/plain)이 1순위.
-         이모지는 emojiSafe 가 미리 걷어 내므로 '첫 이모지 뒤 끊김' 없이 서식째 들어간다(실패도 promise 로 알려 준다).
-         ClipboardItem 이 없거나 실패하면 화면 선택 복사(domCopy, 일반 div) → text/plain 순서로 떨어진다. */
-      var isSamsung = /SamsungBrowser/i.test(navigator.userAgent || '');
-      var chain = isSamsung
-        ? [{ run: function(){ return domCopy(); } },
-           { run: clipboardItemCopy },
-           { run: plainWrite, plain: true },
-           { run: legacyPlain, plain: true }]
-        : [{ run: clipboardItemCopy },
-           { run: function(){ return domCopy() ? verifyFilled() : false; } },
-           { run: plainWrite, plain: true },
-           { run: legacyPlain, plain: true }];
-      var idx = 0, settle = null;
+      /* COPY-TRANSPORT v3(2026-12-04 22:30) — 순서: ① copy 이벤트(setData) → ② ClipboardItem → ③ text/plain → ④ textarea.
+         · ①·② 는 '성공' 만 믿지 않는다. 읽기 권한이 있으면 클립보드에 text/html 이 실제로 들어갔는지 보고,
+           없으면 다음 수단으로 넘어간다 — true 를 돌려줬는데 서식이 없는 경우를 성공으로 세지 않는다(2026-12-04 실패 원인).
+         · 성공 토스트에는 실제 실어 보낸 HTML 크기와 글자 수를 적는다(무엇이 들어갔는지 화면에서 바로 알 수 있게). */
+      var chain = [
+        { run: evCopy, needHtml: true },
+        { run: clipboardItemCopy, needHtml: true },
+        { run: plainWrite, plain: true },
+        { run: legacyPlain, plain: true }
+      ];
+      var idx = 0, settle = null, verified = false;
       var promise = new Promise(function(res){ settle = res; });
+      function htmlKB(){
+        try { return Math.round(new Blob([html]).size / 102.4) / 10; } catch (e) { return 0; }
+      }
+      function okToast(){
+        done('📋 ' + (flavor === 'naver' ? '네이버' : '티스토리') + ' 서식 복사 — HTML ' + htmlKB() + 'KB · 글 ' +
+          Number(plain.length).toLocaleString('ko-KR') + '자' + (verified ? ' · 클립보드 확인 ✓' : '') + '. 에디터에 붙여넣으세요.');
+      }
       function next(){
         if (idx >= chain.length){
           toast('복사가 차단되었습니다 — [📋 텍스트만 복사]를 누르거나, [📑 한 번에 전체 선택·복사]로 본문을 선택한 뒤 화면의 [복사]를 눌러 주세요.', 7000);
@@ -11788,8 +11806,14 @@ var CSVoice = (function () {
         var step = chain[idx++], out;
         try { out = step.run(); } catch(e){ out = false; }
         Promise.resolve(out).then(function(ok){
-          if (ok){ done(step.plain ? DEMOTE : null); settle(true); return; }
-          next();
+          if (!ok){ next(); return; }
+          if (step.plain){ done(DEMOTE); settle(true); return; }
+          if (!step.needHtml){ okToast(); settle(true); return; }
+          readClipTypes().then(function(types){
+            if (types && types.indexOf('text/html') < 0){ next(); return; }   /* 서식이 안 들어갔다 → 다음 수단 */
+            verified = !!(types && types.indexOf('text/html') >= 0);
+            okToast(); settle(true);
+          });
         });
       }
       next();
@@ -11827,7 +11851,7 @@ var CSVoice = (function () {
         legacy(); resolve(false);
       });
     }
-    return { mdToHtml: mdToHtml, mdToPlain: mdToPlain, copyRich: copyRich, copyPlain: copyPlain, emojiSafe: emojiSafe, naverTidy: naverTidy, pasteHtmlOf: pasteHtmlOf, ytBoxHtml: ytBoxHtml, ytBlock: ytBlock, ytOn: ytOn };
+    return { mdToHtml: mdToHtml, mdToPlain: mdToPlain, copyRich: copyRich, copyPlain: copyPlain, copyViaEvent: copyViaEvent, emojiSafe: emojiSafe, naverTidy: naverTidy, pasteHtmlOf: pasteHtmlOf, ytBoxHtml: ytBoxHtml, ytBlock: ytBlock, ytOn: ytOn };
   })();
   try { window.CS_RICH = RICH; } catch(e){}
   /* 검증용 — 자가진단이 읽는 제목·주제 상태를 테스트에서 직접 세팅할 수 있게 공개한다 */
@@ -11946,6 +11970,21 @@ var CSVoice = (function () {
           toast('📑 본문을 전체 선택했습니다 — 화면에 뜬 [복사] 버튼을 한 번만 눌러 주세요.', 5400);
         }
       }
+      /* 0️⃣ copy 이벤트에 직접 setData — 삼성 인터넷에서 가장 확실한 경로(2026-12-04). 서식이 살아 있다. */
+      try {
+        var R0 = window.CS_RICH || {}, txt0b = currentDraftText();
+        if (R0.mdToHtml && R0.pasteHtmlOf && R0.copyViaEvent){
+          var h0 = R0.pasteHtmlOf(R0.mdToHtml(txt0b, 'naver', { copy: true })) + R0.pasteHtmlOf(R0.ytBlock ? R0.ytBlock('naver') : '');
+          if (R0.emojiSafe) h0 = R0.emojiSafe(h0);
+          if (R0.naverTidy) h0 = R0.naverTidy(R0.pasteHtmlOf(h0));
+          var p0 = R0.mdToPlain ? R0.mdToPlain(txt0b) : String(body.innerText || '');
+          if (R0.copyViaEvent(h0, p0)){
+            mark();
+            toast('📑 흰종이 본문을 서식째 복사했습니다 — 스마트에디터에 붙여넣으세요.');
+            return;
+          }
+        }
+      } catch (e0w) {}
       /* 1️⃣ ClipboardItem — 다른 창에 붙여넣을 HTML 은 이모지를 걷어 낸 네이버 안전본 + 순수 텍스트.
          promise 가 실제로 성공했을 때만 '복사됨'을 띄운다(예전에는 빈 복사에도 성공 토스트가 떴다). */
       try {
