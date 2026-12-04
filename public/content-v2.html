@@ -11684,10 +11684,10 @@ var CSVoice = (function () {
         var ok = false, host = null, sel = null;
         try {
           host = document.createElement('div');
+          host.setAttribute('contenteditable', 'true');
           host.setAttribute('aria-hidden', 'true');
           host.style.cssText = 'position:fixed;left:0;top:0;width:min(100vw,720px);max-height:60vh;overflow:hidden;' +
-            'opacity:0.01;z-index:9999;pointer-events:auto;background-color:#ffffff;color:#1f2937;' +
-            'user-select:text;-webkit-user-select:text;-webkit-touch-callout:none;' +
+            'opacity:0.01;z-index:-1;pointer-events:none;background-color:#ffffff;color:#1f2937;' +
             'font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic","맑은 고딕",sans-serif;font-size:14px;line-height:1.85';
           host.innerHTML = html;
           document.body.appendChild(host);
@@ -11769,7 +11769,7 @@ var CSVoice = (function () {
          ClipboardItem 이 없거나 실패하면 화면 선택 복사(domCopy, 일반 div) → text/plain 순서로 떨어진다. */
       var isSamsung = /SamsungBrowser/i.test(navigator.userAgent || '');
       var chain = isSamsung
-        ? [{ run: function(){ return domCopy() ? verifyFilled() : false; } },
+        ? [{ run: function(){ return domCopy(); } },
            { run: clipboardItemCopy },
            { run: plainWrite, plain: true },
            { run: legacyPlain, plain: true }]
