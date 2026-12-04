@@ -120,7 +120,7 @@
     memo: {}, inbox: [], inboxN: null, inboxAt: '', modalKind: '', routines: [], routinePresets: [],
     lastArt: {},
     /* 🎯 2026-12-05 — 결과 목록에서 고른 항목(후속 지시는 이 항목만 대상) */
-    selected: null
+    selected: null, toolReady: null
   };
   DEPTS.forEach(function (d) { state.status[d.key] = 'idle'; state.busy[d.key] = false; });
 
@@ -2057,6 +2057,7 @@
   }
 
   function renderSelection(r, key, h) {
+    if (state.toolReady === false) return;   /* 서버 도구가 아직 배포되지 않은 배포판 — 선택 UI 숨김 */
     var items = selectableOf(r);
     if (!items.length) return;
     var sec = el('div', 'sec sellist-sec');
@@ -2582,7 +2583,7 @@
     var t0 = Date.now();
     var body = { action: 'write', dept: key, task: task, rules: state.rules[key] || '', mode: modeWanted };
     /* 🎯 고른 항목이 있으면 어떤 지시든 함께 보낸다 — 서버가 그 항목만 대상으로 도구를 실행한다 */
-    var selNow = (extra && extra.selectedItem) || state.selected;
+    var selNow = (extra && extra.selectedItem) || (state.toolReady === false ? null : state.selected);
     if (selNow) {
       body.selectedItem = {
         n: selNow.n, kind: selNow.kind, title: selNow.title, sub: selNow.sub,
@@ -5430,6 +5431,19 @@
     bindCanvas();
   }
 
+  /* 🛠️ 서버 도구(Tool Calling) 준비 확인 — 구버전 백엔드에 새 UI(선택 후속)를 띄우지 않는다.
+     health.features 에 tool_calling 이 있으면 켜고, 없으면(옛 배포) 숨긴다. 실패하면 낙관적으로 켠다. */
+  function checkToolReady() {
+    post({ action: 'health' }, 8000).then(function (r) {
+      var f = (r && r.features) || null;
+      if (!r || !r.ok || !f) return;
+      state.toolReady = f.indexOf('tool_calling') >= 0;
+      if (!state.toolReady) state.selected = null;
+      renderSelectedChip();
+      renderReport(state.sel);
+    }).catch(function () {});
+  }
+
   function boot() {
     // 저장된 설정
     var theme = lsGet(LS.theme, '');
@@ -5449,6 +5463,7 @@
     renderAll();
     loadRules();
     loadMemos();
+    checkToolReady();
     loadOffice(true);
     loadMorning(true);
     loadArtifacts();

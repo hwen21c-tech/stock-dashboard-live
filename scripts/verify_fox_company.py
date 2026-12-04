@@ -349,8 +349,10 @@ def static_checks():
           'STATIC 결과 목록 → 행 클릭 선택(selectableOf · renderSelection · selectItem)')
     check('function followButtons' in a and '🔍 심화분석' in a and '📝 리뷰 블로그 5개' in a and '✍️ 스튜디오 넘기기' in a,
           'STATIC 선택 행 바로 아래 후속 버튼 3개')
-    check('body.selectedItem = {' in a and 'selNow = (extra && extra.selectedItem) || state.selected' in a,
+    check('body.selectedItem = {' in a and 'selNow = (extra && extra.selectedItem)' in a and 'state.selected' in a,
           'STATIC 지시 실행 시 selectedItem 함께 전송')
+    check('function checkToolReady' in a and 'toolReady' in a and "'tool_calling'" in fc3,
+          'STATIC 서버 도구 준비 확인(health features) — 옛 백엔드엔 선택 UI 숨김')
     check('function renderSelectedChip' in a and 'id="selChip"' in h, 'STATIC 입력창 위 🎯 선택 칩(selChip)')
     check('function runFollowup' in a and 'function studioFromItem' in a and 'STUDIO_BLOG' in a,
           'STATIC 후속 실행 · 스튜디오 핸드오프')
@@ -989,7 +991,8 @@ class ApiMock:
         self.fail_news = False      # 기사 후보를 Gemini 실패로 응답해 RSS 폴백을 본다
         self.directives = []        # 🔎 후보 클릭으로 실제 실행된 지시문(task · q)
         self.last_filters = None    # 🛍️ 체험단 구조화 filters(body.filters)
-        self.last_candidates = None # ☑ 후보 다중 선택(body.candidates)
+        self.last_candidates = None   # ☑ 후보 다중 선택(body.candidates)
+        self.last_selected = None     # 🎯 선택 항목(selectedItem)
         # 2단계(2026-12-05) — 기억 메모 · 결재함 · 합동 회의 · 연쇄 루틴
         self.memo = {}
         self.inbox_items = [dict(x) for x in INBOX_ITEMS]
@@ -1119,6 +1122,7 @@ class ApiMock:
             self.last_q = body.get('q') or ''
             self.last_filters = body.get('filters')
             self.last_candidates = body.get('candidates')
+            self.last_selected = body.get('selectedItem')
             if self.fail_write:
                 route.abort('failed')
                 return
@@ -1137,6 +1141,16 @@ class ApiMock:
                                        'artifactId': 'test-artifact',
                                        'item': {'date': '2026-12-10', 'time': '10:00', 'title': '주간회의'},
                                        'message': '확인 대기 — 매주 목요일 (총 8회, 첫 날짜 2026-12-10 ~ 2027-01-28) 10:00 주간회의'}
+            if body.get('dept') == 'research' and ('서적' in (body.get('task') or '') or '도서' in (body.get('task') or '')):
+                rep['books'] = [
+                    {'n': 1, 'title': '진보를 위한 주식투자', 'authors': '이광수', 'publisher': '21세기북스', 'price': 19800, 'salesPoint': 57361, 'page': 'https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=379685661'},
+                    {'n': 2, 'title': '주식투자 무작정 따라하기', 'authors': '윤재수', 'publisher': '길벗', 'price': 22500, 'salesPoint': 19215, 'page': 'https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=384735645'},
+                    {'n': 3, 'title': '주식 투자의 기쁨', 'authors': '후지모토 시게루', 'publisher': '다산북스', 'price': 17820, 'salesPoint': 18561, 'page': 'https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=369563884'},
+                    {'n': 4, 'title': '주식투자를 잘한다는 것', 'authors': '육과장', 'publisher': '노티스', 'price': 19800, 'salesPoint': 17027, 'page': 'https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=391172295'},
+                    {'n': 5, 'title': '최고의 주식 최적의 타이밍', 'authors': '윌리엄 J. 오닐', 'publisher': '굿모닝북스', 'price': 17820, 'salesPoint': 15630, 'page': 'https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=17788668'},
+                ]
+                rep['toolsUsed'] = ['search_aladin_books']
+                rep['route'] = 'tool-calling'
             if body.get('dept') == 'review':
                 rep['picks'] = [{'title': '테스트 캠페인 A', 'platform': '레뷰', 'deadline': '2026-12-10', 'dday': 'D-6',
                                  'applyLine': '얼굴은 사진에 담지 않고, 직접 써 본 점만 솔직하게 쓰겠습니다.',
@@ -1915,6 +1929,44 @@ def e2e(url, shot):
         check(page.locator('.idcard').count() > 0, 'E2E 모바일(400px)에서도 후보 카드 표시')
         page.screenshot(path=shot.replace('.png', '_idea_m.png'))
         ok('E2E 후보 패널 모바일(400) 스크린샷', shot.replace('.png', '_idea_m.png'))
+
+        # 11-4) 🎯 목록 항목 선택 → 후속 버튼 → selectedItem 전송 (2026-12-05)
+        page.set_viewport_size({'width': 400, 'height': 884})
+        page.click('#tab-ask')
+        page.click('#pills button:has-text("리서치")')
+        page.wait_for_timeout(250)
+        w0 = mock.write_count
+        page.fill('#taskInput', '주식 관련 서적 인기순으로 5개 찾아 보여줘')
+        page.click('#runBtn')
+        check(wait_pump(page, lambda: page.locator('#reportBox .selrow').count() == 5, 25),
+              'E2E 🎯 도서 5권 → 선택 행 5개', str(page.locator('#reportBox .selrow').count()))
+        check('항목 선택' in text(page, '#reportBox'), 'E2E 🎯 항목 선택 안내')
+        check(page.is_hidden('#selChip') or text(page, '#selChip') == '', 'E2E 선택 전에는 🎯 칩 없음')
+        check('진보를 위한 주식투자' in text(page, '#reportBox .selrow'), 'E2E 선택 행에 책 제목',
+              text(page, '#reportBox .selrow')[:40].replace('\n', ' '))
+        page.locator('#reportBox .selrow').first.click()
+        check(wait_for(lambda: page.locator('#reportBox .sfollow').count() == 1, 8),
+              'E2E 선택한 행 바로 아래 후속 버튼', str(page.locator('#reportBox .sfollow').count()))
+        sf = text(page, '#reportBox .sfollow')
+        check('심화분석' in sf and '리뷰 블로그 5개' in sf and '스튜디오 넘기기' in sf,
+              'E2E 후속 버튼 3개(심화분석·리뷰 블로그·스튜디오)', sf.replace('\n', ' ')[:60])
+        check('진보를 위한 주식투자' in text(page, '#selChip') and '선택' in text(page, '#selChip'),
+              'E2E 입력창 위 🎯 선택 칩', text(page, '#selChip').replace('\n', ' ')[:60])
+        check(page.get_attribute('#reportBox .selrow', 'aria-pressed') == 'true',
+              'E2E 선택 행 aria-pressed=true')
+        page.screenshot(path=shot.replace('.png', '_sel_m.png'))
+        ok('E2E 400px 선택·후속 버튼 스크린샷', shot.replace('.png', '_sel_m.png'))
+        w1 = mock.write_count
+        page.locator('#reportBox .sfollow button:has-text("리뷰 블로그")').first.click()
+        check(wait_pump(page, lambda: mock.write_count > w1, 25), 'E2E 📝 리뷰 블로그 5개 → 즉시 실행',
+              '%d→%d' % (w1, mock.write_count))
+        sel_body = mock.last_selected or {}
+        check(sel_body.get('title') == '진보를 위한 주식투자' and sel_body.get('kind') == 'book',
+              'E2E ★후속 요청에 선택 항목(selectedItem) 동봉', json.dumps(sel_body, ensure_ascii=False)[:80])
+        check(mock.last_dept == 'research' and ('블로그' in (mock.last_task or '')),
+              'E2E 후속 지시 = 리서치팀 · 블로그', (mock.last_task or '')[:50])
+        page.wait_for_timeout(400)
+        check(wait_for(lambda: not page.is_disabled('#runBtn'), 15), 'E2E 후속 실행 완료')
 
         # 11-3) 🔄 새로고침 뒤 말풍선 — 마지막에(다른 화면 상태를 흐트러뜨리지 않게)
         page.reload(wait_until='domcontentloaded')
