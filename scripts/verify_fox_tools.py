@@ -26,6 +26,7 @@ WS = os.path.dirname(ROOT)
 KEY_FILE = os.path.join(WS, '.env.gemini.local')
 OUT = os.path.join(WS, '.nodetmp', 'fox_tools_result.json')
 results = []
+made = []          # 이 검증이 만든 산출물 id — 끝나면 지운다(대표 산출물함 오염 방지)
 
 
 def ok(name, detail=''):
@@ -51,6 +52,9 @@ def post(base, payload, timeout=180):
     with urllib.request.urlopen(req, timeout=timeout) as r:
         j = json.loads(r.read().decode('utf-8'))
     j['_sec'] = round(time.time() - t0, 1)
+    art = (j.get('artifact') or {}).get('id')
+    if art:
+        made.append(art)
     return j
 
 
@@ -169,6 +173,12 @@ def main():
         if '4' in only:
             out['meeting'] = scenario4(base)
     finally:
+        for aid in made:
+            try:
+                post(base, {'action': 'artifact_remove', 'id': aid}, timeout=30)
+                print('CLEAN 산출물 삭제 ' + aid, flush=True)
+            except Exception as e:  # noqa
+                print('CLEAN 실패 ' + aid + ' ' + str(e)[:60], flush=True)
         if srv:
             srv.terminate()
             try:
