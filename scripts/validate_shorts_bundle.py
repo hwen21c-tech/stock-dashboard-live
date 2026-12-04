@@ -446,7 +446,17 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"[SKIP] {s}: 아직 생성된 슬롯이 없습니다.")
                 continue
             title, script_text, model = got
-            results.append(validate(title, s, script_text, model))
+            res = validate(title, s, script_text, model)
+            if s in ("pre", "after"):
+                node = (data.get("slots") or {}).get(s) or {}
+                blog_node = node.get("blog") or {}
+                naver_text = str(blog_node.get("naver") or "").strip()
+                if len(naver_text) < 300:
+                    res.fail(
+                        f"slots.{s}.blog.naver 가 비어 있거나 너무 짧습니다({len(naver_text)}자) — "
+                        "스튜디오 [🟢 네이버 요약본] 버튼을 위해 naver_*.md 내용을 반드시 채워야 합니다."
+                    )
+            results.append(res)
         if not results:
             print("[입력 오류] 검사한 슬롯이 없습니다.")
             return 2
