@@ -344,6 +344,25 @@
       "score": 1
      }
     ]
+   },
+   "17:30": {
+    "mode": "after1",
+    "at": "17:31",
+    "measured": "17:30",
+    "message_id": 135,
+    "generator": "gemini",
+    "chars": 1378,
+    "candidates": [
+     {
+      "code": "005830",
+      "name": "DB손해보험",
+      "am_pct": 0.74,
+      "am_price": 163400.0,
+      "am_value_eok": 34.68,
+      "total_value_eok": 515.53,
+      "score": 6
+     }
+    ]
    }
   }
  }
