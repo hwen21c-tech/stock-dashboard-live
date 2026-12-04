@@ -3475,6 +3475,7 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
             <button class="btn small" id="copyFoxBtn" type="button" title="본문 서식 + 본문에 배치된 여우 스티커 이미지까지 한 번에 복사합니다(네이버 에디터용)">📋 글+이모티콘 복사</button>
             <button class="btn small naver" id="naverSummaryBtn" type="button" title="피클이 오늘 시간대별로 써 둔 네이버 요약본(data/content_auto_latest.json → blog.naver)을 제목·본문·태그까지 이 화면에 불러옵니다 — 바로 [📋 네이버 서식 복사]를 누르면 됩니다">🟢 네이버 요약본</button>
             <button class="btn small primary" id="naverFmtBtn" type="button" title="마크다운 기호 없이 소제목(h2·h3)·굵게·표·구분선이 살아 있는 HTML로 복사하고, 붙여넣을 곳이 서식을 못 받으면 깨끗한 텍스트로 떨어집니다">📋 네이버 서식 복사</button>
+            <button class="btn small" id="plainCopyBtn" type="button" title="서식 없이 본문 전체를 순수 텍스트로 복사합니다 — 네이버 모바일 스마트에디터가 서식(HTML) 붙여넣기를 막거나 일부만 들어갈 때 쓰세요. 마크다운 기호(##·**·==·>)를 걷어 내고 이모지는 그대로 둡니다">📋 텍스트만 복사</button>
             <button class="btn small" id="todayPhotosBtn" type="button" title="오늘 장전 원고에 쓰는 사진 3장(여우 대표사진 740×486 · 수급 그래프 · 섹터 그래프)을 한 번에 내려받습니다 — 네이버·티스토리 에디터에 바로 올리세요">📥 오늘 사진 3장 받기</button>
             <button class="btn small ghost" id="whitePrevBtn2" type="button" aria-pressed="false" title="흰 종이(네이버 블로그) 배경에서 본문이 어떻게 보이는지 바로 확인합니다">📄 흰종이 미리보기</button>
             <button class="btn small primary" id="blogToShortsBtn" type="button" title="이 글을 50초 5컷 쇼츠 대본으로 바꿔 복사하고, 📱 쇼츠 탭 대본 칸과 🎬 웹 영상 생성기에 바로 넣습니다">📱 쇼츠로</button>
@@ -11614,19 +11615,68 @@ var CSVoice = (function () {
       } catch (e) { s = s.replace(/>\n+</g, '><'); }
       return s.replace(/^\s+|\s+$/g, '');
     }
+    /* 🚫 이모지 안전 모드(2026-12-04, 사용자 제보 스크린샷) — 네이버 모바일 스마트에디터(blog.naver.com)는
+       text/html 안의 '4바이트 이모지'(UTF-16 서로게이트 페어 🦊·📌·💡…)를 만나면 그 자리에 깨진 이미지 틀 하나를
+       넣고 **그 뒤 본문을 통째로 버린다**. 그래서 붙여넣으면 이모티콘 하나만 들어가고 나머지가 사라졌다.
+       → 화면(outText·outWhite)에는 이모지를 그대로 보여 주고, **클립보드로 나가는 네이버용 HTML 에서만**
+         이모지를 글자 기호([폭스]·[참고]…)로 바꾸고 남은 서로게이트·결합 문자를 지운다. 소제목·굵게·표·인용구는 그대로다. */
+    var EMOJI_WORDS = [
+      ['🦊', '[폭스]'], ['📌', '[참고]'], ['💡', '[예시]'], ['📊', '[지표]'], ['✅', '[체크]'], ['⚠️', '[주의]'], ['⚠', '[주의]'],
+      ['📺', '[영상]'], ['🎬', '[영상]'], ['📷', '[사진]'], ['📸', '[사진]'], ['📚', '[책]'], ['🎯', '[목표]'], ['💰', '[머니]'],
+      ['🚦', '[신호]'], ['📅', '[일정]'], ['🧾', '[요약]'], ['🛡️', '[생존]'], ['🛡', '[생존]'], ['🟢', '[호전]'], ['🟡', '[중립]'],
+      ['🔴', '[경계]'], ['🔄', '[갱신]'], ['🏷️', '[태그]'], ['🏷', '[태그]'], ['📥', '[받기]'], ['🖼️', '[이미지]'], ['🖼', '[이미지]'],
+      ['🔍', '[검색]'], ['🎨', '[그림]'], ['📝', '[메모]'], ['🔔', '[알림]'], ['🚀', '[발행]'], ['🔗', '[링크]'], ['📈', '[상승]'],
+      ['📉', '[하락]'], ['⭐', '[중요]'], ['✨', '[반짝]'], ['💬', '[말]'], ['📢', '[공지]'], ['🙂', ''], ['😀', ''], ['▶️', '▶']
+    ];
+    function emojiSafe(html){
+      var s = String(html == null ? '' : html);
+      /* [🦊 여우 이미지 자리] · [📷 사진 자리] 처럼 대괄호 안에 든 자리표시는 대괄호가 겹치지 않게 먼저 바꾼다 */
+      s = s.replace(/\[\s*🦊\s*([^\]]*)\]/g, function(_, t){ return '[폭스 ' + String(t).replace(/^\s+|\s+$/g, '') + ']'; });
+      s = s.replace(/\[\s*(?:📷|📸)\s*([^\]]*)\]/g, function(_, t){ return '[사진 ' + String(t).replace(/^\s+|\s+$/g, '') + ']'; });
+      /* [📊 핵심 요약] 처럼 대괄호 안에 든 이모지는 대괄호가 겹치지 않게 '['+글자 로 먼저 바꾼다 */
+      EMOJI_WORDS.forEach(function(p){
+        var w = p[1].replace(/^\[|\]$/g, '');
+        if (w && p[0].length > 1) s = s.split('[' + p[0]).join('[' + w);
+      });
+      EMOJI_WORDS.forEach(function(p){ if (s.indexOf(p[0]) >= 0) s = s.split(p[0]).join(p[1]); });
+      s = s.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '');   /* 남은 4바이트 이모지(서로게이트 페어) */
+      s = s.replace(/[\uFE0E\uFE0F\u200D\u20E3]/g, '');       /* 변형 선택자 · ZWJ · 키캡 */
+      s = s.replace(/>\s+</g, '><');
+      return s;
+    }
+    /* 🧼 네이버 붙여넣기 호환 정리 — <img>·<svg>·background-image 와 비표준 속성(role·aria-*·data-*·class·id·on*)
+       은 스마트에디터가 거부하거나 '깨진 이미지 틀'로 바꿔 넣는다. 모양은 전부 인라인 style 이라 지워도 그대로다. */
+    function naverTidy(html){
+      var s = String(html == null ? '' : html);
+      s = s.replace(/<picture\b[\s\S]*?<\/picture>/gi, '')
+           .replace(/<svg\b[\s\S]*?<\/svg>/gi, '')
+           .replace(/<img\b[^>]*>/gi, '')
+           .replace(/<(script|style|iframe|object|embed|video|audio)\b[\s\S]*?<\/\1>/gi, '');
+      s = s.replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+      s = s.replace(/\s+(?:role|contenteditable|spellcheck|draggable|tabindex|class|id|aria-[a-z-]+|data-[a-z0-9-]+)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+      s = s.replace(/url\(\s*['"]?[^)]*['"]?\s*\)/gi, 'none');
+      return s;
+    }
     function copyRich(md, okMsg, flavor){
       flavor = flavor === 'tistory' ? 'tistory' : 'naver';
-      /* 📋 복사본에는 <img> 를 절대 넣지 않는다 — 외부 이미지가 섞이면 네이버 스마트에디터가 글 등록(발행)을 막는다.
-         마지막에 한 번 더 걷어 내 어떤 경로로 남은 이미지도 클립보드로 나가지 않게 한다. */
+      /* 📋 복사본에는 <img> 를 절대 넣지 않는다 — 외부 이미지가 섞이면 네이버 스마트에디터가 글 등록(발행)을 막는다. */
       var inner = pasteHtmlOf(mdToHtml(md, flavor, { copy: true }).replace(/<img\b[^>]*>/gi, ''));
       /* 바깥 <div> 래퍼 없이 블록만 넘긴다(윗줄 글꼴은 각 블록이 이미 인라인으로 갖고 있다) */
       var html = inner + pasteHtmlOf(ytBlock(flavor));
       var plain = mdToPlain(md);
-      var DEMOTE = '서식 복사가 차단되어 일반 텍스트로 복사했습니다.';
-      function done(msg){ toast(msg || okMsg || '네이버 서식(HTML)으로 복사했습니다. 스마트에디터에 바로 붙여넣으세요.'); }
-      /* 1️⃣ 화면에 실제로 그려진 DOM 을 선택해 execCommand('copy') — 삼성 브라우저는 ClipboardItem(text/html)을
-         네이버 에디터에 넘길 때 첫 이모지 뒤를 끊는다. 렌더링된 선택 복사는 그 경로를 거치지 않는다.
-         (display:none·화면 밖 -9999px 이 아니라 화면 안에 투명하게 그려야 삼성 브라우저가 확실히 복사한다) */
+      /* 네이버용만: 이모지 → 글자 기호, <img>·<svg>·비표준 속성 제거 (위 주석 참고) */
+      if (flavor === 'naver') html = naverTidy(pasteHtmlOf(emojiSafe(html)));
+      var DEMOTE = '서식이 막혀 일반 텍스트로 복사했습니다 — 스마트에디터에 붙여넣으세요.';
+      var okBase = okMsg || (flavor === 'naver'
+        ? '📋 네이버 서식으로 복사했습니다 — 소제목·굵게·표·구분선 그대로, 스마트에디터에 붙여넣으세요.'
+        : '📋 티스토리 서식으로 복사했습니다 — 에디터에 붙여넣으세요.');
+      function done(msg){
+        toast(msg == null ? (flavor === 'naver' ? '이모지 잘림 방지 적용 ✓ ' + okBase : okBase) : msg);
+      }
+      /* 1️⃣ 화면에 실제로 그려진 DOM 을 선택해 execCommand('copy')
+         · 예전처럼 z-index:-1·pointer-events:none 이면 삼성 인터넷이 '보이지 않는 상자'로 보고 빈 선택을 복사하고도
+           true 를 돌려줬다(토스트만 뜨고 붙여넣기는 비어 있음). 화면 맨 위(9999)에 1% 투명도로 잠깐 올리고
+           focus 한 뒤 복사하고 즉시 걷어 낸다. */
       function domCopy(){
         var ok = false, host = null, sel = null;
         try {
@@ -11634,10 +11684,11 @@ var CSVoice = (function () {
           host.setAttribute('contenteditable', 'true');
           host.setAttribute('aria-hidden', 'true');
           host.style.cssText = 'position:fixed;left:0;top:0;width:min(100vw,720px);max-height:60vh;overflow:hidden;' +
-            'opacity:0.01;z-index:-1;pointer-events:none;background-color:#ffffff;color:#1f2937;' +
+            'opacity:0.01;z-index:9999;pointer-events:auto;background-color:#ffffff;color:#1f2937;' +
             'font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic","맑은 고딕",sans-serif;font-size:14px;line-height:1.85';
           host.innerHTML = html;
           document.body.appendChild(host);
+          try { host.focus({ preventScroll: true }); } catch (e0) { try { host.focus(); } catch (e1) {} }
           var rng = document.createRange();
           rng.selectNodeContents(host);
           sel = window.getSelection();
@@ -11648,21 +11699,129 @@ var CSVoice = (function () {
         try { if (host && host.parentNode) host.parentNode.removeChild(host); } catch(e){}
         return !!ok;
       }
-      function plainCopy(){ copyText(plain, DEMOTE); }
-      if (domCopy()){ done(); return; }
-      /* 2️⃣ execCommand 가 막힌 브라우저 — ClipboardItem(text/html + text/plain) */
-      try {
-        if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write){
-          var blobHtml = new Blob([html], { type: 'text/html' });
-          var blobText = new Blob([plain], { type: 'text/plain' });
-          navigator.clipboard.write([new ClipboardItem({ 'text/html': blobHtml, 'text/plain': blobText })])
-            .then(function(){ done(); }).catch(plainCopy);
+      /* 2️⃣ ClipboardItem(text/html + text/plain) — promise 가 실제로 성공했을 때만 성공으로 친다 */
+      function clipboardItemCopy(){
+        return new Promise(function(resolve){
+          try {
+            if (!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem)){ resolve(false); return; }
+            var blobHtml = new Blob([html], { type: 'text/html' });
+            var blobText = new Blob([plain], { type: 'text/plain' });
+            navigator.clipboard.write([new ClipboardItem({ 'text/html': blobHtml, 'text/plain': blobText })])
+              .then(function(){ resolve(true); }).catch(function(){ resolve(false); });
+          } catch(e){ resolve(false); }
+        });
+      }
+      /* 3️⃣ 순수 텍스트만이라도 확실히 — 서식이 막힌 환경의 마지막 그물 */
+      function plainWrite(){
+        return new Promise(function(resolve){
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText){
+              navigator.clipboard.writeText(plain).then(function(){ resolve(true); }).catch(function(){ resolve(false); });
+              return;
+            }
+          } catch(e){}
+          resolve(false);
+        });
+      }
+      function legacyPlain(){
+        var ok = false, ta = null;
+        try {
+          ta = document.createElement('textarea');
+          ta.value = plain;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;z-index:9999';
+          document.body.appendChild(ta);
+          ta.focus(); ta.select();
+          try { ta.setSelectionRange(0, plain.length); } catch(e0){}
+          ok = document.execCommand('copy');
+        } catch(e){ ok = false; }
+        try { if (ta && ta.parentNode) ta.parentNode.removeChild(ta); } catch(e){}
+        return !!ok;
+      }
+      /* domCopy 가 true 를 돌려줘도 빈 복사일 수 있다 — 'clipboard-read' 권한이 이미 허용된 경우에만
+         (권한 팝업을 새로 띄우지 않는다) 실제 클립보드를 읽어 채워졌는지 확인한다. 확인 불가면 성공으로 본다. */
+      function verifyFilled(){
+        return new Promise(function(resolve){
+          try {
+            if (!(navigator.clipboard && navigator.clipboard.read && navigator.permissions && navigator.permissions.query)){ resolve(true); return; }
+            navigator.permissions.query({ name: 'clipboard-read' }).then(function(st){
+              if (!st || st.state !== 'granted'){ resolve(true); return; }
+              navigator.clipboard.read().then(function(items){
+                var hit = false, settled = false;
+                (items || []).forEach(function(it){
+                  if (settled || hit || !it || !it.types || it.types.indexOf('text/plain') < 0) return;
+                  hit = true;
+                  it.getType('text/plain').then(function(b){ return b.text(); })
+                    .then(function(t2){ settled = true; resolve(String(t2 || '').trim().length > 0); })
+                    .catch(function(){ settled = true; resolve(false); });
+                });
+                setTimeout(function(){ if (!settled) resolve(false); }, 900);
+              }).catch(function(){ resolve(true); });
+            }).catch(function(){ resolve(true); });
+          } catch(e){ resolve(true); }
+        });
+      }
+      /* 브라우저별 순서 — 삼성 인터넷은 화면 선택 복사가 네이버에 가장 잘 붙고,
+         안드로이드 크롬·일반 브라우저는 ClipboardItem 이 가장 정확하다(실패를 promise 로 알려 준다). */
+      var isSamsung = false;
+      try { isSamsung = /SamsungBrowser/i.test(String(navigator.userAgent || '')); } catch(e){}
+      var chain = isSamsung
+        ? [{ run: function(){ return domCopy() ? verifyFilled() : false; } },
+           { run: clipboardItemCopy },
+           { run: plainWrite, plain: true },
+           { run: legacyPlain, plain: true }]
+        : [{ run: clipboardItemCopy },
+           { run: function(){ return domCopy() ? verifyFilled() : false; } },
+           { run: plainWrite, plain: true },
+           { run: legacyPlain, plain: true }];
+      var idx = 0;
+      function next(){
+        if (idx >= chain.length){
+          toast('복사가 차단되었습니다 — [📋 텍스트만 복사]를 누르거나, [📑 한 번에 전체 선택·복사]로 본문을 선택한 뒤 화면의 [복사]를 눌러 주세요.', 7000);
           return;
         }
-      } catch(e){}
-      plainCopy();
+        var step = chain[idx++], out;
+        try { out = step.run(); } catch(e){ out = false; }
+        Promise.resolve(out).then(function(ok){
+          if (ok){ done(step.plain ? DEMOTE : null); return; }
+          next();
+        });
+      }
+      next();
     }
-    return { mdToHtml: mdToHtml, mdToPlain: mdToPlain, copyRich: copyRich, ytBoxHtml: ytBoxHtml, ytBlock: ytBlock, ytOn: ytOn };
+    /* 📋 텍스트만 복사(2026-12-04) — 서식(HTML) 붙여넣기를 막는 에디터(네이버 모바일 스마트에디터)용.
+       마크다운 기호(##·**·==·>)를 걷어 낸 순수 text/plain 이라 이모지가 있어도 잘리지 않는다. */
+    function copyPlain(md, okMsg){
+      var plain = mdToPlain(md);
+      var ok = okMsg || '📋 텍스트만 복사했습니다 — 마크다운 기호를 걷어 낸 본문 전체입니다. 스마트에디터에 붙여넣으세요.';
+      function legacy(){
+        var done2 = false, ta = null;
+        try {
+          ta = document.createElement('textarea');
+          ta.value = plain;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;z-index:9999';
+          document.body.appendChild(ta);
+          ta.focus(); ta.select();
+          try { ta.setSelectionRange(0, plain.length); } catch(e0){}
+          done2 = document.execCommand('copy');
+        } catch(e){ done2 = false; }
+        try { if (ta && ta.parentNode) ta.parentNode.removeChild(ta); } catch(e){}
+        if (done2) toast(ok);
+        else toast('복사가 차단되었습니다 — [📑 한 번에 전체 선택·복사]로 본문을 선택한 뒤 화면의 [복사]를 눌러 주세요.', 7000);
+      }
+      return new Promise(function(resolve){
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText){
+            navigator.clipboard.writeText(plain).then(function(){ toast(ok); resolve(true); })
+              .catch(function(){ legacy(); resolve(false); });
+            return;
+          }
+        } catch(e){}
+        legacy(); resolve(false);
+      });
+    }
+    return { mdToHtml: mdToHtml, mdToPlain: mdToPlain, copyRich: copyRich, copyPlain: copyPlain, emojiSafe: emojiSafe, naverTidy: naverTidy, pasteHtmlOf: pasteHtmlOf, ytBoxHtml: ytBoxHtml, ytBlock: ytBlock, ytOn: ytOn };
   })();
   try { window.CS_RICH = RICH; } catch(e){}
   /* 검증용 — 자가진단이 읽는 제목·주제 상태를 테스트에서 직접 세팅할 수 있게 공개한다 */
@@ -11761,21 +11920,43 @@ var CSVoice = (function () {
       e.preventDefault();
       var body = document.getElementById('outWhiteBody');
       if (!body){ toast('복사할 본문이 없습니다 — 먼저 본문을 만들어 주세요.'); return; }
-      var sel = window.getSelection(), rng = document.createRange();
-      var ok = false;
-      try {
-        rng.selectNodeContents(body);
-        sel.removeAllRanges(); sel.addRange(rng);
-        ok = document.execCommand('copy');
-      } catch (e0) { ok = false; }
-      if (ok){
-        try { sel.removeAllRanges(); } catch (e1) {}
-        btn.textContent = '📑 복사됨 ✓';
-        setTimeout(function(){ btn.textContent = '📑 한 번에 전체 선택·복사'; }, 2400);
-        toast('📑 흰종이 본문을 서식째 복사했습니다 — 네이버 스마트에디터에 붙여넣으세요.');
-      } else {
-        toast('📑 본문을 전체 선택했습니다 — 화면에 뜬 [복사] 버튼을 한 번만 눌러 주세요.', 5400);
+      function mark(){ btn.textContent = '📑 복사됨 ✓'; setTimeout(function(){ btn.textContent = '📑 한 번에 전체 선택·복사'; }, 2400); }
+      /* 2️⃣ 자동 복사가 막힌 경우 — 본문을 그대로 선택해 두고 화면의 [복사] 팝업을 쓰게 한다 */
+      function selectAndCopy(){
+        var sel = window.getSelection(), rng = document.createRange(), ok = false;
+        try {
+          rng.selectNodeContents(body);
+          sel.removeAllRanges(); sel.addRange(rng);
+          ok = document.execCommand('copy');
+        } catch (e0) { ok = false; }
+        if (ok){
+          try { sel.removeAllRanges(); } catch (e1) {}
+          mark();
+          toast('📑 흰종이 본문을 서식째 복사했습니다 — 스마트에디터에 붙여넣으세요.');
+        } else {
+          toast('📑 본문을 전체 선택했습니다 — 화면에 뜬 [복사] 버튼을 한 번만 눌러 주세요.', 5400);
+        }
       }
+      /* 1️⃣ ClipboardItem — 다른 창에 붙여넣을 HTML 은 이모지를 걷어 낸 네이버 안전본 + 순수 텍스트.
+         promise 가 실제로 성공했을 때만 '복사됨'을 띄운다(예전에는 빈 복사에도 성공 토스트가 떴다). */
+      try {
+        var R = window.CS_RICH || {}, txt0 = currentDraftText();
+        if (R.mdToHtml && R.pasteHtmlOf && navigator.clipboard && navigator.clipboard.write && window.ClipboardItem){
+          var h = R.pasteHtmlOf(R.mdToHtml(txt0, 'naver', { copy: true })) + R.pasteHtmlOf(R.ytBlock ? R.ytBlock('naver') : '');
+          if (R.emojiSafe) h = R.emojiSafe(h);
+          if (R.naverTidy) h = R.naverTidy(R.pasteHtmlOf(h));
+          var p = R.mdToPlain ? R.mdToPlain(txt0) : String(body.innerText || '');
+          navigator.clipboard.write([new ClipboardItem({
+            'text/html': new Blob([h], { type: 'text/html' }),
+            'text/plain': new Blob([p], { type: 'text/plain' })
+          })]).then(function(){
+            mark();
+            toast('📑 흰종이 본문을 서식째 복사했습니다(이모지 잘림 방지 적용 ✓) — 스마트에디터에 붙여넣으세요.');
+          }).catch(selectAndCopy);
+          return;
+        }
+      } catch (e2) {}
+      selectAndCopy();
     });
     var t = $('#outText');
     if (t && window.MutationObserver){
@@ -37529,9 +37710,20 @@ var CSVoice = (function () {
     var clean = txt.replace(/^[ \t]*\[📸[^\]]*\][ \t]*$/gm, '').replace(/[ \t]*\[📸[^\]]*\][ \t]*/g, ' ');
     if (window.CS_RICH && window.CS_RICH.copyRich) {
       window.CS_RICH.copyRich(clean, '📋 네이버 서식으로 복사했습니다 — 소제목·굵게·표·구분선이 살아 있습니다. 스마트에디터에 붙여넣으세요(서식이 막히면 깨끗한 텍스트로 복사됩니다).', 'naver');
-      say('📋 네이버 서식(HTML + 깨끗한 텍스트)으로 복사했습니다.');
     } else {
       say('서식 복사 도구를 찾지 못했습니다 — [평문 복사]를 써 주세요.');
+    }
+  });
+  /* 📋 텍스트만 복사 — 네이버 모바일 스마트에디터가 text/html 을 거부할 때 쓰는 순수 텍스트 복사(2026-12-04) */
+  var pc = document.getElementById('plainCopyBtn');
+  if (pc) pc.addEventListener('click', function () {
+    if (pc.disabled) return;
+    var txt0 = draftText();
+    if (!txt0 || !txt0.trim()) { say('먼저 본문을 만들어 주세요.'); return; }
+    if (window.CS_RICH && window.CS_RICH.copyPlain) {
+      window.CS_RICH.copyPlain(txt0, '📋 텍스트만 복사했습니다 — 마크다운 기호(##·**·==·>)를 걷어 낸 본문 전체·이모지 그대로입니다. 스마트에디터에 붙여넣으세요.');
+    } else {
+      say('복사 도구를 찾지 못했습니다 — [평문 복사]를 써 주세요.');
     }
   });
   var w2 = document.getElementById('whitePrevBtn2');
