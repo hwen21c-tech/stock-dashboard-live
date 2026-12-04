@@ -322,6 +322,79 @@ async function caseSecretary() {
   }));
 }
 
+/* ── 5) ⏳ 일정 등록 대기 → 원클릭 실제 등록(apply_pending) ──
+ *   · 예전 산출물(pendingPayload 없음)을 request 문장에서 되살려 대시보드 8건 + 구글 캘린더 8건으로 넣는다.
+ *   · 같은 버튼을 다시 눌러도 중복으로 넣지 않는다(already).
+ *   · dry 미리보기는 pendingPayload 를 산출물에 통째로 남긴다.
+ */
+async function caseApply() {
+  const LEGACY = {
+    id: 'amx8c6ze95n6z', dept: 'secretary', kind: '비서 브리핑', status: 'approved',
+    title: '중점과제 보고 회의 일정 등록 요청 결과', headline: '매주 목요일 중점과제 보고 회의 등록 대기 중입니다.',
+    at: '2026-12-04T02:00:37.809Z', cat: 'secretary', catLabel: '🗓️ 비서',
+    request: '매주 목요일 14:00~16:00 중점과제 보고 회의 넣어줘\n회의내용은 14:00 최고 성능 셀 과제 점검, 15:00 저원가 셀 점검 이야',
+  };
+  const OTHER = {
+    id: 'other1', dept: 'content', kind: '블로그 원고 1편', status: 'pending', at: '2026-12-04T01:00:00.000Z',
+    title: '블로그 초안', headline: '테스트', request: '블로그 써줘',
+  };
+  const store = {
+    fox_company_artifacts_v1: { code: 'fox_company_artifacts_v1', data: { v: 1, items: [LEGACY, OTHER] }, updated_at: '2026-12-04T02:00:00.000Z' },
+    work_dashboard_v3: WORK_ROW(),
+  };
+  const puts = [];
+  const bridgeBodies = [];
+  global.fetch = async (url, opts) => {
+    const u = String(url);
+    if (u.indexOf('/rest/v1/family_sync') >= 0) {
+      if (opts && opts.method === 'POST' && typeof opts.body === 'string') {
+        const row = JSON.parse(opts.body)[0];
+        store[row.code] = { code: row.code, data: row.data, updated_at: row.updated_at };
+        puts.push(row.code);
+        return jsonRes([]);
+      }
+      const code = decodeURIComponent((u.match(/code=eq\.([^&]*)/) || [])[1] || '');
+      return jsonRes(store[code] ? [store[code]] : []);
+    }
+    if (u.indexOf('bridge.test') >= 0) {
+      bridgeBodies.push(JSON.parse(opts.body));
+      return jsonRes({ ok: true, id: 'g' + bridgeBodies.length });
+    }
+    return notFound();
+  };
+  const mod = require(MOD);
+  const derived = mod.derivePendingPayload(LEGACY);
+  const viewBefore = mod.artifactViewOf(LEGACY);
+  const noPayloadArt = mod.derivePendingPayload(OTHER);
+  const dryAdded = { ok: true, dry: true, kind: 'event', repeatWeekly: true, weekday: 4, count: 8,
+    dates: derived.dates, time: '14:00', time2: '16:00', title: '중점과제 보고 회의', memo: '회의내용',
+    item: { date: '2026-12-10', time: '14:00', time2: '16:00', title: '중점과제 보고 회의', memo: '회의내용' } };
+  const pl = mod.pendingPayloadOf(dryAdded, LEGACY.request, { action: 'add_event', title: '중점과제 보고 회의', time: '14:00' });
+  /* ① 실제 등록 — 대시보드 8건 + 구글 캘린더 8건 */
+  const r1 = await runWrite(mod, { action: 'apply_pending', id: 'amx8c6ze95n6z',
+    googleBridgeUrl: 'https://bridge.test/exec', googleBridgeKey: 'k' }, false);
+  const doc1 = JSON.parse(store.work_dashboard_v3.data.j || '{}');
+  const art1 = (store.fox_company_artifacts_v1.data.items || []).filter((x) => x.id === 'amx8c6ze95n6z')[0] || {};
+  const puts1 = puts.slice();
+  /* ② 같은 버튼 다시 — 중복으로 넣지 않는다 */
+  const r2 = await runWrite(mod, { action: 'apply_pending', id: 'amx8c6ze95n6z',
+    googleBridgeUrl: 'https://bridge.test/exec', googleBridgeKey: 'k' }, false);
+  const doc2 = JSON.parse(store.work_dashboard_v3.data.j || '{}');
+  /* ③ 등록 값이 없는 일반 산출물 — 정직하게 거절 */
+  const r3 = await runWrite(mod, { action: 'apply_pending', id: 'other1' }, false);
+  console.log(JSON.stringify({
+    derived: derived, viewBefore: { canApply: !!viewBefore.canApply, hasPayload: !!viewBefore.pendingPayload },
+    noPayloadArt: noPayloadArt, payloadOf: pl,
+    r1: { ok: r1.ok, applied: !!r1.applied, message: r1.message, google: r1.google, count: r1.inserted && r1.inserted.inserted },
+    ev: doc1.ev.map((e) => ({ date: e.date, time: e.time, time2: e.time2, title: e.title, memo: e.memo, src: e.src })),
+    art1: { status: art1.status, kind: art1.kind, appliedAt: !!art1.appliedAt, dates: (art1.pendingPayload || {}).dates || [] },
+    artStatus: art1.status, artKind: art1.kind, artDates: (art1.pendingPayload || {}).dates || [],
+    puts1: puts1, r2: { ok: r2.ok, already: !!r2.already, message: r2.message }, evAfter: doc2.ev.length,
+    r3: { ok: r3.ok, error: r3.error },
+    bridgeBodies: bridgeBodies.map((b) => ({ title: b.title, start: b.start, end: b.end })),
+  }));
+}
+
 (async () => {
   const which = process.argv[2] || 'research';
   try {
@@ -329,6 +402,7 @@ async function caseSecretary() {
     else if (which === 'review') await caseReview();
     else if (which === 'topics') await caseTopics();
     else if (which === 'secretary') await caseSecretary();
+    else if (which === 'apply') await caseApply();
     else { console.error('unknown case: ' + which); process.exit(2); }
   } catch (e) {
     console.error('CASE_ERROR ' + (e && e.stack ? e.stack : e));

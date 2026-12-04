@@ -114,7 +114,8 @@
     boxFilter: 'all', boxQ: '', votes: {}, batch: null, routine: null, routineRun: null, handoff: null,
     rvAuto: false,
     /* 2단계(2026-12-05) — 🧠 기억 메모 · ⏳ 결재함 · 🔁 연쇄 루틴 */
-    memo: {}, inbox: [], inboxN: null, inboxAt: '', modalKind: '', routines: [], routinePresets: []
+    memo: {}, inbox: [], inboxN: null, inboxAt: '', modalKind: '', routines: [], routinePresets: [],
+    lastArt: {}
   };
   DEPTS.forEach(function (d) { state.status[d.key] = 'idle'; state.busy[d.key] = false; });
 
@@ -171,6 +172,41 @@
     var base = map[r.error] || r.error || '알 수 없는 오류';
     var d = String(r.errorDetail || r.message || '').replace(/\s+/g, ' ').trim();
     return d ? base + ' — ' + (d.length > 110 ? d.slice(0, 108) + '…' : d) : base;
+  }
+
+  /* ── ⏳ 일정 등록 대기 산출물 — pendingPayload 가 있으면 [✅ 지금 대시보드·캘린더에 넣기] ── */
+  function artApplied(a) { return !!(a && (a.appliedAt || a.status === 'applied')); }
+  function artReady(a) { return !!(a && a.pendingPayload && !artApplied(a)); }
+  function artPending(a) { return !!(a && (a.status === 'pending' || artReady(a))); }
+  function pendingArts() { return (state.artifacts || []).filter(artPending); }
+  function artBadge(a) {
+    if (artApplied(a)) return { cls: 'ok', txt: '✅ 실제 저장 완료' };
+    if (artReady(a)) return { cls: 'warn', txt: '⏳ 등록 대기' };
+    if (a && a.status === 'pending') return { cls: 'warn', txt: '⏳ 결재 대기' };
+    return { cls: 'ok', txt: '✅ 승인' };
+  }
+  function payloadLine(pl) {
+    if (!pl) return '';
+    if (pl.repeatWeekly) return '🔁 매주 ' + (WD_KO[pl.weekday] || '') + '요일 · 총 ' + (pl.count || (pl.dates || []).length) + '회 (' + (pl.dates && pl.dates[0] || '') + ' ~ ' + (pl.dates && pl.dates[pl.dates.length - 1] || '') + ')' + (pl.time ? ' · ' + pl.time + (pl.time2 ? '~' + pl.time2 : '') : '');
+    return (pl.kind === 'todo' ? '📌 할 일 · ' : '🗓️ ') + (pl.date || '날짜 미정') + ' ' + (pl.time || '시간 미정') + (pl.time2 ? '~' + pl.time2 : '') + ' · ' + (pl.title || '');
+  }
+  function applyArtifact(a, btn, onDone) {
+    if (!a || !a.id) return;
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ 넣는 중…'; }
+    log('req', '실제 등록 — ' + String(a.title || a.id).slice(0, 40));
+    post({ action: 'apply_pending', id: a.id }, 90000).then(function (r) {
+      if (r && r.ok) {
+        toast(r.message || '업무 대시보드·캘린더에 넣었습니다.', '✅');
+        log('ok', '실제 저장 완료 — ' + (r.inserted && r.inserted.message ? r.inserted.message : (r.message || a.id)) + (r.google && r.google.ok ? ' · 구글 캘린더 ' + r.google.added + '건' : ''));
+        if (onDone) onDone(r);
+        loadArtifacts(); loadMorning(true); refreshInbox(true);
+        if (state.bubble) renderBubbleWin();
+      } else {
+        if (btn) { btn.disabled = false; btn.textContent = '✅ 지금 대시보드·캘린더에 넣기'; }
+        toast(errText(r), '⚠️');
+        log('err', '실제 등록 실패 — ' + errText(r));
+      }
+    });
   }
 
   var toastTimer = null;
@@ -1404,10 +1440,20 @@
     var fresh = !job || resultJob === job;
     var head = fresh ? (state.lastResult[key] || (rep && (rep.headline || rep.title)) || '') : '';
     var err = state.lastError[key] || '';
-    var pend = (state.artifacts || []).filter(function (a) { return a.dept === key && a.status === 'pending'; }).length;
+    var pend = (state.artifacts || []).filter(function (a) { return a.dept === key && artPending(a); }).length;
     var stTxt = st === 'work' ? (RUN_LABEL[key] || '작업 중') : st === 'appr' ? '⏳ 승인 대기' : st === 'bad' ? '⚠️ 오류' : st === 'done' ? '✅ 완료' : '대기 중';
-    return { d: d, st: st, stTxt: stTxt, lastTask: lastTask, head: head, err: err, pend: pend,
-      job: job, resultJob: resultJob, resultAt: fresh ? (state.resultAt[key] || 0) : 0, taskAt: state.lastTaskAt[key] || 0 };
+    /* 🔄 새로고침 뒤에도 Supabase(artifacts)의 최근 산출물을 말풍선에 보여준다 */
+    var art = (state.lastArt && state.lastArt[key]) || null;
+    var artLine = '', artSt = '', artAt = 0;
+    if (!head && st !== 'work' && art) {
+      artLine = String(art.headline || art.title || '').slice(0, 120);
+      var ab = artBadge(art);
+      artSt = ab.txt;
+      artAt = Date.parse(art.at) || 0;
+    }
+    var taskLine = lastTask || (art && art.request ? String(art.request).split('\n')[0].slice(0, 90) : '');
+    return { d: d, st: st, stTxt: stTxt, lastTask: taskLine, head: head, artLine: artLine, artSt: artSt, artAt: artAt, art: art, err: err, pend: pend,
+      job: job, resultJob: resultJob, resultAt: fresh ? (state.resultAt[key] || artAt || 0) : 0, taskAt: state.lastTaskAt[key] || (art ? Date.parse(art.at) || 0 : 0) };
   }
 
   function hhmm(ms) {
@@ -1439,6 +1485,7 @@
     // 작업 중(work)에는 옛 응답(o.head)보다 '작업 중'이 먼저다 — 회귀 방지의 핵심 순서
     else if (o.st === 'work') h += '<div class="bw-row"><span class="bw-k">응답</span><span class="bw-v bw-mut" id="bwReply">' + esc('⏳ 작업 중… 결과가 나오면 여기에 바로 표시됩니다.') + '</span></div>';
     else if (o.head) h += '<div class="bw-row"><span class="bw-k">응답</span><span class="bw-v" id="bwReply">' + esc(o.head) + '</span></div>';
+    else if (o.artLine) h += '<div class="bw-row"><span class="bw-k">최근</span><span class="bw-v" id="bwReply">' + esc(o.artLine) + (o.artSt ? ' · ' + esc(o.artSt) : '') + '</span></div>';
     else h += '<div class="bw-row"><span class="bw-k">응답</span><span class="bw-v bw-mut" id="bwReply">' + esc('아직 결과 없음') + '</span></div>';
     if (o.pend) h += '<div class="bw-row"><span class="bw-k">결재</span><span class="bw-v bw-warn">⏳ 결재 대기 ' + o.pend + '건</span></div>';
     h += '<button type="button" class="bw-go" id="bwGo">이 직원에게 지시하기 →</button>';
@@ -1678,7 +1725,7 @@
       else if (s === 'bad') bad++;
       else if (s !== 'appr') idle++;
     });
-    var appr = (state.artifacts || []).filter(function (a) { return a.status === 'pending'; }).length;
+    var appr = pendingArts().length;
     var inboxN = (typeof state.inboxN === 'number') ? state.inboxN : appr;
     var errs = errorItems();
     $('cWork').textContent = work;
@@ -1911,20 +1958,21 @@
         badge.style.cssText = 'display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px';
         gate.appendChild(badge);
         var line = r.inserted.repeatWeekly
-          ? '🔁 매주 ' + (WD_KO[r.inserted.weekday] || '') + '요일 · 총 ' + r.inserted.count + '회 (' + r.inserted.dates[0] + ' ~ ' + r.inserted.dates[r.inserted.dates.length - 1] + ')' + (r.inserted.time ? ' · ' + r.inserted.time : '')
-          : '🗓️ ' + r.inserted.item.date + ' ' + (r.inserted.item.time || '시간 미정') + ' · ' + r.inserted.item.title;
+          ? '🔁 매주 ' + (WD_KO[r.inserted.weekday] || '') + '요일 · 총 ' + r.inserted.count + '회 (' + r.inserted.dates[0] + ' ~ ' + r.inserted.dates[r.inserted.dates.length - 1] + ')' + (r.inserted.time ? ' · ' + r.inserted.time + (r.inserted.time2 ? '~' + r.inserted.time2 : '') : '')
+          : '🗓️ ' + r.inserted.item.date + ' ' + (r.inserted.item.time || '시간 미정') + (r.inserted.item.time2 ? '~' + r.inserted.item.time2 : '') + ' · ' + r.inserted.item.title;
         var hl = el('div', 'hl', line);
         hl.style.marginTop = '8px';
         gate.appendChild(hl);
         if (r.inserted.repeatWeekly) {
-          gate.appendChild(el('div', 'small', '첫날 ' + r.inserted.dates[0] + ' · 8주치를 한 번에 넣습니다' + (r.inserted.title ? ' · ' + r.inserted.title : '') + (r.inserted.kind === 'todo' ? ' (할 일)' : ' (일정)')));
+          gate.appendChild(el('div', 'small', '첫날 ' + r.inserted.dates[0] + ' · ' + r.inserted.count + '회를 한 번에 넣습니다' + (r.inserted.title ? ' · ' + r.inserted.title : '') + (r.inserted.kind === 'todo' ? ' (할 일)' : ' (일정)')));
         } else {
           gate.appendChild(el('div', 'small', (r.inserted.item.title || '') + (r.inserted.kind === 'todo' ? ' (할 일)' : ' (일정)')));
         }
+        if (r.inserted.memo) gate.appendChild(el('div', 'small', '📝 메모: ' + r.inserted.memo));
         var note = el('div', 'small', '아래 버튼을 누르면 업무 대시보드' + (state.bridge ? '와 구글 캘린더' : '') + '에 실제로 저장됩니다.');
         note.className = 'small gate-note';
         gate.appendChild(note);
-        var gb = el('button', 'approve', '✅ 지금 업무 대시보드에 바로 넣기');
+        var gb = el('button', 'approve', '✅ 지금 대시보드·캘린더에 넣기');
         gb.type = 'button';
         gb.style.cssText = 'display:block;width:100%;margin-top:10px;padding:15px 12px;font-size:16px;font-weight:900;line-height:1.25';
         gb.addEventListener('click', function () { confirmInsert(r.inserted, gate, badge, gb, key); });
@@ -1952,7 +2000,7 @@
     renderBoxFilters();
     var all = state.artifacts || [];
     var items = boxItems();
-    $('boxCount').textContent = items.length + '/' + all.length + '건 · 대기 ' + all.filter(function (a) { return a.status === 'pending'; }).length;
+    $('boxCount').textContent = items.length + '/' + all.length + '건 · 대기 ' + all.filter(artPending).length;
     if (!all.length) {
       box.appendChild(el('div', 'empty', '아직 산출물이 없습니다. 직원에게 지시하면 결과가 여기 쌓입니다.'));
       return;
@@ -1963,7 +2011,7 @@
     }
     items.forEach(function (a) {
       var d = DEPT_BY[a.dept] || { icon: '🦊', short: '회사' };
-      var card = el('div', 'art' + (a.status === 'pending' ? ' pending' : ''));
+      var card = el('div', 'art' + (artPending(a) ? ' pending' : ''));
       var h = el('div', 'art-h');
       h.appendChild(el('span', 'ic', d.icon));
       h.appendChild(el('span', 'tt', a.title || a.kind || '산출물'));
@@ -1972,18 +2020,47 @@
       var meta = el('div', 'meta');
       meta.appendChild(el('span', 'tag cat', catLabelOf(a)));
       meta.appendChild(el('span', 'tag', a.kind || '보고'));
-      meta.appendChild(el('span', 'tag ' + (a.status === 'pending' ? 'warn' : 'ok'), a.status === 'pending' ? '⏳ 결재 대기' : '✅ 승인'));
+      var bg = artBadge(a);
+      meta.appendChild(el('span', 'tag ' + bg.cls, bg.txt));
       if (a.feedback && (a.feedback.up || a.feedback.down)) meta.appendChild(el('span', 'tag', '👍' + (a.feedback.up || 0) + ' 👎' + (a.feedback.down || 0)));
       card.appendChild(meta);
       if (a.headline) card.appendChild(el('div', 'hl', a.headline));
+      /* ⏳ 등록 대기 — 무엇을 어디에 넣는지 카드에서 바로 보이게 */
+      if (a.pendingPayload) {
+        var pl = el('div', 'small', payloadLine(a.pendingPayload));
+        pl.style.cssText = 'margin-top:5px;color:' + (artReady(a) ? 'var(--warn)' : 'var(--ok)') + ';font-weight:700';
+        card.appendChild(pl);
+        if (a.applyResult && a.applyResult.google && a.applyResult.google.ok === false) {
+          var gErr = el('div', 'small', '⚠️ 구글 캘린더 전달 실패 — 브릿지 설정을 확인하세요(업무 대시보드엔 저장됨)');
+          gErr.style.color = 'var(--warn)';
+          card.appendChild(gErr);
+        }
+      }
+      if (a.factErrors && a.factErrors.length) {
+        var fe = el('div', 'small', '⚠️ 자료원 ' + a.factErrors.length + '곳 응답 없음 — ' + a.factErrors.slice(0, 2).join(' / '));
+        fe.style.color = 'var(--muted)';
+        card.appendChild(fe);
+      }
       if (a.picks && a.picks.length) reviewPickButtons(a, card);
       if (a.dept === 'content') photoButtons(a, card);
       var acts = el('div', 'acts');
-      if (a.status === 'pending') {
-        var ap = el('button', 'approve', '✅ 승인');
+      if (artReady(a)) {
+        var ap = el('button', 'approve', '✅ 지금 대시보드·캘린더에 넣기');
         ap.type = 'button';
-        ap.addEventListener('click', function () { approve(a.id); });
+        ap.style.cssText = 'padding:11px 12px;font-size:12.5px;font-weight:900';
+        ap.addEventListener('click', function () {
+          applyArtifact(a, ap, function (r) {
+            ap.textContent = '✅ 실제 저장 완료';
+            if (bg && bg.txt.indexOf('⏳') === 0) { bg.txt = '✅ 실제 저장 완료'; }
+          });
+        });
         acts.appendChild(ap);
+      }
+      if (a.status === 'pending' && !artReady(a)) {
+        var apv = el('button', 'approve', '✅ 승인');
+        apv.type = 'button';
+        apv.addEventListener('click', function () { approve(a.id); });
+        acts.appendChild(apv);
       }
       var cp = el('button', null, '📋 복사');
       cp.type = 'button';
@@ -2102,7 +2179,7 @@
     var q1 = el('button', 'sbtn', '📋 내 산출물 요약 보내기');
     q1.type = 'button';
     q1.addEventListener('click', function () {
-      var pend = (state.artifacts || []).filter(function (a) { return a.status === 'pending'; });
+      var pend = (state.artifacts || []).filter(artPending);
       var text = '🦊 폭스 컴퍼니 결재 대기 ' + pend.length + '건\n' + pend.map(function (a) { return '· [' + ((DEPT_BY[a.dept] || {}).short || a.dept) + '] ' + a.title; }).join('\n');
       $('tgText').value = text;
       toast('결재 대기 목록을 채웠습니다. [✈️ 발송]을 누르세요.', '📋');
@@ -2165,7 +2242,7 @@
       doneTimers[key] = setTimeout(function () {
         doneTimers[key] = null;
         if (state.status[key] !== 'done') return;
-        var hasPending = (state.artifacts || []).some(function (a) { return a.dept === key && a.status === 'pending'; });
+        var hasPending = (state.artifacts || []).some(function (a) { return a.dept === key && artPending(a); });
         state.status[key] = hasPending ? 'appr' : 'idle';
         paintStatus();
       }, 12000);
@@ -2495,15 +2572,24 @@
     return post({ action: 'artifacts' }, 20000).then(function (r) {
       if (r && r.ok) {
         state.artifacts = r.items || [];
+        /* 🔄 부서별 최근 산출물 — 새로고침 뒤 말풍선이 '아직 지시 없음' 대신 최근 결과를 보여준다 */
+        var last = {};
         state.artifacts.forEach(function (a) {
-          if (a.status === 'pending' && a.dept && state.status[a.dept] === 'idle') state.status[a.dept] = 'appr';
+          if (!a || !a.dept) return;
+          var prev = last[a.dept];
+          if (!prev || String(a.at || '') > String(prev.at || '')) last[a.dept] = a;
+        });
+        state.lastArt = last;
+        state.artifacts.forEach(function (a) {
+          if (artPending(a) && a.dept && state.status[a.dept] === 'idle') state.status[a.dept] = 'appr';
         });
         DEPTS.forEach(function (d) {
-          var has = state.artifacts.some(function (a) { return a.dept === d.key && a.status === 'pending'; });
+          var has = state.artifacts.some(function (a) { return a.dept === d.key && artPending(a); });
           if (has && state.status[d.key] === 'idle') state.status[d.key] = 'appr';
           if (!has && state.status[d.key] === 'appr') state.status[d.key] = 'idle';
         });
         renderCounters(); renderBox(); renderPills();
+        if (state.bubble) renderBubbleWin();
         if (state.tab === 'ask') renderHead();
       } else if (r) log('warn', '산출물함: ' + errText(r));
     });
@@ -2812,6 +2898,23 @@
     if (a.picks && a.picks.length) reviewPickButtons(a, h);
     if (a.dept === 'content') photoButtons(a, h);
     if (a.mailTodos && a.mailTodos.length) mailTodoButtons(a.mailTodos, h);
+    if (a.pendingPayload) {
+      var pbox = el('div', 'card gold');
+      pbox.style.marginTop = '8px';
+      pbox.appendChild(el('div', 'h-eyebrow', artApplied(a) ? '✅ 실제 저장 완료' : '⏳ 일정 등록 대기'));
+      pbox.appendChild(el('div', 'hl', payloadLine(a.pendingPayload)));
+      if (a.pendingPayload.memo) pbox.appendChild(el('div', 'small', '📝 메모: ' + a.pendingPayload.memo));
+      if (artReady(a)) {
+        var pbtn = el('button', 'approve', '✅ 지금 대시보드·캘린더에 넣기');
+        pbtn.type = 'button';
+        pbtn.style.cssText = 'display:block;width:100%;margin-top:8px;padding:13px 10px;font-size:14px;font-weight:900';
+        pbtn.addEventListener('click', function () {
+          applyArtifact(a, pbtn, function () { pbtn.textContent = '✅ 실제 저장 완료'; pbtn.disabled = true; });
+        });
+        pbox.appendChild(pbtn);
+      }
+      h.appendChild(pbox);
+    }
     if (a.text) {
       var dv = el('div', 'dv');
       dv.appendChild(el('pre', null, a.text));
@@ -3376,26 +3479,38 @@
   /* 🧠 타이핑한 자연어만 AI 의도 라우터로 보낸다 — 칩·빌더·루틴(프로그램이 채운 값)은 규칙 기반 즉시 */
   var WD_KO = ['일', '월', '화', '수', '목', '금', '토'];
 
-  /* ⏳ 확인 대기 카드의 큰 버튼 — 다시 쓰지 않고 바로 이 응답의 내용으로 등록한다 */
+  /* ⏳ 확인 대기 카드의 큰 버튼 — 산출물에 저장된 pendingPayload 로 바로 실제 등록 */
   function confirmInsert(ins, gate, badge, btn, key) {
     btn.disabled = true;
     btn.textContent = '⏳ 넣는 중…';
     var text = ins.request || (state.lastTask && state.lastTask[key]) || String($('taskInput').value || '').trim();
-    post({ action: 'write', dept: key, task: text, rules: state.rules[key] || '', mode: 'new', confirmAction: true }, 80000).then(function (x) {
-      if (x && x.ok && x.inserted && x.inserted.ok && !x.inserted.dry) {
-        state.reports[key] = x;
+    var useArt = !!ins.artifactId;
+    var call = useArt
+      ? post({ action: 'apply_pending', id: ins.artifactId }, 90000)
+      : post({ action: 'write', dept: key, task: text, rules: state.rules[key] || '', mode: 'new', confirmAction: true }, 80000);
+    call.then(function (x) {
+      if (useArt && x && !x.ok && (x.error === 'no_payload' || x.error === 'not_found')) {
+        /* 예전 산출물처럼 등록 값을 되살리지 못한 경우만 예전 경로로 */
+        confirmInsert(Object.assign({}, ins, { artifactId: '' }), gate, badge, btn, key);
+        return;
+      }
+      var ins2 = (x && x.inserted) || null;
+      if (x && x.ok && ins2 && ins2.ok && !ins2.dry) {
+        state.reports[key] = Object.assign({}, x, { report: (x.report || state.reports[key] && state.reports[key].report) });
         if (badge) {
-          badge.textContent = '✅ 실제 저장 완료 (' + (x.inserted.count || 1) + '건)';
+          badge.textContent = '✅ 실제 저장 완료 (' + (ins2.count || (ins2.items || []).length || 1) + '건)';
           badge.style.cssText = 'display:inline-block;background:#dcfce7;color:#166534;border:1px solid #22c55e;border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px';
         }
         btn.textContent = '✅ 넣었습니다';
-        toast('업무 대시보드에 저장 완료 — ' + x.inserted.message, '✅');
-        log('ok', '일정 등록: ' + x.inserted.message);
+        btn.disabled = true;
+        var gMsg = x.google ? (x.google.ok ? ' · 📆 구글 캘린더 ' + x.google.added + '건' : ' · 📆 구글 캘린더 실패') : '';
+        toast('업무 대시보드에 저장 완료 — ' + (ins2.message || x.message || '') + gMsg, '✅');
+        log('ok', '일정 등록: ' + (ins2.message || x.message || '') + gMsg);
         renderReport(key);
-        loadArtifacts(); loadMorning(true);
+        loadArtifacts(); loadMorning(true); refreshInbox(true);
       } else {
         btn.disabled = false;
-        btn.textContent = '✅ 지금 업무 대시보드에 바로 넣기';
+        btn.textContent = '✅ 지금 대시보드·캘린더에 넣기';
         toast(errText(x), '⚠️');
         log('err', '일정 등록 실패: ' + errText(x));
       }
@@ -4767,7 +4882,8 @@
         state.inboxN = Math.max(0, (state.inboxN || 1) - 1);
         renderCounters();
         if (r.url) { try { window.open(r.url, '_blank', 'noopener'); } catch (e) {} }
-        loadArtifacts();
+        loadArtifacts(); loadMorning(true);
+        if (state.bubble) renderBubbleWin();
         setTimeout(renderInbox, 700);
       } else {
         go.disabled = false; pass.disabled = false;
@@ -5071,6 +5187,8 @@
     /* 검사·디버그용 — 책상 상태(색·라벨)를 그대로 읽을 수 있게 */
     window.foxCompanyStatus = statusSnapshot;
     window.foxCompanyState = function () { return state; };
+    /* 검사용 — 말풍선을 직접 열어 최근 산출물 표시를 확인한다 */
+    window.foxCompanyBubble = function (key) { showBubbleWin(key, 60000); return bubblePayload(key); };
     rafId = requestAnimationFrame(loop);
   }
 

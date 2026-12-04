@@ -192,10 +192,32 @@ def static_checks():
           'STATIC 매주 ○요일 반복 파서(REPEAT_WEEKS=8)')
     check('function bridgeAddEvents' in fc3 and 'added.items' in fc3, 'STATIC 반복 일정 구글 브릿지 다건 전달(bridgeAddEvents)')
     check("function newWorkEvent" in fc3 and "src: 'fox-company'" in fc3, 'STATIC 대시보드 일정 항목 src=fox-company')
-    check('지금 업무 대시보드에 바로 넣기' in a and '확인 대기 (아직 저장 안 됨)' in a and '실제 저장 완료' in a,
-          'STATIC 확인 대기 배지 · [✅ 지금 업무 대시보드에 바로 넣기] 버튼')
-    check('function confirmInsert' in a and 'action: \'write\'' in a and 'confirmAction: true' in a,
-          'STATIC 바로 넣기 버튼이 확인 게이트 넘어 바로 등록(confirmInsert)')
+    check('지금 대시보드·캘린더에 넣기' in a and '확인 대기 (아직 저장 안 됨)' in a and '실제 저장 완료' in a,
+          'STATIC 확인 대기 배지 · [✅ 지금 대시보드·캘린더에 넣기] 버튼')
+    check('function confirmInsert' in a and "action: 'apply_pending'" in a and 'confirmAction: true' in a,
+          'STATIC 바로 넣기 = 저장된 pendingPayload(apply_pending) 우선 · 예전 경로 폴백')
+
+    # ⏳ 일정 등록 대기(pendingPayload) · 세 곳(지시·산출물·결재함) 원클릭 실제 등록 (2026-12-04)
+    check('const PENDING_ART_KIND' in fc3 and "'일정 대기'" in fc3 and 'const APPLY_STATUS' in fc3 and "'applied'" in fc3,
+          'STATIC 서버 · 등록 대기 산출물 kind/status(일정 대기 · applied)')
+    check('function pendingPayloadOf' in fc3 and 'pendingPayload: pend || undefined' in fc3 and 'kind: pend ? PENDING_ART_KIND' in fc3,
+          'STATIC 서버 · dry 산출물에 pendingPayload 저장(비서 브리핑·승인 금지)')
+    check('function derivePendingPayload' in fc3 and 'derived: true' in fc3 and 'function artifactViewOf' in fc3,
+          'STATIC 서버 · 예전 대기 산출물 request 에서 등록 값 되살리기')
+    check('function applyPendingArtifact' in fc3 and "action === 'apply_pending'" in fc3 and 'applyResult' in fc3,
+          'STATIC 서버 · apply_pending 액션 · 적용 결과 기록')
+    check("if (!r.dup && r.kind === 'event' && bridgeUrl) google = await bridgeAddEvents" in fc3,
+          'STATIC apply_pending · 구글 캘린더 다건 전달')
+    check('let endHM = hmOk(item.time2)' in fc3, 'STATIC 구글 브릿지 종료시간(time2) 반영 — 14:00~16:00')
+    check('x.canApply' in fc3 and "goLabel: a.canApply ? '대시보드·캘린더에 넣기'" in fc3,
+          'STATIC 결재함 · 등록 대기 산출물은 [✅ 대시보드·캘린더에 넣기]')
+    check('if (found && found.canApply)' in fc3, 'STATIC 결재함 [진행] → 승인이 아니라 실제 등록')
+    check('function applyArtifact' in a and "action: 'apply_pending'" in a and 'function artReady' in a and 'function artBadge' in a,
+          'STATIC 산출물 카드 · [✅ 지금 대시보드·캘린더에 넣기] 원클릭(applyArtifact)')
+    check('lastArt' in a and '최근</span>' in a and 'window.foxCompanyBubble' in a,
+          'STATIC 말풍선 · 새로고침 뒤 Supabase 최근 산출물 표시(lastArt)')
+    check('warnings: hasCard ? srcErrors' in fc3 and '(!hasCard && srcErrors.length)' in fc3,
+          'STATIC 자료원 일부 응답 없음은 부서 오류가 아님(가짜 ⚠️ 오류 차단)')
     check("'⚡ 빠른 수정 — 누르면 바로 재실행'" in a and 'QUICK_CHIPS' in a and 'chip-q' in a,
           'STATIC 결과 밑 빠른 수정 칩(QUICK_CHIPS)')
     check("state.typed = true" in a and "extra.natural = !!state.typed" in a,
@@ -563,6 +585,53 @@ def unit_secretary_weekly():
           'UNIT 체험단 · 구어체(8개만·얼굴 안나오는) 규칙 파싱', json.dumps(ri, ensure_ascii=False))
 
 
+def unit_apply_pending():
+    """⏳ 예전 대기 산출물 → request 에서 8주치 14:00~16:00 값으로 대시보드+캘린더 실제 등록 · 재클릭 중복 금지."""
+    d = _run_unit_case('apply')
+    if not d:
+        return
+    dr = d.get('derived') or {}
+    check(dr.get('title') == '중점과제 보고 회의' and dr.get('date') == '2026-12-10',
+          'UNIT 등록 값 되살리기 · 제목·첫 날짜', '%s / %s' % (dr.get('title'), dr.get('date')))
+    check(dr.get('time') == '14:00' and dr.get('time2') == '16:00', 'UNIT 등록 값 되살리기 · 14:00~16:00',
+          '%s~%s' % (dr.get('time'), dr.get('time2')))
+    dates = dr.get('dates') or []
+    check(len(dates) == 8 and dates[0] == '2026-12-10' and dates[-1] == '2027-01-28',
+          'UNIT 등록 값 되살리기 · 매주 목요일 8회(12/10~1/28)', ','.join(dates[:2] + dates[-1:]))
+    check('회의내용은' in (dr.get('memo') or ''), 'UNIT 등록 값 되살리기 · 메모 유지', (dr.get('memo') or '')[:30])
+    vb = d.get('viewBefore') or {}
+    check(vb.get('canApply') is True and vb.get('hasPayload') is True,
+          'UNIT 산출물 목록 · 예전 approved 산출물도 canApply=true(버튼 노출)')
+    check(d.get('noPayloadArt') is None, 'UNIT 일반 산출물(블로그)은 등록 대기 아님')
+    pl = d.get('payloadOf') or {}
+    check(pl.get('time2') == '16:00' and pl.get('count') == 8 and (pl.get('aiIntent') or {}).get('action') == 'add_event',
+          'UNIT 신규 dry → pendingPayload(time2·8회·aiIntent)', json.dumps({k: pl.get(k) for k in ('time2', 'count')}, ensure_ascii=False))
+    r1 = d.get('r1') or {}
+    check(r1.get('ok') and r1.get('applied'), 'UNIT apply_pending · 실제 등록 성공', (r1.get('message') or '')[:50])
+    ev = d.get('ev') or []
+    check(len(ev) == 8 and all(e.get('time') == '14:00' and e.get('time2') == '16:00' for e in ev),
+          'UNIT 대시보드 8건 · 14:00~16:00', '%d건' % len(ev))
+    check(ev and ev[0].get('date') == '2026-12-10' and ev[-1].get('date') == '2027-01-28' and all(e.get('src') == 'fox-company' for e in ev),
+          'UNIT 대시보드 8주 연속 · src=fox-company', '%s ~ %s' % (ev[0].get('date') if ev else '', ev[-1].get('date') if ev else ''))
+    check(ev and '회의내용은' in (ev[0].get('memo') or ''), 'UNIT 대시보드 일정에 메모 저장')
+    a1 = d.get('art1') or {}
+    check(a1.get('status') == 'applied' and a1.get('kind') == '일정 등록 완료' and a1.get('appliedAt') is True,
+          'UNIT 산출물 상태 → applied · 일정 등록 완료', json.dumps({k: a1.get(k) for k in ('status', 'kind')}, ensure_ascii=False))
+    check(len(a1.get('dates') or []) == 8, 'UNIT 산출물 pendingPayload 날짜 8개 유지', str(len(a1.get('dates') or [])))
+    g = r1.get('google') or {}
+    check(g.get('ok') and g.get('added') == 8 and g.get('total') == 8, 'UNIT 구글 캘린더 8건 전달',
+          '%s/%s' % (g.get('added'), g.get('total')))
+    bb = d.get('bridgeBodies') or []
+    check(len(bb) == 8 and bb[0].get('start') == '2026-12-10T14:00:00+09:00' and bb[0].get('end') == '2026-12-10T16:00:00+09:00',
+          'UNIT 캘린더 종료시간 16:00(1시간으로 깎이지 않음)', str(bb[0] if bb else ''))
+    r2 = d.get('r2') or {}
+    check(r2.get('ok') and r2.get('already'), 'UNIT 같은 버튼 재클릭 → already(중복 등록 금지)', (r2.get('message') or '')[:40])
+    check(d.get('evAfter') == 8, 'UNIT 재클릭 뒤에도 일정 8건 그대로', str(d.get('evAfter')))
+    r3 = d.get('r3') or {}
+    check(not r3.get('ok') and r3.get('error') == 'no_payload',
+          'UNIT 등록 값 없는 산출물은 정직하게 거절(no_payload)', str(r3.get('error')))
+
+
 def unit_step2():
     """2단계 5기능 — 기억 메모 파서 · 메모 병합 · 합동 회의 선택/폴백 · 결재함 항목 · 루틴 프리셋"""
     node = find_node()
@@ -720,6 +789,9 @@ class ApiMock:
         self.routines_saved = []
         self.last_context = ''
         self.write_bodies = []
+        # ⏳ 일정 등록 대기(pendingPayload) — 산출물 탭·결재함·말풍선 검사용
+        self.artifacts_items = []
+        self.apply_calls = []
 
     def handler(self, route):
         try:
@@ -748,6 +820,23 @@ class ApiMock:
             self.memo[dept] = [x for x in self.memo.get(dept, []) if x['id'] != body.get('id')]
             self._json(route, {'ok': True, 'action': 'memo_del', 'dept': dept, 'memo': self.memo[dept], 'message': '메모를 지웠습니다.'})
             return
+        if action == 'apply_pending':
+            self.apply_calls.append(body.get('id'))
+            hid = body.get('id')
+            for it in self.artifacts_items:
+                if it.get('id') == hid:
+                    it['status'] = 'applied'
+                    it['kind'] = '일정 등록 완료'
+                    it['appliedAt'] = '2026-12-05T00:00:00Z'
+                    it['canApply'] = False
+            self._json(route, {'ok': True, 'action': 'apply_pending', 'applied': True,
+                               'artifact': {'id': hid, 'title': '중점과제 보고 회의', 'status': 'applied'},
+                               'inserted': {'ok': True, 'kind': 'event', 'inserted': 8, 'count': 8,
+                                            'message': '매주 목요일 8회를 업무 대시보드에 넣었습니다(2026-12-10 ~ 2027-01-28)',
+                                            'items': [{'id': 400 + i, 'date': '2026-12-%02d' % (9 + i), 'time': '14:00', 'time2': '16:00', 'title': '중점과제 보고 회의'} for i in range(1, 9)]},
+                               'google': {'ok': True, 'added': 8, 'total': 8},
+                               'message': '매주 목요일 8회를 업무 대시보드에 넣었습니다(2026-12-10 ~ 2027-01-28) · 📆 구글 캘린더 8건'})
+            return
         if action == 'inbox':
             self._json(route, {'ok': True, 'action': 'inbox', 'items': self.inbox_items, 'count': len(self.inbox_items),
                                'asOf': '12/05(금) 07:40', 'sources': ['체험단 수집', '산출물함'], 'errors': []})
@@ -758,6 +847,17 @@ class ApiMock:
             it = body.get('item') or {}
             msg = '체험단 진행으로 기록했습니다.' if it.get('kind') == 'review' else (
                 '결재 승인 — ' + str(it.get('title') or '')[:40] if it.get('kind') == 'artifact' else '기록했습니다.')
+            # ⏳ 등록 대기 산출물은 서버처럼 실제 쓰기(apply_pending)로 동작 — 진행=등록
+            if it.get('kind') == 'artifact':
+                hid = it.get('ref')
+                hit = [x for x in self.artifacts_items if x.get('id') == hid]
+                if hit and hit[0].get('canApply'):
+                    self.apply_calls.append(hid)
+                    hit[0]['status'] = 'applied'
+                    hit[0]['kind'] = '일정 등록 완료'
+                    hit[0]['appliedAt'] = '2026-12-05T00:00:00Z'
+                    hit[0]['canApply'] = False
+                    msg = '매주 목요일 8회를 업무 대시보드에 넣었습니다(2026-12-10 ~ 2027-01-28) · 📆 구글 캘린더 8건'
             self._json(route, {'ok': True, 'action': 'inbox_act', 'id': body.get('id'), 'act': body.get('act'),
                                'message': msg, 'url': it.get('url') or ''})
             return
@@ -825,6 +925,7 @@ class ApiMock:
                     rep['inserted'] = {'ok': True, 'dry': True, 'needsConfirm': True, 'kind': 'event', 'repeatWeekly': True, 'weekday': 4, 'count': 8,
                                        'dates': ['2026-12-10', '2026-12-17', '2026-12-24', '2026-12-31', '2027-01-07', '2027-01-14', '2027-01-21', '2027-01-28'],
                                        'dupDates': [], 'title': '주간회의', 'time': '10:00',
+                                       'artifactId': 'test-artifact',
                                        'item': {'date': '2026-12-10', 'time': '10:00', 'title': '주간회의'},
                                        'message': '확인 대기 — 매주 목요일 (총 8회, 첫 날짜 2026-12-10 ~ 2027-01-28) 10:00 주간회의'}
             if body.get('dept') == 'review':
@@ -847,7 +948,7 @@ class ApiMock:
         table = {
             'office': {'desks': {}, 'generatedAtKst': '12/03(목) 21:00'},
             'morning': {'generatedAtKst': '12/03(목) 21:00', 'lines': [{'icon': '🗓️', 'label': '일정', 'text': '테스트'}], 'sajuLine': '테스트', 'pending': {'count': 0}},
-            'artifacts': {'items': [], 'pending': 0},
+            'artifacts': {'items': self.artifacts_items, 'pending': len([x for x in self.artifacts_items if x.get('status') == 'pending' or x.get('canApply')])},
             'rules': {'rules': {}},
             'schedule': {'schedule': {}, 'saju': None},
             'health': {},
@@ -1322,8 +1423,8 @@ def e2e(url, shot):
               'E2E 비서 · ⏳ 확인 대기 (아직 저장 안 됨) 배지 표시', text(page, '#reportBox')[:50].replace('\n', ' '))
         check('총 8회' in text(page, '#reportBox'), 'E2E 비서 · 미리보기에 8주치 안내',
               text(page, '#reportBox').replace('\n', ' ')[:80])
-        big = page.locator('#reportBox button:has-text("지금 업무 대시보드에 바로 넣기")')
-        check(big.count() == 1, 'E2E 비서 · [✅ 지금 업무 대시보드에 바로 넣기] 버튼 1개', str(big.count()))
+        big = page.locator('#reportBox button:has-text("지금 대시보드·캘린더에 넣기")')
+        check(big.count() == 1, 'E2E 비서 · [✅ 지금 대시보드·캘린더에 넣기] 버튼 1개', str(big.count()))
         bb = big.first.bounding_box()
         check(bb and bb['height'] >= 44 and bb['width'] >= 260, 'E2E 비서 · 넣기 버튼 큼직(400px 에서도 누름)',
               'w=%s h=%s' % (bb and round(bb['width']), bb and round(bb['height'])))
@@ -1353,7 +1454,7 @@ def e2e(url, shot):
         page.click('#runBtn')
         check(wait_for(lambda: '확인 대기 (아직 저장 안 됨)' in text(page, '#reportBox'), 20),
               'E2E 비서(400px) · 대기 배지 표시')
-        big2 = page.locator('#reportBox button:has-text("지금 업무 대시보드에 바로 넣기")')
+        big2 = page.locator('#reportBox button:has-text("지금 대시보드·캘린더에 넣기")')
         check(big2.count() == 1, 'E2E 비서(400px) · 넣기 버튼 존재')
         big2.first.scroll_into_view_if_needed()
         page.wait_for_timeout(250)
@@ -1510,6 +1611,64 @@ def e2e(url, shot):
         page.screenshot(path=shot.replace('.png', '_step2_m.png'))
         ok('E2E 2단계 모바일(400) 스크린샷', shot.replace('.png', '_step2_m.png'))
 
+        # ── 11) ⏳ 일정 대기 pendingPayload — 산출물 탭 · 결재함 · 말풍선 (2026-12-04) ──
+        page.set_viewport_size({'width': 1280, 'height': 1000})
+        mock.artifacts_items = [
+            {'id': 'art-p1', 'dept': 'secretary', 'kind': '일정 대기', 'status': 'pending',
+             'title': '중점과제 보고 회의 일정 등록 요청 결과', 'headline': '매주 목요일 중점과제 보고 회의 등록 대기 중입니다.',
+             'at': '2026-12-04T02:00:37Z', 'cat': 'secretary', 'catLabel': '🗓️ 비서',
+             'request': '매주 목요일 14:00~16:00 중점과제 보고 회의 넣어줘',
+             'pendingPayload': {'v': 1, 'kind': 'event', 'title': '중점과제 보고 회의', 'date': '2026-12-10',
+                                'time': '14:00', 'time2': '16:00', 'repeatWeekly': True, 'weekday': 4, 'count': 8,
+                                'dates': ['2026-12-10', '2026-12-17', '2026-12-24', '2026-12-31', '2027-01-07', '2027-01-14', '2027-01-21', '2027-01-28'],
+                                'request': '매주 목요일 14:00~16:00 중점과제 보고 회의 넣어줘'},
+             'canApply': True},
+            {'id': 'art-p2', 'dept': 'secretary', 'kind': '일정 대기', 'status': 'pending',
+             'title': '중점과제 보고 회의 일정 등록 요청 결과 2', 'headline': '매주 목요일 중점과제 보고 회의 등록 대기 중입니다.',
+             'at': '2026-12-04T02:05:00Z', 'cat': 'secretary', 'catLabel': '🗓️ 비서',
+             'request': '매주 목요일 14:00~16:00 중점과제 보고 회의 넣어줘',
+             'pendingPayload': {'v': 1, 'kind': 'event', 'title': '중점과제 보고 회의', 'date': '2026-12-10',
+                                'time': '14:00', 'time2': '16:00', 'repeatWeekly': True, 'weekday': 4, 'count': 8,
+                                'dates': ['2026-12-10', '2027-01-28'], 'request': '매주 목요일 14:00~16:00 중점과제 보고 회의 넣어줘'},
+             'canApply': True},
+        ]
+        page.click('#tab-box')
+        page.click('#boxRefresh')
+        check(wait_for(lambda: '중점과제 보고 회의 일정 등록 요청 결과' in text(page, '#boxList'), 12),
+              'E2E 산출물 탭 · 일정 대기 카드 표시')
+        page.wait_for_timeout(300)
+        bl = text(page, '#boxList')
+        check('⏳ 등록 대기' in bl, 'E2E 산출물 탭 · ⏳ 등록 대기 배지', bl.replace('\n', ' ')[:60])
+        check('14:00~16:00' in bl and '총 8회' in bl, 'E2E 산출물 탭 · 무엇을 넣는지(14:00~16:00 · 8회)', bl.replace('\n', ' ')[:90])
+        ab = page.locator('#boxList button:has-text("지금 대시보드·캘린더에 넣기")')
+        check(ab.count() == 2, 'E2E 산출물 탭 · 카드마다 [✅ 지금 대시보드·캘린더에 넣기]', str(ab.count()))
+        bb2 = ab.first.bounding_box()
+        check(bb2 and bb2['height'] >= 40 and bb2['width'] >= 180, 'E2E 산출물 탭 · 넣기 버튼 큼직',
+              'w=%s h=%s' % (bb2 and round(bb2['width']), bb2 and round(bb2['height'])))
+        ab.first.scroll_into_view_if_needed()
+        ab.first.click()
+        check(wait_pump(page, lambda: 'art-p1' in mock.apply_calls, 15),
+              'E2E 산출물 탭 · [넣기] → apply_pending(art-p1)', str(mock.apply_calls))
+        check(wait_for(lambda: '✅ 실제 저장 완료' in text(page, '#boxList'), 12),
+              'E2E 산출물 탭 · 적용 뒤 카드가 ✅ 실제 저장 완료', text(page, '#boxList').replace('\n', ' ')[:70])
+        page.screenshot(path=shot.replace('.png', '_apply_box.png'))
+        ok('E2E 산출물 탭 적용 스크린샷', shot.replace('.png', '_apply_box.png'))
+
+        # 11-2) ⏳ 결재함 — 등록 대기 건의 [✅ 진행] = 실제 등록
+        mock.inbox_items = [{'id': 'art:art-p2', 'kind': 'artifact', 'ref': 'art-p2', 'team': 'secretary',
+                             'teamName': '비서·일정팀', 'icon': '🗓️', 'title': '중점과제 보고 회의 일정 등록 요청 결과 2',
+                             'meta': '🗓️ 비서 · 12/04 11:05', 'badge': '등록 대기', 'goLabel': '대시보드·캘린더에 넣기',
+                             'url': '', 'canApply': True, 'detail': '🔁 매주 목요일 총 8회 · 2026-12-10 14:00~16:00 중점과제 보고 회의'}]
+        page.click('#cApprBox')
+        check(wait_pump(page, lambda: page.locator('.ibcard.k-artifact').count() == 1, 12), 'E2E 결재함 · 등록 대기 카드 1건')
+        ib2 = text(page, '#modalBody')
+        check('대시보드·캘린더에 넣기' in ib2 and '등록 대기' in ib2, 'E2E 결재함 · 버튼이 [✅ 대시보드·캘린더에 넣기]', ib2.replace('\n', ' | ')[:90])
+        page.locator('.ibcard.k-artifact button.go').first.click()
+        check(wait_pump(page, lambda: 'art-p2' in mock.apply_calls, 15),
+              'E2E 결재함 · [✅ 진행] → apply_pending(art-p2)', str(mock.apply_calls))
+        page.wait_for_timeout(900)
+        page.click('#modalClose')
+
         # ⑤ 스크린샷 — PC 1280 · 모바일 400 (후보 패널은 콘텐츠팀에서)
         page.set_viewport_size({'width': 1280, 'height': 1000})
         page.click('#pills button:has-text("콘텐츠")')
@@ -1531,6 +1690,24 @@ def e2e(url, shot):
         page.screenshot(path=shot.replace('.png', '_idea_m.png'))
         ok('E2E 후보 패널 모바일(400) 스크린샷', shot.replace('.png', '_idea_m.png'))
 
+        # 11-3) 🔄 새로고침 뒤 말풍선 — 마지막에(다른 화면 상태를 흐트러뜨리지 않게)
+        page.reload(wait_until='domcontentloaded')
+        page.wait_for_selector('#runBtn', timeout=30000)
+        check(wait_for(lambda: '연결됨' in text(page, '#connState'), 15), 'E2E 새로고침 후 재연결', text(page, '#connState'))
+        check(wait_pump(page, lambda: page.evaluate("() => !!(window.foxCompanyState().lastArt || {}).secretary"), 12),
+              'E2E 새로고침 후 최근 산출물 로드(lastArt)')
+        page.evaluate("() => window.foxCompanyBubble('secretary')")
+        bw = text(page, '#bubbleWin')
+        check(page.is_visible('#bubbleWin'), 'E2E 말풍선 열기(비서)')
+        check('아직 지시 없음' not in bw, 'E2E ★말풍선에 "아직 지시 없음" 없음', bw.replace('\n', ' ')[:60])
+        check('중점과제 보고 회의' in bw, 'E2E 말풍선에 최근 산출물 요약', bw.replace('\n', ' ')[:80])
+        check('실제 저장 완료' in bw or '등록 대기' in bw, 'E2E 말풍선에 산출물 상태', bw.replace('\n', ' ')[:90])
+        page.screenshot(path=shot.replace('.png', '_bubble_art.png'))
+        ok('E2E 말풍선 최근 산출물 스크린샷', shot.replace('.png', '_bubble_art.png'))
+        page.set_viewport_size({'width': 400, 'height': 884})
+        page.wait_for_timeout(300)
+        bw2 = text(page, '#bubbleWin')
+        check('중점과제 보고 회의' in bw2, 'E2E 400px 말풍선에도 최근 산출물 표시', bw2.replace('\n', ' ')[:60])
         page.close()
         ctx.close()
         b.close()
@@ -1596,6 +1773,7 @@ def main():
     unit_review_conditions()
     unit_topic_research()
     unit_secretary_weekly()
+    unit_apply_pending()
     unit_step2()
     unit_step2_memo_live_shape()
 
