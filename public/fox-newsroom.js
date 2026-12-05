@@ -1867,7 +1867,7 @@
       '<div><b>마음건강센터</b><span class="hint">보고서가 아니라 1:1 대화입니다 · 상담 상대를 골라 편하게 이야기하세요</span></div>' +
       '<span class="spacer"></span>' +
       '<button type="button" class="btn sm" data-act="mindClear">🗑 대화 비우기</button></div>' +
-      '<div class="mh-priv">🔒 내 기기에만 보관 — 대화 내용은 서버로 보내지 않고 이 브라우저(localStorage)에만 남습니다</div>' +
+      '<div class="mh-priv">🔒 내 기기에만 보관 — 대화는 저장하지 않고 이 브라우저(localStorage)에만 남습니다 · 답변을 만들 때만 AI로 전달됩니다</div>' +
       '<div class="mh-who" role="tablist" aria-label="상담 상대">' +
       Object.keys(MIND_WHO).map(function (k) {
         var x = MIND_WHO[k];
