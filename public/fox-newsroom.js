@@ -410,6 +410,7 @@
         '<div class="dbar' + (pct < 50 ? ' low' : '') + '"><i style="width:' + pct + '%"></i></div>' +
         '<div class="dnote">' + esc(p.note) + '</div></div>';
     }).join('') + '</div></details>';
+    h += '<div class="small muted" style="margin-top:5px">점수는 형식·구조 기준입니다 — 사실·수치는 아래 출처 목록에서 직접 확인하세요.</div>';
     return h + '</div>';
   }
 
