@@ -8,9 +8,10 @@
   'use strict';
 
   var LS = {
-    cards: 'nr.v1.cards', manuals: 'nr.v1.manuals', likes: 'nr.v1.likes', theme: 'nr.v1.theme',
+    cards: 'nr.v1.cards', manuals: 'nr.v1.manuals', likes: 'nr.v1.likes', theme: 'nr.theme',
     tab: 'nr.v1.tab', key: 'nr.gemini_key', model: 'nr.v1.model', sel: 'nr.v1.sel',
-    deepSel: 'nr.v1.deepsel', topic: 'nr.v1.topic', form: 'nr.v1.form'
+    deepSel: 'nr.v1.deepsel', topic: 'nr.v1.topic', form: 'nr.v1.form',
+    fail: 'nr.v1.fail', saju: 'nr.v1.saju', sajuQ: 'nr.v1.sajuq'
   };
   /* 업무 대시보드 v3 — 공개 읽기(publishable) 키. 개인 자료는 이 브라우저에서만 읽고 저장하지 않는다. */
   var SB = { url: 'https://hiruybkapzuhjrzjoyik.supabase.co', key: 'sb_publishable_e5JJbvCPDhY91uXaUEVNVA_8Byv_gI8', table: 'family_sync', code: 'work_dashboard_v3' };
@@ -22,9 +23,13 @@
     { k: 'research', icon: '🔎', name: '리서치부' },
     { k: 'deep', icon: '🔬', name: '딥리서치부' },
     { k: 'content', icon: '✍️', name: '콘텐츠부' },
+    { k: 'verify', icon: '🔍', name: '검증부' },
     { k: 'inbox', icon: '🗂', name: '결재함' },
     { k: 'manual', icon: '📒', name: '매뉴얼' }
   ];
+  /* 🗺️ 파이프라인 맵 노드 — 왼쪽(지시·수집) / 오른쪽(생산·검수·결재) */
+  var MAP_L = [{ k: 'secretary', icon: '📋', name: '비서부' }, { k: 'economy', icon: '📈', name: '경제부' }, { k: 'tech', icon: '🧪', name: '테크·교육' }];
+  var MAP_R = [{ k: 'research', icon: '🔎', name: '리서치부' }, { k: 'deep', icon: '🔬', name: '딥리서치부' }, { k: 'content', icon: '✍️', name: '콘텐츠부' }, { k: 'verify', icon: '🔍', name: '검증부' }, { k: 'inbox', icon: '🗂', name: '결재함' }];
   var DEPT_BY = {}; DEPTS.forEach(function (d) { DEPT_BY[d.k] = d; });
   var TOPIC_DEPT = { secretary: 'secretary', economy: 'economy', tech: 'tech', research: 'research', deep: 'deep', content: 'content' };
 
@@ -38,7 +43,8 @@
   var state = {
     data: null, tab: 'secretary', busy: false, cards: [], manuals: null, likes: {},
     theme: 'dark', sel: {}, deepSel: null, topic: null, lastRun: {}, model: 'gemini-3.5-flash',
-    dataError: '', loading: true, runMsg: '', runBusy: false, revuQ: '', shopQ: '', lastCardId: ''
+    dataError: '', loading: true, runMsg: '', runBusy: false, revuQ: '', shopQ: '', lastCardId: '',
+    activity: {}, activityDone: {}, fails: [], saju: null, curDept: ''
   };
 
   /* ────────────────────────── 유틸 ────────────────────────── */
@@ -129,7 +135,9 @@
   function loadLocal() {
     state.cards = lsJson(LS.cards, []) || [];
     state.likes = lsJson(LS.likes, {}) || {};
-    state.theme = lsGet(LS.theme, 'dark') === 'light' ? 'light' : 'dark';
+    state.theme = themeOf(lsGet(LS.theme, '') || lsGet('nr.v1.theme', 'dark'));
+    state.fails = lsJson(LS.fail, []) || [];
+    state.saju = lsJson(LS.saju, null);
     state.model = lsGet(LS.model, 'gemini-3.5-flash') || 'gemini-3.5-flash';
     state.sel = lsJson(LS.sel, {}) || {};
     state.deepSel = lsGet(LS.deepSel, '') || null;
@@ -178,18 +186,18 @@
   /* ────────────────────────── 상단 · 탭 ────────────────────────── */
   function renderHeader() {
     var st = dataStamp();
-    var chip = $('#stampChip'), cnt = $('#cntChip'), inb = $('#inboxChip');
+    var chip = $('#stampChip');
     if (chip) {
       if (state.loading) { chip.className = 'chip'; chip.textContent = '자료 확인 중…'; }
       else if (!state.data) { chip.className = 'chip stale'; chip.textContent = '⚠️ 실측 자료 없음'; }
       else { chip.className = 'chip ' + (st.stale ? 'stale' : 'live'); chip.textContent = (st.stale ? '⏳ ' : '🟢 ') + st.text; }
     }
-    if (cnt) cnt.innerHTML = '리서치 <b>' + (state.data && state.data.counts ? state.data.counts.news + state.data.counts.blogs : 0) + '</b>';
-    if (inb) inb.innerHTML = '결재 <b>' + state.cards.filter(function (c) { return c.status === '대기'; }).length + '</b>';
-    var tI = $('#themeIcon'), tL = $('#themeLab');
-    if (tI) tI.textContent = state.theme === 'light' ? '🌙' : '☀️';
-    if (tL) tL.textContent = state.theme === 'light' ? '다크' : '라이트';
-    document.documentElement.className = state.theme;
+    var ki = $('#kpiInbox'), kd = $('#kpiDone'), ke = $('#kpiErr');
+    var pn = pendingN(), dn = doneN(), en = failsIn(86400e3).length, hot = has429();
+    if (ki) { ki.innerHTML = '결재 대기 <b>' + pn + '</b>'; ki.className = 'chip kpi' + (pn ? ' need' : ''); }
+    if (kd) { kd.innerHTML = '보관/완료 <b>' + dn + '</b>'; kd.className = 'chip kpi'; }
+    if (ke) { ke.innerHTML = '오류/한도 <b>' + (hot ? '⚠️ ' : '') + en + '</b>'; ke.className = 'chip kpi' + (hot ? ' bad' : (en ? ' need' : '')); }
+    applyTheme();
   }
 
   function renderTabs() {
@@ -227,6 +235,7 @@
 
   /* ────────────────────────── 카드 ────────────────────────── */
   function mkCard(o) {
+    if (o && !o.kw) { try { o.kw = kwOf(o); } catch (e) {} }
     var c = Object.assign({
       id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
       at: new Date().toISOString(), status: '대기', likes: 0
@@ -234,6 +243,7 @@
     state.cards.unshift(c);
     if (state.cards.length > 80) state.cards = state.cards.slice(0, 80);
     saveCards(); state.lastCardId = c.id;
+    actDone(c.dept);
     render();
     return c;
   }
@@ -345,19 +355,14 @@
 
   /* ────────────────────────── 비서부 ────────────────────────── */
   function viewSecretary() {
-    var d = state.data, s = d.secretary || {};
+    var d = state.data || {}, s = d.secretary || {};
     var cur = sel('secretary', 'cat', 'work');
     var panel = '<section class="panel instr">' +
-      '<div class="instr-head"><b>🧭 정형 지시</b><span class="hint">버튼 하나로 그 자리에서 정리합니다</span></div>' +
-      chipRow('명령', [{ k: 'work', label: '업무·회의·런', icon: '🗂' }, { k: 'personal', label: '개인·가족(일진 1줄)', icon: '🌙' }, { k: 'brief', label: '통합 브리핑', icon: '🧾' }], cur, 'sel', ' data-dept="secretary" data-key="cat"') +
+      '<div class="instr-head"><b>🧭 정형 지시</b><span class="hint">버튼 하나로 그 자리에서 정리합니다 · PIN 잠금 없음</span></div>' +
+      chipRow('명령', [{ k: 'work', label: '업무·회의·런', icon: '🗂' }, { k: 'personal', label: '사주 3줄', icon: '🔮' }, { k: 'brief', label: '통합 브리핑', icon: '🧾' }], cur, 'sel', ' data-dept="secretary" data-key="cat"') +
       runFoot('secretary', '업무 대시보드(Supabase)를 이 브라우저에서 직접 읽습니다') +
       '</section>';
-    var info = '<div class="kpis" style="margin-top:10px">' +
-      '<div class="kpi"><div class="k">오늘</div><div class="v">' + esc(s.dateLabel || '') + ' ' + esc(s.weekday || '') + '</div><div class="s">규칙 계산 일진</div></div>' +
-      '<div class="kpi"><div class="k">일진 1줄</div><div class="v">' + esc((s.ilsin || {}).ganzi || '') + '日</div><div class="s">' + esc((s.ilsin || {}).note || '') + '</div></div>' +
-      '<div class="kpi"><div class="k">개인 자료</div><div class="v">이 브라우저에서만</div><div class="s">공개 JSON에 저장 안 함</div></div>' +
-      '</div>';
-    return panel + cardsHtml('secretary') + info;
+    return panel + sajuCard() + cardsHtml('secretary') + keyHint();
   }
 
   function sbLoad() {
@@ -378,17 +383,19 @@
     var fin = function (c) { state.runBusy = false; state.runMsg = ''; state.lastRun.secretary = { cat: cat }; mkCard(c); };
 
     if (cat === 'personal') {
-      var il = s.ilsin || {};
+      var t = sajuToday(), L = sajuLines(t);
+      var cache = state.saju || {};
+      var live = (cache.date === t.date && cache.lines) ? cache.lines : L;
+      var by = (cache.date === t.date && cache.by) ? cache.by : '규칙';
       fin({
-        dept: 'secretary', title: '🌙 개인·가족 — 오늘 일진 1줄',
-        subtitle: (s.dateLabel || '') + ' ' + (s.weekday || ''),
-        body: '**오늘의 일진은 ' + (il.ganzi || '') + '日입니다.** ' + (il.text || '') + '\n\n' +
-          '- 오늘 날짜: ' + (s.date || '') + ' (' + (s.weekday || '') + ')\n' +
-          '- 계산 기준: ' + (il.note || '60갑자 규칙 계산') + '\n' +
-          '- 가족 일정·할 일은 이 카드에 담지 않습니다 — 개인 자료는 공개 자료에 남기지 않는 원칙입니다.\n' +
-          '- 왜 1줄만: 매일 같은 문장으로 시작하면 의미가 흐려져서, 날짜와 일진만 또렷하게 남깁니다.',
-        badge: '일진', badgeTone: 'gold',
-        sources: []
+        dept: 'secretary', title: '🔮 사주비서 — 오늘 ' + t.gz + '일 3줄',
+        subtitle: '1984-06-23 명식 · ' + (s.weekday || '') + ' ' + (s.dateLabel || ''),
+        body: '**【일】** ' + live.il + '\n\n**【재물】** ' + live.jae + '\n\n**【컨디션】** ' + live.cond + '\n\n' +
+          '> 근거: 일간 戊(양토) · 천간 ' + t.stemSip + ' · 지지 ' + t.jSip + ' · 지지 관계 ' +
+          (t.rels.length ? t.rels.map(function (r) { return r.pos + '지 ' + r.j + r.rel; }).join(', ') : '없음') +
+          ' · 시주 미상(3주 기준) · 풀이 ' + by + '\n> 사주 풀이는 참고용입니다 — 투자·계약의 최종 판단은 실측 자료로 하세요.',
+        badge: by === 'Gemini' ? 'Gemini' : '규칙 계산', badgeTone: by === 'Gemini' ? 'info' : 'gold',
+        sources: [{ title: '사주웹 saju.html (만세력·명리 규칙)', publisher: '내 사주웹', url: './saju.html' }]
       });
       return;
     }
@@ -628,7 +635,7 @@
 
   function runResearchTopic(key, days) {
     var t = ((state.data || {}).research.topics || []).filter(function (x) { return x.key === key; })[0];
-    if (!t) { toast('그 카테고리의 실측이 아직 없습니다 — 다음 정기 실행(1시간)을 기다려 주세요.'); return; }
+    if (!t) { actDone('research'); toast('그 카테고리의 실측이 아직 없습니다 — 다음 정기 실행(1시간)을 기다려 주세요.'); return; }
     var ph = pubSeen();
     var news0 = (t.news || []).filter(function (x) { return inDays(x, days); });
     var blogs0 = (t.blogs || []).filter(function (x) { return inDays(x, days); });
@@ -722,7 +729,7 @@
 
   function runReviewDraft() {
     var list = revuFilter().slice(0, 1);
-    if (!list.length) { toast('조건에 맞는 체험단이 없습니다 — 키워드를 비우거나 조건을 풀어 보세요.'); return; }
+    if (!list.length) { actDone('research'); toast('조건에 맞는 체험단이 없습니다 — 키워드를 비우거나 조건을 풀어 보세요.'); return; }
     var c = list[0];
     var body = '**' + c.title + '** — ' + c.platform + ' · 마감 ' + c.deadline + ' (D-' + c.ddayNum + ')\n\n' +
       '### 미션 조건\n- ' + (c.mission || '미션 정보 없음') + '\n- 제공: ' + (c.offer || '') + '\n\n' +
@@ -856,7 +863,7 @@
       mkCard({ dept: 'content', title: title, subtitle: FORMS[form].label + (t.keyword ? ' · 「' + t.keyword + '」' : ''), body: body, badge: badge, badgeTone: tone, verify: verify, sources: sources });
     };
     if (!pack) {
-      state.runBusy = false; state.runMsg = '⚠️ 주제 자료가 없습니다'; render();
+      state.runBusy = false; state.runMsg = '⚠️ 주제 자료가 없습니다'; actDone('content'); render();
       toast('딥리서치부에서 주제를 먼저 결재해 주세요.');
       return;
     }
@@ -1028,6 +1035,7 @@
         var n = state.cards.filter(function (c) { return c.status === t; }).length;
         return '<button type="button" class="fchip" aria-pressed="' + (cur === t) + '" data-act="sel" data-dept="inbox" data-key="st" data-v="' + t + '">' + t + ' <span class="k">' + n + '</span></button>';
       }).join('') + '</div></section>';
+    html += analyticsHtml() + errorsHtml();
     html += list.length ? '<div class="cards">' + list.map(function (c) { return cardHtml(c); }).join('') + '</div>'
       : '<div class="panel pad empty"><span class="big">🗂</span>' + cur + ' 상태의 카드가 없습니다.</div>';
     return html;
@@ -1136,7 +1144,31 @@
       txt = txt && txt.parts ? txt.parts.map(function (p) { return p.text || ''; }).join('') : '';
       txt = String(txt).replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
       return JSON.parse(txt);
-    });
+    }).catch(function (e) { failAdd(e); throw e; });
+  }
+
+  /* 사주비서·대화처럼 JSON이 아닌 평문 응답 */
+  function geminiText(prompt) {
+    var key = localStorage.getItem(LS.key);
+    if (!key) return Promise.reject(new Error('no-key'));
+    var model = state.model || 'gemini-3.5-flash';
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
+    return fetch(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.6, topP: 0.9, maxOutputTokens: 1000 }
+      })
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error('HTTP ' + r.status + ' ' + t.slice(0, 120)); });
+      return r.json();
+    }).then(function (j) {
+      var c = (j.candidates || [])[0] || {};
+      var parts = (c.content && c.content.parts) || [];
+      var out = parts.map(function (p) { return p.text || ''; }).join('').trim();
+      if (!out) throw new Error('empty-response');
+      return out;
+    }).catch(function (e) { failAdd(e); throw e; });
   }
 
   /* ────────────────────────── 실행 디스패치 ────────────────────────── */
@@ -1152,11 +1184,18 @@
   }
 
   function doRun(dept) {
-    if (dept === 'secretary') return runSecretary(sel('secretary', 'cat', 'work'));
-    if (dept === 'economy') return runEconomy(sel('economy', 'cat', 'all'), sel('economy', 'form', 'sum'));
-    if (dept === 'tech') return runTech(sel('tech', 'cat', 'trend'), sel('tech', 'form', 'sum'));
-    if (dept === 'research') return runResearch(sel('research', 'cat', 't:economy'), sel('research', 'days', '3'));
-    if (dept === 'content') return runContent(sel('content', 'form', 'blog'));
+    var lab = actLabel(dept);
+    state.curDept = dept;
+    if (lab) actSet(dept, lab);
+    var go = function () {
+      if (dept === 'secretary') runSecretary(sel('secretary', 'cat', 'work'));
+      else if (dept === 'economy') runEconomy(sel('economy', 'cat', 'all'), sel('economy', 'form', 'sum'));
+      else if (dept === 'tech') runTech(sel('tech', 'cat', 'trend'), sel('tech', 'form', 'sum'));
+      else if (dept === 'research') runResearch(sel('research', 'cat', 't:economy'), sel('research', 'days', '3'));
+      else if (dept === 'content') runContent(sel('content', 'form', 'blog'));
+      if (lab) setTimeout(function () { if (state.activity[dept]) actDone(dept); }, 14000);
+    };
+    if (lab) setTimeout(go, 320); else go();
   }
 
   /* ────────────────────────── 스튜디오 v2 전송 ────────────────────────── */
@@ -1190,9 +1229,513 @@
     render();
   }
 
+  /* ══════════════════════ 테마 3종 (다크 · 라이트 · 폭스) ══════════════════════ */
+  function themeOf(v) { v = String(v || ''); return v === 'light' ? 'light' : (v === 'fox' ? 'fox' : 'dark'); }
+  function applyTheme() {
+    var t = themeOf(state.theme);
+    document.documentElement.className = t;
+    $$('.tbtn').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === t)); });
+    var mt = document.querySelector('meta[name="theme-color"]');
+    if (mt) mt.setAttribute('content', t === 'fox' ? '#FAF6EE' : (t === 'light' ? '#F6F1E8' : '#0A0F1A'));
+  }
+  function setTheme(t) {
+    state.theme = themeOf(t); lsSet(LS.theme, state.theme); lsSet('nr.v1.theme', state.theme);
+    applyTheme(); renderMap();
+  }
+
+  /* ══════════════════════ 오류·한도 기록 ══════════════════════ */
+  function failAdd(e) {
+    var s = String((e && e.message) || e || '');
+    if (/no-key/.test(s)) return;
+    var kind = /429/.test(s) ? '429 한도' : (/401|403/.test(s) ? '키·권한' : (/HTTP 5\d\d/.test(s) ? '서버 오류' : shortErr(e)));
+    var a = lsJson(LS.fail, []) || [];
+    a.push({ at: new Date().toISOString(), kind: kind, dept: state.curDept || '', msg: s.slice(0, 140) });
+    a = a.filter(function (x) { return x && Date.parse(x.at) > Date.now() - 7 * 864e5; }).slice(-40);
+    lsJsonSet(LS.fail, a); state.fails = a;
+    try { renderHeader(); renderMap(); if (state.tab === 'inbox' && !state.loading) render(); } catch (err) {}
+  }
+  function failsIn(ms) { var c = Date.now() - ms; return (state.fails || []).filter(function (e) { return e && Date.parse(e.at) > c; }); }
+  function has429() { return failsIn(3600e3).some(function (e) { return /429/.test(e.kind || ''); }); }
+  function pendingN() { return state.cards.filter(function (c) { return c.status === '대기'; }).length; }
+  function doneN() { return state.cards.filter(function (c) { return c.status === '보관' || c.status === '발행완료'; }).length; }
+
+  /* ══════════════════════ 카테고리·키워드 (성과 분석용) ══════════════════════ */
+  function kwOf(card) {
+    if (!card) return '기타';
+    if (card.kw) return String(card.kw);
+    var m = /「([^」]+)」/.exec(String(card.subtitle || ''));
+    if (m) return m[1];
+    var t = String(card.title || '');
+    if (card.dept === 'research') {
+      var mm = /^(?:🔎|🎁|🛍️|🏷️|✍️)\s*([^—-]+)/.exec(t);
+      if (mm) return mm[1].trim().slice(0, 18);
+    }
+    if (card.dept === 'economy') return '증시·경제';
+    if (card.dept === 'tech') return '테크·교육';
+    if (card.dept === 'secretary') return '비서·사주';
+    if (card.dept === 'content') {
+      var m2 = /「([^」]+)」/.exec(t);
+      return m2 ? m2[1] : '콘텐츠 초안';
+    }
+    return '기타';
+  }
+
+  /* ══════════════════════ 🔮 사주비서 (1984-06-23 · 戊子일 · 시주 미상) ══════════════════════ */
+  var SAJU_ME = { name: '이태수', birth: '1984-06-23', year: '甲子', month: '庚午', day: '戊子', ilgan: '戊' };
+  var GAN10 = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+  var JI12 = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+  var OH = {
+    甲: '목', 乙: '목', 丙: '화', 丁: '화', 戊: '토', 己: '토', 庚: '금', 辛: '금', 壬: '수', 癸: '수',
+    子: '수', 丑: '토', 寅: '목', 卯: '목', 辰: '토', 巳: '화', 午: '화', 未: '토', 申: '금', 酉: '금', 戌: '토', 亥: '수'
+  };
+  var SHENG = { 목: '화', 화: '토', 토: '금', 금: '수', 수: '목' };
+  var KE = { 목: '토', 토: '수', 수: '화', 화: '금', 금: '목' };
+  var REL_PAIRS = {
+    '합': ['子丑', '寅亥', '卯戌', '辰酉', '巳申', '午未'],
+    '충': ['子午', '丑未', '寅申', '卯酉', '辰戌', '巳亥'],
+    '형': ['子卯', '寅巳', '巳申', '寅申', '丑戌', '戌未', '丑未', '辰辰', '午午', '酉酉', '亥亥'],
+    '해': ['子未', '丑午', '寅巳', '卯辰', '申亥', '酉戌'],
+    '파': ['子酉', '丑辰', '寅亥', '卯午', '巳申', '未戌']
+  };
+  var IL_TEXT = {
+    '정관': '보고·계약처럼 규칙이 있는 일이 잘 풀립니다. 미룬 결정을 오늘 문서로 남기세요.',
+    '편관': '책임이 몰리는 날입니다. 새 일을 벌이기보다 마무리와 점검에 시간을 쓰세요.',
+    '정재': '숫자를 맞추는 실무·결재가 손에 붙습니다. 오늘 치울 결재부터 먼저 처리하세요.',
+    '편재': '바깥일·거래가 움직입니다. 다만 즉흥 지출은 하루 묵혀 두고 보세요.',
+    '식신': '정리·기록이 술술 풀립니다. 떠오른 아이디어를 초안으로 남기기 좋은 날입니다.',
+    '상관': '말과 표현이 세집니다. 발표엔 유리하지만 윗사람과의 언쟁은 한 박자 늦추세요.',
+    '정인': '배움·검토·문서 읽기에 알맞습니다. 새로 벌이기보다 확인하는 날로 쓰세요.',
+    '편인': '생각이 많아집니다. 혼자 결론 내리지 말고 자료를 한 번 더 확인하세요.',
+    '비견': '내 페이스가 살아납니다. 혼자 밀어붙일 일에 힘이 붙는 날입니다.',
+    '겁재': '경쟁과 분산이 생깁니다. 일정과 지출 모두 여유를 두고 잡으세요.'
+  };
+  function yangOf(g) { return '甲丙戊庚壬'.indexOf(g) >= 0; }
+  function sipOf(dm, x) {
+    var a = OH[dm], b = OH[x]; if (!a || !b) return '비견';
+    var same = yangOf(dm) === yangOf(x);
+    if (a === b) return same ? '비견' : '겁재';
+    if (SHENG[a] === b) return same ? '식신' : '상관';
+    if (KE[a] === b) return same ? '편재' : '정재';
+    if (KE[b] === a) return same ? '편관' : '정관';
+    if (SHENG[b] === a) return same ? '편인' : '정인';
+    return '비견';
+  }
+  function relOf(a, b) {
+    for (var k in REL_PAIRS) { if (REL_PAIRS[k].indexOf(a + b) >= 0 || REL_PAIRS[k].indexOf(b + a) >= 0) return k; }
+    return '';
+  }
+  function ganziOf(d) {
+    var t = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    var idx = Math.round((t - Date.UTC(2000, 0, 1)) / 86400000) + 54; /* 2000-01-01 = 戊午 */
+    idx = ((idx % 60) + 60) % 60;
+    return { g: GAN10[idx % 10], j: JI12[idx % 12], gz: GAN10[idx % 10] + JI12[idx % 12] };
+  }
+  function sajuToday() {
+    var now = new Date(), gz = ganziOf(now);
+    var pos = [['년', SAJU_ME.year.charAt(1)], ['월', SAJU_ME.month.charAt(1)], ['일', SAJU_ME.day.charAt(1)]];
+    var rels = [];
+    pos.forEach(function (p) { var r = relOf(p[1], gz.j); if (r) rels.push({ rel: r, pos: p[0], j: gz.j }); });
+    return { date: todayStr(now), gz: gz.gz, g: gz.g, j: gz.j,
+      stemSip: sipOf(SAJU_ME.ilgan, gz.g), jSip: sipOf(SAJU_ME.ilgan, gz.j), rels: rels };
+  }
+  function sajuLines(t) {
+    var has = function (r) { return t.rels.some(function (x) { return x.rel === r; }); };
+    var il = IL_TEXT[t.stemSip] || IL_TEXT['비견'];
+    var stemJae = /재/.test(t.stemSip), jJae = /재/.test(t.jSip);
+    var gyup = /겁재|비견/.test(t.stemSip) || /겁재|비견/.test(t.jSip);
+    var jae;
+    if ((stemJae || jJae) && gyup) jae = '들어올 돈과 새는 돈이 같이 있는 날입니다. 정산·수금은 챙기되 새 결제는 하루 묵혀 두세요.';
+    else if (stemJae || jJae) jae = '재물 자리가 열렸습니다. 정산·수금·이미 정해진 결제를 정리하기 좋은 날입니다.';
+    else if (gyup) jae = '지출이 새기 쉬운 날입니다. 큰 결제·충동구매는 하루 미루고, 경조사비도 정해 둔 만큼만 하세요.';
+    else jae = '큰돈이 움직이는 날은 아닙니다. 고정비·구독 점검처럼 작은 정리만 하면 됩니다.';
+    var cond;
+    if (has('충')) cond = '충이 걸려 몸이 급하게 움직이는 날입니다. 이동·운전을 줄이고 잠을 30분 앞당기세요.';
+    else if (has('형') || has('해')) cond = '예민해지기 쉬운 날입니다. 소화기와 잠을 챙기고, 말다툼은 한 박자 늦추세요.';
+    else if (has('합')) cond = '기운이 묶여 안정되는 날입니다. 무리한 일정보다 정리와 짧은 휴식이 잘 맞습니다.';
+    else cond = '특히 흔들리는 자리가 없습니다. 30분 걷기 정도의 가벼운 움직임이면 충분합니다.';
+    if (OH[t.j] === '토') cond += ' 토가 겹치니 물을 자주 드세요.';
+    return { il: il, jae: jae, cond: cond };
+  }
+  function sajuCache() {
+    var c = state.saju || {}, t = sajuToday();
+    if (c.date === t.date && c.lines) return c;
+    return null;
+  }
+  function sajuEnsure() {
+    var t = sajuToday(), cached = sajuCache();
+    if (cached) return;
+    var local = sajuLines(t);
+    state.saju = { date: t.date, lines: local, by: '규칙', at: new Date().toISOString() };
+    lsJsonSet(LS.saju, state.saju);
+    if (!localStorage.getItem(LS.key)) return;
+    var p = '너는 이태수 님의 사주비서다. 아래 [명식]·[오늘]은 앱이 60갑자·명리 규칙으로 계산한 값이다.\n' +
+      '[명식] 1984-06-23 · 甲子년 庚午월 戊子일 (시주 미상) · 일간 戊(양토)\n' +
+      '[오늘] ' + t.date + ' · 일진 ' + t.gz + ' · 천간 십성 ' + t.stemSip + ' · 지지 십성 ' + t.jSip +
+      ' · 지지 관계 ' + (t.rels.length ? t.rels.map(function (r) { return r.pos + '지 ' + r.j + r.rel; }).join(', ') : '없음') + '\n' +
+      '규칙: 없는 글자·사건·날짜를 지어내지 마라. 단정·예언·매수매도 지시·질병 진단 금지. 쉬운 한국어 존댓말. 추상적 위로(\"흔들리지 마세요\") 금지.\n' +
+      '세 줄을 써라 — 일(업무·결재), 재물(돈·지출), 컨디션(몸·잠). 각 줄 1~2문장, 근거가 되는 십성·지지 관계를 문장 안에 넣어라.\n' +
+      'JSON만 출력: {"il":"","jae":"","cond":""}';
+    geminiText(p).then(function (txt) {
+      var j = null;
+      try { j = JSON.parse(String(txt).replace(/^```(?:json)?/i, '').replace(/```$/, '').trim()); } catch (e) { j = null; }
+      if (!j) return;
+      state.saju = {
+        date: t.date, at: new Date().toISOString(), by: 'Gemini',
+        lines: { il: j.il || local.il, jae: j.jae || local.jae, cond: j.cond || local.cond }
+      };
+      lsJsonSet(LS.saju, state.saju);
+      if (state.tab === 'secretary') render(); else renderMap();
+    }).catch(function () { /* 429·키 문제면 규칙 풀이 유지 */ });
+  }
+  function sajuCard() {
+    var t = sajuToday(), local = sajuLines(t), c = sajuCache();
+    var live = c ? c.lines : local, by = c ? (c.by || '규칙') : '규칙';
+    var relTxt = t.rels.length ? t.rels.map(function (r) { return r.rel + '(' + r.pos + ')'; }).join(' · ') : '없음';
+    var chips = ['오늘 매매·결재 조심할 점은?', '오늘 컨디션·가족 일정 운은?', '이번 주에 미룰 일·당길 일은?'];
+    return '<section class="panel saju" id="sajuCard">' +
+      '<div class="sj-head"><b>🔮 사주비서</b><span class="hint">1984-06-23 戊子일 · 오늘 ' + esc(t.gz) + '일</span><span class="spacer"></span>' +
+      '<a href="./saju.html" target="_blank" rel="noopener">🔮 사주웹 열기</a></div>' +
+      '<div class="sj-lines">' +
+      '<div class="sline p1"><span class="sl">일</span><p>' + esc(live.il) + '</p></div>' +
+      '<div class="sline p2"><span class="sl">재물</span><p>' + esc(live.jae) + '</p></div>' +
+      '<div class="sline p3"><span class="sl">컨디션</span><p>' + esc(live.cond) + '</p></div>' +
+      '</div>' +
+      '<div class="sj-meta">천간 ' + esc(t.stemSip) + ' · 지지 ' + esc(t.jSip) + ' · 지지 관계 ' + esc(relTxt) + ' · 풀이 ' + esc(by) +
+      ' · 시주 미상(3주 기준)' + (by === '규칙' && localStorage.getItem(LS.key) ? ' · Gemini 준비 중' : '') + '</div>' +
+      '<div class="sj-ask"><div class="chips">' +
+      chips.map(function (q) { return '<button type="button" class="fchip" data-act="sajuQuick" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') +
+      '</div><div class="sj-qrow"><input type="text" id="sajuQ" maxlength="120" placeholder="사주비서에게 물어보기 — 예) 이번 주 결재는 언제가 좋을까?" />' +
+      '<button type="button" class="btn primary" data-act="sajuAsk">묻기</button></div>' +
+      '<div class="sj-a" id="sajuAns"></div></div></section>';
+  }
+  function sajuAnswerLocal(q, t, L) {
+    var s = String(q || ''), out = [], rels = t.rels.map(function (r) { return r.rel; }).join('');
+    out.push('오늘은 ' + t.gz + '일, 일간 戊와 만나 천간이 ' + t.stemSip + '입니다.' +
+      (t.rels.length ? ' 지지는 ' + t.rels.map(function (r) { return r.pos + '지 ' + r.j + '와 ' + r.rel; }).join(', ') + '입니다.' : ''));
+    if (/언제|시기|미루|당기|이번 주|주말|이번달|다음 주/.test(s)) {
+      out.push(L.il);
+      out.push(L.jae);
+      out.push('시기는 오늘 일진 기준으로만 말씀드립니다 — ' + (t.rels.some(function (r) { return r.rel === '합'; }) ? '합이 걸린 오늘 정리가 잘 풀리고, 남은 날은 확인 위주가 좋습니다.' : '큰 결정은 근거가 모인 날로 미루고 오늘은 점검에 쓰세요.'));
+    } else if (/매매|투자|주식|결재|거래|계약|돈|매수|매도/.test(s)) {
+      out.push(L.jae);
+      out.push(/재/.test(t.stemSip) ? '돈은 정해진 것을 정리하는 쪽(정산·수금)으로 쓰고, 새로 넣는 판단은 근거가 확인된 것만 소액으로 보세요.' : '오늘은 새로 돈을 넣기보다 이미 잡은 일을 정리하는 쪽이 낫습니다.');
+      if (/충|형|해/.test(rels)) out.push('충·형·해가 걸려 있어 즉흥 결정은 피하세요 — 결재는 오전에, 매매는 장 마감 뒤 복기로 미루는 편이 안전합니다.');
+    } else if (/컨디션|건강|몸|잠|가족|일정|아이|아내|와이프/.test(s)) {
+      out.push(L.cond);
+      out.push('가족 일정은 사주와 직접 얽히지 않습니다 — 명식에 가족 일정 데이터는 없으니, 일정은 업무 대시보드에서 확인하는 게 정확합니다.');
+    } else { out.push(L.il); out.push(L.jae); out.push(L.cond); }
+    out.push('※ 사주 풀이는 참고용입니다. 투자·계약의 최종 판단은 실측 자료로 하세요.');
+    return out.join('\n');
+  }
+  function sajuAsk(presetQ) {
+    var t = sajuToday(), L = sajuLines(t), c = sajuCache();
+    if (c && c.lines) L = c.lines;
+    var el = $('#sajuQ');
+    var q = String(presetQ || (el && el.value) || '').trim();
+    if (!q) { toast('사주비서에게 물어볼 내용을 적어 주세요.'); return; }
+    var box = $('#sajuAns');
+    if (box) box.innerHTML = '<span class="q">Q. ' + esc(q) + '</span>생각 중…';
+    var done = function (txt, src) {
+      var b = $('#sajuAns');
+      if (b) b.innerHTML = '<span class="q">Q. ' + esc(q) + ' · ' + esc(src) + '</span>' + esc(txt);
+      var h = lsJson(LS.sajuQ, []) || [];
+      h.push({ at: new Date().toISOString(), q: q, a: txt, by: src });
+      lsJsonSet(LS.sajuQ, h.slice(-6));
+    };
+    if (!localStorage.getItem(LS.key)) { done(sajuAnswerLocal(q, t, L), '규칙 계산'); return; }
+    var p = '너는 이태수 님의 사주비서다. [명식] 1984-06-23 · 甲子년 庚午월 戊子일(일간 戊) · 시주 미상.\n' +
+      '[오늘] ' + t.date + ' · ' + t.gz + '일 · 천간 ' + t.stemSip + ' · 지지 ' + t.jSip +
+      ' · 지지 관계 ' + (t.rels.length ? t.rels.map(function (r) { return r.pos + '지 ' + r.j + r.rel; }).join(', ') : '없음') + '\n' +
+      '[규칙 풀이] 일: ' + L.il + ' / 재물: ' + L.jae + ' / 컨디션: ' + L.cond + '\n\n' +
+      '[질문] ' + q + '\n\n' +
+      '규칙: 계산값 밖의 글자·사건을 지어내지 말 것. 단정·예언·매수매도 지시 금지. 쉬운 존댓말, 3~5문장, 추상적 위로 금지. 첫 문장에 결론. 마지막에 오늘 할 행동 1~2개.';
+    geminiText(p).then(function (txt) {
+      if (txt) done(txt.trim(), 'Gemini'); else done(sajuAnswerLocal(q, t, L), '규칙 계산');
+    }).catch(function (e) { done(sajuAnswerLocal(q, t, L), '규칙 계산 · Gemini ' + shortErr(e)); });
+  }
+
+  /* ══════════════════════ 🗺️ 파이프라인 맵 ══════════════════════ */
+  var actTimer = {};
+  function actSet(dept, text) {
+    if (!dept) return;
+    state.activity[dept] = text;
+    delete state.activityDone[dept];
+    clearTimeout(actTimer[dept]);
+    actTimer[dept] = setTimeout(function () { delete state.activity[dept]; renderMap(); }, 20000);
+    renderMap();
+  }
+  function actDone(dept) {
+    if (!dept) return;
+    clearTimeout(actTimer[dept]);
+    delete state.activity[dept];
+    state.activityDone[dept] = 1;
+    renderMap();
+  }
+  function actLabel(dept) {
+    var d = state.data || {};
+    if (dept === 'secretary') {
+      var cur = sel('secretary', 'cat', 'work');
+      return cur === 'personal' ? '사주 3줄·질문 답변 준비 중…' : (cur === 'work' ? '업무 대시보드(Supabase) 읽는 중…' : '증시·리서치·사주 통합 브리핑 조립 중…');
+    }
+    if (dept === 'economy') {
+      var c = sel('economy', 'cat', 'all');
+      return ({ all: '증시 통합', market: '시황', theme: '주도테마', flow: '수급' }[c] || '증시') + ' 실측 정리 중…';
+    }
+    if (dept === 'tech') return 'AI 트렌드·교육 실측 정리 중…';
+    if (dept === 'research') {
+      var cat = sel('research', 'cat', 't:economy');
+      if (cat.indexOf('t:') === 0) {
+        var key = cat.slice(2), t = (((d.research || {}).topics) || []).filter(function (x) { return x.key === key; })[0];
+        if (t) return t.label + ' ' + t.counts.news + '+' + t.counts.blogs + ' 찾는 중…';
+        return '리서치 수집 중…';
+      }
+      return ({ revu: '체험단 조건으로 거르는 중…', shop: '쇼핑·핫템 모으는 중…', deals: '맞춤 특가 추리는 중…', review: '리뷰 뼈대 쓰는 중…' }[cat] || '리서치 중…');
+    }
+    if (dept === 'content') return (FORMS[sel('content', 'form', 'blog')] || {}).label + ' 초안 쓰는 중…';
+    return '';
+  }
+  function nodeInfo(k) {
+    var d = state.data || {};
+    var act = state.activity[k];
+    if (act) return { st: 'working', tx: act, need: false };
+    var rf = failsIn(1800e3).filter(function (e) { return e.dept === k; })[0];
+    if (rf) return { st: 'error', tx: '⚠️ ' + (rf.kind || '실패') + ' — 규칙엔진 대체', need: false };
+    if (k === 'secretary') {
+      var sc = sajuCache(), gz = ((d.secretary || {}).ilsin || {}).ganzi || sajuToday().gz;
+      return { st: 'done', tx: '사주 ' + gz + '일 · 3줄' + (sc && sc.by === 'Gemini' ? ' (AI)' : ''), need: false };
+    }
+    if (k === 'economy') {
+      var eco = d.economy || {};
+      return { st: (eco.indices || []).length ? 'done' : 'idle', tx: eco.asOf ? '기준 ' + eco.asOf : '저장 실측 대기', need: false };
+    }
+    if (k === 'tech') {
+      var t = d.tech || {};
+      return { st: ((t.trends || []).length ? 'done' : 'idle'), tx: '트렌드 ' + ((t.trends || []).length) + '건 · 기획안 ' + ((((t.plan || {}).games) || []).length) + '개', need: false };
+    }
+    if (k === 'research') {
+      var r = (d.research || {}).rotation || {};
+      return { st: ((d.research || {}).topics || []).length ? 'done' : 'idle', tx: '다음 순번 ' + (r.nextLabel || '-') + ' ' + String(r.nextAt || '').replace(' KST', ''), need: false };
+    }
+    if (k === 'deep') {
+      var packs = Object.keys(((d.deep || {}).packs) || {}).length;
+      var cands = (((d.research || {}).candidates) || []).length;
+      return { st: packs ? 'done' : 'idle', tx: '심층 팩 ' + packs + '/' + cands + ' 준비', need: false };
+    }
+    if (k === 'content') {
+      var v = ((d.content || {}).variants) || {};
+      var n = Object.keys(v).length;
+      return { st: n ? 'done' : 'idle', tx: n ? ('초안 ' + n + '종 축적') : '주제 골라 실행', need: false };
+    }
+    if (k === 'verify') {
+      var vf = d.verify || {};
+      var bad = vf.status && vf.status !== 'pass';
+      return { st: bad ? 'need' : (vf.checks ? 'done' : 'idle'), tx: vf.badge ? (vf.badge + ' · ' + (vf.summary || '')) : '검수 대기', need: bad };
+    }
+    if (k === 'inbox') {
+      var p = pendingN();
+      return { st: p ? 'need' : (doneN() ? 'done' : 'idle'), tx: p ? ('결재 ' + p + '건 대기') : (doneN() ? '처리 ' + doneN() + '건' : '대기 없음'), need: !!p };
+    }
+    return { st: 'idle', tx: '', need: false };
+  }
+  function hubInfo() {
+    var d = state.data || {};
+    var wk = Object.keys(state.activity)[0];
+    if (wk) return { st: 'working', tx: '🔄 ' + deptName(wk) + ' 작업 중', hs: (DEPT_BY[wk] || {}).icon + ' ' + state.activity[wk] };
+    if (pendingN()) return { st: 'need', tx: '⏳ 결재 ' + pendingN() + '건 대기', hs: '보관·발행 판단만 남았습니다' };
+    if (has429()) return { st: 'need', tx: '⚠️ Gemini 한도(429)', hs: '규칙엔진으로 대체 실행 중' };
+    var r = (d.research || {}).rotation || {};
+    return { st: 'done', tx: '✅ 유휴 — 정상', hs: '다음 순번 ' + (r.nextLabel || '-') + ' ' + String(r.nextAt || '').replace(' KST', '') };
+  }
+  function nodeHtml(n) {
+    var i = nodeInfo(n.k);
+    return '<button type="button" class="pnode" data-status="' + i.st + '" data-act="go" data-tab="' + n.k + '" data-dept="' + n.k + '" title="' + esc(deptName(n.k) + ' 탭으로 이동') + '">' +
+      (i.need ? '<span class="pbadge">결재</span>' : '') +
+      '<span class="pi" aria-hidden="true">' + n.icon + '</span>' +
+      '<span class="pt"><span class="pn">' + esc(n.name) + '</span><span class="pl">' + esc(i.tx) + '</span></span>' +
+      '<span class="pdot" aria-hidden="true"></span></button>';
+  }
+  function railState() {
+    var d = state.data || {};
+    var packs = Object.keys(((d.deep || {}).packs) || {}).length;
+    var vf = d.verify || {};
+    return [
+      { k: 'research', tab: 'research', label: '리서치', st: state.activity.research ? 'now' : (((d.research || {}).topics || []).length ? 'done' : '') },
+      { k: 'deep', tab: 'deep', label: '딥리서치', st: state.activity.deep ? 'now' : (packs ? 'done' : '') },
+      { k: 'content', tab: 'content', label: '초안', st: state.activity.content ? 'now' : (Object.keys(((d.content || {}).variants) || {}).length ? 'done' : '') },
+      { k: 'verify', tab: 'verify', label: '검수', st: (vf.status && vf.status !== 'pass') ? 'need' : (vf.checks ? 'done' : '') },
+      { k: 'inbox', tab: 'inbox', label: '결재', st: pendingN() ? 'need' : (doneN() ? 'done' : '') }
+    ];
+  }
+  function renderMap() {
+    var host = $('#pipeMap'); if (!host) return;
+    var hub = hubInfo();
+    var html = '<div class="map-top"><b>🗺️ AI 비서 허브</b><span class="hint">부서를 누르면 그 탭으로 · 일을 시키면 선에 빛이 흐릅니다</span><span class="spacer"></span>' +
+      '<span class="chip ' + (hub.st === 'need' ? 'stale' : (hub.st === 'working' ? 'live' : '')) + '">' + esc(hub.tx) + '</span></div>' +
+      '<div class="map-body" id="mapBody">' +
+      '<svg class="map-links" id="mapLinks" aria-hidden="true"></svg>' +
+      '<div class="map-col left">' + MAP_L.map(nodeHtml).join('') + '</div>' +
+      '<div class="map-hub ' + hub.st + '"><span class="hd" aria-hidden="true"></span><span class="fox" aria-hidden="true">🦊</span>' +
+      '<div><div class="ht">AI 비서</div><div class="hs">' + esc(hub.hs) + '</div></div></div>' +
+      '<div class="map-col right">' + MAP_R.map(nodeHtml).join('') + '</div>' +
+      '</div>' +
+      '<div class="prail"><span class="plab">진행</span>' +
+      railState().map(function (s, i) {
+        var mark = s.st === 'done' ? '✓' : s.st === 'now' ? '●' : s.st === 'need' ? '!' : '○';
+        return (i ? '<span class="arrow" aria-hidden="true">→</span>' : '') +
+          '<button type="button" class="rstep ' + s.st + '" data-act="go" data-tab="' + s.tab + '"><i>' + mark + '</i>' + esc(s.label) + '</button>';
+      }).join('') + '</div>';
+    host.innerHTML = html;
+    requestAnimationFrame(drawLinks);
+  }
+  function drawLinks() {
+    var svg = $('#mapLinks'), body = $('#mapBody'); if (!svg || !body) return;
+    var br = body.getBoundingClientRect(); if (br.width < 20) return;
+    var mobile = window.matchMedia && window.matchMedia('(max-width:760px)').matches;
+    if (mobile) { svg.innerHTML = ''; return; }
+    var hub = $('.map-hub', body); if (!hub) return;
+    var hr = hub.getBoundingClientRect();
+    svg.setAttribute('viewBox', '0 0 ' + Math.round(br.width) + ' ' + Math.round(br.height));
+    var out = [], hx1 = hr.left - br.left, hx2 = hr.right - br.left, hy = hr.top - br.top + hr.height / 2;
+    function curve(x1, y1, x2, y2, on) {
+      var mx = (x1 + x2) / 2;
+      return '<path class="' + (on ? 'on' : '') + '" d="M' + Math.round(x1) + ' ' + Math.round(y1) + ' C' + Math.round(mx) + ' ' + Math.round(y1) + ' ' + Math.round(mx) + ' ' + Math.round(y2) + ' ' + Math.round(x2) + ' ' + Math.round(y2) + '"/>';
+    }
+    $$('.map-col.left .pnode', body).forEach(function (n) {
+      var r = n.getBoundingClientRect(), d = n.getAttribute('data-dept');
+      out.push(curve(hx1, hy, r.right - br.left + 2, r.top - br.top + r.height / 2, !!state.activity[d]));
+    });
+    $$('.map-col.right .pnode', body).forEach(function (n) {
+      var r = n.getBoundingClientRect(), d = n.getAttribute('data-dept');
+      out.push(curve(hx2, hy, r.left - br.left - 2, r.top - br.top + r.height / 2, !!state.activity[d]));
+    });
+    svg.innerHTML = out.join('');
+  }
+
+  /* ══════════════════════ 📊 성과 분석 · ⚠️ 오류/한도 ══════════════════════ */
+  function analytics() {
+    var live = state.cards.filter(function (c) { return c.status !== '폐기'; });
+    var by = {};
+    live.forEach(function (c) {
+      var k = kwOf(c);
+      if (!by[k]) by[k] = { k: k, like: 0, keep: 0, pub: 0, n: 0 };
+      by[k].n++;
+      if (state.likes[c.id]) by[k].like++;
+      if (c.status === '보관') by[k].keep++;
+      if (c.status === '발행완료') by[k].pub++;
+    });
+    var list = Object.keys(by).map(function (k) {
+      var o = by[k]; o.score = o.pub * 3 + o.keep * 2 + o.like; return o;
+    }).sort(function (a, b) { return b.score - a.score || b.n - a.n; });
+    var likes = Object.keys(state.likes).filter(function (k) { return state.likes[k]; }).length;
+    return { list: list, likes: likes, keep: state.cards.filter(function (c) { return c.status === '보관'; }).length, pub: state.cards.filter(function (c) { return c.status === '발행완료'; }).length, n: live.length };
+  }
+  function recTopics() {
+    var d = state.data || {}, r = d.research || {}, order = ((r.rotation || {}).order) || [];
+    var topics = r.topics || [], seen = pubSeen().kws;
+    var out = [];
+    order.forEach(function (k) {
+      var t = topics.filter(function (x) { return x.key === k; })[0];
+      if (t && !seen[t.label]) out.push(t);
+    });
+    return out.slice(0, 3);
+  }
+  function analyticsHtml() {
+    var a = analytics();
+    var max = a.list.length ? Math.max.apply(null, a.list.map(function (o) { return o.score; })) : 1;
+    var box = '<section class="panel pad anbox"><div class="sec-title" style="margin:0">📊 성과 분석 <span class="hint">👍 좋아요 · ⭐ 보관 · ✅ 발행완료가 쌓인 곳</span></div>' +
+      '<div class="kpis">' +
+      '<div class="kpi"><div class="k">👍 좋아요</div><div class="v">' + a.likes + '</div><div class="s">방향 기억</div></div>' +
+      '<div class="kpi"><div class="k">⭐ 보관</div><div class="v">' + a.keep + '</div><div class="s">다시 쓸 카드</div></div>' +
+      '<div class="kpi"><div class="k">✅ 발행완료</div><div class="v">' + a.pub + '</div><div class="s">실제로 나감</div></div>' +
+      '</div>';
+    if (a.list.length) {
+      box += '<div class="an-list">' + a.list.slice(0, 5).map(function (o) {
+        var w = Math.max(6, Math.round((o.score / (max || 1)) * 100));
+        return '<div class="an-row"><span class="nm">' + esc(o.k) + '</span><span class="bar"><i style="width:' + w + '%"></i></span>' +
+          '<span class="nv">👍' + o.like + ' ⭐' + o.keep + ' ✅' + o.pub + '</span></div>';
+      }).join('') + '</div>';
+    } else {
+      box += '<div class="small muted" style="margin-top:8px">아직 쌓인 성과가 없습니다 — 카드에 👍·⭐·✅를 누르면 여기에 순위가 생깁니다.</div>';
+    }
+    var rec = recTopics();
+    box += '<div class="row" style="margin-top:10px"><span class="small" style="font-weight:800">다음 리서치 추천</span>' +
+      (rec.length ? rec.map(function (t) {
+        return '<button type="button" class="fchip" data-act="recResearch" data-v="t:' + esc(t.key) + '">' + esc(t.icon || '') + ' ' + esc(t.label) + ' <span class="k">' + t.counts.news + '+' + t.counts.blogs + '</span></button>';
+      }).join('') : '<span class="small muted">7일 안에 다 다뤘습니다 — 다음 순번을 기다리세요.</span>') + '</div></section>';
+    return box;
+  }
+  function retryGroups() {
+    var all = (state.manuals.company || []).slice();
+    Object.keys((state.manuals.dept) || {}).forEach(function (k) { all = all.concat(state.manuals.dept[k] || []); });
+    var g = {};
+    all.filter(function (r) { return r && r.src === 'retry'; }).forEach(function (r) {
+      var t = String(r.text || '').replace(/^\[[^\]]+\]\s*/, '').trim();
+      if (!t) return; g[t] = (g[t] || 0) + 1;
+    });
+    return Object.keys(g).map(function (t) { return { text: t, n: g[t] }; }).filter(function (x) { return x.n >= 2; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 4);
+  }
+  function errorsHtml() {
+    var f = failsIn(86400e3), hot = has429(), hasKey = !!localStorage.getItem(LS.key);
+    var rep = retryGroups();
+    var stale = dataStamp();
+    var issues = f.length + rep.length + (stale && stale.stale ? 1 : 0);
+    var head = '<div class="sec-title" style="margin:12px 0 6px">⚠️ 오류·한도 상태 <span class="hint">Gemini 429 · 최근 실패 · 반복 사유</span></div>';
+    var rows = '';
+    rows += '<div class="errrow"><span class="ei">' + (hasKey ? '🔑' : '⚪') + '</span><span class="et"><b>Gemini</b> ' +
+      (hasKey ? '키 있음 · 이 브라우저에서 직접 호출' : '키 없음 — 규칙엔진으로 실행 중 (⚙️에서 키 등록)') + '</span></div>';
+    rows += '<div class="errrow"><span class="ei">' + (hot ? '🔴' : (f.length ? '🟡' : '🟢')) + '</span><span class="et"><b>한도·실패</b> 최근 24시간 ' + f.length + '건' +
+      (hot ? ' · <b>429 한도 초과(1시간 내)</b>' : '') + '</span></div>';
+    if (f.length) {
+      rows += f.slice(-3).reverse().map(function (e) {
+        return '<div class="errrow"><span class="ei">·</span><span class="et">' + esc(e.kind || '') + ' <span class="em">' + esc(timeAgo(e.at)) + ' — ' + esc(String(e.msg || '').slice(0, 80)) + '</span></span></div>';
+      }).join('');
+    }
+    if (stale && stale.stale) rows += '<div class="errrow"><span class="ei">⏳</span><span class="et">실측 자료가 ' + stale.ageMin + '분 전 값입니다 — 1시간 순번 파이프라인을 확인하세요.</span></div>';
+    if (rep.length) {
+      rows += '<div class="errrow"><span class="ei">🔁</span><span class="et"><b>같은 사유 반복</b><br>' +
+        rep.map(function (r) { return '· ' + esc(r.text.slice(0, 70)) + ' <span class="em">×' + r.n + '</span>'; }).join('<br>') +
+        '</span></div>';
+    }
+    var body = issues || !hasKey ? '<div class="errlist">' + rows + '</div>' : '<div class="errlist">' + rows + '</div><div class="small muted" style="margin-top:6px">✅ 오류·한도 경고 없음</div>';
+    return head + '<section class="panel pad">' + body + '</section>';
+  }
+  function openErrors() {
+    var f = failsIn(7 * 86400e3), rep = retryGroups();
+    openModal('<h2 id="sheetTitle">⚠️ 오류·한도 상태</h2>' +
+      '<div class="small muted">Gemini 호출 실패와 반복된 🔁 사유를 모았습니다. 실패는 이 브라우저에만 기록됩니다.</div>' +
+      '<div class="errlist" style="margin-top:10px">' +
+      (f.length ? f.slice(-8).reverse().map(function (e) {
+        return '<div class="errrow"><span class="ei">·</span><span class="et">' + esc(e.kind || '') + ' <span class="em">' + esc(timeAgo(e.at)) + '</span><br><span class="em">' + esc(String(e.msg || '').slice(0, 120)) + '</span></span></div>';
+      }).join('') : '<div class="errrow"><span class="ei">🟢</span><span class="et">최근 7일 실패 기록이 없습니다.</span></div>') +
+      (rep.length ? rep.map(function (r) { return '<div class="errrow"><span class="ei">🔁</span><span class="et">' + esc(r.text) + ' <span class="em">×' + r.n + '</span></span></div>'; }).join('') : '') +
+      '</div><div class="modal-foot"><button type="button" class="btn" data-act="failClear">기록 지우기</button>' +
+      '<button type="button" class="btn primary" data-act="modalClose">닫기</button></div>');
+  }
+
+  /* ══════════════════════ 🔍 검증부 탭 ══════════════════════ */
+  function viewVerify() {
+    var d = state.data || {}, v = d.verify || {}, checks = v.checks || [];
+    var pass = checks.filter(function (c) { return c.ok; }).length;
+    var cards = state.cards.filter(function (c) { return c.verify && c.status !== '폐기'; });
+    var head = '<section class="panel instr"><div class="instr-head"><b>🔍 검증부</b><span class="hint">L01~L07 규칙으로 초안을 검수합니다 · ' + esc(v.at ? timeAgo(v.at) : '') + '</span></div>' +
+      '<div class="kpis">' +
+      '<div class="kpi"><div class="k">오늘 검수</div><div class="v">' + (v.status === 'pass' ? '통과' : (v.status ? '확인 필요' : '없음')) + '</div><div class="s">' + esc(v.summary || '') + '</div></div>' +
+      '<div class="kpi"><div class="k">검사 항목</div><div class="v">' + pass + '/' + checks.length + '</div><div class="s">L01~L07</div></div>' +
+      '<div class="kpi"><div class="k">검수된 카드</div><div class="v">' + cards.length + '건</div><div class="s">이 브라우저</div></div>' +
+      '</div></section>';
+    var list = checks.length ? '<div class="sec-title">검사 항목</div><div class="cards">' + checks.map(function (c) {
+      return '<div class="mrule"><div class="id">' + (c.ok ? '✅' : '⚠️') + '</div><div class="tx"><b>' + esc(c.id) + '</b> ' + esc(c.label) +
+        '<div class="src">' + esc(c.detail || '') + '</div></div></div>';
+    }).join('') + '</div>' : '';
+    var hist = cards.length ? '<div class="sec-title">내가 만든 초안 검수 기록 <span class="hint">카드마다 검사 결과가 붙습니다</span></div><div class="cards">' +
+      cards.slice(0, 6).map(function (c) { return cardHtml(c); }).join('') + '</div>'
+      : '<div class="panel pad empty"><span class="big">🔍</span>아직 검수된 초안이 없습니다 — 콘텐츠부에서 [▶ 실행]을 누르면 자동 검수됩니다.</div>';
+    return head + list + hist;
+  }
+
   /* ────────────────────────── 렌더 ────────────────────────── */
   function render() {
-    renderHeader(); renderTabs();
+    renderHeader(); renderTabs(); renderMap();
     var main = $('#main'); if (!main) return;
     if (state.loading) {
       main.innerHTML = '<div class="panel pad" style="margin-top:10px"><div class="sk" style="width:45%;margin-bottom:8px"></div><div class="sk" style="width:80%;margin-bottom:8px"></div><div class="sk" style="width:60%"></div></div>';
@@ -1213,10 +1756,12 @@
     else if (state.tab === 'research') v = viewResearch();
     else if (state.tab === 'deep') v = viewDeep();
     else if (state.tab === 'content') v = viewContent();
+    else if (state.tab === 'verify') v = viewVerify();
     else if (state.tab === 'inbox') v = viewInbox();
     else if (state.tab === 'manual') v = viewManual();
     main.innerHTML = v;
     main.style.overflowX = 'hidden';
+    if (state.tab === 'secretary') sajuEnsure();
   }
 
   /* ────────────────────────── 이벤트 ────────────────────────── */
@@ -1271,6 +1816,26 @@
         toast('콘텐츠부로 주제를 넘겼습니다 — 결과 형태를 고르고 [▶ 실행]을 누르세요.');
       }
       else if (act === 'settings') { openSettings(); }
+      else if (act === 'theme') { setTheme(b.getAttribute('data-v')); }
+      else if (act === 'go') {
+        var tb = b.getAttribute('data-tab');
+        if (tb && DEPT_BY[tb]) { state.tab = tb; lsSet(LS.tab, tb); }
+        var stt = b.getAttribute('data-st');
+        if (stt) setSel('inbox', 'st', stt);
+        render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      else if (act === 'errors') { openErrors(); }
+      else if (act === 'failClear') {
+        state.fails = []; lsJsonSet(LS.fail, []); closeModal(); renderHeader(); renderMap();
+        toast('오류 기록을 지웠습니다.');
+      }
+      else if (act === 'sajuAsk') { sajuAsk(); }
+      else if (act === 'sajuQuick') { sajuAsk(b.getAttribute('data-q')); }
+      else if (act === 'recResearch') {
+        setSel('research', 'cat', b.getAttribute('data-v'));
+        state.tab = 'research'; lsSet(LS.tab, 'research'); render(); window.scrollTo({ top: 0 });
+        toast('리서치부로 이동했습니다 — [▶ 실행]을 누르면 그 주제로 수집합니다.');
+      }
       else if (act === 'refresh') { closeModal(); toast('자료를 다시 읽습니다…', 1200); loadData(true).then(function (d) { if (d) toast('실측 ' + d.generatedAtKst + ' 기준으로 갱신했습니다.'); }); }
       else if (act === 'keySave') {
         var v2 = ($('#keyInput') || {}).value || '';
@@ -1317,12 +1882,14 @@
     });
     $('#btnSettings').addEventListener('click', openSettings);
     $('#btnManual').addEventListener('click', function () { state.tab = 'manual'; lsSet(LS.tab, 'manual'); render(); window.scrollTo({ top: 0 }); });
-    $('#btnTheme').addEventListener('click', function () {
-      state.theme = state.theme === 'light' ? 'dark' : 'light'; lsSet(LS.theme, state.theme); renderHeader();
-    });
+    var rz = null;
+    window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(drawLinks, 160); });
     var modal = $('#modal');
     modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeModal();
+      if (e.key === 'Enter' && e.target && e.target.id === 'sajuQ') { e.preventDefault(); sajuAsk(); }
+    });
     window.addEventListener('hashchange', function () {
       state.tab = (location.hash || '').replace('#', '') || 'secretary'; render();
     });
@@ -1398,6 +1965,7 @@
   /* ────────────────────────── 부트 ────────────────────────── */
   function boot() {
     loadLocal();
+    applyTheme();
     var h = (location.hash || '').replace('#', '');
     state.tab = DEPT_BY[h] ? h : (lsGet(LS.tab, 'secretary') || 'secretary');
     if (!DEPT_BY[state.tab]) state.tab = 'secretary';
@@ -1408,8 +1976,18 @@
 
   /* 테스트 훅(콘솔·E2E에서 상태 확인용, 화면에는 영향 없음) */
   window.__NR = {
-    state: state, loadData: loadData, render: render,
-    version: '2026-12-05.1',
-    selfTest: function () { try { return JSON.stringify({ cards: state.cards.length, tab: state.tab, data: !!state.data }); } catch (e) { return String(e); } }
+    state: state, loadData: loadData, render: render, renderMap: renderMap, drawLinks: drawLinks,
+    theme: function (v) { if (v) setTheme(v); return state.theme; },
+    run: function (dept) { doRun(dept); },
+    saju: function () {
+      var t = sajuToday();
+      return { today: t, lines: sajuLines(t), cached: state.saju, hasCard: !!document.getElementById('sajuCard') };
+    },
+    ask: function (q) { sajuAsk(q); },
+    analytics: function () { return analytics(); },
+    errors: function () { return { fails: state.fails, groups: retryGroups(), hot429: has429() }; },
+    failTest: function (dept, kind) { state.curDept = dept || 'content'; failAdd({ message: kind || 'HTTP 429 quota' }); state.curDept = ''; return nodeInfo(dept || 'content'); },
+    version: '2026-12-05.2',
+    selfTest: function () { try { return JSON.stringify({ cards: state.cards.length, tab: state.tab, data: !!state.data, theme: state.theme, map: !!document.getElementById('mapBody') }); } catch (e) { return String(e); } }
   };
 })();

@@ -1,8 +1,8 @@
 {
   "id": "/stock-dashboard/fox-newsroom.html",
-  "name": "폭스 뉴스룸",
-  "short_name": "폭스 뉴스룸",
-  "description": "폭스 뉴스룸 — 정형 4단계 파이프라인(리서치 → 딥리서치 → 초안 → 검수). 비서·경제·테크교육·리서치·딥리서치·콘텐츠부.",
+  "name": "폭스 뉴스룸 v2",
+  "short_name": "폭스 뉴스룸 v2",
+  "description": "폭스 뉴스룸 v2 — AI 비서 허브 파이프라인 맵·사주비서·3종 테마와 정형 4단계(리서치 → 딥리서치 → 초안 → 검수 → 결재).",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "/stock-dashboard/fox-newsroom.html",
