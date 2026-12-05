@@ -728,7 +728,11 @@
       clearTimeout(timer);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
-    }, function (e) { clearTimeout(timer); throw e; });
+    }, function (e) {
+      clearTimeout(timer);
+      if (e && e.name === 'AbortError') throw new Error('요청 시간 초과(' + Math.round((ms || 20000) / 1000) + '초)');
+      throw e;
+    });
   }
   function normNews(x) {
     return { title: x.title || '', url: x.url || x.link || '', publisher: x.publisher || x.media || 'Google 뉴스',
@@ -745,7 +749,10 @@
     return fetchJson(u, 20000).then(function (j) {
       if (!j || (!(j.news || []).length && !(j.blogs || []).length)) throw new Error((j && (j.notes || [])[0]) || '빈 응답');
       return { news: (j.news || []).map(normNews), blogs: (j.blogs || []).map(normBlog), notes: j.notes || [], at: j.generatedAtKst || '', source: 'proxy' };
-    }).catch(function (e) { failAdd(e); return null; });
+    }).catch(function (e) {
+      if (!/시간 초과/.test(String((e && e.message) || e))) failAdd(e);   /* 시간 초과는 축적 실측 대체로 처리(카드에 표기) */
+      return null;
+    });
   }
 
   function runResearch(cat, days) {
@@ -1980,7 +1987,11 @@
           if (!r.ok || !j || j.ok === false) throw new Error((j && (j.message || j.reason)) || ('HTTP ' + r.status));
           return j;
         });
-      }, function (e) { clearTimeout(timer); throw e; });
+      }, function (e) {
+        clearTimeout(timer);
+        if (e && e.name === 'AbortError') throw new Error('요청 시간 초과(' + Math.round((ms || 22000) / 1000) + '초)');
+        throw e;
+      });
   }
   function mindSajuPrefix() {
     var t = sajuToday(), c = sajuCache(), L = (c && c.lines) || sajuLines(t);
