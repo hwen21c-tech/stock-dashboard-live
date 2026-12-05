@@ -764,7 +764,7 @@
       if (liveOk) {
         news = live.news; blogs = live.blogs;
         notes = (live.notes || []).slice();
-        src = 'Google 뉴스 RSS · 네이버 블로그 검색';
+        src = mode === 'news' ? 'Google 뉴스 RSS' : (mode === 'blog' ? '네이버 블로그 검색' : 'Google 뉴스 RSS · 네이버 블로그 검색');
       } else if (t) {
         news = (t.news || []).slice(); blogs = (t.blogs || []).slice();
         src = '축적 실측(1시간 파이프라인)';
