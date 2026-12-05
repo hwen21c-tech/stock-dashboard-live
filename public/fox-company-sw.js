@@ -5,7 +5,7 @@
    · /api/* · /data/* 는 아예 가로채지 않는다 — 부서별 실측 자료가 옛 값으로 굳지 않게.
    · 나머지 자산(js·css·이미지)도 가로채지 않고 브라우저 ETag 재검증에 맡긴다.
    · 이 파일을 고치면 VERSION 을 올려 주세요. */
-var VERSION = 'v1';
+var VERSION = 'v2';
 var CACHE = 'fox-company-' + VERSION;
 var OLD_PREFIX = 'fox-company-';
 var FALLBACK = '/fox-company.html';

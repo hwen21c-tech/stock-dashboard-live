@@ -262,7 +262,12 @@ def static_checks():
           'STATIC 타이핑한 지시만 AI 라우터(input → state.typed)')
     check('function lastArtifactContext' in fc3 and 'contextToPrompt' in fc3 and '[직전 산출물' in fc3,
           'STATIC 부서 직전 산출물 맥락 연결(lastArtifactContext · contextToPrompt)')
-    check("aiIntentFor('secretary', text, b)" in fc3 and "const aiIntent = await aiIntentFor(dept.key, task, b)" in fc3,
+    # 2026-12-05: 쓰기 경로의 AI 의도는 도구 라우터가 위임했을 때만 건너뛴다 →
+    #   `const aiIntent = (toolRun && toolRun.delegate) ? null : await aiIntentFor(dept.key, task, b)`
+    #   라우터 도입 뒤에도 같은 주입이 살아 있는지 두 형태를 모두 인정한다.
+    check("aiIntentFor('secretary', text, b)" in fc3 and
+          ("const aiIntent = await aiIntentFor(dept.key, task, b)" in fc3
+           or "await aiIntentFor(dept.key, task, b)" in fc3),
           'STATIC 비서 쓰기·dept_add 경로에 AI 의도 주입')
     check("aiIntentFor('secretary', text, b)" in fc3, 'STATIC dept_add 게이트에 AI 의도 주입')
     check("aiIntent.action === 'add_event'" in fc3, 'STATIC AI가 add_event/add_todo로 분류하면 지시어 달라도 등록')
@@ -358,8 +363,72 @@ def static_checks():
           'STATIC 후속 실행 · 스튜디오 핸드오프')
     check('r.toolsUsed' in a and '🛠️ 도구 호출' in a, 'STATIC 결과 카드에 도구 호출 배지')
 
+    # ══════════ 📒 업무 매뉴얼 · 👍/🔁 피드백 학습 (2026-12-05) ══════════
+    check('id="tab-manual"' in h and 'id="pane-manual"' in h and 'id="mnList"' in h and 'id="mnInput"' in h and 'id="mnReset"' in h,
+          'STATIC 📒 매뉴얼 탭 DOM(탭 · 목록 · 추가 · 초기화)')
+    check('.tabs{grid-template-columns:repeat(5,1fr)}' in h and '.mnitem' in h and '.rsum' in h and '.rfb' in h and '.rtpanel' in h,
+          'STATIC 매뉴얼·요약·피드백 스타일(5탭 · mnitem · rsum · rfb · rtpanel)')
+    check('function renderManuals' in a and 'function mnAddRule' in a and 'function mnUpdateRule' in a and 'function mnRemoveRule' in a,
+          'STATIC 매뉴얼 관리(renderManuals · 추가 · 고치기 · 빼기)')
+    check("action: 'manuals_save'" in a and "action: 'manuals'" in a and 'function mnPush' in a and 'foxco3.manuals' in a,
+          'STATIC 매뉴얼 저장(localStorage + manuals_save) · 서버 조회')
+    check("body.manuals = mnPayload(body.dept)" in a and 'state.sentManuals[body.dept]' in a,
+          'STATIC 부서 실행마다 manuals 동봉(전사 + 부서)')
+    check('function renderResultTop' in a and '무엇이 핵심인가' in a and '확인 포인트' in a and 'function checkPointsOf' in a,
+          'STATIC 결과 카드 상단 요약(무엇이 핵심인가 · 확인 포인트)')
+    check("'✅ 매뉴얼 ' + mnN + '건 적용'" in a and "'✅ 실측 기준 확인'" in a,
+          'STATIC 기준 검수(매뉴얼 N건 적용 · 실측 기준 확인)')
+    check('function renderResultFeedback' in a and "id = 'rfUp'" in a and "id = 'rfDown'" in a and 'function retryRun' in a,
+          'STATIC 결과 카드 [👍 좋아요] [🔁 다시](renderResultFeedback · retryRun)')
+    check("mnAddRule(scope, key, v, 'retry')" in a and "runTaskNow(task, key, { force: true, mode: 'new' })" in a,
+          'STATIC 🔁 사유 → 매뉴얼 누적 → 같은 지시 즉시 재실행')
+    check('function manualsDocOf' in fc3 and 'function manualPromptBlock' in fc3 and 'function manualsOfRequest' in fc3,
+          'STATIC 서버 매뉴얼 문서·프롬프트 블록(manualsDocOf · manualPromptBlock · manualsOfRequest)')
+    check("manuals: 'fox_company_manuals_v1'" in fc3 and "action === 'manuals'" in fc3 and "action === 'manuals_save'" in fc3 and "action === 'manuals_add'" in fc3,
+          'STATIC family_sync fox_company_manuals_v1 · manuals 액션 3종')
+    check("const rules = (manualBlock ? manualBlock + '\\n\\n' : '') + rulesBase;" in fc3 and 'ctx.manualBlock' in fc3,
+          'STATIC 매뉴얼을 프롬프트 최우선 규칙으로 주입(rules 앞 · 라우터 시스템 프롬프트)')
+    sw = open(os.path.join(PUBLIC, 'fox-company-sw.js'), encoding='utf-8').read()
+    check("var VERSION = 'v2'" in sw, 'STATIC fox-company-sw.js 버전 v2')
+
 
 # ────────────────────────────── UNIT ──────────────────────────────
+def unit_manuals():
+    """📒 매뉴얼 — 번호(L01…) 겹침 없음 · 프롬프트 블록 · 화면이 보낸 최신본 우선"""
+    node = find_node()
+    js = ("const m=require(%s);"
+          "const doc=m.manualsDocOf({company:[{text:'제목에 이모지 금지',src:'retry'}],"
+          "depts:{economy:[{text:'300억 미만 종목은 빼 줘',src:'retry'},{text:'표 위주 3줄',src:'manual'}]}});"
+          "const list=m.manualsForDept(doc,'economy');"
+          "const block=m.manualPromptBlock(list);"
+          "const body=m.manualsOfRequest({manuals:{company:[{n:9,text:'전사 규칙 A'}],dept:[{n:10,text:'부서 규칙 B'}]}},doc,'economy');"
+          "const store=m.manualsOfRequest({},doc,'economy');"
+          "const other=m.manualsOfRequest({},doc,'content');"
+          "console.log(JSON.stringify({nos:list.map(x=>m.manualNo(x.n)),block,body:body.list.map(x=>x.n),store:store.list.length,other:other.list.length,counts:m.manualCountsOf(doc)}));"
+          % json.dumps(os.path.join(ROOT, 'lib', 'fox-company-v3.js')))
+    try:
+        out = subprocess.run([node, '-e', js], capture_output=True, text=True, timeout=60)
+    except Exception as e:  # noqa
+        bad('UNIT manuals 실행', str(e))
+        return
+    if out.returncode != 0:
+        bad('UNIT manuals 실행', (out.stderr or '')[-300:])
+        return
+    try:
+        d = json.loads(out.stdout.strip().splitlines()[-1])
+    except Exception as e:  # noqa
+        bad('UNIT manuals JSON', str(e) + ' ' + out.stdout[-200:])
+        return
+    check(d['nos'] == ['L01', 'L02', 'L03'], 'UNIT 매뉴얼 번호 L01~L03 겹침 없음', str(d['nos']))
+    check('L01 [전사·다시 이유] 제목에 이모지 금지' in d['block'] and 'L03 [부서·직접 추가] 표 위주 3줄' in d['block'],
+          'UNIT 프롬프트 블록 — 전사→부서 · 출처 배지', d['block'].splitlines()[-1] if d['block'] else '')
+    check('최우선 규칙' in d['block'] and '[🔁 다시]로 반려' in d['block'], 'UNIT 최우선 규칙 문구')
+    check(d['body'] == [9, 10], 'UNIT 화면이 보낸 최신 manuals 우선', str(d['body']))
+    check(d['store'] == 3 and d['other'] == 1, 'UNIT 저장본 — 그 부서만 전사+부서 3건 · 다른 부서는 전사 1건',
+          '%s / %s' % (d['store'], d['other']))
+    check(d['counts']['company'] == 1 and d['counts']['depts']['economy'] == 2, 'UNIT 범위별 건수', json.dumps(d['counts'], ensure_ascii=False))
+
+
 def find_node():
     for c in [os.environ.get('NODE_BIN'), shutil.which('node'), '/workspace/.tools/node-v20.18.0-linux-x64/bin/node']:
         if c and os.path.exists(c):
@@ -2057,6 +2126,7 @@ def main():
     unit_step2()
     unit_step2_memo_live_shape()
     unit_tool_calling()
+    unit_manuals()
     unit_tool_loop_stub()
 
     srv = None

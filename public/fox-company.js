@@ -121,7 +121,10 @@
     memo: {}, inbox: [], inboxN: null, inboxAt: '', modalKind: '', routines: [], routinePresets: [],
     lastArt: {},
     /* 🎯 2026-12-05 — 결과 목록에서 고른 항목(후속 지시는 이 항목만 대상) */
-    selected: null, toolReady: null
+    selected: null, toolReady: null,
+    /* 📒 2026-12-05 — 업무 매뉴얼(전사·부서) · 👍/🔁 결과 피드백 */
+    manuals: null, manualScope: 'company', manualDept: '', mnEdit: null, mnResetArm: 0,
+    likes: {}, sentManuals: {}, retryOpen: null, retryScope: 'dept'
   };
   DEPTS.forEach(function (d) { state.status[d.key] = 'idle'; state.busy[d.key] = false; });
 
@@ -153,7 +156,7 @@
     return Math.round(diff / 1440) + '일 전';
   }
 
-  var LS = { theme: 'foxco3.theme', sound: 'foxco3.sound', speed: 'foxco3.speed', rules: 'foxco3.rules', bridge: 'foxco3.bridge', bridgeKey: 'foxco3.bridgeKey' };
+  var LS = { theme: 'foxco3.theme', sound: 'foxco3.sound', speed: 'foxco3.speed', rules: 'foxco3.rules', bridge: 'foxco3.bridge', bridgeKey: 'foxco3.bridgeKey', manuals: 'foxco3.manuals', likes: 'foxco3.likes' };
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
@@ -163,6 +166,15 @@
     var timer = setTimeout(function () { ctrl.abort(); }, ms || 70000);
     if (state.bridge) body.googleBridgeUrl = state.bridge;
     if (state.bridgeKey) body.googleBridgeKey = state.bridgeKey;
+    /* 📒 매뉴얼 — 부서 실행(write)에는 언제나 [전사 + 그 부서] 규칙을 함께 보낸다.
+       서버는 이 목록을 프롬프트 '최우선 규칙'으로 주입한다. */
+    if (body && body.action === 'write' && DEPT_BY[body.dept]) {
+      try {
+        body.manuals = mnPayload(body.dept);
+        state.sentManuals[body.dept] = body.manuals;
+        if (body.manuals.count) log('req', '📒 매뉴얼 ' + body.manuals.count + '건 함께 전달 (' + DEPT_BY[body.dept].short + ')');
+      } catch (e) {}
+    }
     return fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal })
       .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'bad_response', errorDetail: 'HTTP ' + r.status }; }); })
       .catch(function (e) {
@@ -2127,6 +2139,8 @@
     }
     var rep = r.report || {};
     var h = el('div');
+    /* 🧭 상단 요약 — 무엇이 핵심인가 / 확인 포인트 / 기준 검수 (한눈에) */
+    renderResultTop(r, key, h);
     var title = el('h3', null, rep.title || '결과');
     h.appendChild(title);
     if (rep.headline) h.appendChild(el('div', 'hl', rep.headline));
@@ -2210,6 +2224,8 @@
     }
     renderToolBadge(r, h);
     renderQuickChips(r, key, h);
+    /* 👍 좋아요 / 🔁 다시 — 모든 부서 결과 카드 하단 */
+    renderResultFeedback(r, key, h);
     if (r.audit) {
       h.appendChild(el('div', 'audit', '수치 대조 ' + r.audit.supported + '/' + r.audit.total + (r.audit.unsupported && r.audit.unsupported.length ? ' · 자료에 없는 값: ' + r.audit.unsupported.join(', ') : ' · 모두 실측 자료에 있음')));
     }
@@ -2470,20 +2486,22 @@
   }
 
   function renderAll() {
-    renderCounters(); renderPills(); renderHead(); renderReport(state.sel); renderBox(); renderTele(); renderSelectedChip();
+    renderCounters(); renderPills(); renderHead(); renderReport(state.sel); renderBox(); renderTele(); renderSelectedChip(); renderManuals();
   }
 
   /* ────────────────────────── 탭 선택 ────────────────────────── */
   function switchTab(tab) {
     state.tab = tab;
-    ['ask', 'box', 'tele', 'log'].forEach(function (k) {
+    ['ask', 'box', 'tele', 'log', 'manual'].forEach(function (k) {
       var t = $('tab-' + k), p = $('pane-' + k);
+      if (!t || !p) return;
       var on = k === tab;
       t.setAttribute('aria-selected', String(on));
       p.classList.toggle('hidden', !on);
     });
     if (tab === 'box') loadArtifacts();
     if (tab === 'tele' && !state.schedule) loadSchedule();
+    if (tab === 'manual') renderManuals();
   }
 
   function selectDept(key, withBubble) {
@@ -4908,6 +4926,20 @@
     intro.appendChild(ol);
     wrap.appendChild(intro);
 
+    var msec = el('div', 'hsec');
+    msec.appendChild(el('h3', null, '📒 업무 매뉴얼 · 👍 좋아요 / 🔁 다시'));
+    var mul = document.createElement('ul');
+    ['📒 [매뉴얼] 탭 — 전사 매뉴얼(모든 부서 공통)과 부서 매뉴얼(그 부서만)을 L01·L02 번호로 관리합니다. [✏️ 고치기] · [🗑 빼기] · [🧹 전체 초기화].',
+      '규칙마다 출처 배지가 붙습니다 — 🔁 다시 이유(결과 카드에서 적은 사유) · ✏️ 직접 추가(매뉴얼 탭에서 쓴 규칙).',
+      '부서에 지시할 때마다 [전사 + 그 부서] 매뉴얼이 함께 전달되어 프롬프트의 최우선 규칙이 됩니다.',
+      '결과 카드 위 [🧭 무엇이 핵심인가 / 🔎 확인 포인트 / 기준 검수]에서 핵심·확인할 것·매뉴얼 적용 수·수치 대조·출처를 한눈에 봅니다.',
+      '결과 카드 아래 [👍 좋아요]는 그 방향을 긍정 기록으로 남기고, [🔁 다시]는 사유를 한 줄 받아 매뉴얼 규칙으로 쌓은 뒤 같은 지시를 즉시 다시 실행합니다.',
+      '매뉴얼은 Supabase(fox_company_manuals_v1)와 이 브라우저(localStorage) 양쪽에 저장되어 새로고침해도 유지됩니다.'].forEach(function (t) {
+      mul.appendChild(el('li', null, t));
+    });
+    msec.appendChild(mul);
+    wrap.appendChild(msec);
+
     var dsec = el('div', 'hsec');
     dsec.appendChild(el('h3', null, '🏢 8개 부서 역할'));
     var tb = document.createElement('table');
@@ -5036,6 +5068,469 @@
     $('modalSub').textContent = sub || '';
     $('modalBody').innerHTML = '';
     $('modal').classList.remove('hidden');
+  }
+
+  /* ══════════════════════════════════════════════════════════════════
+   * 📒 업무 매뉴얼 · 👍/🔁 결과 피드백 학습 (2026-12-05)
+   *   · 전사 매뉴얼(모든 부서 공통) + 부서 매뉴얼(그 부서만)
+   *   · 저장: localStorage(foxco3.manuals) + Supabase(fox_company_manuals_v1)
+   *     서버 저장이 실패해도 로컬로 계속 쓰고, 새로고침해도 유지된다.
+   *   · 부서 지시를 실행할 때마다 [전사 + 그 부서] 목록을 payload.manuals 로 보내고,
+   *     서버가 그 목록을 프롬프트 '최우선 규칙'으로 주입한다.
+   *   · 번호(L01…)는 만든 순서로 고정 — 빼도 다시 매기지 않는다.
+   * ══════════════════════════════════════════════════════════════════ */
+  var MN_MAX = 40, MN_LEN = 300;
+  var MN_SRC_LABEL = { retry: '🔁 다시 이유', manual: '✏️ 직접 추가', ai: '🤖 AI 제안' };
+  function mnId() { return 'mn' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+  function mnNo(n) { var v = Math.max(0, Number(n) || 0); return 'L' + (v < 10 ? '0' + v : String(v)); }
+  function mnSrc(v) { return v === 'retry' || v === 'ai' ? v : 'manual'; }
+  function mnNewDoc() { return { v: 1, seq: 0, company: [], depts: {} }; }
+  function mnRules(list) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (x) {
+      var text = String((x && x.text) || '').replace(/\s+/g, ' ').trim().slice(0, MN_LEN);
+      if (text.length < 2) return;
+      out.push({ id: String((x && x.id) || mnId()), n: Math.max(0, Number(x && x.n) || 0), text: text, src: mnSrc(x && x.src), at: String((x && x.at) || '') });
+    });
+    return out;
+  }
+  /* 전사·부서를 통틀어 번호가 겹치지 않게 한다 — 서버(manualsDocOf)와 같은 규칙 */
+  function mnNumber(company, deptLists) {
+    var all = [company].concat(deptLists), flat = [], used = {}, max = 0;
+    all.forEach(function (l) { (l || []).forEach(function (x) { flat.push(x); }); });
+    flat.forEach(function (x) { if (x.n > 0 && !used[x.n]) { used[x.n] = 1; if (x.n > max) max = x.n; } else x.n = 0; });
+    all.forEach(function (l) { (l || []).forEach(function (x) { if (!x.n) { max += 1; x.n = max; } }); });
+    return max;
+  }
+  function mnNorm(d) {
+    d = (d && typeof d === 'object') ? d : {};
+    var company = mnRules(d.company || d.global);
+    var rawDepts = (d.depts && typeof d.depts === 'object') ? d.depts : {};
+    var keys = Object.keys(rawDepts).filter(function (k) { return !!DEPT_BY[k]; });
+    var lists = keys.map(function (k) { return mnRules(rawDepts[k]); });
+    var maxN = mnNumber(company, lists);
+    var doc = { v: 1, seq: Math.max(Number(d.seq) || 0, maxN), updatedAt: String(d.updatedAt || ''), company: company, depts: {} };
+    keys.forEach(function (k, i) { if (lists[i].length) doc.depts[k] = lists[i]; });
+    return doc;
+  }
+  function mnDoc() { return state.manuals || mnNewDoc(); }
+  function mnDeptList(key) { return (mnDoc().depts || {})[key || state.sel] || []; }
+  function mnScopeList(scope, key) { return scope === 'company' ? (mnDoc().company || []) : mnDeptList(key); }
+  /* 전사 → 부서 순서 — 프롬프트·화면이 같은 순서로 본다 */
+  function mnOf(key) {
+    var out = [];
+    (mnDoc().company || []).forEach(function (x) { out.push(mnWith(x, 'company')); });
+    (mnDeptList(key) || []).forEach(function (x) { out.push(mnWith(x, 'dept')); });
+    return out;
+  }
+  function mnWith(x, scope) { return { id: x.id, n: x.n, text: x.text, src: x.src, scope: scope, at: x.at }; }
+  function mnPayload(key) {
+    var list = mnOf(key);
+    return {
+      company: (mnDoc().company || []).map(function (x) { return { n: x.n, text: x.text, src: x.src }; }),
+      dept: (mnDeptList(key) || []).map(function (x) { return { n: x.n, text: x.text, src: x.src }; }),
+      count: list.length,
+      list: list.map(function (x) { return { n: mnNo(x.n), text: x.text, src: x.src, scope: x.scope }; }).slice(0, 20)
+    };
+  }
+  function mnSaveLocal() { lsSet(LS.manuals, JSON.stringify(state.manuals || mnNewDoc())); }
+  /* 바뀐 시각을 문서에 남긴다 — 새로고침·다른 기기에서 '어느 쪽이 최신인지' 가른다 */
+  function mnTouch(doc) { doc.updatedAt = new Date().toISOString(); return doc; }
+  function mnLoadLocal() {
+    try { state.manuals = mnNorm(JSON.parse(lsGet(LS.manuals, '{}') || '{}')); } catch (e) { state.manuals = mnNewDoc(); }
+  }
+  /* 서버(Supabase fox_company_manuals_v1) 저장 — 실패해도 로컬은 그대로 남는다 */
+  function mnPush() {
+    var doc = JSON.parse(JSON.stringify(state.manuals || mnNewDoc()));
+    return post({ action: 'manuals_save', doc: doc }, 20000).then(function (r) {
+      if (r && r.ok && r.manuals) {
+        state.manuals = mnNorm(r.manuals);
+        mnSaveLocal(); renderManuals();
+        if ($('mnNote')) $('mnNote').textContent = '✅ 저장됨 — Supabase fox_company_manuals_v1 · 이 브라우저 localStorage';
+        return true;
+      }
+      if (r && r.ok) {           /* 서버가 저장은 했지만 문서를 돌려주지 않는 배포판 */
+        if ($('mnNote')) $('mnNote').textContent = '저장: Supabase fox_company_manuals_v1 · 이 브라우저 localStorage';
+        return true;
+      }
+      log('warn', '매뉴얼 서버 저장 실패 — 이 브라우저에만 저장했습니다. ' + errText(r));
+      if ($('mnNote')) $('mnNote').textContent = '⚠️ 서버 저장 실패 — 이 브라우저(localStorage)에만 저장 중 · 새로고침해도 유지됩니다';
+      return false;
+    });
+  }
+  function mnLoad() {
+    mnLoadLocal();
+    renderManuals();
+    return post({ action: 'manuals', dept: state.sel }, 15000).then(function (r) {
+      if (!r || !r.ok || !r.manuals) {
+        if ($('mnNote')) $('mnNote').textContent = '이 브라우저(localStorage) 매뉴얼로 동작합니다 — 서버 조회 실패';
+        return false;
+      }
+      var doc = mnNorm(r.manuals);
+      var localHas = (mnDoc().company || []).length || Object.keys(mnDoc().depts || {}).length;
+      var serverHas = (doc.company || []).length || Object.keys(doc.depts || {}).length;
+      var localAt = Date.parse((mnDoc() || {}).updatedAt || '') || 0;
+      var serverAt = Date.parse(doc.updatedAt || '') || 0;
+      if (r.stored === false) {
+        if ($('mnNote')) $('mnNote').textContent = '⚠️ 서버 저장소를 읽지 못했습니다 — 이 브라우저(localStorage) 매뉴얼로 동작합니다';
+      } else if (serverHas && serverAt >= localAt) {
+        state.manuals = doc; mnSaveLocal(); renderManuals();
+        if ($('mnNote')) $('mnNote').textContent = '저장: Supabase fox_company_manuals_v1 · 이 브라우저 localStorage';
+        log('ok', '📒 매뉴얼 서버본을 읽었습니다 — 전사 ' + (doc.company || []).length + '건');
+      } else if (localHas) {
+        /* 이 브라우저가 더 최신(방금 고친 규칙·오프라인 편집분) → 서버로 올린다 */
+        mnPush();
+      } else {
+        state.manuals = doc; mnSaveLocal(); renderManuals();
+      }
+      return true;
+    });
+  }
+  /* 규칙 추가 — 같은 문장은 중복 저장하지 않는다. 만든 규칙(번호 포함)을 돌려준다 */
+  function mnAddRule(scope, key, text, src) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, MN_LEN);
+    if (t.length < 2) return null;
+    var doc = JSON.parse(JSON.stringify(mnDoc()));
+    if (scope !== 'company' && !DEPT_BY[key]) return null;
+    var list = scope === 'company' ? (doc.company || []) : ((doc.depts || {})[key] || []);
+    if (list.some(function (x) { return x.text === t; })) return null;
+    var n = Math.max(0, Number(doc.seq) || 0) + 1;
+    var item = { id: mnId(), n: n, text: t, src: mnSrc(src), at: new Date().toISOString() };
+    if (scope === 'company') doc.company = (doc.company || []).concat([item]).slice(-MN_MAX);
+    else {
+      doc.depts = doc.depts || {};
+      doc.depts[key] = (doc.depts[key] || []).concat([item]).slice(-MN_MAX);
+    }
+    doc.seq = n;
+    state.manuals = mnNorm(mnTouch(doc));
+    mnSaveLocal();
+    renderManuals();
+    var saved = mnOf(scope === 'company' ? key : key).filter(function (x) { return x.id === item.id; })[0];
+    return { item: saved || item, no: mnNo((saved || item).n) };
+  }
+  function mnUpdateRule(scope, key, id, text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, MN_LEN);
+    if (t.length < 2) return false;
+    var doc = JSON.parse(JSON.stringify(mnDoc()));
+    var list = scope === 'company' ? (doc.company || []) : ((doc.depts || {})[key] || []);
+    var hit = list.filter(function (x) { return x.id === id; })[0];
+    if (!hit) return false;
+    hit.text = t; hit.at = new Date().toISOString();
+    state.manuals = mnNorm(mnTouch(doc));
+    mnSaveLocal(); renderManuals();
+    return true;
+  }
+  function mnRemoveRule(scope, key, id) {
+    var doc = JSON.parse(JSON.stringify(mnDoc()));
+    if (scope === 'company') doc.company = (doc.company || []).filter(function (x) { return x.id !== id; });
+    else if (doc.depts && doc.depts[key]) {
+      doc.depts[key] = doc.depts[key].filter(function (x) { return x.id !== id; });
+      if (!doc.depts[key].length) delete doc.depts[key];
+    }
+    state.manuals = mnNorm(mnTouch(doc));
+    mnSaveLocal(); renderManuals();
+  }
+  function mnResetScope(scope, key) {
+    var doc = JSON.parse(JSON.stringify(mnDoc()));
+    if (scope === 'company') doc.company = [];
+    else if (doc.depts) delete doc.depts[key];
+    state.manuals = mnNorm(mnTouch(doc));
+    mnSaveLocal(); renderManuals();
+  }
+
+  /* ── 매뉴얼 탭 그리기 ── */
+  function mnScopeNow() { return state.manualScope === 'dept' ? 'dept' : 'company'; }
+  function mnDeptNow() { return state.manualDept || state.sel; }
+  function renderManuals() {
+    if (!$('mnList')) return;
+    var scope = mnScopeNow();
+    var key = mnDeptNow();
+    var company = mnDoc().company || [];
+    var deptList = mnDeptList(key);
+    var d = DEPT_BY[key] || {};
+    if ($('mnCount')) $('mnCount').textContent = '전사 ' + company.length + ' · ' + (d.short || '부서') + ' ' + deptList.length;
+    if ($('mnAddTo')) $('mnAddTo').textContent = scope === 'company' ? '전사 공통' : (d.name || '부서') + ' 전용';
+    Array.prototype.forEach.call(document.querySelectorAll('#pane-manual [data-mn]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-mn') === scope));
+    });
+    var sel = $('mnDept');
+    if (sel) {
+      sel.style.display = scope === 'dept' ? '' : 'none';
+      if (!sel.options.length) {
+        DEPTS.forEach(function (x) {
+          var o = document.createElement('option');
+          o.value = x.key; o.textContent = x.icon + ' ' + x.name;
+          sel.appendChild(o);
+        });
+      }
+      if (sel.value !== key) sel.value = key;
+    }
+    var reset = $('mnReset');
+    if (reset) {
+      reset.textContent = state.mnResetArm === 1 ? (scope === 'company' ? '⚠️ 전사 매뉴얼을 정말 지울까요? 한 번 더' : '⚠️ 이 부서 매뉴얼을 정말 지울까요? 한 번 더') : '🧹 전체 초기화';
+      reset.style.borderColor = state.mnResetArm === 1 ? 'var(--bad)' : '';
+      reset.style.color = state.mnResetArm === 1 ? 'var(--bad)' : '';
+    }
+    var box = $('mnList');
+    box.innerHTML = '';
+    var list = scope === 'company' ? company : deptList;
+    if (!list.length) {
+      box.appendChild(el('div', 'mn-empty', scope === 'company'
+        ? '전사 매뉴얼이 없습니다 — 위에서 첫 규칙을 추가하거나, 결과 카드의 [🔁 다시]에 이유를 적어 보세요.'
+        : (d.name || '이 부서') + ' 매뉴얼이 없습니다 — 이 부서 결과의 [🔁 다시]에 이유를 적으면 여기에 쌓입니다.'));
+      return;
+    }
+    list.forEach(function (x) {
+      var editing = state.mnEdit && state.mnEdit.id === x.id && state.mnEdit.scope === scope;
+      var card = el('div', 'mnitem' + (editing ? ' editing' : ''));
+      var top = el('div', 'mn-top');
+      top.appendChild(el('span', 'mn-n', mnNo(x.n)));
+      top.appendChild(el('span', 'mn-tx', x.text));
+      card.appendChild(top);
+      var meta = el('div', 'mn-meta');
+      var sc = el('span', 'srcchip ' + x.src, MN_SRC_LABEL[x.src] || MN_SRC_LABEL.manual);
+      meta.appendChild(sc);
+      meta.appendChild(el('span', 'tag', scope === 'company' ? '🏢 전사 공통' : '📁 ' + (d.name || '부서') + ' 전용'));
+      if (x.at) meta.appendChild(el('span', 'tag', shortAt(x.at)));
+      card.appendChild(meta);
+      if (editing) {
+        var row = el('div', 'mn-edit');
+        var inp = document.createElement('input');
+        inp.type = 'text'; inp.maxLength = MN_LEN; inp.value = x.text;
+        inp.setAttribute('aria-label', '매뉴얼 규칙 고치기');
+        var save = el('button', 'sbtn', '저장');
+        save.type = 'button';
+        var doSave = function () {
+          var v = String(inp.value || '').trim();
+          if (v.length < 2) { toast('2자 이상 적어 주세요.', '⚠️'); inp.focus(); return; }
+          mnUpdateRule(scope, key, x.id, v);
+          state.mnEdit = null;
+          renderManuals();
+          mnPush();
+          toast('매뉴얼 ' + mnNo(x.n) + ' 고쳤습니다 — 다음 지시부터 반영됩니다.', '✏️');
+          log('ok', '📒 매뉴얼 수정 ' + mnNo(x.n) + ': ' + v.slice(0, 40));
+        };
+        save.addEventListener('click', doSave);
+        inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') doSave(); });
+        var cancel = el('button', 'sbtn', '취소');
+        cancel.type = 'button';
+        cancel.addEventListener('click', function () { state.mnEdit = null; renderManuals(); });
+        row.appendChild(inp); row.appendChild(save); row.appendChild(cancel);
+        card.appendChild(row);
+      } else {
+        var acts = el('div', 'mn-acts');
+        var ed = el('button', null, '✏️ 고치기');
+        ed.type = 'button';
+        ed.addEventListener('click', function () { state.mnEdit = { scope: scope, dept: key, id: x.id }; renderManuals(); });
+        var rm = el('button', 'del', '🗑 빼기');
+        rm.type = 'button';
+        rm.addEventListener('click', function () {
+          mnRemoveRule(scope, key, x.id);
+          mnPush();
+          toast('매뉴얼 ' + mnNo(x.n) + '을 뺐습니다.', '🗑');
+          log('ok', '📒 매뉴얼 빼기 ' + mnNo(x.n) + ': ' + x.text.slice(0, 40));
+        });
+        acts.appendChild(ed); acts.appendChild(rm);
+        card.appendChild(acts);
+      }
+      box.appendChild(card);
+    });
+  }
+  function mnAddFromInput() {
+    var inp = $('mnInput');
+    var v = inp ? String(inp.value || '').trim() : '';
+    if (v.length < 2) { toast('매뉴얼로 넣을 규칙을 2자 이상 적어 주세요.', '⚠️'); if (inp) inp.focus(); return; }
+    var scope = mnScopeNow();
+    var key = mnDeptNow();
+    var added = mnAddRule(scope, key, v, 'manual');
+    if (!added) { toast('이미 같은 규칙이 있습니다.', '📒'); return; }
+    if (inp) inp.value = '';
+    mnPush();
+    toast('📒 매뉴얼 ' + added.no + ' 추가 — 다음 지시부터 최우선으로 반영됩니다.', '📒');
+    log('ok', '📒 매뉴얼 추가 ' + added.no + ' (' + (scope === 'company' ? '전사' : (DEPT_BY[key] || {}).short || key) + '): ' + v.slice(0, 40));
+  }
+  function mnResetClick() {
+    var scope = mnScopeNow();
+    var key = mnDeptNow();
+    if (state.mnResetArm !== 1) {
+      state.mnResetArm = 1;
+      renderManuals();
+      setTimeout(function () { if (state.mnResetArm === 1) { state.mnResetArm = 0; renderManuals(); } }, 4000);
+      toast('한 번 더 누르면 ' + (scope === 'company' ? '전사 매뉴얼' : (DEPT_BY[key] || {}).name + ' 매뉴얼') + '을 모두 지웁니다.', '⚠️');
+      return;
+    }
+    state.mnResetArm = 0;
+    mnResetScope(scope, key);
+    mnPush();
+    toast((scope === 'company' ? '전사 매뉴얼' : '부서 매뉴얼') + '을 초기화했습니다.', '🧹');
+    log('warn', '📒 매뉴얼 초기화 — ' + (scope === 'company' ? '전사' : key));
+  }
+
+  /* ── 결과 카드 상단: 무엇이 핵심인가 / 확인 포인트 / 기준 검수 ── */
+  function resultManuals(r, key) {
+    if (r && r.manuals && typeof r.manuals.count === 'number') return r.manuals;
+    return state.sentManuals[key] || null;
+  }
+  function checkPointsOf(r, key) {
+    var rep = r.report || {};
+    var pts = [];
+    var audit = r.audit;
+    if (audit && audit.total) {
+      pts.push('📊 수치 대조 ' + audit.supported + '/' + audit.total +
+        (audit.unsupported && audit.unsupported.length ? ' · 자료에 없는 값: ' + audit.unsupported.slice(0, 3).join(', ') : ' · 모두 실측 자료에 있음'));
+    }
+    var srcs = (r.sources || []);
+    if (srcs.length) pts.push('📡 실측 출처 ' + srcs.length + '개 · ' + srcs.map(function (s) { return s.label; }).filter(Boolean).slice(0, 3).join(' · ') + (r.asOf ? ' (' + shortAt(r.asOf) + ')' : ''));
+    (rep.cautions || []).slice(0, 2).forEach(function (c) { pts.push((/^🔒/.test(c) ? '' : '⚠️ ') + c); });
+    if (r.aiOk === false) pts.push('🤖 Gemini 응답 없음 — 실측 자료·규칙만으로 정리했습니다' + (r.aiReason ? ' (' + r.aiReason + ')' : ''));
+    if (!pts.length) pts.push('실측 자료에 있는 값만으로 정리했습니다.');
+    return pts;
+  }
+  function renderResultTop(r, key, h) {
+    var rep = r.report || {};
+    var sum = el('div', 'rsum');
+    sum.appendChild(el('div', 'rs-h', '🧭 무엇이 핵심인가'));
+    sum.appendChild(el('div', 'rs-v', String(rep.headline || rep.title || '결과 전문은 아래에 있습니다.').slice(0, 400)));
+    var lines = (rep.summary || []).slice(0, 3);
+    if (lines.length) {
+      var sec = el('div', 'rs-sec');
+      lines.forEach(function (t) { sec.appendChild(el('div', 'rs-li', '· ' + t)); });
+      sum.appendChild(sec);
+    }
+    sum.appendChild(el('div', 'rs-h', '🔎 확인 포인트'));
+    var pw = el('div', 'rs-sec');
+    checkPointsOf(r, key).forEach(function (t) { pw.appendChild(el('div', 'rs-li', t)); });
+    sum.appendChild(pw);
+    var vd = el('div', 'verdict');
+    var mu = resultManuals(r, key);
+    var mnN = mu ? (Number(mu.count) || 0) : mnOf(key).length;
+    if (mnN > 0) {
+      var comp = mu ? (Number(mu.company) || 0) : (mnDoc().company || []).length;
+      vd.appendChild(el('span', 'vchip ok', '✅ 매뉴얼 ' + mnN + '건 적용' + (comp ? ' (전사 ' + comp + ')' : '')));
+    } else {
+      vd.appendChild(el('span', 'vchip', '⚪ 매뉴얼 0건 — 📒에서 추가'));
+    }
+    var a = r.audit;
+    if (a && a.total) {
+      if (!a.unsupported || !a.unsupported.length) vd.appendChild(el('span', 'vchip ok', '✅ 실측 기준 확인'));
+      else vd.appendChild(el('span', 'vchip warn', '⚠️ 자료에 없는 값 ' + a.unsupported.length + '건'));
+    }
+    var srcN = (r.sources || []).length;
+    if (srcN) vd.appendChild(el('span', 'vchip info', '📡 출처 ' + srcN + (r.asOf ? ' · ' + shortAt(r.asOf) : '')));
+    vd.appendChild(el('span', 'vchip ' + (r.aiOk === false ? 'warn' : 'ok'), r.aiOk === false ? '🤖 AI 미응답' : '🤖 Gemini'));
+    sum.appendChild(vd);
+    h.appendChild(sum);
+  }
+
+  /* ── 👍 좋아요 / 🔁 다시 ── */
+  function lsSaveLikes() { lsSet(LS.likes, JSON.stringify(state.likes || {})); }
+  function likeResult(r, key) {
+    var on = !state.likes[key];
+    if (on) state.likes[key] = { at: new Date().toISOString(), title: String(((r.report || {}).title) || '').slice(0, 120) };
+    else delete state.likes[key];
+    lsSaveLikes();
+    if (on) {
+      toast('👍 좋아요 기록 — 이 방향을 유지합니다.', '👍');
+      log('ok', '👍 [' + ((DEPT_BY[key] || {}).name || key) + '] 좋아요 — ' + String(((r.report || {}).headline) || '').slice(0, 40));
+      var aid = r && r.artifact && r.artifact.id;
+      if (aid) {
+        post({ action: 'feedback', id: aid, vote: 'up' }, 15000).then(function (res) {
+          if (res && res.ok) log('ok', '산출물 👍 기록 · ' + aid);
+        });
+      }
+    } else toast('좋아요를 취소했습니다.', '↩️');
+    renderReport(key);
+  }
+  function retryPanel(key) {
+    var d = DEPT_BY[key] || {};
+    var p = el('div', 'rtpanel');
+    p.appendChild(el('div', 'rt-h', '🔁 어디를 고칠까요? — 한 줄이면 다음 결과가 달라집니다'));
+    var ta = document.createElement('textarea');
+    ta.id = 'rfWhy'; ta.rows = 2; ta.maxLength = 200;
+    ta.placeholder = '예: 300억 미만 종목은 빼 줘 · 제목에 이모지 빼고 1줄 요약부터';
+    ta.setAttribute('aria-label', '다시 할 이유');
+    p.appendChild(ta);
+    var scope = state.retryScope === 'company' ? 'company' : 'dept';
+    var sbox = el('div', 'rt-scope');
+    sbox.appendChild(el('span', 'small', '적용'));
+    [['dept', '📁 ' + (d.short || '이 부서') + '만'], ['company', '🏢 전사 공통']].forEach(function (s) {
+      var b = el('button', null, s[1]);
+      b.type = 'button';
+      b.setAttribute('data-rtscope', s[0]);
+      b.setAttribute('aria-pressed', String(scope === s[0]));
+      b.addEventListener('click', function () {
+        state.retryScope = s[0];
+        Array.prototype.forEach.call(sbox.querySelectorAll('[data-rtscope]'), function (x) {
+          x.setAttribute('aria-pressed', String(x.getAttribute('data-rtscope') === s[0]));
+        });
+        var hint = $('rfHint');
+        if (hint) hint.textContent = '사유는 ' + (s[0] === 'company' ? '전사 매뉴얼(모든 부서)' : (d.name || '이 부서') + ' 매뉴얼') + '에 L번호로 쌓입니다.';
+      });
+      sbox.appendChild(b);
+    });
+    p.appendChild(sbox);
+    var hint = el('div', 'small', '사유는 ' + (scope === 'company' ? '전사 매뉴얼(모든 부서)' : (d.name || '이 부서') + ' 매뉴얼') + '에 L번호로 쌓입니다.');
+    hint.id = 'rfHint';
+    hint.style.marginTop = '5px';
+    p.appendChild(hint);
+    var acts = el('div', 'rt-acts');
+    var go = el('button', 'go', '🔁 매뉴얼에 넣고 다시 실행');
+    go.type = 'button'; go.id = 'rfGo';
+    go.addEventListener('click', function () { retryRun(key); });
+    var cancel = el('button', null, '취소');
+    cancel.type = 'button';
+    cancel.addEventListener('click', function () { state.retryOpen = null; renderReport(key); });
+    acts.appendChild(go); acts.appendChild(cancel);
+    p.appendChild(acts);
+    return p;
+  }
+  function renderResultFeedback(r, key, h) {
+    var bar = el('div', 'rfb');
+    var liked = !!state.likes[key];
+    var up = el('button', 'rf up' + (liked ? ' liked' : ''), liked ? '👍 좋아요 기록됨' : '👍 좋아요');
+    up.type = 'button'; up.id = 'rfUp';
+    up.title = '이 결과가 좋았어요 — 같은 방향을 긍정 기록합니다';
+    up.addEventListener('click', function () { likeResult(r, key); });
+    var dn = el('button', 'rf down', '🔁 다시');
+    dn.type = 'button'; dn.id = 'rfDown';
+    dn.title = '아쉬운 점을 한 줄 적으면 매뉴얼이 되고, 바로 다시 실행합니다';
+    dn.addEventListener('click', function () {
+      state.retryOpen = state.retryOpen === key ? null : key;
+      renderReport(key);
+      var ta = $('rfWhy');
+      if (ta) { try { ta.focus(); } catch (e) {} }
+    });
+    bar.appendChild(up); bar.appendChild(dn);
+    bar.appendChild(el('span', 'rfb-note', liked ? '👍 긍정 기록됨 — 이 방향을 유지합니다' : '👍 방향 유지 · 🔁 사유는 📒 매뉴얼 규칙이 됩니다'));
+    h.appendChild(bar);
+    if (state.retryOpen === key) h.appendChild(retryPanel(key));
+  }
+  /* 🔁 다시 — 사유를 매뉴얼에 넣고, 방금 넣은 규칙을 포함해 같은 지시를 즉시 다시 실행한다 */
+  function retryRun(key) {
+    var ta = $('rfWhy');
+    var v = ta ? String(ta.value || '').trim() : '';
+    if (v.length < 2) { toast('다시 할 이유를 한 줄 적어 주세요. (예: 제목에 이모지 빼기)', '⚠️'); if (ta) ta.focus(); return; }
+    var scope = state.retryScope === 'company' ? 'company' : 'dept';
+    var added = mnAddRule(scope, key, v, 'retry');
+    state.retryOpen = null;
+    delete state.likes[key];
+    lsSaveLikes();
+    if (added) {
+      toast('📒 매뉴얼 ' + added.no + ' 추가 — 반영해 다시 실행합니다.', '📒');
+      log('ok', '🔁 [' + ((DEPT_BY[key] || {}).name || key) + '] 다시 이유 → 매뉴얼 ' + added.no +
+        ' (' + (scope === 'company' ? '전사' : '부서') + '): ' + v.slice(0, 50));
+    } else {
+      toast('이미 같은 규칙이 있습니다 — 그대로 다시 실행합니다.', '📒');
+    }
+    mnPush();
+    var task = state.lastTask[key] || String((($('taskInput') || {}).value) || '').trim();
+    if (!task) { toast('다시 실행할 지시가 없습니다. 위에 지시를 적어 주세요.', '⚠️'); renderReport(key); return; }
+    if (state.busy[key]) { toast('이 부서는 지금 작업 중입니다 — 끝나면 다시 눌러 주세요.', '⏳'); renderReport(key); return; }
+    state.sel = key;
+    switchTab('ask');
+    renderAll();
+    if ($('taskInput')) $('taskInput').value = task;
+    runTaskNow(task, key, { force: true, mode: 'new' });
   }
 
   /* ── 🧠 기억 메모 (서버가 진실) ── */
@@ -5373,6 +5868,7 @@
     $('tab-box').addEventListener('click', function () { switchTab('box'); });
     $('tab-tele').addEventListener('click', function () { switchTab('tele'); });
     $('tab-log').addEventListener('click', function () { switchTab('log'); });
+    if ($('tab-manual')) $('tab-manual').addEventListener('click', function () { switchTab('manual'); });
     $('runBtn').addEventListener('click', runTask);
     /* 🧠 사람이 직접 친 글자만 AI 의도 라우터 대상 — 칩·빌더·루틴이 채운 값은 규칙 기반 즉시 */
     $('taskInput').addEventListener('input', function () { state.typed = true; });
@@ -5381,6 +5877,23 @@
     });
     $('modeNew').addEventListener('click', function () { setMode('new'); });
     $('modeCont').addEventListener('click', function () { setMode('continue'); });
+    /* 📒 매뉴얼 탭 */
+    if ($('mnRefresh')) $('mnRefresh').addEventListener('click', function () { toast('매뉴얼을 서버에서 다시 읽습니다…', '📒'); mnLoad(); });
+    if ($('mnAdd')) $('mnAdd').addEventListener('click', mnAddFromInput);
+    if ($('mnInput')) $('mnInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); mnAddFromInput(); } });
+    if ($('mnReset')) $('mnReset').addEventListener('click', mnResetClick);
+    Array.prototype.forEach.call(document.querySelectorAll('#pane-manual [data-mn]'), function (b) {
+      b.addEventListener('click', function () {
+        state.manualScope = b.getAttribute('data-mn') === 'dept' ? 'dept' : 'company';
+        state.mnEdit = null; state.mnResetArm = 0;
+        renderManuals();
+      });
+    });
+    if ($('mnDept')) $('mnDept').addEventListener('change', function () {
+      state.manualDept = this.value;
+      state.mnEdit = null; state.mnResetArm = 0;
+      renderManuals();
+    });
     $('rulesSave').addEventListener('click', saveRules);
     $('rulesInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') saveRules(); });
     /* 🧠 기억 메모 */
@@ -5459,6 +5972,8 @@
     state.bridge = lsGet(LS.bridge, '');
     state.bridgeKey = lsGet(LS.bridgeKey, '');
     try { state.votes = JSON.parse(lsGet('foxco3.votes', '{}') || '{}'); } catch (e) { state.votes = {}; }
+    try { state.likes = JSON.parse(lsGet(LS.likes, '{}') || '{}') || {}; } catch (e) { state.likes = {}; }
+    if (state.likes && typeof state.likes !== 'object') state.likes = {};
     try { state.boxFilter = lsGet('foxco3.boxFilter', 'all') || 'all'; } catch (e) { state.boxFilter = 'all'; }
 
     buildLayout();
@@ -5468,6 +5983,7 @@
     log('ok', '폭스 컴퍼니 v6 · 오픈 오피스 시작 (' + API + ')');
     renderAll();
     loadRules();
+    mnLoad();          /* 📒 매뉴얼 — 로컬 먼저 그리고, 서버(Supabase) 값과 맞춘다 */
     loadMemos();
     checkToolReady();
     loadOffice(true);
@@ -5490,6 +6006,8 @@
     window.foxCompanyState = function () { return state; };
     /* 검사용 — 말풍선을 직접 열어 최근 산출물 표시를 확인한다 */
     window.foxCompanyBubble = function (key) { showBubbleWin(key, 60000); return bubblePayload(key); };
+    /* 검사용 — 매뉴얼 문서·이번 실행에 실려 나간 매뉴얼을 그대로 읽는다 */
+    window.foxCompanyManuals = function () { return { doc: mnDoc(), payloadOf: function (k) { return mnPayload(k); }, sent: state.sentManuals }; };
     rafId = requestAnimationFrame(loop);
   }
 

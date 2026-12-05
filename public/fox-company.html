@@ -188,6 +188,9 @@ canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:def
 .tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:9px;font-size:10.5px;color:var(--muted);line-height:1.25}
 .tab em{font-style:normal;font-size:14px}
 .tab[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 0 var(--line2), inset 0 0 0 1px var(--line2)}
+.tab .tab-s{display:none}
+.tab .tab-l{display:inline}
+@media(max-width:520px){.tab .tab-l{display:none}.tab .tab-s{display:inline}}
 .tab .cnt{position:absolute;transform:translate(16px,-6px);min-width:15px;height:15px;border-radius:8px;background:var(--fox);color:#fff;font-size:9px;display:grid;place-items:center;padding:0 3px;font-family:'Galmuri11',monospace}
 .pane{padding:10px;display:flex;flex-direction:column;gap:9px;max-height:calc(100vh - 150px);overflow:auto}
 @media(max-width:1180px){.pane{max-height:none}}
@@ -406,6 +409,66 @@ button.chip-count.appr:hover{border-color:var(--warn);background:var(--warnSoft)
 .planbox h3{margin:0 0 4px;font-size:13px}
 .planbox ol{margin:6px 0 0;padding-left:18px}
 .planbox li{font-size:11.5px;color:var(--ink2);margin-bottom:3px;line-height:1.5}
+
+/* ── 📒 업무 매뉴얼 · 👍/🔁 결과 피드백 (2026-12-05) ───────────── */
+.tabs{grid-template-columns:repeat(5,1fr)}
+.mnseg{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.mnseg button{font-size:11px;padding:5px 9px;border-radius:9px;border:1px solid var(--line2);background:var(--panel);white-space:nowrap}
+.mnseg button[aria-pressed="true"]{background:var(--goldSoft);border-color:var(--gold);color:var(--gold2);font-weight:700}
+.mnseg select{flex:1;min-width:0;border-radius:9px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:5px 6px;font-size:11px}
+.mnlist{display:flex;flex-direction:column;gap:5px}
+.mnitem{border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:7px 8px}
+.mnitem .mn-top{display:flex;align-items:flex-start;gap:6px}
+.mnitem .mn-n{flex:0 0 auto;font-family:'Galmuri11',monospace;font-size:10px;color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--gold) 40%,var(--line));border-radius:6px;padding:1px 5px}
+.mnitem .mn-tx{flex:1;min-width:0;font-size:11.5px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.mnitem .mn-meta{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.mnitem .mn-acts{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.mnitem .mn-acts button{font-size:10.5px;padding:3px 8px;border-radius:7px;border:1px solid var(--line2);background:var(--panel)}
+.mnitem .mn-acts button:hover{border-color:var(--fox)}
+.mnitem .mn-acts button.del:hover{border-color:var(--bad);color:var(--bad)}
+.mnitem.editing{border-color:var(--gold)}
+.mnitem .mn-edit{display:flex;gap:4px;margin-top:5px}
+.mnitem .mn-edit input{flex:1;min-width:0;border-radius:8px;border:1px solid var(--gold);background:var(--panel);color:var(--ink);padding:5px 7px;font-size:11.5px}
+.mn-empty{padding:12px 10px;text-align:center;color:var(--muted);font-size:11px;border:1px dashed var(--line2);border-radius:10px}
+.srcchip{font-family:'Galmuri11',monospace;font-size:9px;padding:1px 5px;border-radius:5px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.srcchip.retry{color:var(--info);border-color:color-mix(in srgb,var(--info) 45%,var(--line));background:var(--infoSoft)}
+.srcchip.manual{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+.srcchip.ai{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 40%,var(--line))}
+
+/* 결과 카드 상단 요약 + 기준 검수 */
+.rsum{border:1px solid color-mix(in srgb,var(--info) 32%,var(--line));border-radius:11px;background:linear-gradient(160deg,var(--infoSoft),var(--panel2) 70%);padding:8px 9px;margin-bottom:8px}
+.rsum .rs-h{display:flex;align-items:center;gap:5px;font-family:'Galmuri11',monospace;font-size:9.5px;letter-spacing:.3px;color:var(--info)}
+.rsum .rs-v{font-size:11.5px;line-height:1.55;color:var(--ink);margin-top:3px;overflow-wrap:anywhere}
+.rsum .rs-sec{margin-top:3px}
+.rsum .rs-li{font-size:11px;color:var(--ink2);line-height:1.5;overflow-wrap:anywhere}
+.verdict{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px;padding-top:6px;border-top:1px dashed color-mix(in srgb,var(--info) 28%,var(--line))}
+.vchip{font-family:'Galmuri11',monospace;font-size:9.5px;padding:2px 6px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--muted);white-space:nowrap}
+.vchip.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.vchip.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+.vchip.info{color:var(--info);border-color:color-mix(in srgb,var(--info) 45%,var(--line))}
+.rfb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line2)}
+.rfb .rf{font-family:'Galmuri11',monospace;font-size:11px;padding:7px 11px;border-radius:9px;border:1px solid var(--line2);background:var(--panel2);min-height:36px}
+.rfb .rf.up{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+.rfb .rf.up.liked{background:var(--okSoft);font-weight:700}
+.rfb .rf.down{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
+.rfb .rf:hover{filter:brightness(1.1)}
+.rfb .rfb-note{font-size:10px;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.rtpanel{margin-top:8px;border:1px solid color-mix(in srgb,var(--warn) 45%,var(--line));border-radius:11px;background:linear-gradient(160deg,var(--warnSoft),var(--panel2) 70%);padding:9px}
+.rtpanel .rt-h{font-family:'Galmuri11',monospace;font-size:10px;color:var(--warn);line-height:1.5}
+.rtpanel textarea{min-height:54px;margin-top:6px}
+.rtpanel .rt-scope{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.rtpanel .rt-scope button{font-size:10.5px;padding:4px 9px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);white-space:nowrap}
+.rtpanel .rt-scope button[aria-pressed="true"]{background:var(--warnSoft);border-color:var(--warn);color:var(--warn);font-weight:700}
+.rtpanel .rt-acts{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+.rtpanel .rt-acts button{font-size:11.5px;padding:8px 11px;border-radius:9px;border:1px solid var(--line2);background:var(--panel);min-height:38px}
+.rtpanel .rt-acts button.go{flex:1;min-width:150px;background:linear-gradient(180deg,#FCD34D,#F59E0B);color:#3A1D00;border-color:#B45309;font-weight:800}
+@media(max-width:520px){
+  .rtpanel .rt-acts button.go{min-width:0;font-size:11px}
+  .rfb .rf{font-size:10px;padding:7px 9px}
+  .tabs{padding:4px;gap:1px}
+  .tab{font-size:9px;padding:5px 1px}
+  .tab em{font-size:12px}
+}
 
 /* ── 모달 · 토스트 ───────────────────── */
 .modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:12px;background:rgba(4,8,16,.72);backdrop-filter:blur(4px)}
@@ -633,10 +696,11 @@ html.light .ticker{background:linear-gradient(180deg,#0F1A2B,#132238)}
 
     <aside class="panel" aria-label="AI 커맨드 센터">
       <div class="tabs" role="tablist">
-        <button type="button" class="tab" role="tab" id="tab-ask" aria-selected="true" aria-controls="pane-ask"><em>💬</em><span>직원 지시</span></button>
-        <button type="button" class="tab" role="tab" id="tab-box" aria-selected="false" aria-controls="pane-box"><em>📦</em><span>결재·산출물</span><i class="cnt hidden" id="tabBoxCnt">0</i></button>
-        <button type="button" class="tab" role="tab" id="tab-tele" aria-selected="false" aria-controls="pane-tele"><em>📡</em><span>텔레그램·일정</span></button>
-        <button type="button" class="tab" role="tab" id="tab-log" aria-selected="false" aria-controls="pane-log"><em>⚙️</em><span>활동 로그</span></button>
+        <button type="button" class="tab" role="tab" id="tab-ask" aria-selected="true" aria-controls="pane-ask"><em>💬</em><span class="tab-l">직원 지시</span><span class="tab-s">지시</span></button>
+        <button type="button" class="tab" role="tab" id="tab-box" aria-selected="false" aria-controls="pane-box"><em>📦</em><span class="tab-l">결재·산출물</span><span class="tab-s">결재함</span><i class="cnt hidden" id="tabBoxCnt">0</i></button>
+        <button type="button" class="tab" role="tab" id="tab-tele" aria-selected="false" aria-controls="pane-tele"><em>📡</em><span class="tab-l">텔레그램·일정</span><span class="tab-s">텔레그램</span></button>
+        <button type="button" class="tab" role="tab" id="tab-log" aria-selected="false" aria-controls="pane-log"><em>⚙️</em><span class="tab-l">활동 로그</span><span class="tab-s">로그</span></button>
+        <button type="button" class="tab" role="tab" id="tab-manual" aria-selected="false" aria-controls="pane-manual"><em>📒</em><span class="tab-l">매뉴얼</span><span class="tab-s">매뉴얼</span></button>
       </div>
 
       <!-- 1. 직원 지시 -->
@@ -862,6 +926,34 @@ html.light .ticker{background:linear-gradient(180deg,#0F1A2B,#132238)}
           <textarea id="tgText" rows="3" maxlength="3500" placeholder="보낼 내용을 붙여넣거나, 산출물함 카드의 [✈️ 텔레그램] 버튼을 쓰세요."></textarea>
           <div class="askbar"><button type="button" class="runbtn" id="tgSend" style="background:linear-gradient(180deg,#5CC8FF,#2B9FD1);border-color:#1B7CA6;box-shadow:0 3px 0 #14556F">✈️ 발송</button></div>
           <div class="small" id="tgNote" style="margin-top:4px"></div>
+        </div>
+      </div>
+
+      <!-- 5. 📒 업무 매뉴얼 — 전사 + 부서별 규칙 (지시 실행 때 최우선 규칙으로 전달) -->
+      <div class="pane hidden" id="pane-manual" role="tabpanel" aria-labelledby="tab-manual">
+        <div class="inline">
+          <div class="h-eyebrow" style="color:var(--gold)">📒 업무 매뉴얼</div>
+          <span class="tag" id="mnCount">전사 0 · 부서 0</span>
+          <button type="button" class="sbtn grow" id="mnRefresh" style="margin-left:auto">↻ 새로고침</button>
+        </div>
+        <div class="small">전사 매뉴얼은 <b>모든 부서</b>, 부서 매뉴얼은 <b>그 부서 지시에만</b> 최우선 규칙으로 전달됩니다. 결과 카드의 [🔁 다시]에 적은 사유도 여기에 쌓입니다.</div>
+        <div class="mnseg" role="group" aria-label="매뉴얼 범위">
+          <button type="button" data-mn="company" aria-pressed="true">🏢 전사</button>
+          <button type="button" data-mn="dept" aria-pressed="false">📁 부서</button>
+          <select id="mnDept" aria-label="부서 매뉴얼 선택"></select>
+        </div>
+        <div class="card">
+          <div class="h-eyebrow">➕ 규칙 추가 <span class="badge" id="mnAddTo">전사</span></div>
+          <div class="rulesbox">
+            <input id="mnInput" type="text" maxlength="300" placeholder="예: 표 위주 3줄 · 제목에 이모지 금지 · 300억 미만 종목 제외" aria-label="매뉴얼 규칙" />
+            <button type="button" id="mnAdd">➕ 추가</button>
+          </div>
+          <div class="rulesnote">여기서 추가한 규칙은 [✏️ 직접 추가] 배지로 표시됩니다.</div>
+        </div>
+        <div class="mnlist" id="mnList"></div>
+        <div class="inline" style="margin-top:2px">
+          <button type="button" class="sbtn" id="mnReset">🧹 전체 초기화</button>
+          <span class="small" id="mnNote">저장: Supabase fox_company_manuals_v1 · 이 브라우저 localStorage</span>
         </div>
       </div>
 
