@@ -38,12 +38,30 @@ async function fetchJsonTo(name, relPath) {
   }
 }
 
+const MODS_DIR = path.join(ROOT, '.data-mods');
+fs.mkdirSync(MODS_DIR, { recursive: true });
+
+/* 데이터 JSON 은 '등록 래퍼'를 거쳐 번들된다.
+   래퍼는 파싱된 객체를 globalThis.__FOX_DATA__ 에 등록해 두어,
+   워커가 런타임에 같은 객체를 제자리에서 갱신(최신 raw)할 수 있게 한다. */
+function dataModuleSource(name) {
+  return [
+    "'use strict';",
+    "const data = require('../data/" + name + "');",
+    "const reg = (globalThis.__FOX_DATA__ || (globalThis.__FOX_DATA__ = { list: [] }));",
+    "if (!reg.list.some((e) => e.name === " + JSON.stringify(name) + ")) reg.list.push({ name: " + JSON.stringify(name) + ", obj: data });",
+    "module.exports = data;",
+  ].join('\n');
+}
+
 const dataPlugin = {
   name: 'fox-data',
   setup(b) {
     b.onResolve({ filter: /public\/data\/[^/]+\.json$/ }, (args) => {
       const name = path.basename(args.path);
-      return { path: path.join(DATA_DIR, name), namespace: 'file' };
+      const modPath = path.join(MODS_DIR, name.replace(/\.json$/, '') + '.cjs');
+      fs.writeFileSync(modPath, dataModuleSource(name));
+      return { path: modPath, namespace: 'file' };
     });
   },
 };

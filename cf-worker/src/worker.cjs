@@ -145,6 +145,41 @@ class Res {
   }
 }
 
+/* ------------------------- 데이터 스냅샷 런타임 갱신 -------------------------
+   Vercel 은 데이터 JSON 이 커밋될 때마다 재배포해 늘 최신이었다.
+   워커는 빌드 시점 스냅샷을 번들하므로, 저장소의 공개 raw 에서 주기적으로 다시 받아
+   '번들된 객체를 제자리에서' 갱신한다(핸들러의 require() 가 같은 객체를 계속 본다).
+   · 갱신은 응답을 보낸 뒤(waitUntil)에 하므로 화면 지연이 없다.
+   · 15분에 한 번, 인스턴스 단위. 실패하면 기존 스냅샷을 그대로 쓴다. */
+const DATA_RAW = 'https://raw.githubusercontent.com/hwen21c-tech/stock-dashboard-live/main/public/data/';
+const DATA_TTL_MS = 15 * 60 * 1000;
+let dataRefreshedAt = 0;
+
+function refreshDataSnapshots(ctx) {
+  const reg = globalThis.__FOX_DATA__;
+  if (!reg || !Array.isArray(reg.list) || !reg.list.length) return;
+  const now = Date.now();
+  if (now - dataRefreshedAt < DATA_TTL_MS) return;
+  dataRefreshedAt = now;
+  ctx.waitUntil((async () => {
+    let updated = 0;
+    await Promise.all(reg.list.map(async (entry) => {
+      try {
+        const res = await fetch(DATA_RAW + entry.name, { cf: { cacheTtl: 120, cacheEverything: true }, headers: { Accept: 'application/json' } });
+        if (!res.ok) return;
+        const fresh = await res.json();
+        if (!fresh || typeof fresh !== 'object' || Array.isArray(fresh)) return;
+        const obj = entry.obj;
+        if (!obj || typeof obj !== 'object') return;
+        for (const k of Object.keys(obj)) if (!(k in fresh)) delete obj[k];
+        Object.assign(obj, fresh);
+        updated += 1;
+      } catch (e) { /* 스냅샷 유지 */ }
+    }));
+    try { console.log('[fox-data] refreshed ' + updated + '/' + reg.list.length); } catch (e) {}
+  })());
+}
+
 /* -------------------------------- 캐시 ---------------------------------- */
 function cacheSeconds(res) {
   const cc = res.headers.get('cache-control') || '';
@@ -187,6 +222,7 @@ function installFetchBridge(env) {
 
 async function handle(request, env, ctx) {
   installFetchBridge(env);
+  refreshDataSnapshots(ctx);
   const url = new URL(request.url);
 
   if (request.method === 'OPTIONS') {

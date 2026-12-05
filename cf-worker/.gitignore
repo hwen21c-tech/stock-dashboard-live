@@ -3,3 +3,4 @@ dist/
 data/
 tmp/
 .env*
+.data-mods/
