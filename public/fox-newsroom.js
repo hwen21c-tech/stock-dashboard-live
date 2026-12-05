@@ -1947,8 +1947,8 @@
     var t = sajuToday(), c = sajuCache(), L = (c && c.lines) || sajuLines(t);
     var q = mindQuote(text), out = [];
     out.push((q ? '「' + q + '」 — 오늘 흐름과 같이 놓고 보면 조금 가벼워질 수 있어요.' : '오늘 흐름과 같이 놓고 볼게요.'));
-    out.push('오늘은 ' + (SIP_PLAIN[t.stemSip] || '차분한 날') + '이고, 몸 쪽으로는 ' + (SIP_PLAIN[t.jSip] || '무난한 날') + '입니다.' +
-      (t.rels.length ? ' 관계에서는 ' + t.rels.map(function (r) { return r.rel; }).join('·') + '이 걸려 있어요.' : ''));
+    var rels2 = t.rels.map(function (r) { return r.rel; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join('·');
+    out.push('오늘의 결은 ' + (SIP_PLAIN[t.stemSip] || '차분한 날') + '입니다.' + (rels2 ? ' 관계에서는 ' + rels2 + ' 자리가 걸려 있어요.' : ''));
     out.push(L.cond);
     out.push('기운으로 보면 ' + T.saju.replace(/^오늘은\s*/, ''));
     out.push('오늘의 마음가짐 — ' + T.aim + '\n작은 행동 — ' + (T.act || T.step));
@@ -1984,8 +1984,9 @@
   }
   function mindSajuPrefix() {
     var t = sajuToday(), c = sajuCache(), L = (c && c.lines) || sajuLines(t);
-    return '오늘은 ' + (SIP_PLAIN[t.stemSip] || '차분한 날') + '이고, 몸 쪽으로는 ' + (SIP_PLAIN[t.jSip] || '무난한 날') + '입니다.' +
-      (t.rels.length ? ' 관계에서는 ' + t.rels.map(function (r) { return r.rel; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join('·') + '이 걸려 있어요.' : '') +
+    var rels = t.rels.map(function (r) { return r.rel; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join('·');
+    return '오늘의 결은 ' + (SIP_PLAIN[t.stemSip] || '차분한 날') + '입니다.' +
+      (rels ? ' 관계에서는 ' + rels + ' 자리가 걸려 있어요.' : '') +
       '\n' + L.cond;
   }
   function mindCoachFormat(d, text) {
@@ -2204,7 +2205,7 @@
     var cls = 'ithumb' + (card.imgKind === 'shop' ? ' sq' : '');
     var inner;
     if (it.img) inner = '<img src="' + esc(it.img) + '" alt="' + esc(it.imgTitle || it.title || '이미지') + '" loading="lazy" referrerpolicy="no-referrer" />';
-    else if (it.imgState === 'none') inner = '<span class="noimg">이미지<br>없음</span>';
+    else if (it.imgState === 'none') { inner = '<span class="noimg">이미지 없음</span>'; cls += ' none'; }
     else inner = '<span class="skthumb"></span>';
     return '<div class="' + cls + '" id="th-' + esc(card.id) + '-' + i + '" title="' + esc(it.imgTitle || '') + '">' + inner + '</div>';
   }
@@ -2246,10 +2247,11 @@
         saveCards(); patchCard(card);
       });
     }
-    var queue = [];
+    var queue = [], BOOK_SIG = /[『《][^』》]{2,}[』》]|[“"‘][^”"’]{2,}[”"’]|책|도서|서적|서평|신간|저자|작가|출간|베스트셀러|독후감/;
     (card.items || []).forEach(function (it) {
       if (!it || it.img) return;
-      if (queue.length < 4) queue.push(it);
+      var lookable = kind === 'shop' ? true : BOOK_SIG.test(String(it.title || ''));
+      if (lookable && queue.length < 4) queue.push(it);
       else if (!it.imgState) it.imgState = 'skip';   /* 조회하지 않는 항목 — 썸네일 자리를 만들지 않는다 */
     });
     var run = function () {
