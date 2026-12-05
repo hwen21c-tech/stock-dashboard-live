@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>🏭 폭스 뉴스룸 v2 · FOX NEWSROOM</title>
+<title>🏭 폭스 뉴스룸 v3 · FOX NEWSROOM</title>
 <meta name="theme-color" content="#0A0F1A" />
-<meta name="description" content="폭스 뉴스룸 v2 — 8개 팀(인사팀 · 금융분석팀 · 인재개발팀 · 트렌드 조사팀 · 심층 분석팀 · 미디어 기획팀 · 품질검증팀 · 💚 마음건강센터)이 붙은 AI 비서 허브. 1:1 마음 상담 대화, 도서 표지·상품 이미지 미리보기·저장, 3종 테마." />
+<meta name="description" content="폭스 뉴스룸 v3 — 9개 팀(인사팀 · 금융분석팀 · 인재개발팀 · 🤝 영업부 · 트렌드 조사팀 · 심층 분석팀 · 미디어 기획팀 · 품질검증팀 · 💚 마음건강센터) AI 비서 허브. 상단 실시간 티커, 이차전지 교과서 KB·논문 검색, 기사 10개 중 3~5개 선택→심층→초안→검수, 체험단·리뷰, ⏰ 루틴 시간표." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%AD%3C/text%3E%3C/svg%3E" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -488,17 +488,81 @@ details>summary{cursor:pointer;font-size:11.5px;color:var(--info);padding:4px 0}
 .mstrip .ms-item.sq img{height:78px;object-fit:contain}
 .mstrip .ms-t{font-size:10px;line-height:1.35;margin-top:4px;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .mstrip .ms-item .btn{padding:2px 6px;font-size:10px;border-radius:7px;margin-top:3px}
+/* ══════════ v3 — 상단 티커 · 선택 팀 강조 · 영업부 · 루틴 · 선택 체크 ══════════ */
+.tickerbar{background:linear-gradient(180deg,var(--panel2),var(--bg2));border-bottom:1px solid var(--line);overflow:hidden}
+.tickerbar .tk-in{max-width:1180px;margin:0 auto;padding:0 10px;display:flex;align-items:center;height:30px;overflow:hidden}
+.tk-run{display:flex;align-items:center;gap:2px;white-space:nowrap;animation:tkr 60s linear infinite;will-change:transform}
+.tickerbar:hover .tk-run{animation-play-state:paused}
+@keyframes tkr{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tk-phase{font-size:10.5px;font-weight:900;color:var(--fox2);background:var(--foxSoft);border:1px solid color-mix(in srgb,var(--fox) 40%,var(--line2));border-radius:999px;padding:1px 7px;margin-right:8px;white-space:nowrap}
+.tick{display:inline-flex;align-items:baseline;gap:5px;padding:0 10px;font-size:11.5px;border-right:1px solid var(--line);white-space:nowrap}
+.tick .tn{color:var(--muted);font-size:10.5px}
+.tick b{font-variant-numeric:tabular-nums}
+.tick b.up,.tick .tp.up{color:var(--bad)}
+.tick b.down,.tick .tp.down{color:var(--info)}
+.tick .tp{font-size:10.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.tick .ts{font-size:9.5px;color:var(--muted)}
+.tick.mut{color:var(--muted)}
+.tk-at{color:var(--muted);font-size:10px}
+.tk-gap{color:var(--line2);padding:0 6px}
+/* 선택된 팀 노드 — 배경·테두리·발광 */
+.pnode.on{border-color:var(--fox);background:linear-gradient(180deg,var(--foxSoft),var(--panel3));box-shadow:0 0 0 2px color-mix(in srgb,var(--fox) 45%,transparent),0 8px 22px rgba(0,0,0,.28);transform:translateY(-1px)}
+.pnode.on .pn{color:var(--ink)}
+.pnode.on::after{content:'';position:absolute;left:-1px;top:8px;bottom:8px;width:3px;border-radius:999px;background:var(--fox);box-shadow:0 0 10px var(--fox2)}
+.map-col.left .pnode.on::after{left:auto;right:-1px}
+/* 선택 체크박스 · 선택 바 */
+.pkwrap{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:22px;padding-top:2px;cursor:pointer}
+.pickbox{-webkit-appearance:none;appearance:none;width:17px;height:17px;border:1.5px solid var(--line2);border-radius:5px;background:var(--panel3);cursor:pointer;position:relative;margin:0}
+.pickbox:checked{background:var(--fox);border-color:var(--fox)}
+.pickbox:checked::after{content:'✓';position:absolute;inset:0;color:#FFF7EC;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;line-height:1}
+.pickbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-top:1px dashed var(--line2);background:linear-gradient(180deg,var(--foxSoft),transparent);position:sticky;bottom:0}
+.pickbar .pk-n{font-size:11.5px;color:var(--ink2)}
+.pickbar .pk-n b{font-size:15px;color:var(--fox2);font-variant-numeric:tabular-nums}
+/* 금융 */
+.finrow{display:flex;align-items:baseline;gap:6px;border-bottom:1px dashed var(--line);padding:4px 0;font-size:11.5px}
+.finrow .fl{color:var(--muted);min-width:64px}
+.finrow .fs{color:var(--muted);margin-left:auto;text-align:right}
+.fingrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
+.finstrat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.finstrat b{font-size:12px}
+td.up,.v.up{color:var(--bad)}
+td.down,.v.down{color:var(--info)}
+/* 이차전지 KB */
+.batt-t{font-size:12.5px;line-height:1.45;display:block}
+.batt-s{font-size:11.5px;color:var(--ink2);line-height:1.6;margin-top:3px;background:var(--panel3);border-radius:8px;padding:5px 7px}
+.batt-ans{font-size:13px;line-height:1.75;margin-top:6px;overflow-wrap:anywhere;word-break:keep-all}
+/* 영업부 */
+.sales-item{align-items:flex-start}
+.sales-act{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;align-items:flex-end;min-width:96px}
+.supmsg{background:var(--panel2);border:1px solid var(--line2);border-radius:11px;padding:9px 10px;margin:8px 0}
+.supmsg .sup-t{font-size:12.5px;line-height:1.65;margin-top:5px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all}
+/* 루틴 */
+.rt-list{display:flex;flex-direction:column;gap:4px}
+.rt-row{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:5px 8px;font-size:12px;flex-wrap:wrap}
+.rt-row b{font-variant-numeric:tabular-nums;min-width:44px}
+.rt-row .btn{margin-left:auto}
+.rt-edit{display:grid;grid-template-columns:92px 1fr 1.2fr 34px;gap:6px;align-items:center;margin-bottom:6px}
+.rt-edit input,.rt-edit select{width:100%;background:var(--panel3);border:1px solid var(--line2);border-radius:8px;color:var(--ink);padding:5px 7px;font-size:12px;min-width:0}
+@media (max-width:520px){.rt-edit{grid-template-columns:84px 1fr 30px}.rt-edit input[data-rt="note"]{grid-column:1 / 3}}
+/* 감점 박스 */
+.deduct{margin-top:6px;border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line2));background:var(--warnSoft);border-radius:9px;padding:6px 9px}
+.deduct>b{font-size:11.5px;color:var(--warn)}
+.deduct .sc-todo{color:var(--ink2)}
+@media (max-width:760px){.tickerbar .tk-in{height:28px}.tick{font-size:11px;padding:0 8px}.tk-run{animation-duration:80s}}
+
 </style>
 </head>
 <body>
+
+<div class="tickerbar" id="tickerBar" aria-label="주요 지수·선물·환율 실시간"><div class="tk-in" id="tickerIn"><span class="tk-phase">📡 지수</span><span class="tick mut">불러오는 중…</span></div></div>
 
 <header class="top">
   <div class="wrap top-in">
     <div class="brand">
       <span class="mark" aria-hidden="true">🏭</span>
       <div style="min-width:0">
-        <h1>FOX NEWSROOM <span>v2</span></h1>
-        <div class="sub" id="subLine">AI 비서 허브 · 트렌드 조사 → 심층 분석 → 초안 → 검수 → 결재 · 💚 마음건강센터</div>
+        <h1>FOX NEWSROOM <span>v3</span></h1>
+        <div class="sub" id="subLine">AI 비서 허브 · 금융 실시간 → 트렌드 조사 → 심층 분석 → 초안 → 품질검수 → 결재 · 🤝 영업부 · ⏰ 루틴</div>
       </div>
     </div>
     <div class="hstat" aria-live="polite">
@@ -513,6 +577,7 @@ details>summary{cursor:pointer;font-size:11.5px;color:var(--info);padding:4px 0}
         <button type="button" class="tbtn" data-act="theme" data-v="light" aria-pressed="false">☀️ 라이트</button>
         <button type="button" class="tbtn" data-act="theme" data-v="fox" aria-pressed="false">🦊 폭스</button>
       </div>
+      <button type="button" class="iconbtn" id="btnRoutine" title="⏰ 루틴 시간표 — 시간대별 카테고리를 채우고 저장"><span aria-hidden="true">⏰</span><span class="lab">루틴</span></button>
       <button type="button" class="iconbtn" id="btnManual" title="전사·부서 매뉴얼(L01~)과 👍/🔁 피드백"><span aria-hidden="true">📒</span><span class="lab">매뉴얼</span></button>
       <button type="button" class="iconbtn" id="btnSettings" title="AI 연결(서버·개인 키)·모델·자료 새로고침"><span aria-hidden="true">⚙️</span><span class="lab">설정</span></button>
     </div>
@@ -536,7 +601,7 @@ details>summary{cursor:pointer;font-size:11.5px;color:var(--info);padding:4px 0}
 </main>
 
 <footer class="wrap foot-note">
-  폭스 뉴스룸 v2 · 실측 자료만 씁니다(뉴스=Google 뉴스 RSS · 블로그=네이버 블로그 검색 · 증시=관제탑 저장 실측).<br />
+  폭스 뉴스룸 v3 · 실측 자료만 씁니다(뉴스·블로그·웹문서=NAVER API Hub · 증시=fox-api 실시간/관제탑 실측 · 이차전지=교과서 6권 KB+대백과+arXiv/S2/OpenAlex/Crossref 논문).<br />
   개인 일정·할 일은 공개 자료에 남기지 않고 이 브라우저에서만 읽습니다.
 </footer>
 
@@ -545,7 +610,7 @@ details>summary{cursor:pointer;font-size:11.5px;color:var(--info);padding:4px 0}
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
 </div>
 
-<script src="./fox-newsroom.js?v=2026-12-05.8"></script>
+<script src="./fox-newsroom.js?v=2026-12-05.9"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

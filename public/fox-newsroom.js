@@ -12,8 +12,18 @@
     cards: 'nr.v1.cards', manuals: 'nr.v1.manuals', likes: 'nr.v1.likes', theme: 'nr.theme',
     tab: 'nr.v1.tab', key: 'nr.gemini_key', model: 'nr.v1.model', sel: 'nr.v1.sel',
     deepSel: 'nr.v1.deepsel', topic: 'nr.v1.topic', form: 'nr.v1.form',
-    fail: 'nr.v1.fail', saju: 'nr.v1.saju', sajuQ: 'nr.v1.sajuq', kw: 'nr.v1.kw', mind: 'nr.v1.mind'
+    fail: 'nr.v1.fail', saju: 'nr.v1.saju', sajuQ: 'nr.v1.sajuq', kw: 'nr.v1.kw', mind: 'nr.v1.mind',
+    routine: 'nr.v2.routine', picks: 'nr.v2.picks', watch: 'nr.v2.watch', battQ: 'nr.v2.battq'
   };
+  /* ⏰ 루틴 시간표 — 이 브라우저 + Supabase family_sync(newsroom_routine_0623) 공유 */
+  var ROUTINE = { url: 'https://hiruybkapzuhjrzjoyik.supabase.co', key: 'sb_publishable_e5JJbvCPDhY91uXaUEVNVA_8Byv_gI8', table: 'family_sync', code: 'newsroom_routine_0623' };
+  var ROUTINE_CATS = [
+    { k: 'books', label: '도서', icon: '📚' }, { k: 'stockbooks', label: '주식 도서', icon: '📈' },
+    { k: 'economy', label: '경제', icon: '💰' }, { k: 'policy', label: '정책', icon: '🏛️' },
+    { k: 'travel', label: '여행', icon: '🧳' }, { k: 'living', label: '생활', icon: '🏠' },
+    { k: 'revu', label: '체험단', icon: '🎁' }, { k: 'deals', label: '특가', icon: '🏷️' },
+    { k: 'stock', label: '증시', icon: '📊' }
+  ];
   /* 🔎 선택 키워드 실측 수집 프록시 — Cloudflare Worker (기사: Google 뉴스 RSS · 블로그: 네이버 검색) */
   var NR_API = 'https://fox-newsroom-search.hwen21c.workers.dev';
   /* 🦊 서버 AI — 개인 Gemini 키가 없을 때 뉴스룸 전체 AI 호출을 맡는다(fox-api content-ai) */
@@ -26,6 +36,7 @@
     { k: 'secretary', icon: '📋', name: '인사팀' },
     { k: 'economy', icon: '📈', name: '금융분석팀' },
     { k: 'tech', icon: '🧪', name: '인재개발팀' },
+    { k: 'sales', icon: '🤝', name: '영업부' },
     { k: 'research', icon: '🔎', name: '트렌드 조사팀' },
     { k: 'deep', icon: '🔬', name: '심층 분석팀' },
     { k: 'content', icon: '✍️', name: '미디어 기획팀' },
@@ -34,11 +45,11 @@
     { k: 'inbox', icon: '🗂', name: '결재함' },
     { k: 'manual', icon: '📒', name: '매뉴얼' }
   ];
-  /* 🗺️ 파이프라인 맵 노드 — 왼쪽(지시·수집) / 오른쪽(생산·검수·결재) */
-  var MAP_L = [{ k: 'secretary', icon: '📋', name: '인사팀' }, { k: 'economy', icon: '📈', name: '금융분석팀' }, { k: 'tech', icon: '🧪', name: '인재개발팀' }];
+  /* 🗺️ 파이프라인 맵 노드 — 왼쪽 4(지시·수집·영업) / 오른쪽 6(생산·검수·결재) */
+  var MAP_L = [{ k: 'secretary', icon: '📋', name: '인사팀' }, { k: 'economy', icon: '📈', name: '금융분석팀' }, { k: 'tech', icon: '🧪', name: '인재개발팀' }, { k: 'sales', icon: '🤝', name: '영업부' }];
   var MAP_R = [{ k: 'research', icon: '🔎', name: '트렌드 조사팀' }, { k: 'deep', icon: '🔬', name: '심층 분석팀' }, { k: 'content', icon: '✍️', name: '미디어 기획팀' }, { k: 'verify', icon: '🔍', name: '품질검증팀' }, { k: 'mind', icon: '💚', name: '마음건강센터' }, { k: 'inbox', icon: '🗂', name: '결재함' }];
   var DEPT_BY = {}; DEPTS.forEach(function (d) { DEPT_BY[d.k] = d; });
-  var TOPIC_DEPT = { secretary: 'secretary', economy: 'economy', tech: 'tech', research: 'research', deep: 'deep', content: 'content' };
+  var TOPIC_DEPT = { secretary: 'secretary', economy: 'economy', tech: 'tech', sales: 'sales', research: 'research', deep: 'deep', content: 'content' };
 
   var FORMS = {
     blog: { key: 'blog', label: '블로그 초안', icon: '📝' },
@@ -144,7 +155,14 @@
     data: null, tab: 'secretary', busy: false, cards: [], manuals: null, likes: {},
     theme: 'dark', sel: {}, deepSel: null, topic: null, lastRun: {}, model: 'gemini-3.5-flash',
     dataError: '', loading: true, runMsg: '', runBusy: false, revuQ: '', shopQ: '', lastCardId: '', kw: {},
-    activity: {}, activityDone: {}, fails: [], saju: null, curDept: '', mind: null, cardView: {}
+    activity: {}, activityDone: {}, fails: [], saju: null, curDept: '', mind: null, cardView: {},
+    ticker: null, tickerAt: 0, tickerErr: '',
+    fin: null, finAt: 0, finErr: '', finOpen: null,
+    picks: {}, pickCard: '',
+    deepInput: null, deepLive: null, deepBusy: false,
+    batt: null, battQ: '', battHits: null, battPapers: null, battAsk: null, battBusy: false, battErr: '',
+    routine: null, routineSavedAt: 0, routineMsg: '', routineBusy: false,
+    salesTab: 'campaign', revu: null, revuErr: '', revuAt: 0, revuPick: '', revuDraft: {}, revuQ2: ''
   };
 
   /* ────────────────────────── 유틸 ────────────────────────── */
@@ -364,7 +382,10 @@
   function scoreBadgeOf(s) {
     if (!s) return '';
     var tone = s.after >= DIAG_LINE ? 'ok' : (s.after >= 70 ? 'warn' : 'bad');
-    var txt = s.tried
+    var txt;
+    if (s.stage === 'media') txt = '🔍 ' + s.after + '점 · 검수 전';
+    else if (s.stage === 'verify') txt = '🔍 ' + s.before + '점 → ' + s.after + '점';
+    else txt = s.tried
       ? ('🔍 ' + s.before + '점 → ' + s.after + '점' + (s.after > s.before ? ' · 자동 보완 1회' : ' · 보완 1회(점수 유지)'))
       : ('🔍 ' + s.after + '점 · 1차 통과');
     return '<span class="badge ' + tone + '">' + esc(txt) + '</span>';
@@ -377,7 +398,7 @@
     var g = s.after >= DIAG_LINE ? 'good' : (s.after >= 70 ? 'mid' : 'bad');
     var h = '<div class="diagbox">' +
       '<div class="diagtop"><div class="dial ' + g + '"><b>' + s.after + '</b><span>/100</span></div>' +
-      '<div class="dmeta"><b>' + (s.tried ? ('자동 보완 1회 · ' + esc(s.by || '규칙') + (s.after > s.before ? '' : ' (점수 유지)')) : '1차 통과') + '</b>' +
+      '<div class="dmeta"><b>' + (s.stage === 'media' ? '1차 초안 자가진단' : (s.stage === 'verify' ? '2차 수정본 · ' + esc(s.by || '규칙') + ' 보완' : (s.tried ? ('자동 보완 1회 · ' + esc(s.by || '규칙') + (s.after > s.before ? '' : ' (점수 유지)')) : '1차 통과'))) + '</b>' +
       '<span>' + esc(card.tplKey ? tplByKey(card.tplKey).icon + ' ' + tplByKey(card.tplKey).label + ' 양식' : '블로그 양식') + ' · 기준 ' + DIAG_LINE + '점' +
       (s.tried ? ' · 초안 ' + s.before + ' → 수정본 ' + s.after + '점' : '') + '</span></div>' +
       (card.draft && !noToggle ? '<button type="button" class="btn sm" data-act="cardView" data-id="' + card.id + '" aria-pressed="' + viewingDraft + '">' +
@@ -385,6 +406,12 @@
       '</div>';
     if (viewingDraft) h += '<div class="banner warn" style="margin:6px 0 2px">지금은 <b>수정 전 초안(' + card.score.before + '점)</b>을 보고 있습니다. 결재함 전송은 항상 최종 수정본으로 됩니다.</div>';
     if (s.failed) h += '<div class="banner bad" style="margin:6px 0 2px">보완본이 점수를 올리지 못해 초안을 그대로 두었습니다 — 감점 항목을 직접 손봐 주세요.</div>';
+    if (s.stage === 'media') {
+      var mded = (s.items || []).filter(function (p) { return p.got < p.max; });
+      h += '<div class="deduct"><b>감점 문제점 ' + mded.length + '개</b>' +
+        (mded.length ? '<ul class="sc-todo">' + mded.map(function (p) { return '<li><b>' + esc(p.label) + '</b> −' + (p.max - p.got) + '점 · ' + esc(p.note) + '</li>'; }).join('') + '</ul>' : '<div class="small muted">감점 없음 — 그대로 검수로 넘겨도 됩니다.</div>') +
+        '<div class="small muted">이 초안은 아직 고치지 않았습니다 — [🔍 품질검증팀으로 검수·수정 넘기기]를 누르면 감점 항목만 1회 보완해 2차 수정본을 만듭니다.</div></div>';
+    }
     var lost = (s.items || []).filter(function (p) { return p.got < p.max; });
     var lf = ((card.verify || {}).checks || []).filter(function (c) { return !c.ok; });
     var beforeLost = (s.beforeItems || []).filter(function (p) { return p.got < p.max; });
@@ -430,6 +457,7 @@
       items = '<div class="card-body" style="padding-top:0"><div class="items">' + card.items.map(function (it, i) {
         var u = safeUrl(it.url);
         return '<div class="item' + (it.dup ? ' dup' : '') + '">' +
+          (it.pickUrl ? '<label class="pkwrap" title="심층 분석으로 넘길 항목 선택"><input type="checkbox" class="pickbox" data-act="pickItem" data-url="' + esc(it.pickUrl) + '" data-card="' + card.id + '"' + (state.picks[it.pickUrl] ? ' checked' : '') + ' /><span aria-hidden="true"></span></label>' : '') +
           '<div class="idx">' + (i + 1) + '</div>' + thumbHtml(card, it, i) + '<div class="it">' +
           (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(it.title || u) + '</a>' : '<span>' + esc(it.title || '') + '</span>') +
           '<div class="im">' + (it.meta || []).map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('<span aria-hidden="true">·</span>') +
@@ -458,6 +486,8 @@
     }
     var acts = compact ? '' :
       '<div class="card-foot">' +
+      (card.dept === 'content' && card.status === '대기' && !card.jobSent ? '<button type="button" class="btn sm primary" data-act="toVerify" data-id="' + card.id + '" title="이 초안을 품질검증팀이 고쳐 2차 수정본을 만듭니다">🔍 품질검증팀으로 검수·수정 넘기기</button>' : '') +
+      (card.dept === 'verify' ? '<button type="button" class="btn sm" data-act="studio" data-id="' + card.id + '" title="2차 수정본을 스튜디오 v2로">✍️ 최종본 스튜디오로</button>' : '') +
       '<button type="button" class="btn sm" data-act="status" data-id="' + card.id + '" data-status="보관" title="결재함에 보관">⭐ 보관</button>' +
       '<button type="button" class="btn sm" data-act="status" data-id="' + card.id + '" data-status="발행완료" title="발행까지 마쳤습니다">✅ 발행완료</button>' +
       '<button type="button" class="btn sm bad" data-act="status" data-id="' + card.id + '" data-status="폐기" title="폐기">🗑 폐기</button>' +
@@ -472,7 +502,7 @@
       '<div class="meta"><span>' + esc(d.name) + '</span><span>' + esc(card.subtitle || '') + '</span>' +
       '<span>' + esc(timeAgo(card.at)) + '</span>' +
       '<span class="badge ' + stTag + '">' + esc(card.status) + '</span>' + badgeOf(card) + '</div></div></div>' +
-      scorePanelHtml(card) + body + mediaHtml(card) + items + checks + srcs + acts + '</article>';
+      scorePanelHtml(card) + body + mediaHtml(card) + items + pickBarHtml(card) + checks + srcs + acts + '</article>';
   }
 
   function scoreRecordHtml(card) {
@@ -516,10 +546,10 @@
   }
 
   /* ── 선택 키워드 · 수집 대상 ───────────────────────────────── */
-  var MODES = [{ k: 'both', label: '기사+블로그 (반반)', icon: '📰' }, { k: 'news', label: '기사만', icon: '📄' }, { k: 'blog', label: '블로그만', icon: '🟢' }];
+  var MODES = [{ k: 'both', label: '기사+블로그 (반반)', icon: '📰' }, { k: 'news', label: '기사만', icon: '📄' }, { k: 'blog', label: '블로그만', icon: '🟢' }, { k: 'web', label: '일반 웹검색', icon: '🌐' }];
   function modeOf(dept) { return sel(dept, 'mode', 'both'); }
-  function modeLabel(m) { return m === 'news' ? '기사만 최대 10' : (m === 'blog' ? '블로그만 최대 10' : '기사 5 + 블로그 5'); }
-  function modeCount(m) { return m === 'news' ? '기사 10' : (m === 'blog' ? '블로그 10' : '5+5'); }
+  function modeLabel(m) { return m === 'news' ? '기사만 최대 10' : (m === 'blog' ? '블로그만 최대 10' : (m === 'web' ? '일반 웹문서 최대 10' : '기사 5 + 블로그 5')); }
+  function modeCount(m) { return m === 'news' ? '기사 10' : (m === 'blog' ? '블로그 10' : (m === 'web' ? '웹문서 10' : '5+5')); }
   function kwInputOf(dept) { return String((state.kw || {})[dept] || '').trim(); }
   function setKw(dept, v) {
     if (!state.kw) state.kw = {};
@@ -576,7 +606,7 @@
       chipRow('명령', [{ k: 'work', label: '업무·회의·런', icon: '🗂' }, { k: 'personal', label: '사주 3줄', icon: '🔮' }, { k: 'brief', label: '통합 브리핑', icon: '🧾' }], cur, 'sel', ' data-dept="secretary" data-key="cat"') +
       runFoot('secretary', '업무 대시보드(Supabase)를 이 브라우저에서 직접 읽습니다') +
       '</section>';
-    return panel + sajuCard() + cardsHtml('secretary') + keyHint();
+    return panel + sajuCard() + routinePanelHtml() + cardsHtml('secretary') + keyHint();
   }
 
   function sbLoad() {
@@ -662,24 +692,260 @@
   }
 
   /* ────────────────────────── 금융분석팀 ────────────────────────── */
+  /* ══════════════════════ 📈 금융분석팀 v3 — 실시간 브리핑 · 관심종목 · 증시 뉴스 · 시초가 · 종가베팅 ══════════════════════
+     fox-api 의 /api/live-briefing(지수·선물·환율·뉴스)과 /api/tabs-live(검색순위·종가베팅·전략)를
+     그대로 읽어 보여준다. 값은 지어내지 않고 받은 것만, 기준 시각과 함께 표기한다. */
+  var FIN_API = 'https://fox-api.hwen21c.workers.dev';
+  var FIN_TABS = [
+    { k: 'brief', label: '실시간 브리핑', icon: '📡' },
+    { k: 'watch', label: '관심종목', icon: '⭐' },
+    { k: 'news', label: '증시 뉴스', icon: '📰' },
+    { k: 'open', label: '시초가 후보', icon: '🌅' },
+    { k: 'close', label: '종가베팅 후보', icon: '🌇' }
+  ];
+  var WATCH_DEFAULT = ['005930', '000660', '373220'];
+
+  function nfmt(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return String(v == null ? '' : v);
+    return n.toLocaleString('ko-KR');
+  }
+  function pctTxt(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return '';
+    return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
+  }
+  function dirCls(v) { var n = Number(v); return n > 0 ? 'up' : (n < 0 ? 'down' : ''); }
+
+  function watchCodes() {
+    var a = lsJson(LS.watch, null);
+    if (!Array.isArray(a) || !a.length) a = WATCH_DEFAULT.slice();
+    return a.filter(function (c) { return /^\d{6}$/.test(String(c)); }).slice(0, 12);
+  }
+  function setWatchCodes(a) { lsJsonSet(LS.watch, a.slice(0, 12)); }
+
+  function finLoad(force) {
+    if (state.finLoading) return;
+    if (!force && state.fin && Date.now() - state.finAt < 60000) return;
+    state.finLoading = true; state.finErr = '';
+    var one = function (u, ms) {
+      return fetchJson(u, ms).catch(function (e) {
+        /* 한 번 실패하면 캐시를 피해 한 번 더 — 콜드 스타트·순간 502 대응 */
+        return fetchJson(u + (u.indexOf('?') >= 0 ? '&' : '?') + '_r=' + Date.now(), ms).catch(function (e2) { return { __err: shortErr(e2) }; });
+      });
+    };
+    Promise.all([
+      one(FIN_API + '/api/live-briefing', 22000),
+      one(FIN_API + '/api/tabs-live', 26000),
+      one('./data/opening-picks.json', 15000)
+    ]).then(function (r) {
+      var brief = r[0] && !r[0].__err ? r[0] : null;
+      var tabs = r[1] && !r[1].__err ? r[1] : null;
+      var open = r[2] && !r[2].__err ? r[2] : null;
+      var errs = [];
+      if (!brief) errs.push('브리핑 ' + ((r[0] || {}).__err || '응답 없음'));
+      if (!tabs) errs.push('관제탑 ' + ((r[1] || {}).__err || '응답 없음'));
+      if (!open) errs.push('시초가 ' + ((r[2] || {}).__err || '응답 없음'));
+      state.fin = { brief: brief, tabs: tabs, open: open };
+      state.finAt = Date.now();
+      state.finErr = errs.join(' · ');
+      state.finLoading = false;
+      if (state.tab === 'economy') render();
+    });
+  }
+  function loadQuotes(force) {
+    var codes = watchCodes();
+    if (!codes.length) return;
+    if (!force && state.quotesAt && Date.now() - state.quotesAt < 45000) return;
+    state.quotesBusy = true;
+    fetchJson(NR_API + '/?action=quote&codes=' + encodeURIComponent(codes.join(',')) + '&nocache=' + (force ? '1' : '0'), 15000)
+      .then(function (j) {
+        state.quotes = (j && j.items) || [];
+        state.quotesAt = Date.now(); state.quotesErr = (j && j.error) || '';
+      })
+      .catch(function (e) { state.quotesErr = shortErr(e); })
+      .then(function () { state.quotesBusy = false; if (state.tab === 'economy' && (state.finOpen || 'brief') === 'watch') render(); });
+  }
+
+  function finRow(label, value, sub, cls) {
+    return '<div class="finrow"><span class="fl">' + esc(label) + '</span><b class="' + (cls || '') + '">' + esc(value) + '</b><span class="fs">' + esc(sub || '') + '</span></div>';
+  }
+  function finKpis(f) {
+    var b = (f || {}).brief || {}, idx = b.indices || [], fut = b.futures || [], fx = b.fx || null;
+    var out = [];
+    idx.forEach(function (i) {
+      out.push('<div class="kpi"><div class="k">' + esc(i.name) + '</div><div class="v ' + dirCls(i.changePct) + '">' + nfmt(i.price) + '</div><div class="s">' + esc(pctTxt(i.changePct)) + ' · ' + esc(i.status === 'CLOSE' ? '종가' : (i.status || '')) + '</div></div>');
+    });
+    fut.forEach(function (i) {
+      out.push('<div class="kpi"><div class="k">' + esc(i.name) + '</div><div class="v ' + dirCls(i.changePct) + '">' + nfmt(i.price) + '</div><div class="s">' + esc(pctTxt(i.changePct)) + ' · ' + esc(i.asOfKst || '') + '</div></div>');
+    });
+    if (fx && fx.price != null) {
+      out.push('<div class="kpi"><div class="k">' + esc(fx.name || '원/달러') + '</div><div class="v ' + dirCls(fx.changePct) + '">' + nfmt(fx.price) + '</div><div class="s">' + esc(pctTxt(fx.changePct)) + ' · ' + esc(fx.tradedDate || '') + '</div></div>');
+    }
+    if (!out.length) out.push('<div class="kpi"><div class="k">지수</div><div class="v" style="font-size:12.5px">불러오는 중…</div><div class="s">fox-api</div></div>');
+    return '<div class="kpis" style="margin-top:8px">' + out.join('') + '</div>';
+  }
+
+  function finBriefHtml(f) {
+    var b = (f || {}).brief || {}, tabs = (f || {}).tabs || {};
+    var d = state.data || {}, eco = d.economy || {};
+    var L = [];
+    L.push('<div class="banner ' + (b.ok === false ? 'warn' : 'ok') + '" style="margin-top:8px"><span aria-hidden="true">📡</span><div><b>' + esc(b.marketPhaseLabel || tabs.sessionLabel || '시황') + '</b> · ' + esc(b.generatedAtLabel || tabs.generatedAtLabel || '') +
+      (b.partial ? ' · 일부 지연' : '') + '<br><span class="small">' + esc(b.headline || eco.briefTitle || '브리핑 문장이 아직 없습니다.') + '</span></div></div>');
+    var idx = b.indices || [];
+    if (idx.length) {
+      L.push('<div class="tw"><table><tr><th>지수</th><th>현재</th><th>등락</th><th>시가</th><th>고가</th><th>저가</th><th>거래대금</th></tr>' + idx.map(function (i) {
+        return '<tr><td>' + esc(i.name) + '</td><td class="num">' + nfmt(i.price) + '</td><td class="num ' + dirCls(i.changePct) + '">' + esc(pctTxt(i.changePct)) + '</td>' +
+          '<td class="num">' + (i.open != null ? nfmt(i.open) : '-') + '</td><td class="num">' + (i.high != null ? nfmt(i.high) : '-') + '</td><td class="num">' + (i.low != null ? nfmt(i.low) : '-') + '</td><td class="num">' + esc(i.valueText || '-') + '</td></tr>';
+      }).join('') + '</table></div>');
+    }
+    var fut = b.futures || [];
+    if (fut.length) {
+      L.push('<h4 style="margin:10px 0 4px">선물</h4><div class="items">' + fut.map(function (x) {
+        var tag = String(x.name || '').indexOf('나스닥') >= 0 ? 'NQ' : 'ES';
+        return '<div class="item"><div class="idx">' + tag + '</div><div class="it"><b>' + esc(x.name) + '</b><div class="im"><span>' + nfmt(x.price) + '</span><span class="' + dirCls(x.changePct) + '">' + esc(pctTxt(x.changePct)) + '</span><span>' + esc(x.asOfKst || '') + '</span></div></div></div>';
+      }).join('') + '</div>');
+    }
+    var themes = tabs.themes || [];
+    if (themes.length) {
+      L.push('<h4 style="margin:10px 0 4px">주도테마 실측</h4><div class="chips">' + themes.slice(0, 12).map(function (t) {
+        var nm = typeof t === 'string' ? t : (t.name || t.theme || '');
+        return '<span class="fchip">' + esc(nm) + '</span>';
+      }).join('') + '</div>');
+    }
+    if (eco.themes && eco.themes.length) L.push('<div class="small muted" style="margin-top:6px">관제탑 저장 기준 테마: ' + esc(eco.themes.join(' · ')) + '</div>');
+    L.push('<div class="small muted" style="margin-top:8px">기준: ' + esc(b.generatedAtLabel || '') + ' · 출처 ' + esc((b.sources || []).slice(0, 4).join(', ') || 'fox-api') + '</div>');
+    return L.join('');
+  }
+
+  function finWatchHtml() {
+    var codes = watchCodes(), q = state.quotes || [];
+    var byCode = {};
+    q.forEach(function (x) { byCode[x.code] = x; });
+    var rows = codes.map(function (c) {
+      var x = byCode[c];
+      return '<tr><td>' + esc((x && x.name) || c) + ' <span class="muted small">' + esc(c) + '</span></td>' +
+        '<td class="num">' + (x && x.price ? nfmt(x.price) : '—') + '</td>' +
+        '<td class="num ' + (x ? dirCls(x.changePct) : '') + '">' + (x ? esc(pctTxt(x.changePct)) : '—') + '</td>' +
+        '<td class="num">' + (x && x.volume != null ? nfmt(x.volume) : '—') + '</td>' +
+        '<td class="num">' + (x && x.valueText ? esc(x.valueText) : '—') + '</td>' +
+        '<td><button type="button" class="btn sm bad" data-act="watchDel" data-v="' + esc(c) + '">빼기</button></td></tr>';
+    }).join('');
+    var top = ((state.fin || {}).tabs || {}).searchTop || [];
+    return '<div class="banner ok" style="margin-top:8px"><span aria-hidden="true">⭐</span><div><b>관심종목</b> — 네이버 실시간 시세를 프록시로 읽습니다. 코드 6자리를 넣고 [추가]. ' +
+      (state.quotesBusy ? '<span class="muted">불러오는 중…</span>' : (state.quotesAt ? '<span class="muted">' + esc(timeAgo(new Date(state.quotesAt).toISOString())) + ' 기준</span>' : '')) +
+      (state.quotesErr ? ' <span class="badge warn">' + esc(state.quotesErr) + '</span>' : '') + '</div></div>' +
+      '<div class="row" style="margin-top:8px"><input type="text" id="watchIn" placeholder="예) 005930 또는 005930 삼성전자" style="flex:1;min-width:150px;background:var(--panel3);border:1px solid var(--line2);border-radius:10px;padding:7px 9px;color:var(--ink)" />' +
+      '<button type="button" class="btn primary" data-act="watchAdd">➕ 추가</button><button type="button" class="btn" data-act="watchNow">🔄 지금 시세</button></div>' +
+      '<div class="tw"><table><tr><th>종목</th><th>현재가</th><th>등락</th><th>거래량</th><th>대금</th><th></th></tr>' + rows + '</table></div>' +
+      (top.length ? '<details style="margin-top:8px"><summary>🔥 오늘 검색 상위 종목 ' + top.length + '개</summary><div class="chips" style="margin-top:6px">' + top.slice(0, 20).map(function (t) {
+        var nm = t.name || t.stockName || '', cd = t.code || t.itemCode || '';
+        return cd ? '<button type="button" class="fchip" data-act="watchAdd" data-v="' + esc(cd) + '">' + esc(nm) + ' <span class="k">' + esc(cd) + '</span></button>' : '<span class="fchip">' + esc(nm) + '</span>';
+      }).join('') + '</div></details>' : '');
+  }
+
+  function finNewsHtml(f) {
+    var b = (f || {}).brief || {}, t = (f || {}).tabs || {};
+    var list = (t.news || []).concat(b.news || []);
+    var seen = {};
+    list = list.filter(function (x) {
+      var k = (x.title || '').replace(/\s/g, '').slice(0, 30);
+      if (!k || seen[k]) return false; seen[k] = 1; return true;
+    });
+    if (!list.length) return '<div class="empty">증시 뉴스가 아직 없습니다 — 잠시 뒤 [새로고침]을 눌러 주세요.</div>';
+    return '<div class="items" style="margin-top:8px">' + list.slice(0, 16).map(function (x, i) {
+      var u = safeUrl(x.url || x.link);
+      return '<div class="item"><div class="idx">' + (i + 1) + '</div><div class="it">' +
+        (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(x.title || u) + '</a>' : '<span>' + esc(x.title || '') + '</span>') +
+        '<div class="im">' + [x.publisher || x.media || x.press, x.publishedDate || x.time || x.datetime].filter(Boolean).map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('<span aria-hidden="true">·</span>') + '</div></div></div>';
+    }).join('') + '</div><div class="small muted" style="margin-top:6px">출처: 네이버 증시 뉴스 · 기준 ' + esc(t.generatedAtKst || b.generatedAtKst || '') + '</div>';
+  }
+
+  function finOpenHtml(f) {
+    var o = (f || {}).open || null;
+    if (!o) return '<div class="empty">시초가 후보 자료(data/opening-picks.json)를 읽지 못했습니다.</div>';
+    var L = [];
+    L.push('<div class="banner ok" style="margin-top:8px"><span aria-hidden="true">🌅</span><div><b>' + esc(o.leaderBadge || '시초가 후보') + '</b> · ' + esc(o.date || '') + ' ' + esc(o.stamp || '') +
+      '<br><span class="small">' + esc(o.leaderCriteria || '') + '</span></div></div>');
+    var rows = (o.leaderPicks || []).concat(o.picks || []);
+    if (rows.length) {
+      L.push('<div class="tw"><table><tr><th>#</th><th>종목</th><th>전일 등락</th><th>가격</th><th>대금</th><th>재료·테마</th></tr>' + rows.map(function (p) {
+        return '<tr><td class="num">' + esc(p.rank || '') + '</td><td><b>' + esc(p.name) + '</b> <span class="muted small">' + esc(p.code || '') + '</span></td>' +
+          '<td class="num ' + dirCls(p.chg) + '">' + esc(p.chgText || pctTxt(p.chg)) + '</td><td class="num">' + esc(p.priceText || '') + '</td><td class="num">' + esc(p.valueText || '') + '</td>' +
+          '<td class="small">' + esc(short(p.themeText || p.materialWhy || p.reason || '', 80)) + '</td></tr>';
+      }).join('') + '</table></div>');
+    } else L.push('<div class="empty">이 날짜의 시초가 후보가 비어 있습니다.</div>');
+    if (o.note) L.push('<div class="small muted" style="margin-top:8px">' + esc(o.note) + '</div>');
+    L.push('<div class="small muted" style="margin-top:4px">기준: ' + esc(o.leaderFor || o.forDate || '') + ' · ' + esc(o.source || '') + '</div>');
+    return L.join('');
+  }
+
+  function finTrackRows(rows, kind) {
+    if (!rows || !rows.length) return '';
+    return '<div class="tw"><table><tr><th>#</th><th>종목</th><th>현재</th><th>등락</th><th>대금</th><th>' + (kind === 'theme' ? '테마' : '수급') + '</th></tr>' + rows.slice(0, 10).map(function (p, i) {
+      return '<tr><td class="num">' + esc(p.rank || (i + 1)) + '</td><td><b>' + esc(p.name) + '</b> <span class="muted small">' + esc(p.code || '') + '</span></td>' +
+        '<td class="num">' + (p.price != null ? nfmt(p.price) : '—') + '</td><td class="num ' + dirCls(p.changePct) + '">' + esc(pctTxt(p.changePct)) + '</td>' +
+        '<td class="num">' + (p.valueEok != null ? nfmt(p.valueEok) + '억' : '—') + '</td><td class="small">' + esc(short(p.themeName || p.supplyLabel || p.ruleHint || '', 60)) + '</td></tr>';
+    }).join('') + '</table></div>';
+  }
+  function finStrategyCards(tabs) {
+    var sl = (tabs || {}).strategyLive || {};
+    var DEF = [
+      { k: 'hong', name: '홍인기 D+0', icon: '🔴' },
+      { k: 'jongbe', name: '신정재 종가베팅', icon: '🌇' },
+      { k: 'bij', name: '비중법사 기준봉', icon: '📐' },
+      { k: 'kkangto', name: '깡통(급등)', icon: '🚀' },
+      { k: 'rnzone', name: 'RN존', icon: '🎯' }
+    ];
+    var out = DEF.map(function (s) {
+      var v = sl[s.k];
+      if (!v || typeof v !== 'object') return '';
+      var cards = v.cards || [];
+      var names = cards.slice(0, 3).map(function (c) { return c.name || c.stockName || c.title || c.code; }).filter(Boolean);
+      return '<div class="finstrat"><b>' + s.icon + ' ' + esc(s.name) + '</b>' +
+        '<span class="badge ' + (cards.length ? 'ok' : '') + '">' + (cards.length ? cards.length + '종' : '후보 없음') + '</span>' +
+        '<div class="small muted">' + esc(v.basisLabel || v.dayLabel || '') + (names.length ? ' · ' + esc(names.join(', ')) : '') + '</div></div>';
+    }).filter(Boolean).join('');
+    return out ? '<h4 style="margin:10px 0 4px">전략별 후보 (관제탑 실측)</h4><div class="fingrid">' + out + '</div>' : '';
+  }
+  function finCloseHtml(f) {
+    var cp = (((f || {}).tabs || {}).closingPicks) || {};
+    var L = [];
+    L.push('<div class="banner ' + (cp.confirmed ? 'ok' : 'warn') + '" style="margin-top:8px"><span aria-hidden="true">🌇</span><div><b>종가베팅 후보</b> · ' + esc(cp.asOfLabel || '') +
+      '<br><span class="small">' + esc((cp.marketBanner || {}).line || '') + '</span></div></div>');
+    L.push('<h4 style="margin:10px 0 4px">🔥 테마주도주 트랙 <span class="pill">신정재·만쥬 결</span></h4>' + (finTrackRows(cp.themeTrack, 'theme') || '<div class="small muted">테마 트랙 후보가 없습니다.</div>'));
+    L.push('<h4 style="margin:12px 0 4px">💧 수급주도주 트랙 <span class="pill">침착해·홍인기 결</span></h4>' + (finTrackRows(cp.supplyTrack, 'supply') || '<div class="small muted">수급 트랙 후보가 없습니다 — 재료·프로그램 조건을 통과한 종목만 올립니다.</div>'));
+    L.push(finStrategyCards((f || {}).tabs));
+    var rules = cp.rules || {};
+    var keys = Object.keys(rules);
+    if (keys.length) {
+      L.push('<details style="margin-top:8px"><summary>📏 종가베팅 규칙 (' + keys.length + ')</summary><ul class="small" style="margin:6px 0 0;padding-left:18px">' +
+        keys.map(function (k) { return '<li><b>' + esc(k) + '</b> — ' + esc(rules[k]) + '</li>'; }).join('') + '</ul></details>');
+    }
+    if ((cp.notes || []).length) L.push('<div class="small muted" style="margin-top:6px">' + esc(cp.notes.slice(0, 3).join(' · ')) + '</div>');
+    return L.join('');
+  }
+
   function viewEconomy() {
-    var cats = [{ k: 'all', label: '통합', icon: '🧾' }, { k: 'market', label: '시황', icon: '📊' }, { k: 'theme', label: '주도테마', icon: '🔥' }, { k: 'flow', label: '수급', icon: '💧' }];
-    var forms = [FORMS.sum, FORMS.blog, FORMS.shorts].map(function (f) { return { k: f.key, label: f.label, icon: f.icon }; });
+    var cur = state.finOpen || 'brief';
+    if (!state.fin && !state.finErr && !state.finLoading) finLoad();
+    if (cur === 'watch' && !state.quotesAt && !state.quotesBusy) loadQuotes();
+    var f = state.fin || {};
     var eco = (state.data || {}).economy || {};
     var panel = '<section class="panel instr">' +
-      '<div class="instr-head"><b>🧭 정형 지시</b><span class="hint">관제탑 저장 실측만 씁니다 — 지어내지 않습니다</span></div>' +
-      chipRow('카테고리', cats, sel('economy', 'cat', 'all'), 'sel', ' data-dept="economy" data-key="cat"') +
-      chipRow('결과 형태', forms, sel('economy', 'form', 'sum'), 'sel', ' data-dept="economy" data-key="form"') +
-      runFoot('economy', '기준: ' + (eco.asOf || '저장 실측')) +
+      '<div class="instr-head"><b>📈 금융분석팀</b><span class="hint">fox-api 실시간 + 관제탑 실측 — 숫자는 받은 값만 씁니다</span></div>' +
+      chipRow('보기', FIN_TABS, cur, 'finTab') +
+      '<div class="row" style="padding-left:2px"><span class="small muted">기준 ' + esc(((f.brief || {}).generatedAtLabel) || eco.asOf || '') + '</span><span class="spacer"></span>' +
+      '<button type="button" class="btn sm" data-act="finRefresh">🔄 새로고침</button></div>' +
+      (state.finErr ? '<div class="banner warn"><span aria-hidden="true">⚠️</span><div>' + esc(state.finErr) + '</div></div>' : '') +
       '</section>';
-    var k = '<div class="kpis" style="margin-top:10px">' +
-      ((eco.indices || []).map(function (i) {
-        var up = String(i.change || '').indexOf('-') !== 0;
-        return '<div class="kpi"><div class="k">' + esc(i.name) + '</div><div class="v ' + (up ? 'up' : 'down') + '">' + esc(i.value) + '</div><div class="s">' + esc(i.change) + '</div></div>';
-      }).join('') || '<div class="kpi"><div class="k">시황</div><div class="v">자료 없음</div></div>') +
-      '<div class="kpi"><div class="k">기준</div><div class="v" style="font-size:12.5px">' + esc(eco.asOf || '') + '</div><div class="s">' + esc(eco.asOfAt || '') + '</div></div>' +
-      '</div>';
-    return panel + k + cardsHtml('economy') + keyHint();
+    var body = '';
+    if (cur === 'brief') body = finKpis(f) + finBriefHtml(f);
+    else if (cur === 'watch') body = finWatchHtml();
+    else if (cur === 'news') body = finNewsHtml(f);
+    else if (cur === 'open') body = finOpenHtml(f);
+    else body = finCloseHtml(f);
+    return panel + '<div class="panel pad" style="margin-top:10px">' + body + '</div>' + cardsHtml('economy') + keyHint();
   }
 
   function economyText(eco, cat) {
@@ -738,108 +1004,200 @@
   }
 
   /* ────────────────────────── 인재개발팀 ────────────────────────── */
-  function viewTech() {
-    var t = (state.data || {}).tech || {};
-    var cats = [{ k: 'trend', label: 'AI·기술 트렌드', icon: '🤖' }, { k: 'idea', label: '교육게임 아이디어', icon: '🎲' }, { k: 'plan', label: '학습 앱 기획안', icon: '🧩' }];
-    var forms = [FORMS.sum, FORMS.plan].map(function (f) { return { k: f.key, label: f.label, icon: f.icon }; });
-    var panel = '<section class="panel instr">' +
-      '<div class="instr-head"><b>🧭 정형 지시</b><span class="hint">실측 트렌드 + 아이들(초등·유아) 학습 앱 아이디어</span></div>' +
-      chipRow('카테고리', cats, sel('tech', 'cat', 'trend'), 'sel', ' data-dept="tech" data-key="cat"') +
-      kwRow('tech') +
-      chipRow('수집 대상', MODES, modeOf('tech'), 'sel', ' data-dept="tech" data-key="mode"') +
-      chipRow('결과 형태', forms, sel('tech', 'form', 'sum'), 'sel', ' data-dept="tech" data-key="form"') +
-      runFoot('tech', '최신 수집 ' + timeAgo(t.updatedAt)) +
-      '</section>';
-    var k = '<div class="kpis" style="margin-top:10px">' +
-      '<div class="kpi"><div class="k">트렌드 기사</div><div class="v">' + ((t.trends || []).length) + '건</div><div class="s">Google 뉴스 실측</div></div>' +
-      '<div class="kpi"><div class="k">교육 블로그</div><div class="v">' + ((t.blogs || []).length) + '건</div><div class="s">네이버 블로그 실측</div></div>' +
-      '<div class="kpi"><div class="k">기획안 게임</div><div class="v">' + (((t.plan || {}).games || []).length) + '개</div><div class="s">' + esc(((t.plan || {}).generatedBy) || '') + '</div></div>' +
-      '</div>';
-    return panel + k + cardsHtml('tech') + keyHint();
+  /* ══════════════════════ 🧪 인재개발팀 v3 — 이차전지 KB + 실무 대백과 + 논문 + AI 종합 답변 ══════════════════════
+     · 교과서 6권 + 실무 대백과 61항목을 data/battery_kb_public.json(정적) 한 파일로 받아
+       브라우저에서 즉시(수십 ms) 검색한다. 서버 왕복 없음.
+     · 논문은 fox-newsroom-search 워커의 ?action=papers (arXiv · Semantic Scholar)로 찾는다.
+     · 질문 하나로 교과서 근거 + 논문 + AI 종합 답변을 한 화면에 모은다. */
+  var KB_URL = './data/battery_kb_public.json';
+  var BATT_QUICK = ['dQ/dV가 뭐야?', '실리콘 음극 스웰링 논문 찾아줘', 'ORI·LLI·LAM 차이', 'SEI 형성 원리', 'N/P ratio 설계 기준', '가스 발생 원인'];
+
+  function kbLoad() {
+    if (state.batt) return Promise.resolve(state.batt);
+    if (state.battLoading) return state.battPromise;
+    state.battLoading = true; state.battErr = '';
+    state.battPromise = fetchJson(KB_URL, 20000).then(function (j) {
+      state.batt = { sections: (j && j.sections) || [], books: (j && j.books) || [], count: (j && j.count) || ((j && j.sections) || []).length, builtAt: (j && j.builtAt) || '', sources: (j && j.sources) || [] };
+      state.battLoading = false;
+      if (state.tab === 'tech') render();
+      return state.batt;
+    }).catch(function (e) {
+      state.battLoading = false; state.battErr = shortErr(e);
+      if (state.tab === 'tech') render();
+      return null;
+    });
+    return state.battPromise;
+  }
+  function kbNorm(s) { return String(s == null ? '' : s).toLowerCase().replace(/[\s\-_/·.,()\[\]'"“”‘’]+/g, ''); }
+  function kbTokens(q) {
+    return String(q || '').toLowerCase().split(/[\s,+/]+/).map(function (t) { return t.replace(/[?？!.]/g, '').trim(); })
+      .filter(function (t) { return t.length >= 2; }).slice(0, 8);
+  }
+  function kbSnippet(text, tokens) {
+    var s = String(text || '');
+    var low = s.toLowerCase(), at = -1;
+    tokens.forEach(function (t) { var i = low.indexOf(t.toLowerCase()); if (at < 0 || (i >= 0 && i < at)) at = i; });
+    if (at < 0) return short(s, 220);
+    var a = Math.max(0, at - 70);
+    return (a ? '…' : '') + s.slice(a, a + 240) + '…';
+  }
+  function kbSearch(q, n) {
+    var kb = state.batt || { sections: [] }, toks = kbTokens(q);
+    if (!toks.length) return [];
+    var out = [];
+    (kb.sections || []).forEach(function (x) {
+      var T = kbNorm(x.title), H = kbNorm(x.chapter), G = kbNorm(x.tag), K = kbNorm(x.keywords), B = kbNorm(x.text);
+      var score = 0, hits = 0;
+      toks.forEach(function (t) {
+        var k = kbNorm(t), hit = false;
+        if (T.indexOf(k) >= 0) { score += 6; hit = true; }
+        if (K.indexOf(k) >= 0) { score += 3; hit = true; }
+        if (H.indexOf(k) >= 0) { score += 2; hit = true; }
+        if (G.indexOf(k) >= 0) { score += 1; hit = true; }
+        if (B.indexOf(k) >= 0) { score += 1; hit = true; }
+        if (hit) hits++;
+      });
+      if (hits) out.push({ x: x, score: score + hits * 2 });
+    });
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out.slice(0, n || 8).map(function (o) { return { id: o.x.id, book: o.x.book, chapter: o.x.chapter, title: o.x.title, tag: o.x.tag, text: o.x.text, snippet: kbSnippet(o.x.text, toks), score: o.score, src: o.x.src }; });
   }
 
-  function runTech(cat, form) {
-    var t = (state.data || {}).tech || {};
-    var kw = kwInputOf('tech'), mode = modeOf('tech');
-    var catKey = LIVE_CAT[cat] || 'tech_trend';
-    var games = ((t.plan || {}).games) || [];
-    state.runBusy = true; state.runMsg = (kw ? '「' + kw + '」 ' + modeCount(mode) + ' 수집 중…' : '인재개발팀 수집 중…'); render();
-    liveSearch(catKey, kw, mode).then(function (live) {
-      var news = (live && live.news) || [], blogs = (live && live.blogs) || [];
-      var liveOk = !!(news.length || blogs.length);
-      if (!liveOk) { news = t.trends || []; blogs = t.blogs || []; }
-      var sources = news.concat(blogs).slice(0, 10).map(function (x) {
-        return { title: x.title, publisher: x.publisher, publishedDate: x.publishedDate, url: x.url };
-      });
-      var stamp = liveOk ? ('실측 · ' + (live.at || '')) : '축적 실측(1시간 파이프라인)으로 대체';
-      var sub = (kw ? '「' + kw + '」 · ' : '') + modeLabel(mode) + ' · ' + (cat === 'trend' ? 'AI·기술 트렌드' : cat === 'idea' ? '교육게임 아이디어' : '학습 앱 기획안');
-      var doIt = function (title, body, badge, tone) {
-        state.runBusy = false; state.runMsg = '';
-        state.lastRun.tech = { cat: cat, form: form, kw: kw, mode: mode };
-        mkCard({ dept: 'tech', title: title, subtitle: sub, body: body, badge: badge, badgeTone: tone, sources: sources });
-      };
-      var listNews = news.map(function (x, i) {
-        return (i + 1) + ') ' + x.title + ' — ' + [x.publisher, mmdd(x.publishedDate), ageText(x.ageDays)].filter(Boolean).join(' · ') + ' [' + (x.url ? '원문' : '') + ']';
-      }).join('\n');
-      var listBlogs = blogs.map(function (x, i) {
-        return (i + 1) + ') ' + x.title + ' — ' + [x.blogger || x.publisher, mmdd(x.publishedDate), ageText(x.ageDays)].filter(Boolean).join(' · ') + ' [' + (x.url ? '원문' : '') + ']';
-      }).join('\n');
-      if (cat === 'trend') {
-        var b = '**' + (kw ? '「' + kw + '」 ' : '') + '기술·교육 실측입니다.** (' + stamp + ')\n\n' +
-          '### AI·기술 트렌드 ' + news.length + '건\n' + (listNews || '- 수집된 기사가 없습니다.') +
-          '\n\n### 교육 쪽 블로그 ' + blogs.length + '건\n' + (listBlogs || '- 수집된 글이 없습니다.') +
-          '\n\n> 제목·언론사·발행일은 수집 그대로입니다. 해석은 결과 형태를 「핵심 요약」으로 두고 다시 실행하면 Gemini가 붙습니다.';
-        return doIt('🧪 AI·기술 트렌드' + (kw ? ' · ' + kw : '') + ' — 실측 ' + (news.length + blogs.length) + '건', b, liveOk ? '실측' : '축적', liveOk ? 'ok' : 'gold');
-      }
-      if (cat === 'idea' && form !== 'plan') {
-        var b2 = '**교육게임 아이디어 ' + games.length + '개** (초등 8세·유아 6세 기준)\n\n' +
-          games.map(function (g, i) { return '### ' + (i + 1) + '. ' + g.name + '\n- 방법: ' + g.play + '\n- 배우는 것: ' + g.learn + '\n- 난이도: ' + (g.level || '') + '\n- 붙이는 곳: ' + (g.howToAdd || '') + '\n- 근거: ' + (g.src || '아이디어'); }).join('\n\n') +
-          ((kw || liveOk) ? '\n\n### 이번에 모은 소재 ' + (news.length + blogs.length) + '건 (' + (kw ? '「' + kw + '」 · ' : '') + stamp + ')\n' + [listNews, listBlogs].filter(Boolean).join('\n') : '');
-        return doIt('🎲 교육게임 아이디어' + (kw ? ' · ' + kw : ''), b2, '아이디어', 'gold');
-      }
-      /* 기획안 (Gemini 또는 규칙) */
-      var planBody = games.map(function (g, i) {
-        return '### 게임 ' + (i + 1) + '. ' + g.name + '\n- 놀이 방법: ' + g.play + '\n- 배우는 것: ' + g.learn + '\n- 난이도: ' + (g.level || '') +
-          '\n- 기존 앱에 붙이기: ' + (g.howToAdd || '') + '\n- 화면: 문제 카드 + 점수 + 3분 타이머';
+  function papersFind(q) {
+    var u = NR_API + '/?action=papers&n=6&q=' + encodeURIComponent(q || '');
+    state.papersBusy = true;
+    return fetchJson(u, 25000).then(function (j) {
+      state.battPapers = { items: (j && j.items) || [], notes: (j && j.notes) || [], at: Date.now(), q: q };
+      state.papersBusy = false;
+      if (state.tab === 'tech') render();
+      return state.battPapers;
+    }).catch(function (e) {
+      state.papersBusy = false;
+      state.battPapers = { items: [], error: shortErr(e), at: Date.now(), q: q };
+      if (state.tab === 'tech') render();
+      return state.battPapers;
+    });
+  }
+
+  function battAsk(aiToo) {
+    var q = String(state.battQ || '').trim();
+    if (!q) { toast('질문을 넣어 주세요 — 예) dQ/dV가 뭐야?'); return; }
+    state.battBusy = true; state.battErr = ''; state.battAsk = null;
+    if (state.tab === 'tech') render();
+    kbLoad().then(function (kb) {
+      if (!kb) { state.battBusy = false; render(); return null; }
+      state.battHits = kbSearch(q, 8);
+      return papersFind(q);
+    }).then(function (pp) {
+      var hits = state.battHits || [], papers = (pp && pp.items) || [];
+      state.battBusy = false;
+      if (state.tab === 'tech') render();
+      if (!aiToo) return;
+      if (!hits.length && !papers.length) { state.battAsk = { text: '질문과 맞는 교과서·논문을 찾지 못했습니다. 용어를 바꿔 보세요 (예: ORI, SEI, 스웰링, N/P).', by: '검색' }; render(); return; }
+      var excerpts = hits.slice(0, 6).map(function (h, i) {
+        return '[교과서' + (i + 1) + '] ' + (h.book || '') + ' · ' + (h.title || '') + '\n' + short(h.text || '', 700);
       }).join('\n\n');
-      var prompt = '너는 폭스 뉴스룸 인재개발팀이다. 아래 실측 자료만 근거로, 아이들(초등 8세·유아 6세) 학습 앱에 붙일 미니게임 기획안 3개를 써라.\n' +
-        (kw ? '이번 주제(키워드): ' + kw + '\n' : '') +
-        '기존 앱: 포켓몬 언어유치원(한글·영어·일본어 낱말), 포켓몬 기초산수(수 세기·비교·덧셈).\n' +
-        '규칙: 자료에 없는 수치·연구 금지, 아이가 혼자 할 수 있는 3분 이내 게임, 부모 PIN·1인 5판 제한 고려, 부드러운 권고형.\n' + manualBlock('tech') +
-        '\n[자료]\n' + srcBlock(news.concat(blogs)) + '\n\nJSON만 출력: {"title":"","body":"","games":[{"name":"","play":"","learn":"","level":"","howToAdd":""}]}';
-      gemini(prompt, 'draft').then(function (j) {
-        var b3 = (j.body ? j.body + '\n\n' : '') + (j.games || []).map(function (g, i) {
-          return '### 게임 ' + (i + 1) + '. ' + g.name + '\n- 놀이 방법: ' + g.play + '\n- 배우는 것: ' + g.learn + '\n- 난이도: ' + (g.level || '') + '\n- 기존 앱에 붙이기: ' + (g.howToAdd || '');
-        }).join('\n\n');
-        doIt('🧩 학습 앱 기획안 — ' + (j.title || ''), b3, hasUserKey() ? 'Gemini' : '🦊 서버 AI', 'info');
+      var pblock = papers.slice(0, 4).map(function (p, i) {
+        return '[논문' + (i + 1) + '] ' + (p.title || '') + ' — ' + (p.authors || '') + ' (' + (p.year || '') + ', ' + (p.venue || p.source || '') + ')\n' + short(p.abstract || '', 500);
+      }).join('\n\n');
+      var prompt = '너는 폭스 뉴스룸 인재개발팀의 이차전지 기술 리서처다. 아래 [교과서]와 [논문] 발췌만 근거로 질문에 답한다.\n' +
+        '규칙: ① 모든 문장 끝에 근거 번호 [교과서1]·[논문1] 중 실제로 있는 것만 붙인다 ② 발췌에 없는 수치·사실은 쓰지 않는다(모르면 "발췌에 없음") ③ 초보자도 이해할 비유 1개를 첫 문단에 ④ 마지막에 "실무에서 확인할 것 2가지" ⑤ 600~1200자, 한국어.\n\n' +
+        '[질문] ' + q + '\n\n[교과서]\n' + (excerpts || '(없음)') + '\n\n[논문]\n' + (pblock || '(없음)');
+      geminiText(prompt, 'mind').then(function (txt) {
+        state.battAsk = { text: txt, by: hasUserKey() ? 'Gemini' : '🦊 서버 AI', at: Date.now() };
+        render();
       }).catch(function (e) {
-        doIt('🧩 학습 앱 기획안 — ' + games.length + '종', '**축적된 자료로 만든 기획안입니다.**\n\n' + planBody + '\n\n> AI 실패(' + shortErr(e) + ') — 규칙엔진 결과로 대체했습니다.', '규칙엔진', 'gold');
+        state.battAsk = { text: 'AI 종합 답변을 만들지 못했습니다(' + shortErr(e) + '). 위 교과서·논문 발췌를 직접 읽어 주세요.', by: 'AI 실패' };
+        render();
       });
     });
   }
 
+  function battHitsHtml() {
+    var hits = state.battHits;
+    if (!hits) return '<div class="empty"><span class="big">🧪</span>질문을 넣으면 <b>교과서 6권 · 실무 대백과</b>에서 근거를 먼저 찾고, 이어서 논문을 찾습니다.<br><span class="small">예) dQ/dV가 뭐야? · 실리콘 음극 스웰링 논문 찾아줘</span></div>';
+    if (!hits.length) return '<div class="banner warn"><span aria-hidden="true">🔍</span><div>교과서·대백과에서 맞는 대목을 찾지 못했습니다 — 영어 약어(ORI, SEI, dQ/dV)나 다른 표현으로 다시 시도해 보세요.</div></div>';
+    return '<div class="sec-title" style="margin:4px 0 6px">📚 교과서·대백과 근거 ' + hits.length + '건 <span class="hint">위에서부터 관련도 순</span></div>' +
+      '<div class="items">' + hits.map(function (h, i) {
+        return '<div class="item"><div class="idx">' + (i + 1) + '</div><div class="it"><b class="batt-t">' + esc(h.title || '') + '</b>' +
+          '<div class="im"><span class="badge info">' + esc(h.book || '') + '</span>' + (h.tag ? '<span>' + esc(h.tag) + '</span>' : '') + (h.src === 'bible' ? '<span class="badge gold">대백과</span>' : '') + '</div>' +
+          '<div class="batt-s">' + esc(h.snippet || '') + '</div></div></div>';
+      }).join('') + '</div>';
+  }
+  function battPapersHtml() {
+    var p = state.battPapers;
+    if (!p) return '';
+    if (state.papersBusy) return '<div class="sec-title" style="margin:12px 0 6px">📄 논문 검색 중…</div>';
+    if (p.error) return '<div class="banner warn" style="margin-top:10px"><span aria-hidden="true">📄</span><div>논문 검색이 막혔습니다 (' + esc(p.error) + ') — 교과서 근거는 위에 있습니다.</div></div>';
+    var items = p.items || [];
+    if (!items.length) return '<div class="small muted" style="margin-top:10px">논문 「' + esc(p.q || '') + '」 결과가 없습니다. 영문 키워드(silicon anode swelling 등)로 다시 시도해 보세요.</div>';
+    return '<div class="sec-title" style="margin:12px 0 6px">📄 논문 ' + items.length + '편 <span class="hint">arXiv · Semantic Scholar · 초록 발췌</span></div>' +
+      '<div class="items">' + items.map(function (x, i) {
+        var u = safeUrl(x.url);
+        return '<div class="item"><div class="idx">P' + (i + 1) + '</div><div class="it">' +
+          (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(x.title || u) + '</a>' : '<b>' + esc(x.title || '') + '</b>') +
+          '<div class="im"><span>' + esc(short(x.authors || '', 60)) + '</span><span>' + esc(x.year || '') + '</span><span>' + esc(x.venue || x.source || '') + '</span>' + (x.pdf ? '<span>PDF</span>' : '') + '</div>' +
+          (x.abstract ? '<div class="batt-s">' + esc(short(x.abstract, 220)) + '</div>' : '') +
+          (x.pdf ? '<div style="margin-top:4px"><a class="btn sm" href="' + esc(safeUrl(x.pdf)) + '" target="_blank" rel="noopener">📥 PDF</a></div>' : '') +
+          '</div></div>';
+      }).join('') + '</div>' + ((p.notes || []).length ? '<div class="small muted" style="margin-top:5px">' + esc(p.notes.join(' · ')) + '</div>' : '');
+  }
+
+  function viewTech() {
+    kbLoad();
+    var kb = state.batt || {};
+    var books = kb.books || [];
+    var panel = '<section class="panel instr">' +
+      '<div class="instr-head"><b>🧪 인재개발팀(원)</b><span class="hint">이차전지 교과서 6권 · 실무 대백과 61항목 · 논문 · AI 종합 답변</span></div>' +
+      '<div class="row" style="gap:6px"><input type="text" id="battQ" data-battq="1" placeholder="예) dQ/dV가 뭐야? · 실리콘 음극 스웰링 논문 찾아줘" value="' + esc(state.battQ || '') + '" style="flex:1;min-width:180px;background:var(--panel3);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;color:var(--ink);font-size:13px" />' +
+      '<button type="button" class="btn primary" data-act="battAsk">🔍 찾기</button>' +
+      '<button type="button" class="btn" data-act="battAskAI">🤖 AI 종합 답변</button></div>' +
+      '<div class="chips" style="margin-top:6px">' + BATT_QUICK.map(function (q) {
+        return '<button type="button" class="fchip" data-act="battQuick" data-v="' + esc(q) + '">' + esc(q) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="small muted" style="margin-top:4px">' + (kb.count ? 'KB ' + kb.count + '개 항목 · ' + (books.length || 6) + '권 · ' + esc(String(kb.builtAt || '').slice(0, 10)) + ' 구축' : (state.battErr ? '⚠️ KB를 읽지 못했습니다: ' + esc(state.battErr) : 'KB 불러오는 중…')) + ' · 검색은 브라우저에서 즉시(0.1초) 처리됩니다.</div>' +
+      '</section>';
+    var ans = '';
+    if (state.battAsk) {
+      ans = '<div class="panel pad" style="margin-top:10px"><div class="row" style="justify-content:space-between"><b>🤖 AI 종합 답변</b><span class="badge ' + (state.battAsk.by === 'AI 실패' ? 'warn' : 'info') + '">' + esc(state.battAsk.by) + '</span></div>' +
+        '<div class="batt-ans">' + md(state.battAsk.text) + '</div><div class="small muted">근거 번호는 위 교과서·논문 목록의 번호입니다 — 원문 대목을 함께 확인하세요.</div></div>';
+    }
+    return panel + '<div class="panel pad" style="margin-top:10px">' +
+      (state.battBusy ? '<div class="row"><span class="sk" style="width:40%"></span><span class="sk" style="width:30%"></span></div>' : (battHitsHtml() + battPapersHtml())) +
+      '</div>' + ans + cardsHtml('tech') + keyHint();
+  }
+
+  /* doRun('tech')·다시 실행이 부르는 이름 유지 */
+  function runTech(cat, form) { return battAsk(form === 'plan' || cat === 'ai'); }
+
   /* ────────────────────────── 트렌드 조사팀 ────────────────────────── */
   var REQ = [{ k: 'revu', label: '체험단 필터', icon: '🎁' }, { k: 'shop', label: '쇼핑 커넥트', icon: '🛍️' }, { k: 'review', label: '리뷰 작성', icon: '✍️' }, { k: 'deals', label: '맞춤 특가', icon: '🏷️' }];
 
+  /* ══════════════════════ 🔎 트렌드 조사팀 v3 — 기사·블로그·일반 웹검색 + 10개 중 직접 선택(3~5) ══════════════════════ */
+  function pickBarHtml(card) {
+    if (!card || !card.pickbar) return '';
+    var items = (card.items || []).filter(function (it) { return it.pickUrl; });
+    var n = items.filter(function (it) { return state.picks[it.pickUrl]; }).length;
+    return '<div class="pickbar"><span class="pk-n"><b>' + n + '</b> / ' + items.length + ' 선택</span>' +
+      '<span class="small muted">3~5개를 체크하세요</span><span class="spacer"></span>' +
+      '<button type="button" class="btn sm" data-act="pickAll" data-id="' + card.id + '">전체</button>' +
+      '<button type="button" class="btn sm" data-act="pickClear" data-id="' + card.id + '">해제</button>' +
+      '<button type="button" class="btn sm primary" data-act="toDeepSelected" data-id="' + card.id + '"' + (n ? '' : ' disabled') + '>🔬 선택한 항목으로 심층분석</button></div>';
+  }
+
   function viewResearch() {
     var d = state.data || {}, r = d.research || {};
-    var cats = (r.topics || []).map(function (t) { return { k: 't:' + t.key, label: t.label, icon: t.icon, sub: t.counts.news + '+' + t.counts.blogs }; })
-      .concat(REQ.map(function (x) { return x; }));
+    var topics = (r.topics || []).map(function (t) { return { k: 't:' + t.key, label: t.label, icon: t.icon, sub: t.counts.news + '+' + t.counts.blogs }; });
+    var cats = topics.concat(REQ.filter(function (x) { return x.k === 'shop' || x.k === 'deals'; }));
     var cur = sel('research', 'cat', 't:economy');
+    if (cur === 'revu' || cur === 'review') { cur = 't:economy'; setSel('research', 'cat', cur); }
     var cond = [{ k: '1', label: '오늘' }, { k: '3', label: '3일' }, { k: '7', label: '7일' }];
     var isReq = cur.indexOf('t:') !== 0;
     var extra = '';
-    if (cur === 'revu') extra = '<div class="irow"><span class="lab">키워드 (선택)</span><input type="text" id="revuQ" placeholder="예) 떡볶이, 식품, 인스타그램" value="' + esc(state.revuQ) + '" /></div>' +
-      '<div class="irow"><span class="lab">조건</span><div class="chips">' +
-      ['AI 금지', '방문 필요', '마감 임박', '배송형'].map(function (t) {
-        return '<button type="button" class="fchip" aria-pressed="' + (!!state.sel.revuCond && state.sel.revuCond.indexOf(t) >= 0) + '" data-act="revuCond" data-v="' + t + '">' + t + '</button>';
-      }).join('') + '</div></div>';
     if (cur === 'shop') extra = '<div class="irow"><span class="lab">키워드 (선택)</span><input type="text" id="shopQ" placeholder="예) 가습기, 캠핑 의자" value="' + esc(state.shopQ) + '" /></div>';
     if (cur === 'deals') extra = '<div class="irow"><span class="lab">키워드 (선택)</span><input type="text" id="shopQ" placeholder="예) 동탄, 키즈, 호텔" value="' + esc(state.shopQ) + '" /></div>';
-    if (cur === 'review') extra = '<div class="irow"><span class="lab">키워드 (선택)</span><input type="text" id="revuQ" placeholder="체험단 제목 키워드" value="' + esc(state.revuQ) + '" /></div>';
-
     var panel = '<section class="panel instr">' +
-      '<div class="instr-head"><b>🧭 정형 지시</b><span class="hint">자동 순번 6개 · 요청형 4개</span></div>' +
+      '<div class="instr-head"><b>🔎 트렌드 조사팀</b><span class="hint">기사 · 블로그 · 일반 웹문서 — 결과 10개에서 3~5개를 직접 골라 심층 분석으로</span></div>' +
       chipRow('카테고리', cats, cur, 'sel', ' data-dept="research" data-key="cat"') +
       (isReq ? extra
         : kwRow('research') +
@@ -849,6 +1207,7 @@
       '</section>';
     return panel + cardsHtml('research') + keyHint();
   }
+
 
   /* 기간 필터 — 살아남는 게 3건 미만이면 기간을 풀고 그대로 보여준다(빈 화면 방지) */
   function inDays(item, days) {
@@ -907,11 +1266,16 @@
       summary: x.summary || x.whyNow || '' };
   }
   /* 실시간 수집 — 뉴스룸 수집 프록시(Cloudflare Worker)가 막히면 null 을 돌려주고 축적 실측으로 대체한다 */
+  function normWeb(x) {
+    return { title: x.title || '', url: x.url || x.link || '', publisher: x.publisher || x.site || '웹문서',
+      published: x.published || '', publishedDate: x.publishedDate || '', ageDays: x.ageDays != null ? x.ageDays : null,
+      summary: x.summary || x.description || '' };
+  }
   function liveSearch(cat, kw, mode) {
     var u = NR_API + '/?cat=' + encodeURIComponent(cat) + '&mode=' + encodeURIComponent(mode || 'both') + '&q=' + encodeURIComponent(kw || '');
-    return fetchJson(u, 20000).then(function (j) {
-      if (!j || (!(j.news || []).length && !(j.blogs || []).length)) throw new Error((j && (j.notes || [])[0]) || '빈 응답');
-      return { news: (j.news || []).map(normNews), blogs: (j.blogs || []).map(normBlog), notes: j.notes || [], at: j.generatedAtKst || '', source: 'proxy' };
+    return fetchJson(u, 22000).then(function (j) {
+      if (!j || (!(j.news || []).length && !(j.blogs || []).length && !(j.web || []).length)) throw new Error((j && (j.notes || [])[0]) || '빈 응답');
+      return { news: (j.news || []).map(normNews), blogs: (j.blogs || []).map(normBlog), web: (j.web || []).map(normWeb), notes: j.notes || [], at: j.generatedAtKst || '', source: 'proxy' };
     }).catch(function (e) {
       if (!/시간 초과/.test(String((e && e.message) || e))) failAdd(e);   /* 시간 초과는 축적 실측 대체로 처리(카드에 표기) */
       return null;
@@ -933,23 +1297,22 @@
     var label = t ? t.label : key;
     state.runBusy = true; state.runMsg = label + (kw ? ' · ' + kw : '') + ' ' + modeCount(mode) + ' 찾는 중…'; render();
     liveSearch(key, kw, mode).then(function (live) {
-      var news, blogs, src, notes = [], liveOk = !!(live && ((live.news || []).length || (live.blogs || []).length));
+      var news, blogs, web, src, notes = [], liveOk = !!(live && ((live.news || []).length || (live.blogs || []).length || (live.web || []).length));
       if (liveOk) {
-        news = live.news; blogs = live.blogs;
+        news = live.news || []; blogs = live.blogs || []; web = live.web || [];
         notes = (live.notes || []).slice();
-        src = mode === 'news' ? 'Google 뉴스 RSS' : (mode === 'blog' ? '네이버 블로그 검색' : 'Google 뉴스 RSS · 네이버 블로그 검색');
-        /* 구글 뉴스가 잠시 막히면(503·지연) 축적 실측으로 모자란 자리를 채운다 — 빈 목록보다 낫고, 📦 로 구분한다 */
-        var need = mode === 'blog' ? 0 : (mode === 'news' ? 10 : 5);
+        src = mode === 'news' ? '네이버 뉴스 · Google 뉴스 RSS' : (mode === 'blog' ? '네이버 블로그 검색' : (mode === 'web' ? '네이버 웹문서 검색' : '뉴스 RSS · 네이버 블로그'));
+        var need = mode === 'blog' || mode === 'web' ? 0 : (mode === 'news' ? 10 : 5);
         if (t && news.length < need) {
           var have = {};
           news.forEach(function (x) { have[x.url] = 1; have[(x.title || '').slice(0, 30)] = 1; });
           var fill = bookFilter(key, (t.news || []).filter(function (x) { return !have[x.url] && !have[(x.title || '').slice(0, 30)]; })).items;
           var want = need - news.length;
           fill.slice(0, want).forEach(function (x) { x._stored = 1; news.push(x); });
-          if (fill.length && want > 0) notes.push('구글 뉴스가 잠시 응답하지 않아 축적 실측 ' + Math.min(want, fill.length) + '건을 채웠습니다(📦).');
+          if (fill.length && want > 0) notes.push('수집이 잠시 비어 축적 실측 ' + Math.min(want, fill.length) + '건을 채웠습니다(📦).');
         }
       } else if (t) {
-        news = (t.news || []).slice(); blogs = (t.blogs || []).slice();
+        news = (t.news || []).slice(); blogs = (t.blogs || []).slice(); web = [];
         src = '축적 실측(1시간 파이프라인)';
         if (kw) {
           var hit = function (x) { return (x.title || '').indexOf(kw) >= 0 || (x.summary || '').indexOf(kw) >= 0; };
@@ -961,7 +1324,6 @@
         state.runBusy = false; state.runMsg = '';
         actDone('research'); toast('그 카테고리의 실측이 아직 없습니다 — 다음 정기 실행(1시간)을 기다려 주세요.'); return;
       }
-      /* 기간 필터(키워드 검색은 관련도 우선이라 기간을 풀어 둔다) */
       var newsF = kw ? { items: news, relaxed: false } : filterDays(news, days);
       var blogsF = kw ? { items: blogs, relaxed: false } : filterDays(blogs, days);
       news = newsF.items; blogs = blogsF.items;
@@ -974,41 +1336,68 @@
       }
       if (mode === 'news') blogs = [];
       if (mode === 'blog') news = [];
+      if (mode === 'web') { news = []; blogs = []; }
       var ph = pubSeen();
       var mark = function (x) { x.dup = !!ph.urls[x.url]; return x; };
-      news = news.map(mark); blogs = blogs.map(mark);
-      var dup = news.concat(blogs).filter(function (x) { return x.dup; }).length;
-      var deepKw = kw || label;   /* 결재 → 심층 분석에 넘길 검색 주제 */
-
+      news = news.map(mark); blogs = blogs.map(mark); web = (web || []).map(mark);
+      var dup = news.concat(blogs, web).filter(function (x) { return x.dup; }).length;
+      var deepKw = kw || label;
       state.runBusy = false; state.runMsg = '';
       state.lastRun.research = { cat: 't:' + key, days: days, kw: kw, mode: mode };
-      var body = '**' + label + (kw ? ' · 「' + kw + '」' : '') + ' — 기사 ' + news.length + '건 · 블로그 ' + blogs.length + '건**' +
+      /* 새 결과 카드 — 이전 선택은 비운다(카드가 바뀌면 체크도 새로) */
+      state.picks = {}; state.pickItems = []; state.pickCard = ''; state.pickCat = key; state.pickKw = deepKw; state.pickLabel = label;
+      var body = '**' + label + (kw ? ' · 「' + kw + '」' : '') + ' — 기사 ' + news.length + '건 · 블로그 ' + blogs.length + '건' + (web.length ? ' · 웹문서 ' + web.length + '건' : '') + '**' +
         '\n\n- 수집: ' + src + (liveOk && live.at ? ' · ' + live.at : '') + ' · ' + modeLabel(mode) + (liveOk ? '' : ' · 대체 수집') +
         (notes.length ? '\n- ' + notes.join('\n- ') : '') +
         (dup ? '\n- 이미 다룬 링크 ' + dup + '건은 흐리게 표시했습니다.' : '') +
-        '\n\n기사·블로그 모두 「⭐ 결재」를 누르면 그 제목·주제로 심층 분석으로 이어집니다.' +
-        (news.some(function (x) { return x._stored; }) ? '\n- 📦 표시는 축적 실측(1시간 파이프라인)에서 채운 기사입니다.' : '') +
+        '\n\n👉 **아래 10개 중 3~5개를 체크**하고 [🔬 선택한 항목으로 심층분석]을 누르면, 그 항목들로 같은 주제를 다시 깊게 모읍니다.' +
+        (news.some(function (x) { return x._stored; }) ? '\n- 📦 표시는 축적 실측에서 채운 기사입니다.' : '') +
         '\n\n> 왜 링크를 그대로 두나: 제목만 보고 고르면 원문 링크·언론사·발행일을 직접 확인할 수 있습니다.';
       var rc = mkCard({
         dept: 'research',
-        title: '🔎 ' + label + (kw ? ' · ' + kw : '') + ' — 기사 ' + news.length + ' + 블로그 ' + blogs.length,
+        title: '🔎 ' + label + (kw ? ' · ' + kw : '') + ' — 기사 ' + news.length + ' + 블로그 ' + blogs.length + (web.length ? ' + 웹 ' + web.length : ''),
         subtitle: (liveOk ? '실측 ' + (live.at || '') : '축적 실측') + ' · ' + modeLabel(mode),
         body: body, badge: liveOk ? '실측' : '축적', badgeTone: liveOk ? 'ok' : 'gold',
         imgKind: (key === 'stockbooks' || key === 'books') ? 'book' : '',
+        pickbar: true,
         items: news.map(function (x) {
-          return { title: x.title, url: x.url, meta: [x._stored ? '📦' : '📰', x.publisher, mmdd(x.publishedDate), ageText(x.ageDays), x.dup ? '7일 내 다룸' : ''].filter(Boolean),
-            dup: x.dup, action: approveBtn(x, deepKw) };
+          return { title: x.title, url: x.url, pickUrl: x.url, kind: 'news', meta: [x._stored ? '📦' : '📰', x.publisher, mmdd(x.publishedDate), ageText(x.ageDays), x.dup ? '7일 내 다룸' : ''].filter(Boolean), dup: x.dup, action: approveBtn(x, deepKw) };
         }).concat(blogs.map(function (x) {
-          return { title: x.title, url: x.url, meta: ['🟢', x.blogger || x.publisher, mmdd(x.publishedDate), ageText(x.ageDays), x.dup ? '7일 내 다룸' : ''].filter(Boolean),
-            dup: x.dup, action: approveBtn(x, deepKw) };
+          return { title: x.title, url: x.url, pickUrl: x.url, kind: 'blog', meta: ['🟢', x.blogger || x.publisher, mmdd(x.publishedDate), ageText(x.ageDays), x.dup ? '7일 내 다룸' : ''].filter(Boolean), dup: x.dup, action: approveBtn(x, deepKw) };
+        })).concat(web.map(function (x) {
+          return { title: x.title, url: x.url, pickUrl: x.url, kind: 'web', meta: ['🌐', x.publisher || x.site || '웹문서', mmdd(x.publishedDate), x.dup ? '7일 내 다룸' : ''].filter(Boolean), dup: x.dup, action: approveBtn(x, deepKw) };
         })),
         sources: []
       });
-      if (key === 'stockbooks' || key === 'books') {
-        attachImages(rc.id, 'book', kw || (key === 'stockbooks' ? '주식 투자 기법' : '신간 도서'));
-      }
+      state.pickItems = (rc.items || []).map(function (it) {
+        return { title: it.title, url: it.url, kind: it.kind, meta: it.meta };
+      });
+      if (key === 'stockbooks' || key === 'books') attachImages(rc.id, 'book', kw || (key === 'stockbooks' ? '주식 투자 기법' : '신간 도서'));
     });
   }
+
+  function toDeepSelected(cardId) {
+    var selUrls = Object.keys(state.picks).filter(function (k) { return state.picks[k]; });
+    var items = (state.pickItems || []).filter(function (it) { return selUrls.indexOf(it.url) >= 0; });
+    if (!items.length) { toast('먼저 결과에서 3~5개를 체크해 주세요.'); return; }
+    if (items.length > 6) { toast('3~5개를 권합니다 — 지금 ' + items.length + '개입니다. 조금 줄여 주세요.'); return; }
+    state.deepInput = { keyword: state.pickKw || '', topicLabel: state.pickLabel || '', cat: state.pickCat || 'economy', items: items, at: new Date().toISOString(), fromCard: cardId };
+    state.deepLive = null; state.deepBusy = true;
+    state.tab = 'deep'; lsSet(LS.tab, 'deep'); render(); window.scrollTo({ top: 0 });
+    deepCollect();
+  }
+
+  function deepCollect() {
+    var di = state.deepInput;
+    if (!di) return;
+    state.deepBusy = true; render();
+    liveSearch(di.cat, di.keyword, 'both').then(function (live) {
+      state.deepLive = live ? { news: live.news || [], blogs: live.blogs || [], at: live.at || '', notes: live.notes || [] } : { news: [], blogs: [], error: '실시간 재수집이 막혀 선택 항목만으로 진행합니다.' };
+      state.deepBusy = false;
+      if (state.tab === 'deep') render();
+    });
+  }
+
   /* 기사·블로그 공통 ⭐ 결재 — 그 제목/주제로 심층 분석 릴레이 (원문 링크는 제목에 걸려 있다) */
   function approveBtn(x, label) {
     return '<button type="button" class="btn sm" data-act="approve" data-url="' + esc(x.url || '') + '" data-kw="' + esc(label) + '" data-title="' + esc(x.title || '') + '">⭐ 결재</button>';
@@ -1111,9 +1500,67 @@
     return c.filter(function (x) { return x.id === id; })[0] || null;
   }
 
+  /* ══════════════════════ 🔬 심층 분석팀 v3 — 고른 3~5개 → 같은 주제 5+5 재수집 → 근거 팩 ══════════════════════ */
+  function deepPackFromInput() {
+    var di = state.deepInput; if (!di) return null;
+    var live = state.deepLive || {};
+    var pick = (di.items || []).map(function (x) { return { title: x.title, url: x.url, publisher: (x.meta || [])[1] || '선택 항목', publishedDate: '', ageDays: null, picked: 1 }; });
+    var news = pick.filter(function (x, i) { return (di.items[i] || {}).kind !== 'blog' && (di.items[i] || {}).kind !== 'web'; });
+    var others = pick.filter(function (x, i) { return (di.items[i] || {}).kind === 'blog' || (di.items[i] || {}).kind === 'web'; });
+    var liveNews = (live.news || []).slice(0, 5), liveBlogs = (live.blogs || []).slice(0, 5);
+    return {
+      candidate: { title: (di.items[0] || {}).title || di.keyword, keyword: di.keyword, topicLabel: di.topicLabel },
+      keyword: di.keyword,
+      news: news.concat(liveNews),
+      blogs: others.concat(liveBlogs),
+      counts: { news: news.length + liveNews.length, blogs: others.length + liveBlogs.length, collected: pick.length + liveNews.length + liveBlogs.length, skipped: 0 },
+      numbers: [],
+      changes: [],
+      checklist: ['선택한 원문 ' + pick.length + '개를 직접 열어 제목과 본문이 맞는지 확인', '수치는 기준일과 함께 표기', '같은 주제를 7일 안에 또 쓰지 않기'],
+      updatedAt: new Date().toISOString(),
+      note: '선택 ' + pick.length + '건 + 같은 주제 재수집 ' + liveNews.length + '+' + liveBlogs.length + '건',
+      picked: true
+    };
+  }
+
+  function deepSelectedHtml() {
+    var di = state.deepInput; if (!di) return '';
+    var live = state.deepLive || {};
+    var pack = state.deepPack || deepPackFromInput();
+    var list = function (arr, tag) {
+      if (!arr || !arr.length) return '<div class="small muted">없음</div>';
+      return '<div class="items" style="margin-top:4px">' + arr.map(function (x, i) {
+        var u = safeUrl(x.url);
+        return '<div class="item' + (x.picked ? '' : '') + '"><div class="idx">' + tag + (i + 1) + '</div><div class="it">' +
+          (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(x.title || u) + '</a>' : '<b>' + esc(x.title || '') + '</b>') +
+          '<div class="im">' + [x.picked ? '✓ 내가 고름' : '재수집', x.publisher || x.blogger, mmdd(x.publishedDate), ageText(x.ageDays)].filter(Boolean).map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('<span aria-hidden="true">·</span>') + '</div></div></div>';
+      }).join('') + '</div>';
+    };
+    return '<section class="panel pad" style="margin-top:10px">' +
+      '<div class="row" style="justify-content:space-between"><b>🔬 선택한 항목 ' + di.items.length + '건 → 심층 근거 팩</b>' +
+      '<button type="button" class="btn sm" data-act="deepRecollect">🔄 다시 수집</button></div>' +
+      '<div class="small muted" style="margin:4px 0 6px">「' + esc(di.keyword || di.topicLabel) + '」로 같은 주제를 기사·블로그 5+5로 다시 모읍니다. ' +
+      (state.deepBusy ? '⏳ 수집 중…' : (live.at ? '실측 ' + esc(live.at) : (live.error ? esc(live.error) : ''))) + '</div>' +
+      '<div class="kpis"><div class="kpi"><div class="k">내가 고른 항목</div><div class="v">' + di.items.length + '건</div><div class="s">체크</div></div>' +
+      '<div class="kpi"><div class="k">기사</div><div class="v">' + (pack.counts.news) + '건</div><div class="s">선택+재수집</div></div>' +
+      '<div class="kpi"><div class="k">블로그·웹</div><div class="v">' + (pack.counts.blogs) + '건</div><div class="s">선택+재수집</div></div></div>' +
+      '<h4 style="margin:10px 0 2px">내가 고른 항목</h4>' + list(di.items.map(function (x) { return { title: x.title, url: x.url, publisher: (x.meta || [])[1], picked: 1 }; }), 'P') +
+      '<h4 style="margin:12px 0 2px">같은 주제 재수집 · 기사</h4>' + list(live.news, 'N') +
+      '<h4 style="margin:12px 0 2px">같은 주제 재수집 · 블로그</h4>' + list(live.blogs, 'B') +
+      '<div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn primary" data-act="deepToContent">✍️ 미디어 기획팀으로</button></div>' +
+      '</section>';
+  }
+
   function viewDeep() {
     var d = state.data || {}, dp = d.deep || {}, cands = ((d.research || {}).candidates) || [];
-    if (!cands.length) return '<div class="panel pad empty"><span class="big">🔬</span>심층 분석 후보가 아직 없습니다 — 트렌드 조사팀이 수집을 마치면 채워집니다.</div>';
+    if (state.deepInput) {
+      state.deepPack = deepPackFromInput();
+      return '<section class="panel instr"><div class="instr-head"><b>🔬 심층 분석팀</b><span class="hint">트렌드 조사에서 고른 항목을 받아 근거 팩을 만들었습니다</span></div>' +
+        '<div class="row"><span class="small muted">받은 주제: 「' + esc(state.deepInput.keyword || state.deepInput.topicLabel) + '」 · ' + state.deepInput.items.length + '건</span><span class="spacer"></span>' +
+        '<button type="button" class="btn sm" data-act="deepClear">↩ 후보 5주제로</button></div></section>' +
+        deepSelectedHtml() + cardsHtml('deep') + keyHint();
+    }
+    if (!cands.length) return '<div class="panel pad empty"><span class="big">🔬</span>심층 분석 후보가 아직 없습니다 — 트렌드 조사팀에서 결과 10개 중 3~5개를 골라 넘기면 바로 시작합니다.</div>';
     if (!state.deepSel) state.deepSel = cands[0].id;
     var pack = packOf(state.deepSel), cand = candOf(state.deepSel);
     var grid = '<div class="sec-title">오늘의 후보 5주제 <span class="hint">하나를 골라(결재) 그 주제로 심층 수집합니다</span></div>' +
@@ -1167,6 +1614,7 @@
 
   /* ────────────────────────── 미디어 기획팀 (+품질검증팀) ────────────────────────── */
   function topicPack() {
+    if (state.deepPack) return state.deepPack;
     var t = state.topic;
     if (t && t.candidateId) {
       var p = packOf(t.candidateId);
@@ -1175,6 +1623,8 @@
     return packOf(state.deepSel) || null;
   }
 
+  /* ══════════════════════ ✍️ 미디어 기획팀 v3 — 1차 초안 + 자가진단(100점) + 감점 목록까지만 ══════════════════════
+     검수·수정은 품질검증팀 탭에서 한다. 초안 카드에는 수정본을 섞지 않는다(헷갈림 방지). */
   function viewContent() {
     var d = state.data || {}, c = d.content || {};
     var forms = Object.keys(FORMS).map(function (k) { return { k: k, label: FORMS[k].label, icon: FORMS[k].icon }; });
@@ -1186,25 +1636,28 @@
     var cats = [{ k: 'auto', label: '자동(주제 맞춤)', icon: '✨' }].concat(TPL_ORDER.map(function (k) {
       return { k: k, label: BLOG_TPL[k].label, icon: BLOG_TPL[k].icon };
     }));
+    var di = state.deepInput;
     var panel = '<section class="panel instr">' +
-      '<div class="instr-head"><b>🧭 정형 지시</b><span class="hint">결과 형태를 1초에 고르고 실행 — 작성 뒤 품질검증팀이 100점으로 채점합니다</span></div>' +
+      '<div class="instr-head"><b>✍️ 미디어 기획팀</b><span class="hint">1차 초안과 자가진단 점수·감점 문제점까지만 냅니다 — 수정은 품질검증팀에서</span></div>' +
       chipRow('결과 형태', forms, cur, 'sel', ' data-dept="content" data-key="form"') +
       chipRow('분야 양식', cats, catCur, 'sel', ' data-dept="content" data-key="cat"') +
       '<details class="tplbox"' + (cur === 'blog' ? ' open' : '') + '><summary>' + tpl.icon + ' 「' + esc(tpl.label) + '」 블로그 양식 — ' + esc(tpl.short) + '</summary>' +
       '<ol class="tplblocks">' + tpl.blocks.map(function (b, i) {
         return '<li><b>' + (i + 1) + '. ' + esc(b.label) + '</b>' + (b.table ? ' <span class="pill">표 필수</span>' : '') + '</li>';
       }).join('') + '</ol>' +
-      '<div class="small muted">이 순서를 초안 프롬프트·기본 템플릿에 그대로 넣고, 품질검증팀이 빠진 칸을 감점합니다. 100점 만점 · <b>85점 미만이거나 L규칙 위반이면 1회 자동 보완</b>.</div></details>' +
-      '<div class="row small muted" style="padding-left:2px">주제: <b style="color:var(--ink)">' + esc(t.title || c.topic || '심층 분석에서 주제를 고르세요') + '</b>' +
-      (t.keyword ? ' · 키워드 「' + esc(t.keyword) + '」' : '') + '</div>' +
+      '<div class="small muted">이 순서를 초안 프롬프트·기본 템플릿에 그대로 넣고, 품질검증팀이 빠진 칸을 감점합니다. 100점 만점 · 85점 미만이거나 L규칙 위반이면 검수 단계에서 1회 보완합니다.</div></details>' +
+      '<div class="row small muted" style="padding-left:2px">주제: <b style="color:var(--ink)">' + esc(t.title || (di && di.items[0] && di.items[0].title) || c.topic || '심층 분석에서 주제를 고르세요') + '</b>' +
+      ((t.keyword || (di && di.keyword)) ? ' · 키워드 「' + esc(t.keyword || di.keyword) + '」' : '') +
+      (di ? ' · 내가 고른 항목 ' + di.items.length + '건' : '') + '</div>' +
       runFoot('content', c.generatedBy ? ('축적 초안: ' + c.generatedBy + ' · ' + timeAgo(c.generatedAt)) : '') +
       '</section>';
     var stored = '';
     if (c.variants && c.variants[cur]) stored = previewHtml(c, cur, tpl, pack);
-    return panel + '<div class="sec-title">초안 미리보기 <span class="hint">▶ 실행을 누르면 결재함에 카드로 들어갑니다</span></div>' +
-      '<div class="panel pad" id="previewBox">' + (stored || '<div class="empty"><span class="big">✍️</span>결과 형태를 고르고 [▶ 실행]을 누르면 초안 카드가 만들어집니다.</div>') + '</div>' +
+    return panel + '<div class="sec-title">초안 미리보기 <span class="hint">▶ 실행을 누르면 결재함에 1차 초안 카드가 들어갑니다</span></div>' +
+      '<div class="panel pad" id="previewBox">' + (stored || '<div class="empty"><span class="big">✍️</span>결과 형태를 고르고 [▶ 실행]을 누르면 초안이 만들어지고, 곧바로 100점 자가진단과 감점 문제점이 붙습니다.</div>') + '</div>' +
       cardsHtml('content') + keyHint();
   }
+
 
   function previewHtml(c, form, tpl, pack) {
     var v = (c.variants || {})[form] || {};
@@ -1880,62 +2333,38 @@
     }).catch(function (e) { local('규칙', shortErr(e)); });
   }
 
-  /* ── 초안 → 채점 → (필요 시) 1회 보완 → 카드 ── */
+  /* 초안 만들기 — 채점만 하고 고치지 않는다. 고치기는 [🔍 품질검증팀으로] 버튼에서. */
   function finalizeContent(o) {
     var pack = o.pack, tpl = o.tpl, form = o.form;
-    var done = function (title, body, score, draft, by, note) {
-      var verify = verifyLocal(body, pack, form);
-      if (score) {
-        verify.score = score.after || score.total;
-        verify.scoreBefore = score.before;
-        verify.scoreItems = score.items;
-      }
-      state.runBusy = false; state.runMsg = '';
-      state.lastRun.content = { form: form, cat: tpl.key };
-      var sub = FORMS[form].label + ' · «' + pkKw(pack) + '»' +
-        (form === 'blog' ? ' · ' + tpl.icon + ' ' + tpl.label : '') +
-        (o.badge ? ' · ' + o.badge : '') +
-        (score ? (score.tried ? ' · 🔍 ' + score.before + '→' + score.after + '점 (자동 보완 1회)' : ' · 🔍 ' + score.after + '점 (1차 통과)') : '');
-      mkCard({
-        dept: 'content',
-        title: (o.prefix || '') + title,
-        subtitle: sub,
-        body: body,
-        badge: o.badge, badgeTone: o.badgeTone,
-        verify: verify,
-        sources: o.sources,
-        score: score, draft: draft, tplKey: tpl.key,
-        note: note || ''
-      });
-      if (note) toast(note, 4200);
-    };
-    if (form !== 'blog' || !o.draftBody) { done(o.title, o.body, null, null, '', o.note || ''); return; }
-    var d0 = diagBlog(o.title, o.draftBody, pack, tpl);
-    if (!d0.need) {
-      done(o.title, o.draftBody, { before: d0.total, after: d0.total, items: d0.items, lFails: d0.lFails, tried: 0, by: '', fixes: [] }, null, '', '');
-      return;
+    var body = o.body || '';
+    var verify = verifyLocal(body, pack, form);
+    var score = null, deduct = [];
+    if (form === 'blog' && o.draftBody) {
+      var d0 = diagBlog(o.title, o.draftBody, pack, tpl);
+      score = { before: d0.total, after: d0.total, items: d0.items, lFails: d0.lFails, tried: 0, stage: 'media', pass: !d0.need };
+      deduct = diagIssues(d0);
+      verify.score = d0.total; verify.scoreItems = d0.items;
     }
-    state.runMsg = '품질검증팀: ' + d0.total + '점 — 감점 항목 보완 중… (1회)'; render();
-    repairOnce(o.title, o.draftBody, d0, pack, tpl, function (t1, b1, fixes, by, err) {
-      var d1 = diagBlog(t1, b1, pack, tpl);
-      var pick = d1.total >= d0.total ? { t: t1, b: b1, d: d1, fixes: fixes, by: by } : null;
-      if (!pick && by && by !== '규칙') {
-        var rb = rebuildDraft(o.title, o.draftBody, pack, tpl);
-        var d2 = diagBlog(rb.title, rb.body, pack, tpl);
-        if (d2.total >= d0.total) pick = { t: rb.title, b: rb.body, d: d2, fixes: rb.fixes, by: '규칙' };
-      }
-      if (!pick) {
-        done(o.title, o.draftBody, { before: d0.total, after: d0.total, items: d0.items, beforeItems: d0.items, lFails: d0.lFails, tried: 1, by: by, fixes: [], failed: true }, null, '',
-          '보완본이 점수를 올리지 못해 초안을 그대로 두었습니다.');
-        return;
-      }
-      var note = pick.d.total >= DIAG_LINE ? '🔍 ' + d0.total + '점 → ' + pick.d.total + '점 — 수정본을 기본으로 올렸습니다.' : '🔍 ' + d0.total + '점 → ' + pick.d.total + '점 — 남은 항목은 직접 손봐 주세요.';
-      if (err) note += ' (AI 실패: ' + err + ' — 규칙 보완)';
-      done(pick.t, pick.b, {
-        before: d0.total, after: pick.d.total, items: pick.d.items, beforeItems: d0.items, beforeLFails: d0.lFails,
-        lFails: pick.d.lFails, tried: 1, by: pick.by, fixes: pick.fixes || []
-      }, { title: o.title, body: o.draftBody, total: d0.total, items: d0.items }, pick.by, note);
+    state.runBusy = false; state.runMsg = '';
+    state.lastRun.content = { form: form, cat: tpl.key };
+    var sub = FORMS[form].label + ' · «' + pkKw(pack) + '»' +
+      (form === 'blog' ? ' · ' + tpl.icon + ' ' + tpl.label : '') +
+      (o.badge ? ' · ' + o.badge : '') +
+      (score ? ' · 🔍 ' + score.after + '점 · 감점 ' + deduct.length + '항목' : '');
+    mkCard({
+      dept: 'content',
+      title: (o.prefix || '') + o.title,
+      subtitle: sub,
+      body: body,
+      badge: o.badge, badgeTone: o.badgeTone,
+      verify: verify,
+      sources: o.sources,
+      score: score, tplKey: tpl.key, stage: 'media', jobSent: false,
+      raw: { title: o.title, body: o.draftBody || body, keyword: pkKw(pack) },
+      note: o.note || ''
     });
+    if (o.note) toast(o.note, 4200);
+    else if (score) toast('✍️ 1차 초안 · 자가진단 ' + score.after + '점 — [🔍 품질검증팀으로 검수·수정 넘기기]를 누르면 2차 수정본이 나옵니다.', 4200);
   }
 
   /* ────────────────────────── 결재함 ────────────────────────── */
@@ -3123,6 +3552,7 @@
       return ({ revu: '체험단 조건으로 거르는 중…', shop: '쇼핑·핫템 모으는 중…', deals: '맞춤 특가 추리는 중…', review: '리뷰 뼈대 쓰는 중…' }[cat] || '리서치 중…');
     }
     if (dept === 'content') return (FORMS[sel('content', 'form', 'blog')] || {}).label + ' 초안 쓰는 중…';
+    if (dept === 'sales') return state.salesTab === 'review' ? '내 지원함·발표일 읽는 중…' : '체험단 조건으로 거르는 중…';
     return '';
   }
   function nodeInfo(k) {
@@ -3140,8 +3570,13 @@
       return { st: (eco.indices || []).length ? 'done' : 'idle', tx: eco.asOf ? '기준 ' + eco.asOf : '저장 실측 대기', need: false };
     }
     if (k === 'tech') {
-      var t = d.tech || {};
-      return { st: ((t.trends || []).length ? 'done' : 'idle'), tx: '트렌드 ' + ((t.trends || []).length) + '건 · 기획안 ' + ((((t.plan || {}).games) || []).length) + '개', need: false };
+      var kb = state.batt || {};
+      return { st: kb.count ? 'done' : 'idle', tx: kb.count ? ('교과서 ' + ((kb.books || []).length || 7) + '권 KB ' + kb.count + '항목 · 논문') : '이차전지 KB·논문 검색', need: false };
+    }
+    if (k === 'sales') {
+      var sy = state.revuSync;
+      var cn = sy ? (sy.cart || []).length : 0;
+      return { st: cn ? 'done' : 'idle', tx: cn ? ('지원함 ' + cn + '건 · 발표 D-day') : '체험단 · 리뷰 분리 운영', need: false };
     }
     if (k === 'research') {
       var r = (d.research || {}).rotation || {};
@@ -3184,7 +3619,8 @@
   }
   function nodeHtml(n) {
     var i = nodeInfo(n.k);
-    return '<button type="button" class="pnode" data-status="' + i.st + '" data-act="go" data-tab="' + n.k + '" data-dept="' + n.k + '" title="' + esc(deptName(n.k) + ' 탭으로 이동') + '">' +
+    var on = state.tab === n.k;
+    return '<button type="button" class="pnode' + (on ? ' on' : '') + '" aria-current="' + (on ? 'true' : 'false') + '" data-status="' + i.st + '" data-act="go" data-tab="' + n.k + '" data-dept="' + n.k + '" title="' + esc(deptName(n.k) + ' 탭으로 이동') + '">' +
       (i.need ? '<span class="pbadge">결재</span>' : '') +
       '<span class="pi" aria-hidden="true">' + n.icon + '</span>' +
       '<span class="pt"><span class="pn">' + esc(n.name) + '</span><span class="pl">' + esc(i.tx) + '</span></span>' +
@@ -3349,34 +3785,533 @@
   }
 
   /* ══════════════════════ 🔍 품질검증팀 탭 ══════════════════════ */
+  /* ══════════════════════ 🔍 품질검증팀 v3 — 넘겨받은 초안을 고쳐 2차 수정본 + 점수 + 수정 내역 ══════════════════════ */
+  function cardPackFor(card) {
+    var kw = (card.raw && card.raw.keyword) || (card.subtitle || '').replace(/^.*«|».*$/g, '') || (state.topic && state.topic.keyword) || '';
+    var src = (card.sources || []).map(function (s) {
+      return { title: s.title, url: s.url, publisher: s.publisher, publishedDate: s.publishedDate, summary: '' };
+    });
+    return {
+      keyword: kw, candidate: { title: (card.raw && card.raw.title) || card.title, keyword: kw },
+      news: src, blogs: [], counts: { skipped: 0 }, numbers: []
+    };
+  }
+
+  function runVerifyJob(cardId) {
+    var card = state.cards.filter(function (x) { return x.id === cardId; })[0];
+    if (!card || !card.raw) { toast('넘길 초안 정보가 없습니다 — 미디어 기획팀에서 초안을 다시 만들어 주세요.'); return; }
+    var pack = cardPackFor(card);
+    var tpl = tplByKey(card.tplKey || 'econ');
+    var d0 = diagBlog(card.raw.title, card.raw.body, pack, tpl);
+    state.runBusy = true; state.runMsg = '품질검증팀: ' + d0.total + '점 — 감점 항목만 고치는 중… (1회)';
+    state.tab = 'verify'; lsSet(LS.tab, 'verify'); render(); window.scrollTo({ top: 0 });
+    repairOnce(card.raw.title, card.raw.body, d0, pack, tpl, function (t1, b1, fixes, by, err) {
+      var d1 = diagBlog(t1, b1, pack, tpl);
+      var better = d1.total >= d0.total;
+      var finalT = better ? t1 : card.raw.title, finalB = better ? b1 : card.raw.body, dF = better ? d1 : d0;
+      var fixList = (better ? fixes : []).slice();
+      if (!better) fixList.push('보완본이 점수를 올리지 못해 초안을 유지했습니다');
+      if (err) fixList.push('AI 실패(' + err + ') — 규칙 보완');
+      var verify = verifyLocal(finalB, pack, 'blog');
+      verify.score = dF.total; verify.scoreItems = dF.items;
+      state.runBusy = false; state.runMsg = '';
+      var vc = mkCard({
+        dept: 'verify',
+        title: '2차 수정본 — ' + (String(finalT ||'').trim() || card.title),
+        subtitle: '검수 전 ' + d0.total + '점 → 검수 후 ' + dF.total + '점 · ' + (by || '규칙') + ' · 고친 항목 ' + fixList.length + '개',
+        body: finalB,
+        badge: dF.total >= DIAG_LINE ? '검수 통과' : '확인 필요', badgeTone: dF.total >= DIAG_LINE ? 'ok' : 'warn',
+        verify: verify,
+        sources: card.sources || [],
+        score: { before: d0.total, after: dF.total, items: dF.items, beforeItems: d0.items, lFails: dF.lFails, beforeLFails: d0.lFails, tried: 1, fixes: fixList, by: by || '규칙', stage: 'verify' },
+        tplKey: tpl.key, stage: 'verify', fromCard: card.id,
+        raw: { title: finalT, body: finalB, keyword: pkKw(pack) }
+      });
+      card.jobSent = true; card.status = '보관'; card.verifyCardId = vc.id; saveCards();
+      toast('🔍 검수 완료 — ' + d0.total + '점 → ' + dF.total + '점. 결재함·스튜디오로 넘길 수 있습니다.', 4800);
+      render();
+    });
+  }
+
   function viewVerify() {
     var d = state.data || {}, v = d.verify || {}, checks = v.checks || [];
     var pass = checks.filter(function (c) { return c.ok; }).length;
-    var cards = state.cards.filter(function (c) { return c.score && c.status !== '폐기'; });
+    var vcards = state.cards.filter(function (c) { return c.dept === 'verify' && c.status !== '폐기'; });
+    var queue = state.cards.filter(function (c) { return c.dept === 'content' && c.raw && !c.jobSent && c.status === '대기'; });
+    var cards = state.cards.filter(function (c) { return c.score && c.dept === 'verify' && c.status !== '폐기'; });
     var avg = cards.length ? Math.round(cards.reduce(function (a, c) { return a + c.score.after; }, 0) / cards.length) : 0;
     var good = cards.filter(function (c) { return c.score.after >= DIAG_LINE; }).length;
-    var fixed = cards.filter(function (c) { return c.score.tried; }).length;
-    var head = '<section class="panel instr"><div class="instr-head"><b>🔍 품질검증팀</b><span class="hint">분야별 양식 + L01~L07 + 스튜디오 자가진단을 합친 100점 채점 · ' + esc(v.at ? timeAgo(v.at) : '') + '</span></div>' +
+    var up = cards.length ? Math.round(cards.reduce(function (a, c) { return a + (c.score.after - c.score.before); }, 0) / cards.length) : 0;
+    var head = '<section class="panel instr"><div class="instr-head"><b>🔍 품질검증팀</b><span class="hint">넘겨받은 초안을 고쳐 2차 수정본·점수·수정 내역을 냅니다 · ' + esc(v.at ? timeAgo(v.at) : '') + '</span></div>' +
       '<div class="kpis">' +
-      '<div class="kpi"><div class="k">파이프라인 검수</div><div class="v">' + (v.status === 'pass' ? '통과' : (v.status ? '확인 필요' : '없음')) + '</div><div class="s">' + esc(v.summary || '') + '</div></div>' +
-      '<div class="kpi"><div class="k">평균 자가진단</div><div class="v">' + (cards.length ? avg + '점' : '—') + '</div><div class="s">이 브라우저 ' + cards.length + '건</div></div>' +
-      '<div class="kpi"><div class="k">85점 이상</div><div class="v">' + good + '/' + cards.length + '</div><div class="s">기준 85점</div></div>' +
-      '<div class="kpi"><div class="k">자동 보완</div><div class="v">' + fixed + '건</div><div class="s">최대 1회</div></div>' +
+      '<div class="kpi"><div class="k">검수 대기</div><div class="v">' + queue.length + '건</div><div class="s">미디어 기획팀 초안</div></div>' +
+      '<div class="kpi"><div class="k">검수 완료</div><div class="v">' + vcards.length + '건</div><div class="s">2차 수정본</div></div>' +
+      '<div class="kpi"><div class="k">평균 상승</div><div class="v">' + (cards.length ? '+' + up + '점' : '—') + '</div><div class="s">전 ' + avg + '점 → 후 평균</div></div>' +
+      '<div class="kpi"><div class="k">85점 이상</div><div class="v">' + good + '/' + cards.length + '</div><div class="s">기준 ' + DIAG_LINE + '점</div></div>' +
       '</div></section>';
-    var basis = '<div class="sec-title">채점 기준 100점 <span class="hint">L01~L07 + 스튜디오 v2 자가진단(제목·첫 3줄·소제목·표·금지어·분량)</span></div>' +
-      '<div class="cards">' + DIAG_BASIS.map(function (b) {
+    var qbox = queue.length
+      ? '<div class="sec-title">📥 검수 대기 ' + queue.length + '건 <span class="hint">[검수·수정 실행]을 누르면 2차 수정본이 생깁니다</span></div>' +
+        '<div class="cards">' + queue.map(function (c) {
+          return '<div class="mrule"><div class="id">' + (c.score ? c.score.after + '점' : '—') + '</div><div class="tx"><b>' + esc(c.title) + '</b>' +
+            '<div class="src">' + esc(c.subtitle || '') + ' · ' + esc(timeAgo(c.at)) + (c.score ? ' · 감점 ' + ((c.score.items || []).filter(function (p) { return p.got < p.max; }).length) + '항목' : '') + '</div></div>' +
+            '<button type="button" class="btn sm primary" data-act="toVerify" data-id="' + c.id + '">검수·수정 실행</button></div>';
+        }).join('') + '</div>'
+      : '<div class="panel pad empty"><span class="big">📥</span>검수 대기 중인 초안이 없습니다 — 미디어 기획팀에서 초안을 만들고 [🔍 품질검증팀으로 검수·수정 넘기기]를 누르면 여기로 옵니다.</div>';
+    var basis = '<details class="tplbox" style="margin-top:10px"><summary>📏 채점 기준 100점 (L01~L07 + 스튜디오 자가진단)</summary>' +
+      '<div class="cards" style="margin-top:6px">' + DIAG_BASIS.map(function (b) {
         return '<div class="mrule"><div class="id">' + esc(b.id) + '</div><div class="tx"><b>' + esc(b.label) + '</b> <span class="pill">' + b.max + '점</span>' +
           (b.l ? ' <span class="lpill">' + esc(b.l) + '</span>' : '') + '<div class="src">' + esc(b.how) + '</div></div></div>';
-      }).join('') + '</div>' +
-      '<div class="banner ' + (checks.length && pass === checks.length ? 'ok' : '') + '" style="margin-top:8px">85점 미만이거나 L01~L07 위반이면 품질검증팀이 <b>감점 항목만 1회 자동 보완</b>합니다(Gemini → 실패 시 규칙 보완). 무한 반복은 하지 않습니다.</div>';
-    var list = checks.length ? '<div class="sec-title">오늘 파이프라인 검사 항목 <span class="hint">' + pass + '/' + checks.length + ' 통과</span></div><div class="cards">' + checks.map(function (c) {
-      return '<div class="mrule"><div class="id">' + (c.ok ? '✅' : '⚠️') + '</div><div class="tx"><b>' + esc(c.id) + '</b> ' + esc(c.label) +
-        '<div class="src">' + esc(c.detail || '') + '</div></div></div>';
+      }).join('') + '</div></details>';
+    var result = vcards.length ? '<div class="sec-title">✅ 2차 수정본 ' + vcards.length + '건 <span class="hint">점수·수정 내역·본문이 한 카드에</span></div>' +
+      '<div class="cards">' + vcards.map(function (c) { return cardHtml(c); }).join('') + '</div>'
+      : '';
+    var list = checks.length ? '<div class="sec-title">오늘 파이프라인 검사 <span class="hint">' + pass + '/' + checks.length + ' 통과</span></div><div class="cards">' + checks.map(function (c) {
+      return '<div class="mrule"><div class="id">' + (c.ok ? '✅' : '⚠️') + '</div><div class="tx"><b>' + esc(c.id) + '</b> ' + esc(c.label) + '<div class="src">' + esc(c.detail || '') + '</div></div></div>';
     }).join('') + '</div>' : '';
-    var hist = cards.length ? '<div class="sec-title">내 초안 채점·수정본 기록 <span class="hint">초안↔수정본 비교는 미디어 기획팀·결재함 카드에서</span></div><div class="cards">' +
-      cards.slice(0, 8).map(function (c) { return scoreRecordHtml(c); }).join('') + '</div>'
-      : '<div class="panel pad empty"><span class="big">🔍</span>아직 채점된 초안이 없습니다 — 미디어 기획팀에서 [▶ 실행]을 누르면 초안이 100점으로 채점되고, 85점 미만이면 수정본이 함께 나옵니다.</div>';
-    return head + basis + list + hist;
+    return head + qbox + result + basis + list;
+  }
+
+  /* ══════════════════════ 🤝 영업부 v3 — 🎁 체험단 + ✍️ 리뷰(내 지원함·당첨작성) ══════════════════════
+     체험단·리뷰를 트렌드 조사에서 떼어 왼쪽 영업부로 옮겼다.
+     · 체험단: 926건 실측 인덱스(data/revu-index.json) 필터 + 원문 링크 + 지원 한마디(3콘셉트+내 주제 4번째)
+     · 리뷰: revu-studio 의 내 지원함(Supabase family_sync revu_studio_0623)을 그대로 읽어
+             발표일 D-day 를 붙이고, 당첨 건은 리뷰 초안 → 품질검증팀까지 잇는다. */
+  var REVU_URL = './data/revu-index.json';
+  var REVU_SYNC = { code: 'revu_studio_0623' };
+  var REVU_TYPES = [{ k: 'all', label: '전체' }, { k: '배송형', label: '📦 배송형' }, { k: '방문형', label: '🚗 방문형' }, { k: '페이백', label: '💰 페이백' }, { k: '기자단', label: '📰 기자단' }];
+
+  function revuCampaigns() {
+    if (state.revu) return state.revu.items || [];
+    var r = ((state.data || {}).research || {}).revu || {};
+    return (r.items || []).map(function (x) { return Object.assign({ platformName: x.platform, ddayNum: x.dday != null ? x.dday : null }, x); });
+  }
+  function revuLoadIndex(force) {
+    if (state.revu && !force) return;
+    if (state.revuLoading) return;
+    state.revuLoading = true;
+    fetchJson(REVU_URL, 25000).then(function (j) {
+      state.revu = { items: (j && j.items) || [], at: Date.now(), generatedAt: (j && j.generatedAt) || '' };
+      state.revuErr = '';
+      state.revuLoading = false;
+      if (state.tab === 'sales') render();
+    }).catch(function (e) {
+      state.revuErr = shortErr(e); state.revuLoading = false;
+      if (state.tab === 'sales') render();
+    });
+  }
+  function revuById(id) {
+    var list = revuCampaigns();
+    var key = String(id == null ? '' : id);
+    var bare = key.indexOf(':') >= 0 ? key.split(':').pop() : key;
+    var hit = list.filter(function (c) { return String(c.id) === key || String(c.id) === bare; })[0];
+    if (hit) return hit;
+    /* 지난 캠페인은 지금 목록에 없을 수 있다 — 번호는 남기고 원문 링크로 열 수 있게 */
+    if (!bare) return null;
+    var plat = key.indexOf(':') >= 0 ? key.split(':')[0] : 'revu';
+    return { id: bare, title: (plat === 'revu' ? '레뷰' : plat) + ' 캠페인 #' + bare, platform: plat, platformName: plat === 'revu' ? '레뷰' : plat, url: plat === 'revu' ? ('https://www.revu.net/campaign/' + bare) : '', archived: 1 };
+  }
+  function ddayOf(dateStr) {
+    if (!dateStr) return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr));
+    if (!m) return null;
+    var t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    var now = new Date();
+    var today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((t - today) / 86400000);
+  }
+  function ddayBadge(n, label) {
+    if (n == null) return '';
+    var cls = n < 0 ? 'bad' : (n <= 1 ? 'bad' : (n <= 3 ? 'warn' : 'info'));
+    var txt = n < 0 ? 'D+' + Math.abs(n) : (n === 0 ? 'D-DAY' : 'D-' + n);
+    return '<span class="badge ' + cls + '">' + (label ? label + ' ' : '') + txt + '</span>';
+  }
+  function revuSyncLoad(force) {
+    if (state.revuSync && !force) return;
+    if (state.revuSyncLoading) return;
+    state.revuSyncLoading = true;
+    var u = SB.url + '/rest/v1/' + SB.table + '?code=eq.' + encodeURIComponent(REVU_SYNC.code) + '&select=code,data,updated_at';
+    fetch(u, { headers: { apikey: SB.key, Authorization: 'Bearer ' + SB.key }, cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('Supabase HTTP ' + r.status); return r.json(); })
+      .then(function (rows) {
+        var row = rows && rows[0];
+        if (!row) throw new Error('아직 지원함 기록이 없습니다');
+        var d = row.data || {};
+        state.revuSync = { cart: d.cart || [], status: d.status || {}, savedAt: d.savedAt || null, updatedAt: row.updated_at };
+        state.revuSyncErr = '';
+      })
+      .catch(function (e) { state.revuSyncErr = (e.message || String(e)); })
+      .then(function () { state.revuSyncLoading = false; if (state.tab === 'sales') render(); });
+  }
+
+  /* ── 지원 한마디 — 3콘셉트 + 내 주제(4번째) ── */
+  function supportConcepts(c, custom) {
+    var brand = c.brand || String(c.title || '').replace(/^\[[^\]]*\]\s*/, '').split(' ')[0];
+    var offer = c.offer || (c.missionSummary ? short(c.missionSummary, 40) : '제공 제품');
+    var cat = c.category || '제품';
+    var base = brand && offer.indexOf(brand) < 0 ? brand + ' ' + offer : offer;
+    var out = [
+      { k: 'A', label: '실생활 공감형', text: '안녕하세요! ' + cat + ' 쪽은 늘 관심 있게 보고 있어 ' + base + ' 소식을 보고 신청합니다. 거창한 비교보다는 우리 집에서 실제로 며칠 써 보며 좋았던 점과 아쉬웠던 점을 솔직하게 적겠습니다. ' + (c.missionSummary ? String(c.missionSummary).split('·')[0].trim() + '도 꼼꼼히 챙기겠습니다. ' : '') + '잘 부탁드립니다!' },
+      { k: 'B', label: '꼼꼼 테스트형', text: base + '을(를) 조건별로 나눠 테스트해 보려고 신청합니다. ① 첫인상·구성 ② 일상 사용 3일 ③ 아쉬운 점 순으로 정리하고, 가능하면 사진도 장면마다 나눠 담겠습니다. 숫자와 사용 조건을 함께 적어 읽는 분이 바로 판단할 수 있게 쓰겠습니다.' },
+      { k: 'C', label: '담백 진정성형', text: '과장 없이, 제가 직접 써 본 그대로를 적겠습니다. ' + base + '을(를) 쓰면서 좋았던 점은 이유와 함께, 아쉬운 점은 대안과 함께 남기겠습니다. 협찬 사실은 글 첫머리에 분명히 밝히겠습니다.' }
+    ];
+    if (custom && String(custom).trim()) {
+      out.push({ k: 'D', label: '🎯 내 주제: ' + short(String(custom).trim(), 24), text: '이번 리뷰는 「' + String(custom).trim() + '」 관점으로 쓰겠습니다. ' + base + '을(를) 그 기준에 맞춰 비교하고, 실제 사용 장면을 사진과 함께 남기겠습니다. 필요하면 미리 구성과 사용 순서도 정리해 두겠습니다.' });
+    }
+    return out;
+  }
+  function openSupport(id) {
+    var c = revuById(id); if (!c) return;
+    var box = function (list) {
+      return list.map(function (x) {
+        return '<div class="supmsg"><div class="row" style="justify-content:space-between"><b>' + esc(x.label) + '</b>' +
+          '<button type="button" class="btn sm" data-act="copyMsg" data-v="' + esc(x.text) + '">📋 복사</button></div>' +
+          '<div class="sup-t">' + esc(x.text) + '</div></div>';
+      }).join('');
+    };
+    openModal('<h2 id="sheetTitle">✍️ 지원 한마디 — ' + esc(short(c.title, 30)) + '</h2>' +
+      '<div class="small muted">' + esc(c.platformName || c.platform || '') + ' · ' + esc(c.type || '') + ' · ' + esc(c.offer || '') +
+      (c.flags && c.flags.aiBanned ? ' · <span class="badge warn">AI 작성 금지 캠페인 — 참고만 하고 직접 쓰세요</span>' : '') + '</div>' +
+      '<div class="field"><span class="lab">내 주제 (4번째 콘셉트 · 선택)</span><input type="text" id="supCustom" placeholder="예) 아이와 함께 쓰는 아침 루틴" /></div>' +
+      '<div class="row" style="margin:-4px 0 8px"><button type="button" class="btn sm primary" data-act="supCustomGo" data-id="' + esc(c.id) + '">➕ 내 주제로 한 편 더</button></div>' +
+      '<div id="supList">' + box(supportConcepts(c, '')) + '</div>' +
+      '<div class="modal-foot"><a class="btn" href="' + esc(safeUrl(c.applyUrl || c.url)) + '" target="_blank" rel="noopener">🔗 원문·신청 페이지</a>' +
+      '<button type="button" class="btn primary" data-act="modalClose">닫기</button></div>');
+  }
+  function copyText(t) {
+    var s = String(t || '');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(s).then(function () { toast('📋 복사했습니다.'); }, function () { fallbackCopy(s); });
+    } else fallbackCopy(s);
+  }
+  function fallbackCopy(s) {
+    try {
+      var ta = document.createElement('textarea'); ta.value = s; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('📋 복사했습니다.');
+    } catch (e) { toast('복사가 막혔습니다 — 길게 눌러 복사해 주세요.'); }
+  }
+
+  /* ── 체험단 탭 ── */
+  function salesCampaignHtml() {
+    var q = String(state.revuQ2 || '').trim().toLowerCase();
+    var type = sel('sales', 'type', 'all');
+    var list = revuCampaigns().filter(function (c) {
+      var hay = [c.title, c.brand, c.category, c.offer, c.platformName, c.platform].join(' ').toLowerCase();
+      if (q && hay.indexOf(q) < 0) return false;
+      if (type !== 'all' && String(c.type || '').indexOf(type) < 0) return false;
+      return true;
+    });
+    list = list.filter(function (c) { var d = ddayOf(c.deadline); return d == null || d >= 0; });
+    list.sort(function (a, b) { return String(a.deadline || '9999').localeCompare(String(b.deadline || '9999')); });
+    var rows = list.slice(0, 30).map(function (c) {
+      var n = ddayOf(c.deadline), rate = (c.applicants != null && c.capacity) ? (c.applicants / c.capacity).toFixed(1) + ':1' : '';
+      return '<div class="item sales-item"><div class="it">' +
+        '<a href="' + esc(safeUrl(c.url)) + '" target="_blank" rel="noopener">' + esc(c.title) + '</a>' +
+        '<div class="im"><span>' + esc(c.platformName || c.platform || '') + '</span><span>' + esc(c.type || '') + '</span><span>' + esc(c.category || '') + '</span>' +
+        (c.applicants != null ? '<span>신청 ' + nfmt(c.applicants) + (c.capacity ? '/' + c.capacity : '') + '</span>' : '') + (rate ? '<span>경쟁 ' + rate + '</span>' : '') + '</div>' +
+        '<div class="im"><span>' + esc(short(c.offer || '', 44)) + '</span>' + (c.missionSummary ? '<span>' + esc(short(c.missionSummary, 50)) + '</span>' : '') + '</div></div>' +
+        '<div class="sales-act">' + ddayBadge(n, '마감') + '<button type="button" class="btn sm primary" data-act="support" data-id="' + esc(c.id) + '">✍️ 지원 한마디</button>' +
+        '<a class="btn sm" href="' + esc(safeUrl(c.applyUrl || c.url)) + '" target="_blank" rel="noopener">🔗 원문</a></div></div>';
+    }).join('');
+    return '<div class="row" style="margin-bottom:8px"><input type="text" id="revuQ2" placeholder="제품·브랜드·카테고리" value="' + esc(state.revuQ2 || '') + '" style="flex:1;min-width:150px;background:var(--panel3);border:1px solid var(--line2);border-radius:10px;padding:7px 9px;color:var(--ink)" />' +
+      '<button type="button" class="btn" data-act="revuReload">🔄 새로고침</button></div>' +
+      chipRow('유형', REVU_TYPES, type, 'sel', ' data-dept="sales" data-key="type"') +
+      '<div class="small muted" style="margin:6px 0">마감이 지나지 않은 ' + list.length + '건 중 ' + Math.min(30, list.length) + '건 표시 · 원문 링크에서 조건을 다시 확인하세요.' +
+      (state.revuErr ? ' <span class="badge warn">' + esc(state.revuErr) + '</span>' : (state.revuLoading ? ' 불러오는 중…' : '')) + '</div>' +
+      (rows || '<div class="empty">조건에 맞는 캠페인이 없습니다 — 키워드를 비우거나 유형을 [전체]로 바꿔 보세요.</div>');
+  }
+
+  /* ── 리뷰 탭 ── */
+  function salesReviewHtml() {
+    var sy = state.revuSync;
+    if (!sy && !state.revuSyncErr && !state.revuSyncLoading) revuSyncLoad();
+    var head = '<div class="banner ' + (state.revuSyncErr ? 'warn' : 'ok') + '" style="margin-bottom:8px"><span aria-hidden="true">☁️</span><div>' +
+      (state.revuSyncLoading ? 'revu-studio 지원함을 읽는 중…' : (state.revuSyncErr ? '지원함을 읽지 못했습니다: ' + esc(state.revuSyncErr) : 'revu-studio 지원함과 같은 저장소를 읽었습니다 (' + esc((sy && sy.updatedAt) ? timeAgo(sy.updatedAt) : '') + ')')) +
+      ' <button type="button" class="btn sm" data-act="revuSyncReload">🔄 다시</button></div></div>';
+    if (!sy) return head + '<div class="empty"><span class="big">✍️</span>revu-studio 에서 지원함에 담으면 여기에 표시됩니다.</div>';
+    var cart = (sy.cart || []);
+    var rows = cart.map(function (id) {
+      var c = revuById(id);
+      if (!c) return null;
+      var st = (sy.status || {})[id] || 'applied';
+      return { c: c, st: st, key: id };
+    }).filter(Boolean);
+    if (!rows.length) return head + '<div class="empty"><span class="big">🗂</span>지원함이 비어 있습니다 — 체험단 탭에서 원문을 열어 신청한 뒤 revu-studio 에 담아 주세요.</div>';
+    rows.sort(function (a, b) {
+      var rank = function (r) { return r.st === 'selected' || r.st === 'reviewed' ? 0 : (r.st === 'applied' ? 1 : 2); };
+      if (rank(a) !== rank(b)) return rank(a) - rank(b);
+      var da = ddayOf(a.c.announce), db = ddayOf(b.c.announce);
+      if (da == null && db == null) return 0; if (da == null) return 1; if (db == null) return -1; return da - db;
+    });
+    var won = rows.filter(function (r) { return r.st === 'selected' || r.st === 'reviewed'; });
+    var L = '<div class="kpis" style="margin-bottom:8px"><div class="kpi"><div class="k">지원함</div><div class="v">' + rows.length + '건</div><div class="s">revu-studio</div></div>' +
+      '<div class="kpi"><div class="k">발표 대기</div><div class="v">' + rows.filter(function (r) { return r.st === 'applied'; }).length + '건</div><div class="s">발표일 D-day</div></div>' +
+      '<div class="kpi"><div class="k">당첨·작성</div><div class="v">' + won.length + '건</div><div class="s">리뷰 초안 만들기</div></div></div>';
+    L += '<div class="items">' + rows.map(function (r) {
+      var c = r.c, an = ddayOf(c.announce), rb = ddayOf(c.registerBy);
+      var stTxt = { applied: '신청완료', selected: '🎉 선정됨', reviewed: '✍️ 리뷰완료', dropped: '😢 미선정' }[r.st] || r.st;
+      return '<div class="item sales-item"><div class="it"><a href="' + esc(safeUrl(c.url)) + '" target="_blank" rel="noopener">' + esc(c.title) + '</a>' +
+        '<div class="im"><span class="badge ' + (r.st === 'selected' || r.st === 'reviewed' ? 'ok' : (r.st === 'applied' ? 'info' : '')) + '">' + esc(stTxt) + '</span><span>' + esc(c.platformName || c.platform || '') + '</span>' +
+        (c.announce ? '<span>발표 ' + esc(c.announce) + '</span>' : '') + (c.registerBy ? '<span>등록마감 ' + esc(c.registerBy) + '</span>' : '') + (c.archived && !c.offer ? '<span class="muted">상세 만료 — 번호 링크</span>' : '') + '</div></div>' +
+        '<div class="sales-act">' + ddayBadge(an, '발표') + ddayBadge(rb, '등록') +
+        '<button type="button" class="btn sm ' + (won.indexOf(r) >= 0 ? 'primary' : '') + '" data-act="revuDraft" data-id="' + esc(c.id) + '">✍️ 리뷰 초안</button></div></div>';
+    }).join('') + '</div>';
+    L += '<div class="row" style="margin-top:10px"><span class="small muted">당첨되지 않아도 제품명을 직접 넣어 초안을 만들 수 있습니다.</span>' +
+      '<button type="button" class="btn sm" data-act="revuDraft" data-id="">✍️ 직접 입력</button></div>';
+    return head + L;
+  }
+
+  function viewSales() {
+    var tab = state.salesTab || 'campaign';
+    revuLoadIndex(false);
+    if (tab === 'review') revuSyncLoad(false);
+    var panel = '<section class="panel instr"><div class="instr-head"><b>🤝 영업부</b><span class="hint">체험단·리뷰를 한곳에서 — 신청 한마디부터 리뷰 초안·검수까지</span></div>' +
+      chipRow('업무', [{ k: 'campaign', label: '🎁 체험단', icon: '' }, { k: 'review', label: '✍️ 리뷰 (내 지원함·당첨작성)', icon: '' }], tab, 'salesTab') +
+      '</section>';
+    return panel + '<div class="panel pad" style="margin-top:10px">' + (tab === 'review' ? salesReviewHtml() : salesCampaignHtml()) + '</div>' + cardsHtml('sales') + keyHint();
+  }
+
+  /* 리뷰 초안 — 제품/가이드/내 경험을 받아 카드로. AI 금지 캠페인은 개요·캡션만. */
+  function openRevuDraft(id) {
+    var c = id ? revuById(id) : null;
+    var aiBan = !!(c && c.flags && c.flags.aiBanned);
+    openModal('<h2 id="sheetTitle">✍️ 리뷰 초안' + (c ? ' — ' + esc(short(c.title, 22)) : '') + '</h2>' +
+      (c ? '<div class="small muted">' + esc(c.platformName || '') + ' · ' + esc(c.offer || '') + (c.missionSummary ? ' · ' + esc(short(c.missionSummary, 70)) : '') + '</div>' : '') +
+      (aiBan ? '<div class="banner warn" style="margin-top:8px"><span aria-hidden="true">⚠️</span><div>이 캠페인은 <b>생성형 AI 작성 금지</b> 조항이 있습니다 — 본문 전체 대신 개요·사진 캡션만 만듭니다.</div></div>' : '') +
+      '<div class="field"><span class="lab">제품명</span><input type="text" id="rvName" value="' + esc(c ? (c.title || '') : '') + '" placeholder="예) 교동 단백국밥 2종" data-autofocus /></div>' +
+      '<div class="field"><span class="lab">미션·가이드라인 (선택)</span><textarea id="rvGuide" rows="2" placeholder="본문 1000자 이상 · 사진 15장 · 키워드 포함 등">' + esc(c && c.missionSummary ? c.missionSummary : '') + '</textarea></div>' +
+      '<div class="field"><span class="lab">내가 겪은 것 (한 줄씩)</span><textarea id="rvExp" rows="3" placeholder="예) 아침에 데워 먹기 편했음 / 국물이 짰음 / 아이도 잘 먹음"></textarea>' +
+      '<div class="hint">내가 쓴 경험이 들어가야 AI 티가 나지 않습니다.</div></div>' +
+      '<div class="modal-foot"><button type="button" class="btn" data-act="modalClose">취소</button>' +
+      '<button type="button" class="btn primary" data-act="revuDraftGo" data-id="' + esc(c ? c.id : '') + '">초안 만들기</button></div>');
+  }
+  function revuDraftGo(id) {
+    var c = id ? revuById(id) : null;
+    var name = (($('#rvName') || {}).value || '').trim();
+    var guide = (($('#rvGuide') || {}).value || '').trim();
+    var exp = (($('#rvExp') || {}).value || '').trim();
+    if (!name) { toast('제품명을 넣어 주세요.'); return; }
+    var aiBan = !!(c && c.flags && c.flags.aiBanned);
+    closeModal();
+    state.runBusy = true; state.runMsg = '리뷰 초안 준비 중…'; render();
+    var mk = function (body, by, tone) {
+      state.runBusy = false; state.runMsg = '';
+      state.lastRun.sales = { id: id };
+      var pack = { keyword: name, candidate: { title: name }, news: [], blogs: [], counts: { skipped: 0 }, numbers: [] };
+      var card = mkCard({
+        dept: 'sales', title: '✍️ 리뷰 초안 — ' + short(name, 30),
+        subtitle: (c ? (c.platformName || '') + ' · ' + (c.offer || '') : '직접 입력') + ' · ' + by,
+        body: body, badge: by, badgeTone: tone,
+        sources: c ? [{ title: c.title, publisher: c.platformName || '체험단', url: c.url }] : [],
+        raw: { title: '리뷰 초안 — ' + name, body: body, keyword: name }, tplKey: 'revu', stage: 'media', jobSent: false,
+        score: null
+      });
+      toast('리뷰 초안을 만들었습니다 — 다듬은 뒤 품질검증팀으로 넘길 수 있습니다.');
+      render();
+      return card;
+    };
+    if (aiBan) {
+      var outline = '## ' + name + ' 리뷰 개요 (직접 작성용)\n\n- 첫 문단: 어떤 상황에서 왜 골랐는지 한 줄\n- 구성품·첫인상: 사진 3장 (박스·구성·설치)\n- 실제 사용: 좋았던 점 2 + 아쉬운 점 1 (사진 6~8장)\n- 누구에게 맞는지: 한 줄\n- 마무리: 다시 살지\n\n### 사진 캡션 아이디어\n1. 도착한 모습 — 포장 상태\n2. 구성품 한 장\n3. 실제 사용 장면\n4. 장점 장면\n5. 아쉬웠던 장면\n\n> 이 캠페인은 생성형 AI 작성 금지 조항이 있습니다 — 위 개요만 참고하고 본문은 직접 쓰세요.';
+      mk(outline, '개요(직접 작성)', 'gold');
+      return;
+    }
+    var prompt = '너는 체험단 리뷰를 쓰는 블로거다. 아래 캠페인 조건과 내가 겪은 경험만 근거로 블로그 리뷰 초안을 써라.\n' +
+      '조건: ① 첫인상·선정 이유 → 핵심 포인트 3가지 → 솔직한 아쉬운 점·꿀팁 → 한 줄 총평 순서 ② 장점만 늘어놓지 말 것 ③ 900~1,600자 ④ 협찬 사실을 첫머리에 한 줄로 밝힘 ⑤ 과장·최고/완벽 같은 단정 금지 ⑥ 내가 겪은 경험(' + (exp || '없음') + ')을 반드시 1곳 이상 인용.\n' +
+      '캠페인: ' + (c ? (c.title + ' / ' + (c.offer || '') + ' / ' + (c.missionSummary || '')) : name) + '\n가이드: ' + (guide || '없음') + '\n\nJSON만 출력: {"title":"","body":"마크다운"}';
+    gemini(prompt, 'draft').then(function (j) {
+      var body = (j && j.body) || '';
+      mk((j && j.title ? '# ' + j.title + '\n\n' : '') + body, hasUserKey() ? 'Gemini' : '🦊 서버 AI', 'info');
+    }).catch(function (e) {
+      var rule = '## ' + name + ' 리뷰 뼈대\n\n' + (exp ? exp.split('\n').filter(Boolean).map(function (x, i) { return (i + 1) + ') ' + x; }).join('\n') + '\n\n' : '') +
+        '### 1) 첫인상·선정 이유\n- 어떤 상황에서 골랐는지 한 줄\n\n### 2) 핵심 포인트 3가지\n1) \n2) \n3) \n\n### 3) 솔직한 아쉬운 점·꿀팁\n- \n\n### 4) 한 줄 총평\n- \n\n> AI 실패(' + shortErr(e) + ') — 뼈대만 만들었습니다. 경험을 채워 주세요.';
+      mk(rule, '규칙엔진', 'gold');
+    });
+  }
+
+  /* ══════════════════════ 📡 상단 실시간 티커 ══════════════════════ */
+  function tickerItems() {
+    var b = ((state.ticker || {}).brief) || ((state.fin || {}).brief) || {};
+    var out = [];
+    (b.indices || []).forEach(function (i) {
+      out.push({ n: i.name, v: nfmt(i.price), p: i.changePct, s: i.status === 'CLOSE' ? '종가' : '' });
+    });
+    (b.futures || []).forEach(function (i) {
+      out.push({ n: i.name, v: nfmt(i.price), p: i.changePct, s: '선물' });
+    });
+    if (b.fx && b.fx.price != null) out.push({ n: b.fx.name || '원/달러', v: nfmt(b.fx.price) + '원', p: b.fx.changePct, s: '' });
+    return out;
+  }
+  function renderTicker() {
+    var host = $('#tickerIn'); if (!host) return;
+    var b = ((state.ticker || {}).brief) || ((state.fin || {}).brief) || null;
+    if (!b) {
+      host.innerHTML = '<span class="tk-phase">📡 지수</span><span class="tick mut">' + (state.tickerErr ? ('불러오지 못했습니다 (' + esc(state.tickerErr) + ')') : '불러오는 중…') + '</span>';
+      return;
+    }
+    var items = tickerItems();
+    var one = '<span class="tk-phase" title="' + esc(b.generatedAtLabel || '') + '">' + esc(b.marketPhaseLabel || '시황') + '</span>' +
+      items.map(function (x) {
+        return '<span class="tick"><span class="tn">' + esc(x.n) + '</span><b class="' + dirCls(x.p) + '">' + esc(x.v) + '</b>' +
+          '<span class="tp ' + dirCls(x.p) + '">' + esc(pctTxt(x.p)) + '</span>' + (x.s ? '<span class="ts">' + esc(x.s) + '</span>' : '') + '</span>';
+      }).join('') +
+      '<span class="tick tk-at">' + esc((b.generatedAtKst || '') + ' KST' + (b.partial ? ' · 일부 지연' : '')) + '</span>';
+    host.innerHTML = '<div class="tk-run">' + one + '<span class="tk-gap" aria-hidden="true">·</span>' + one.replace(/<span class="tk-phase"[^>]*>[\s\S]*?<\/span>/, '') + '</div>';
+  }
+  function loadTicker(force) {
+    if (!force && state.ticker && Date.now() - state.tickerAt < 60000) { renderTicker(); return; }
+    fetchJson(FIN_API + '/api/live-briefing', 18000).then(function (j) {
+      state.ticker = { brief: j, at: Date.now() }; state.tickerAt = Date.now(); state.tickerErr = '';
+      if (j) { state.fin = state.fin || {}; if (!state.fin.brief) state.fin.brief = j; }
+      renderTicker();
+    }).catch(function (e) {
+      state.tickerErr = shortErr(e); renderTicker();
+    });
+  }
+
+  /* scripts/newsroom_routine.py 가 만든 결재함 대기 카드를 읽어 한 번만 넣는다 */
+  function loadPending() {
+    fetchJson('./data/newsroom_pending.json', 15000).then(function (j) {
+      var items = (j && j.items) || [];
+      if (!items.length) return;
+      var seen = lsJson('nr.v2.pendingSeen', {}) || {};
+      var added = 0;
+      items.forEach(function (it) {
+        if (!it || !it.id || seen[it.id]) return;
+        if (state.cards.some(function (c) { return c.id === it.id; })) { seen[it.id] = 1; return; }
+        seen[it.id] = 1;
+        var card = Object.assign({ at: it.at || new Date().toISOString(), status: '대기', likes: 0, sys: 1 }, it);
+        state.cards.unshift(card); added++;
+      });
+      lsJsonSet('nr.v2.pendingSeen', seen);
+      if (added) {
+        state.cards = state.cards.slice(0, 100); saveCards(); render();
+        toast('⏰ 루틴이 만든 카드 ' + added + '건을 결재함에 넣었습니다.', 4000);
+      }
+    }).catch(function () {});
+  }
+
+  /* ══════════════════════ ⏰ 루틴 시간표 (localStorage + Supabase 공유) ══════════════════════ */
+  function routineDefault() {
+    return [{ t: '09:00', cat: 'books', note: '도서' }, { t: '10:00', cat: 'deals', note: '쇼핑·특가' }, { t: '11:00', cat: 'travel', note: '여행' }, { t: '16:00', cat: 'books', note: '도서' }];
+  }
+  function routineCat(k) { return ROUTINE_CATS.filter(function (c) { return c.k === k; })[0] || { k: k, label: k, icon: '•' }; }
+  function routineNormalize(o) {
+    var slots = (o && o.slots) || [];
+    slots = slots.filter(function (s) { return s && /^\d{1,2}:\d{2}$/.test(String(s.t || '')); }).map(function (s) {
+      return { t: ('0' + s.t).slice(-5), cat: s.cat || 'books', note: s.note || '' };
+    });
+    slots.sort(function (a, b) { return a.t.localeCompare(b.t); });
+    return { slots: slots.slice(0, 16), savedAt: (o && o.savedAt) || 0 };
+  }
+  function routineLoad() {
+    var local = lsJson(LS.routine, null);
+    if (local && local.slots) { state.routine = routineNormalize(local); state.routineSavedAt = local.savedAt || 0; }
+    else { state.routine = { slots: routineDefault(), savedAt: 0 }; }
+    routinePull();
+  }
+  function routinePull() {
+    var u = SB.url + '/rest/v1/' + SB.table + '?code=eq.' + encodeURIComponent(ROUTINE.code) + '&select=code,data,updated_at';
+    fetch(u, { headers: { apikey: SB.key, Authorization: 'Bearer ' + SB.key }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) {
+        var d = rows && rows[0] && rows[0].data;
+        if (!d || !d.slots) return;
+        var remote = routineNormalize(d);
+        if ((remote.savedAt || 0) > (state.routineSavedAt || 0)) {
+          state.routine = remote; state.routineSavedAt = remote.savedAt || 0;
+          lsJsonSet(LS.routine, remote);
+          state.routineMsg = '☁️ 다른 기기의 시간표를 불러왔습니다 (' + timeAgo(new Date(remote.savedAt).toISOString()) + ')';
+          if (state.tab === 'secretary') render();
+        }
+      }).catch(function () {});
+  }
+  function routinePush(cb) {
+    var payload = { slots: state.routine.slots, savedAt: state.routine.savedAt };
+    fetch(SB.url + '/rest/v1/' + SB.table + '?on_conflict=code', {
+      method: 'POST',
+      headers: { apikey: SB.key, Authorization: 'Bearer ' + SB.key, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify([{ code: ROUTINE.code, data: payload, updated_at: new Date().toISOString() }])
+    }).then(function (r) { cb(r.ok ? '' : ('HTTP ' + r.status)); }).catch(function (e) { cb(shortErr(e)); });
+  }
+  function routineSave() {
+    if (!state.routine) state.routine = { slots: routineDefault(), savedAt: 0 };
+    state.routine.savedAt = Date.now();
+    lsJsonSet(LS.routine, { slots: state.routine.slots, savedAt: state.routine.savedAt });
+    state.routineSavedAt = state.routine.savedAt;
+    state.routineMsg = '💾 이 기기에 저장했습니다 — ☁️ 공유 중…';
+    render();
+    routinePush(function (err) {
+      state.routineMsg = err ? ('☁️ 공유 실패(' + err + ') — 이 기기에는 저장됨') : '☁️ 이 기기 + Supabase 공유 저장 완료';
+      toast(state.routineMsg);
+      render();
+    });
+  }
+  function routineNext() {
+    var slots = (state.routine || {}).slots || [];
+    if (!slots.length) return null;
+    var now = new Date(), cur = now.getHours() * 60 + now.getMinutes();
+    for (var i = 0; i < slots.length; i++) {
+      var p = String(slots[i].t).split(':'), m = (+p[0]) * 60 + (+p[1]);
+      if (m >= cur) return { s: slots[i], idx: i, inMin: m - cur };
+    }
+    var p0 = String(slots[0].t).split(':');
+    return { s: slots[0], idx: 0, inMin: (24 * 60 - cur) + (+p0[0]) * 60 + (+p0[1]) };
+  }
+  function routinePanelHtml() {
+    var slots = (state.routine || {}).slots || [];
+    var nx = routineNext();
+    var list = slots.length ? slots.map(function (s, i) {
+      var c = routineCat(s.cat);
+      return '<div class="rt-row"><b>' + esc(s.t) + '</b><span>' + (c.icon || '') + ' ' + esc(c.label) + '</span><span class="small muted">' + esc(s.note || '') + '</span>' +
+        '<button type="button" class="btn sm" data-act="routineRun" data-i="' + i + '">지금 실행</button></div>';
+    }).join('') : '<div class="small muted">시간표가 비어 있습니다 — [⏰ 루틴 편집]으로 09:00 도서처럼 칸을 채워 주세요.</div>';
+    return '<section class="panel pad" style="margin-top:10px"><div class="row" style="justify-content:space-between">' +
+      '<b>⏰ 루틴 시간표</b><span class="spacer"></span>' +
+      '<button type="button" class="btn sm" data-act="routineEdit">⚙️ 편집</button><button type="button" class="btn sm" data-act="routineSync">☁️ 새로고침</button></div>' +
+      (nx ? '<div class="small muted" style="margin:3px 0 6px">다음: <b>' + esc(nx.s.t) + ' ' + esc(routineCat(nx.s.cat).label) + '</b> · ' + (nx.inMin < 60 ? nx.inMin + '분 뒤' : Math.floor(nx.inMin / 60) + '시간 ' + (nx.inMin % 60) + '분 뒤') + '</div>' : '') +
+      '<div class="rt-list">' + list + '</div>' +
+      (state.routineMsg ? '<div class="small ' + (/실패|⚠️/.test(state.routineMsg) ? 'bad' : 'muted') + '" style="margin-top:5px">' + esc(state.routineMsg) + '</div>' : '') +
+      '<div class="small muted" style="margin-top:5px">저장한 시간표는 scripts/newsroom_routine.py 가 읽어 자동 조사→초안→검수→결재함 대기까지 실행합니다.</div></section>';
+  }
+
+  function openRoutine() {
+    if (!state.routine) state.routine = { slots: routineDefault(), savedAt: 0 };
+    var rows = state.routine.slots.map(function (s, i) {
+      return '<div class="rt-edit"><input type="time" value="' + esc(s.t) + '" data-rt="t" data-i="' + i + '" />' +
+        '<select data-rt="cat" data-i="' + i + '">' + ROUTINE_CATS.map(function (c) {
+          return '<option value="' + esc(c.k) + '"' + (c.k === s.cat ? ' selected' : '') + '>' + c.icon + ' ' + esc(c.label) + '</option>';
+        }).join('') + '</select>' +
+        '<input type="text" value="' + esc(s.note || '') + '" data-rt="note" data-i="' + i + '" placeholder="메모(선택)" />' +
+        '<button type="button" class="btn sm bad" data-act="routineDel" data-i="' + i + '">✕</button></div>';
+    }).join('');
+    openModal('<h2 id="sheetTitle">⏰ 루틴 시간표 편집</h2>' +
+      '<div class="small muted">시간대별로 그때 다룰 카테고리를 정합니다. 저장하면 이 기기 + Supabase family_sync(' + esc(ROUTINE.code) + ')에 함께 보관합니다.</div>' +
+      '<div id="rtRows" style="margin-top:10px">' + (rows || '<div class="small muted">칸이 없습니다 — [칸 추가]를 눌러 주세요.</div>') + '</div>' +
+      '<div class="row" style="margin-top:8px"><button type="button" class="btn" data-act="routineAdd">➕ 칸 추가</button>' +
+      '<span class="small muted">예) 09:00 도서 · 10:00 쇼핑 · 11:00 여행 · 16:00 도서</span></div>' +
+      '<div class="modal-foot"><button type="button" class="btn" data-act="modalClose">취소</button>' +
+      '<button type="button" class="btn primary" data-act="routineSave">저장</button></div>');
+  }
+  function routineCollectModal() {
+    var rows = $$('#rtRows .rt-edit');
+    var slots = rows.map(function (r) {
+      var t = ($('[data-rt="t"]', r) || {}).value || '';
+      var cat = ($('[data-rt="cat"]', r) || {}).value || 'books';
+      var note = ($('[data-rt="note"]', r) || {}).value || '';
+      return { t: t, cat: cat, note: note };
+    }).filter(function (s) { return /^\d{2}:\d{2}$/.test(s.t); });
+    state.routine = routineNormalize({ slots: slots, savedAt: state.routineSavedAt || 0 });
+  }
+  function routineRun(i) {
+    var s = ((state.routine || {}).slots || [])[i]; if (!s) return;
+    var c = routineCat(s.cat);
+    if (s.cat === 'stock') { state.tab = 'economy'; state.finOpen = 'brief'; lsSet(LS.tab, 'economy'); render(); toast('⏰ 루틴 — 금융분석팀 실시간 브리핑을 엽니다.'); finLoad(true); return; }
+    if (s.cat === 'revu') { state.tab = 'sales'; state.salesTab = 'campaign'; lsSet(LS.tab, 'sales'); render(); toast('⏰ 루틴 — 영업부 체험단을 엽니다.'); return; }
+    if (s.cat === 'deals') { setSel('research', 'cat', 'deals'); state.tab = 'research'; lsSet(LS.tab, 'research'); render(); setTimeout(function () { runResearch('deals', '3'); }, 300); return; }
+    setSel('research', 'cat', 't:' + s.cat);
+    setKw('research', '');
+    state.tab = 'research'; lsSet(LS.tab, 'research'); render(); window.scrollTo({ top: 0 });
+    toast('⏰ 루틴 — ' + c.label + ' 조사를 시작합니다.');
+    setTimeout(function () { runResearch('t:' + s.cat, sel('research', 'days', '3')); }, 320);
   }
 
   /* ────────────────────────── 렌더 ────────────────────────── */
@@ -3400,6 +4335,7 @@
     if (state.tab === 'secretary') v = viewSecretary();
     else if (state.tab === 'economy') v = viewEconomy();
     else if (state.tab === 'tech') v = viewTech();
+    else if (state.tab === 'sales') v = viewSales();
     else if (state.tab === 'research') v = viewResearch();
     else if (state.tab === 'deep') v = viewDeep();
     else if (state.tab === 'content') v = viewContent();
@@ -3561,6 +4497,68 @@
         if (i >= 0) state.sel.revuCond.splice(i, 1); else state.sel.revuCond.push(t);
         lsJsonSet(LS.sel, state.sel); render();
       }
+      else if (act === 'finTab') { state.finOpen = b.getAttribute('data-v'); lsSet('nr.v2.fintab', state.finOpen); render(); if (state.finOpen === 'watch') loadQuotes(); }
+      else if (act === 'finRefresh') { toast('금융 실시간을 다시 읽습니다…', 1200); finLoad(true); if (state.finOpen === 'watch') loadQuotes(true); }
+      else if (act === 'watchAdd') {
+        var wv = b.getAttribute('data-v') || (($('#watchIn') || {}).value || '');
+        var mm = /(\d{6})/.exec(String(wv)); if (!mm) { toast('종목코드 6자리를 넣어 주세요 — 예) 005930'); return; }
+        var arr = watchCodes(); if (arr.indexOf(mm[1]) < 0) arr.push(mm[1]); setWatchCodes(arr);
+        state.quotesAt = 0; loadQuotes(true); render(); toast('⭐ 관심종목에 ' + mm[1] + '을(를) 넣었습니다.');
+      }
+      else if (act === 'watchDel') { setWatchCodes(watchCodes().filter(function (c) { return c !== b.getAttribute('data-v'); })); state.quotesAt = 0; loadQuotes(true); render(); }
+      else if (act === 'watchNow') { loadQuotes(true); toast('시세를 다시 읽습니다…', 1000); }
+      else if (act === 'battQuick') { state.battQ = b.getAttribute('data-v'); battAsk(false); }
+      else if (act === 'battAsk') { battAsk(false); }
+      else if (act === 'battAskAI') { battAsk(true); }
+      else if (act === 'pickAll') {
+        (state.pickItems || []).forEach(function (it) { state.picks[it.url] = true; });
+        var y0 = window.scrollY; render(); window.scrollTo(0, y0);
+      }
+      else if (act === 'pickClear') { state.picks = {}; var y1 = window.scrollY; render(); window.scrollTo(0, y1); }
+      else if (act === 'toDeepSelected') { toDeepSelected(id); }
+      else if (act === 'deepRecollect') { deepCollect(); }
+      else if (act === 'deepClear') { state.deepInput = null; state.deepPack = null; state.deepLive = null; render(); }
+      else if (act === 'deepToContent') {
+        if (!state.deepPack) state.deepPack = deepPackFromInput();
+        var di0 = state.deepInput || { items: [] };
+        state.topic = { title: (di0.items[0] || {}).title || di0.keyword, keyword: di0.keyword, candidateId: null };
+        lsJsonSet(LS.topic, state.topic);
+        state.tab = 'content'; lsSet(LS.tab, 'content'); render(); window.scrollTo({ top: 0 });
+        toast('✍️ 미디어 기획팀로 넘겼습니다 — 결과 형태를 고르고 [▶ 실행]을 누르세요.');
+      }
+      else if (act === 'toVerify') { runVerifyJob(id); }
+      else if (act === 'salesTab') { state.salesTab = b.getAttribute('data-v') === 'review' ? 'review' : 'campaign'; render(); if (state.salesTab === 'review') revuSyncLoad(); }
+      else if (act === 'support') { openSupport(id); }
+      else if (act === 'supCustomGo') {
+        var cc = revuById(b.getAttribute('data-id'));
+        var cu = (($('#supCustom') || {}).value || '').trim();
+        if (!cc) return;
+        if (!cu) { toast('내 주제를 한 줄 적어 주세요.'); return; }
+        var host = $('#supList');
+        if (host) host.innerHTML = supportConcepts(cc, cu).map(function (x) {
+          return '<div class="supmsg"><div class="row" style="justify-content:space-between"><b>' + esc(x.label) + '</b>' +
+            '<button type="button" class="btn sm" data-act="copyMsg" data-v="' + esc(x.text) + '">📋 복사</button></div><div class="sup-t">' + esc(x.text) + '</div></div>';
+        }).join('');
+      }
+      else if (act === 'copyMsg') { copyText(b.getAttribute('data-v')); }
+      else if (act === 'revuDraft') { openRevuDraft(b.getAttribute('data-id')); }
+      else if (act === 'revuDraftGo') { revuDraftGo(b.getAttribute('data-id')); }
+      else if (act === 'revuReload') { revuLoadIndex(true); toast('체험단 목록을 다시 읽습니다…', 1200); }
+      else if (act === 'revuSyncReload') { revuSyncLoad(true); toast('지원함을 다시 읽습니다…', 1000); }
+      else if (act === 'routineEdit') { openRoutine(); }
+      else if (act === 'routineAdd') {
+        routineCollectModal();
+        state.routine.slots.push({ t: '12:00', cat: 'books', note: '' });
+        openRoutine();
+      }
+      else if (act === 'routineDel') {
+        routineCollectModal();
+        state.routine.slots.splice(+b.getAttribute('data-i'), 1);
+        openRoutine();
+      }
+      else if (act === 'routineSave') { routineCollectModal(); closeModal(); routineSave(); }
+      else if (act === 'routineRun') { routineRun(+b.getAttribute('data-i')); }
+      else if (act === 'routineSync') { routinePull(); toast('☁️ 공유 시간표를 확인합니다…', 1200); }
       else if (act === 'modalClose') { closeModal(); }
       else if (act === 'mSave') { saveRuleFromModal(); }
       else if (act === 'retryGo') { doRetry(); }
@@ -3568,8 +4566,26 @@
     document.addEventListener('input', function (e) {
       if (e.target.id === 'revuQ') { state.revuQ = e.target.value; }
       if (e.target.id === 'shopQ') { state.shopQ = e.target.value; }
+      if (e.target.id === 'revuQ2') { state.revuQ2 = e.target.value; }
+      if (e.target.getAttribute && e.target.getAttribute('data-battq')) { state.battQ = e.target.value; }
+    });
+    document.addEventListener('change', function (e) {
+      var el = e.target;
+      if (!el || !el.classList || !el.classList.contains('pickbox')) return;
+      var u = el.getAttribute('data-url');
+      if (!u) return;
+      var cid = el.getAttribute('data-card') || '';
+      var switching = !!(state.pickCard && cid && state.pickCard !== cid);
+      state.pickCard = cid;
+      if (switching) state.picks = {};
+      state.picks[u] = !!el.checked;
+      var card = state.cards.filter(function (c) { return c.id === cid; })[0];
+      if (switching) { render(); return; }
+      var bar = document.querySelector('#card-' + cid + ' .pickbar');
+      if (card && bar) { bar.outerHTML = pickBarHtml(card); }
     });
     $('#btnSettings').addEventListener('click', openSettings);
+    var br = $('#btnRoutine'); if (br) br.addEventListener('click', openRoutine);
     $('#btnManual').addEventListener('click', function () { state.tab = 'manual'; lsSet(LS.tab, 'manual'); render(); window.scrollTo({ top: 0 }); });
     var rz = null;
     window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(drawLinks, 160); });
@@ -3660,11 +4676,15 @@
   /* ────────────────────────── 부트 ────────────────────────── */
   function boot() {
     loadLocal();
+    try { routineLoad(); } catch (e) {}
     applyTheme();
     var h = (location.hash || '').replace('#', '');
     state.tab = DEPT_BY[h] ? h : (lsGet(LS.tab, 'secretary') || 'secretary');
     if (!DEPT_BY[state.tab]) state.tab = 'secretary';
     bind(); render();
+    loadTicker();
+    setTimeout(loadPending, 2500);
+    setInterval(function () { if (!document.hidden) loadTicker(); }, 90000);
     loadData(false);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
@@ -3695,7 +4715,7 @@
     analytics: function () { return analytics(); },
     errors: function () { return { fails: state.fails, groups: retryGroups(), hot429: has429() }; },
     failTest: function (dept, kind) { state.curDept = dept || 'content'; failAdd({ message: kind || 'HTTP 429 quota' }); state.curDept = ''; return nodeInfo(dept || 'content'); },
-    version: '2026-12-05.8',
+    version: '2026-12-05.9',
     mind: function () {
       var m = mindStore();
       return { who: m.who, coach: (m.coach.msgs || []).length, saju: (m.saju.msgs || []).length,
