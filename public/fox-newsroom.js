@@ -2324,9 +2324,11 @@
   }
   function sajuEnsure() {
     var t = sajuToday(), cached = sajuCache();
-    if (cached) return;
+    if (cached && cached.by !== '규칙') return;
+    /* 오늘 규칙 풀이로 이미 캐시돼 있어도 AI 연결이 있으면 한 번은 다시 쓴다(실패 뒤 30분은 쉼) */
+    if (cached && cached.aiTryAt && Date.now() - Date.parse(cached.aiTryAt) < 30 * 60e3) return;
     var local = sajuLines(t);
-    state.saju = { date: t.date, lines: local, by: '규칙', at: new Date().toISOString() };
+    state.saju = Object.assign({}, cached || {}, { date: t.date, lines: local, by: '규칙', at: new Date().toISOString(), aiTryAt: new Date().toISOString() });
     lsJsonSet(LS.saju, state.saju);
     var p = '너는 이태수 님의 사주비서다. 아래 [명식]·[오늘]은 앱이 60갑자·명리 규칙으로 계산한 값이다.\n' +
       '[명식] 1984-06-23 · 甲子년 庚午월 戊子일 (시주 미상) · 일간 戊(양토)\n' +
@@ -2338,7 +2340,11 @@
     geminiText(p, 'mind').then(function (txt) {
       var j = null;
       try { j = JSON.parse(String(txt).replace(/^```(?:json)?/i, '').replace(/```$/, '').trim()); } catch (e) { j = null; }
-      if (!j) return;
+      if (!j) {
+        state.saju = Object.assign({}, state.saju, { aiFail: '형식 오류' });
+        lsJsonSet(LS.saju, state.saju);
+        return;
+      }
       state.saju = {
         date: t.date, at: new Date().toISOString(), by: hasUserKey() ? 'Gemini' : '서버 AI',
         lines: { il: j.il || local.il, jae: j.jae || local.jae, cond: j.cond || local.cond }
@@ -3688,7 +3694,7 @@
     analytics: function () { return analytics(); },
     errors: function () { return { fails: state.fails, groups: retryGroups(), hot429: has429() }; },
     failTest: function (dept, kind) { state.curDept = dept || 'content'; failAdd({ message: kind || 'HTTP 429 quota' }); state.curDept = ''; return nodeInfo(dept || 'content'); },
-    version: '2026-12-05.5',
+    version: '2026-12-05.6',
     mind: function () {
       var m = mindStore();
       return { who: m.who, coach: (m.coach.msgs || []).length, saju: (m.saju.msgs || []).length,
