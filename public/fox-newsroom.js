@@ -367,7 +367,7 @@
   }
 
   /* 100점 자가진단 표 — 카드 안에서 접었다 펼 수 있다 */
-  function scorePanelHtml(card) {
+  function scorePanelHtml(card, noToggle) {
     var s = card.score; if (!s) return '';
     var viewingDraft = !!(card.draft && state.cardView[card.id] === 'draft');
     var g = s.after >= DIAG_LINE ? 'good' : (s.after >= 70 ? 'mid' : 'bad');
@@ -375,31 +375,23 @@
       '<div class="diagtop"><div class="dial ' + g + '"><b>' + s.after + '</b><span>/100</span></div>' +
       '<div class="dmeta"><b>' + (s.tried ? ('자동 보완 1회 · ' + esc(s.by || '규칙') + (s.after > s.before ? '' : ' (점수 유지)')) : '1차 통과') + '</b>' +
       '<span>' + esc(card.tplKey ? tplByKey(card.tplKey).icon + ' ' + tplByKey(card.tplKey).label + ' 양식' : '블로그 양식') + ' · 기준 ' + DIAG_LINE + '점' +
-      (s.tried ? ' · 초안 ' + s.before + '점 → 수정본 ' + s.after + '점' : '') + '</span></div>' +
-      (card.draft ? '<button type="button" class="btn sm" data-act="cardView" data-id="' + card.id + '" aria-pressed="' + viewingDraft + '">' +
+      (s.tried ? ' · 초안 ' + s.before + ' → 수정본 ' + s.after + '점' : '') + '</span></div>' +
+      (card.draft && !noToggle ? '<button type="button" class="btn sm" data-act="cardView" data-id="' + card.id + '" aria-pressed="' + viewingDraft + '">' +
         (viewingDraft ? '✅ 수정본 보기' : '📄 초안(수정 전) 보기') + '</button>' : '') +
       '</div>';
     if (viewingDraft) h += '<div class="banner warn" style="margin:6px 0 2px">지금은 <b>수정 전 초안(' + card.score.before + '점)</b>을 보고 있습니다. 결재함 전송은 항상 최종 수정본으로 됩니다.</div>';
     if (s.failed) h += '<div class="banner bad" style="margin:6px 0 2px">보완본이 점수를 올리지 못해 초안을 그대로 두었습니다 — 감점 항목을 직접 손봐 주세요.</div>';
-    h += '<div class="diagrows">' + (s.items || []).map(function (p) {
-      var pct = Math.max(0, Math.min(100, Math.round(p.got / p.max * 100)));
-      return '<div class="drow"><div class="drh"><b>' + esc(p.label) + '</b>' +
-        (p.l ? '<span class="lpill">' + esc(p.l) + '</span>' : '') +
-        '<span class="dv">' + p.got + ' / ' + p.max + '</span></div>' +
-        '<div class="dbar' + (pct < 50 ? ' low' : '') + '"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="dnote">' + esc(p.note) + '</div></div>';
-    }).join('') + '</div>';
     var lost = (s.items || []).filter(function (p) { return p.got < p.max; });
     var lf = ((card.verify || {}).checks || []).filter(function (c) { return !c.ok; });
     var beforeLost = (s.beforeItems || []).filter(function (p) { return p.got < p.max; });
     if (s.tried && beforeLost.length) {
-      h += '<details class="dclip" open><summary>🔎 초안 감점 사유 ' + beforeLost.length + '항목 (보완 전 ' + s.before + '점)</summary><ul class="sc-todo">' +
+      h += '<details class="dclip"><summary>🔎 초안 감점 사유 ' + beforeLost.length + '항목 (보완 전 ' + s.before + '점)</summary><ul class="sc-todo">' +
         beforeLost.map(function (p) { return '<li><b>' + esc(p.label) + '</b> −' + (p.max - p.got) + '점 · ' + esc(p.note) + '</li>'; }).join('') +
         (s.beforeLFails || []).map(function (id) { return '<li><b>' + esc(id) + '</b> 규칙 위반</li>'; }).join('') +
         '</ul></details>';
     }
     if (lost.length || lf.length) {
-      h += '<details class="dclip" open><summary>🔎 남은 감점 ' + (lost.length + lf.length) + '항목</summary><ul class="sc-todo">' +
+      h += '<details class="dclip"><summary>🔎 남은 감점 ' + (lost.length + lf.length) + '항목</summary><ul class="sc-todo">' +
         lost.map(function (p) { return '<li><b>' + esc(p.label) + '</b> −' + (p.max - p.got) + '점 · ' + esc(p.note) + '</li>'; }).join('') +
         lf.map(function (c) { return '<li><b>' + esc(c.id) + ' ' + esc(c.label) + '</b> · ' + esc(c.detail || '') + '</li>'; }).join('') +
         '</ul></details>';
@@ -409,67 +401,25 @@
     if (s.fixes && s.fixes.length) {
       h += '<details class="dclip"><summary>🛠 고친 항목 ' + s.fixes.length + '개</summary><ul class="sc-todo">' +
         s.fixes.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></details>';
-    } else if (s.tried) {
-      h += '<div class="small muted">고친 항목이 기록되지 않았습니다(보완본이 초안보다 낮아 초안 유지).</div>';
     }
+    h += '<details class="dclip"><summary>📊 항목별 점수 8개 (' + s.after + '/100)</summary><div class="diagrows">' + (s.items || []).map(function (p) {
+      var pct = Math.max(0, Math.min(100, Math.round(p.got / p.max * 100)));
+      return '<div class="drow"><div class="drh"><b>' + esc(p.label) + '</b>' +
+        (p.l ? '<span class="lpill">' + esc(p.l) + '</span>' : '') +
+        '<span class="dv">' + p.got + ' / ' + p.max + '</span></div>' +
+        '<div class="dbar' + (pct < 50 ? ' low' : '') + '"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="dnote">' + esc(p.note) + '</div></div>';
+    }).join('') + '</div></details>';
     return h + '</div>';
   }
 
-  function cardHtml(card, compact) {
+  function scoreRecordHtml(card) {
     var d = DEPT_BY[card.dept] || { icon: '🗂', name: card.dept };
     var stTag = { '대기': 'info', '보관': 'gold', '발행완료': 'ok', '폐기': 'bad' }[card.status] || 'info';
-    var viewDraft = !!(card.draft && state.cardView[card.id] === 'draft');
-    var bodySrc = viewDraft ? card.draft.body : card.body;
-    var titleSrc = viewDraft ? card.draft.title : card.title;
-    var body = bodySrc ? '<div class="card-body">' + (viewDraft ? '<div class="draftnote">📄 수정 전 초안 · ' + (card.score ? card.score.before : '') + '점</div>' : '') + md(bodySrc) + '</div>' : '';
-    var items = '';
-    if (card.items && card.items.length) {
-      items = '<div class="card-body" style="padding-top:0"><div class="items">' + card.items.map(function (it, i) {
-        var u = safeUrl(it.url);
-        return '<div class="item' + (it.dup ? ' dup' : '') + '">' +
-          '<div class="idx">' + (i + 1) + '</div>' + thumbHtml(card, it, i) + '<div class="it">' +
-          (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(it.title || u) + '</a>' : '<span>' + esc(it.title || '') + '</span>') +
-          '<div class="im">' + (it.meta || []).map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('<span aria-hidden="true">·</span>') +
-          (it.dup ? '<span class="badge warn">7일 내 중복</span>' : '') + '</div>' +
-          dlBtn(it) + '</div>' +
-          (it.action && !compact ? '<div class="act">' + it.action + '</div>' : '') +
-          '</div>';
-      }).join('') + '</div></div>';
-    }
-    var checks = '';
-    if (card.verify && card.verify.checks && card.verify.checks.length) {
-      checks = '<div class="card-body" style="padding-top:0"><details><summary>🔍 품질검증팀 검사 ' + card.verify.checks.length + '항목 — ' + esc(card.verify.summary || '') + '</summary>' +
-        '<ul class="checks">' + card.verify.checks.map(function (c) {
-          return '<li><span class="ci">' + (c.ok ? '✅' : '⚠️') + '</span><span><b>' + esc(c.id || '') + '</b> ' + esc(c.label || '') +
-            ' <span class="cd">— ' + esc(c.detail || '') + '</span></span></li>';
-        }).join('') + '</ul></details></div>';
-    }
-    var srcs = '';
-    if (card.sources && card.sources.length) {
-      srcs = '<div class="card-body" style="padding-top:0"><div class="srcs">📎 출처 ' + card.sources.length + '건' +
-        '<ol>' + card.sources.slice(0, 12).map(function (s) {
-          var u = safeUrl(s.url);
-          return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(s.title || u) + '</a>' : esc(s.title || '')) +
-            ' <span class="muted">' + esc([s.publisher, s.publishedDate].filter(Boolean).join(' · ')) + '</span></li>';
-        }).join('') + '</ol></div></div>';
-    }
-    var acts = compact ? '' :
-      '<div class="card-foot">' +
-      '<button type="button" class="btn sm" data-act="status" data-id="' + card.id + '" data-status="보관" title="결재함에 보관">⭐ 보관</button>' +
-      '<button type="button" class="btn sm" data-act="status" data-id="' + card.id + '" data-status="발행완료" title="발행까지 마쳤습니다">✅ 발행완료</button>' +
-      '<button type="button" class="btn sm bad" data-act="status" data-id="' + card.id + '" data-status="폐기" title="폐기">🗑 폐기</button>' +
-      '<button type="button" class="btn sm" data-act="studio" data-id="' + card.id + '" title="스튜디오 v2로 제목·본문·카테고리를 넘깁니다">✍️ 스튜디오 v2로 보내기</button>' +
-      '<span class="spacer"></span>' +
-      '<button type="button" class="btn sm ghost" data-act="like" data-id="' + card.id + '" aria-pressed="' + !!state.likes[card.id] + '">👍 좋아요' + (card.likes ? ' ' + card.likes : '') + '</button>' +
-      '<button type="button" class="btn sm ghost" data-act="retry" data-id="' + card.id + '">🔁 다시</button>' +
-      '</div>';
-    return '<article class="card' + (card.id === state.lastCardId ? ' new' : '') + '" id="card-' + card.id + '">' +
-      '<div class="card-head"><span class="ic" aria-hidden="true">' + d.icon + '</span><div class="tt">' +
-      '<h3>' + esc(titleSrc || '결과') + '</h3>' +
-      '<div class="meta"><span>' + esc(d.name) + '</span><span>' + esc(card.subtitle || '') + '</span>' +
-      '<span>' + esc(timeAgo(card.at)) + '</span>' +
+    return '<article class="card" id="rec-' + card.id + '"><div class="card-head"><span class="ic" aria-hidden="true">' + d.icon + '</span><div class="tt">' +
+      '<h3>' + esc(card.title || '') + '</h3><div class="meta"><span>' + esc(d.name) + '</span><span>' + esc(timeAgo(card.at)) + '</span>' +
       '<span class="badge ' + stTag + '">' + esc(card.status) + '</span>' + badgeOf(card) + '</div></div></div>' +
-      body + scorePanelHtml(card) + mediaHtml(card) + items + checks + srcs + acts + '</article>';
+      scorePanelHtml(card, true) + '</article>';
   }
 
   function cardsOf(dept) {
@@ -3327,8 +3277,8 @@
       return '<div class="mrule"><div class="id">' + (c.ok ? '✅' : '⚠️') + '</div><div class="tx"><b>' + esc(c.id) + '</b> ' + esc(c.label) +
         '<div class="src">' + esc(c.detail || '') + '</div></div></div>';
     }).join('') + '</div>' : '';
-    var hist = cards.length ? '<div class="sec-title">내 초안 채점·수정본 기록 <span class="hint">초안 ↔ 수정본을 카드에서 바로 비교합니다</span></div><div class="cards">' +
-      cards.slice(0, 8).map(function (c) { return cardHtml(c); }).join('') + '</div>'
+    var hist = cards.length ? '<div class="sec-title">내 초안 채점·수정본 기록 <span class="hint">초안↔수정본 비교는 미디어 기획팀·결재함 카드에서</span></div><div class="cards">' +
+      cards.slice(0, 8).map(function (c) { return scoreRecordHtml(c); }).join('') + '</div>'
       : '<div class="panel pad empty"><span class="big">🔍</span>아직 채점된 초안이 없습니다 — 미디어 기획팀에서 [▶ 실행]을 누르면 초안이 100점으로 채점되고, 85점 미만이면 수정본이 함께 나옵니다.</div>';
     return head + basis + list + hist;
   }
