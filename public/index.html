@@ -148,6 +148,9 @@
         max-width: 100%;
       }
     }
+    @media (min-width: 900px) and (max-width: 1100px) {
+      .srb-left, .srb-right { min-width: 0; max-width: 100%; }
+    }
 
     /* 1. 폴드8 외부액정 세로 화면 (Cover Portrait) */
     @media (max-width: 640px) {
@@ -157,20 +160,45 @@
         align-items: flex-start;
         gap: 6px;
       }
+      /* 12/5 — 가로 스크롤(overflow-x:auto)이 폰에서 좌우 끝을 잘라 보이게 해서 줄바꿈으로 바꾼다 */
       .srb-left {
+        display: block;
         width: 100%;
-        overflow-x: auto;
-        scrollbar-width: none;
+        max-width: 100%;
+        min-width: 0;
+        overflow: visible;
+        line-height: 1.5;
       }
-      .srb-left::-webkit-scrollbar { display: none; }
+      .srb-left > span:first-child { margin-right: 5px; vertical-align: middle; }
+      /* JS가 .srb-left 끝에 붙이는 검증 배지 — inline 이면 overflow:hidden 이 먹지 않아 오른쪽이 잘린다 */
+      .srb-left > .auto-validation-badge {
+        display: inline-block;
+        max-width: 100%;
+        margin: 2px 0 0;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        vertical-align: middle;
+      }
       .srb-right {
         width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        flex-wrap: wrap;
         justify-content: flex-start;
-        overflow-x: auto;
-        scrollbar-width: none;
+        row-gap: 4px;
+        overflow: visible;
         gap: 6px;
       }
-      .srb-right::-webkit-scrollbar { display: none; }
+      /* 긴 상태 문구는 잘리지 않고 줄바꿈으로 다 보이게 */
+      .srb-left > .srb-status-txt,
+      .srb-left > .srb-countdown-txt {
+        display: inline;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: keep-all;
+        line-height: 1.45;
+      }
       
       header {
         flex-direction: column;
@@ -225,29 +253,59 @@
       gap: 6px;
     }
     body.fold8-cover-portrait .srb-left {
+      display: block;
       width: 100%;
-      overflow-x: auto;
-      scrollbar-width: none;
+      max-width: 100%;
+      min-width: 0;
+      overflow: visible;
+      line-height: 1.5;
     }
-    body.fold8-cover-portrait .srb-left::-webkit-scrollbar { display: none; }
+    body.fold8-cover-portrait .srb-left > span:first-child { margin-right: 5px; vertical-align: middle; }
+    body.fold8-cover-portrait .srb-left > .auto-validation-badge {
+      display: inline-block;
+      max-width: 100%;
+      margin: 2px 0 0;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      vertical-align: middle;
+    }
     body.fold8-cover-portrait .srb-right {
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      flex-wrap: wrap;
       justify-content: flex-start;
-      overflow-x: auto;
-      scrollbar-width: none;
+      row-gap: 4px;
+      overflow: visible;
       gap: 6px;
     }
+    body.fold8-cover-portrait .srb-left > .srb-status-txt,
+    body.fold8-cover-portrait .srb-left > .srb-countdown-txt {
+      display: inline;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: keep-all;
+      line-height: 1.45;
+    }
     /* 400px 세로에서 배지·갱신 문구가 flex 축소로 세로로 눌려 헤더가 235px까지 커지던 문제(11/16)
-       — 줄이지 말고 가로 스크롤(.srb-right overflow-x:auto)로 흐르게 한다. */
+       — 12/5: 가로 스크롤이 폰에서 좌우 끝을 잘라 보이게 해서 줄바꿈으로 바꿨다. */
     body.fold8-cover-portrait #autoSyncBadge,
-    body.fold8-cover-portrait #lastSyncTxt,
     body.fold8-cover-portrait #spStat,
     body.fold8-cover-portrait #liveApiBadge {
       flex-shrink: 0;
       white-space: nowrap;
       min-width: 0;
     }
-    body.fold8-cover-portrait .srb-right::-webkit-scrollbar { display: none; }
+    /* 12/5 — '최근 갱신 …' 문구는 줄바꿈으로 다 보이게(가로 스크롤 대신) */
+    body.fold8-cover-portrait #lastSyncTxt {
+      flex-shrink: 1;
+      min-width: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: keep-all;
+      line-height: 1.4;
+    }
     body.fold8-cover-portrait header {
       flex-direction: column;
       align-items: flex-start;
