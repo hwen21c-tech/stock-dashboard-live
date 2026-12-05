@@ -495,7 +495,7 @@
     }
     var acts = compact ? '' :
       '<div class="card-foot">' +
-      (card.dept === 'content' && card.status === '대기' && !card.jobSent ? '<button type="button" class="btn sm primary" data-act="toVerify" data-id="' + card.id + '" title="이 초안을 품질검증팀이 고쳐 2차 수정본을 만듭니다">🔍 품질검증팀으로 검수·수정 넘기기</button>' : '') +
+      ((card.dept === 'content' || card.dept === 'sales') && card.status === '대기' && !card.jobSent ? '<button type="button" class="btn sm primary" data-act="toVerify" data-id="' + card.id + '" title="이 초안을 품질검증팀이 고쳐 2차 수정본을 만듭니다">🔍 품질검증팀으로 검수·수정 넘기기</button>' : '') +
       (card.dept === 'verify' ? '<button type="button" class="btn sm" data-act="studio" data-id="' + card.id + '" title="2차 수정본을 스튜디오 v2로">✍️ 최종본 스튜디오로</button>' : '') +
       '<button type="button" class="btn sm" data-act="status" data-id="' + card.id + '" data-status="보관" title="결재함에 보관">⭐ 보관</button>' +
       '<button type="button" class="btn sm" data-act="status" data-id="' + card.id + '" data-status="발행완료" title="발행까지 마쳤습니다">✅ 발행완료</button>' +
@@ -3854,7 +3854,7 @@
     var d = state.data || {}, v = d.verify || {}, checks = v.checks || [];
     var pass = checks.filter(function (c) { return c.ok; }).length;
     var vcards = state.cards.filter(function (c) { return c.dept === 'verify' && c.status !== '폐기'; });
-    var queue = state.cards.filter(function (c) { return c.dept === 'content' && c.raw && !c.jobSent && c.status === '대기'; });
+    var queue = state.cards.filter(function (c) { return (c.dept === 'content' || c.dept === 'sales') && c.raw && !c.jobSent && c.status === '대기'; });
     var cards = state.cards.filter(function (c) { return c.score && c.dept === 'verify' && c.status !== '폐기'; });
     var avg = cards.length ? Math.round(cards.reduce(function (a, c) { return a + c.score.after; }, 0) / cards.length) : 0;
     var good = cards.filter(function (c) { return c.score.after >= DIAG_LINE; }).length;
@@ -4733,7 +4733,7 @@
     analytics: function () { return analytics(); },
     errors: function () { return { fails: state.fails, groups: retryGroups(), hot429: has429() }; },
     failTest: function (dept, kind) { state.curDept = dept || 'content'; failAdd({ message: kind || 'HTTP 429 quota' }); state.curDept = ''; return nodeInfo(dept || 'content'); },
-    version: '2026-12-05.12',
+    version: '2026-12-05.13',
     mind: function () {
       var m = mindStore();
       return { who: m.who, coach: (m.coach.msgs || []).length, saju: (m.saju.msgs || []).length,
