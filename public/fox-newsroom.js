@@ -1790,6 +1790,11 @@
   ];
   var brState = { on: false, done: false, round: 1, rounds: 4, phase: 0, left: 0 };
 
+  function hhmm(iso) {
+    var d = new Date(iso);
+    if (!d || isNaN(d.getTime())) return '';
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
   function mindStore() {
     if (state.mind) return state.mind;
     var m = lsJson(LS.mind, null) || {};
@@ -1822,7 +1827,7 @@
         var meta = (m.src === 'AI' ? '🤖 AI 코치' : (m.src === '가이드' ? '🧭 가이드' : '🪶 규칙으로 다듬은 답'));
         h += '<div class="mh-row co"><div class="mh-av" aria-hidden="true">' + w.icon + '</div>' +
           '<div><div class="mh-b">' + esc(m.t) + '</div><div class="mh-meta">' + esc(meta) +
-          (m.at ? ' · ' + esc(String(m.at).slice(11, 16)) : '') + '</div></div></div>';
+          (m.at ? ' · ' + esc(hhmm(m.at)) : '') + '</div></div></div>';
       }
     });
     return h;
