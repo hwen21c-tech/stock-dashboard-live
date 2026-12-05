@@ -1,0 +1,8 @@
+name = "fox-live"
+main = "index.mjs"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[[services]]
+binding = "FOX_API"
+service = "fox-api"

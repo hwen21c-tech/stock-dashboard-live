@@ -1,0 +1,17 @@
+{
+  "name": "fox-api-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "sd_live Vercel API(정지 402)를 Cloudflare Workers 로 옮긴 워커 — fox-api(API) + fox-live(공개 오리진 프록시)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "deploy": "node build.mjs && wrangler deploy",
+    "deploy:proxy": "wrangler deploy -c proxy/wrangler.toml",
+    "secrets": "sh put-secrets.sh"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0",
+    "wrangler": "3.99.0"
+  }
+}

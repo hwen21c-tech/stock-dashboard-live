@@ -1,0 +1,345 @@
+'use strict';
+/* ============================================================================
+   ☁️ fox-api — Vercel(sd_live/api) 핸들러를 Cloudflare Workers 로 그대로 싣는 어댑터
+   ----------------------------------------------------------------------------
+   · 원본 코드는 sd_live/api/*.js (Vercel Node 함수, 증분 수정 없음) 를 esbuild 로
+     번들해 그대로 호출한다. 여기서는 (req,res) 인터페이스만 흉내 낸다.
+   · 라우팅은 vercel.json 의 rewrites 와 같은 규칙을 쓴다.
+   · CORS(ACAO *) 는 모든 응답에 붙이고, GET 응답은 Cache API 로 s-maxage 만큼
+     엣지 캐시한다(무료 10ms CPU 보호 + KIS 호출 절감).
+   ========================================================================== */
+
+const stockLive = require('../../api/stock-live.js');
+const stockChart = require('../../api/stock-chart.js');
+const tabsLive = require('../../api/tabs-live.js');
+const stockTrend = require('../../api/stock-trend.js');
+const indexChart = require('../../api/index-chart.js');
+const dartLive = require('../../api/dart-live.js');
+const econCalendar = require('../../api/econ-calendar.js');
+const macroLive = require('../../api/macro-live.js');
+const liveBriefing = require('../../api/live-briefing.js');
+const contentAi = require('../../api/content-ai.js');
+const ttsApi = require('../../api/tts.js');
+const picksSearch = require('../../api/picks-search.js');
+
+const pick = (m) => (m && typeof m === 'object' && typeof m.default === 'function' ? m.default : m);
+
+const HANDLERS = {
+  'stock-live': pick(stockLive),
+  'stock-chart': pick(stockChart),
+  'tabs-live': pick(tabsLive),
+  'stock-trend': pick(stockTrend),
+  'index-chart': pick(indexChart),
+  'dart-live': pick(dartLive),
+  'econ-calendar': pick(econCalendar),
+  'macro-live': pick(macroLive),
+  breadth: pick(macroLive),
+  'live-briefing': pick(liveBriefing),
+  'content-ai': pick(contentAi),
+  'company-task': pick(contentAi),
+  'youtube-search': pick(contentAi),
+  tts: pick(ttsApi),
+  'picks-search': pick(picksSearch),
+};
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, xi-api-key',
+  'Access-Control-Max-Age': '86400',
+};
+
+function withCors(res) {
+  const headers = new Headers(res.headers);
+  for (const k of Object.keys(CORS)) headers.set(k, CORS[k]);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
+/* ------------------------------- 요청 어댑터 ------------------------------- */
+class Req {
+  constructor(request, url, body) {
+    this.method = request.method;
+    this.url = url.pathname + url.search;
+    this.headers = {};
+    for (const [k, v] of request.headers) this.headers[k.toLowerCase()] = v;
+    this.headers.host = url.host;
+    this.body = undefined;
+    this.query = {};
+    for (const [k, v] of url.searchParams) this.query[k] = v;
+    this._body = body || new Uint8Array(0);
+    this.socket = { remoteAddress: request.headers.get('cf-connecting-ip') || '' };
+  }
+  destroy() {}
+  on() {
+    return this;
+  }
+  once() {
+    return this;
+  }
+  resume() {}
+  async *[Symbol.asyncIterator]() {
+    const b = this._body;
+    if (!b || !b.length) return;
+    const CHUNK = 64 * 1024;
+    for (let i = 0; i < b.length; i += CHUNK) yield b.subarray(i, Math.min(i + CHUNK, b.length));
+  }
+}
+
+class Res {
+  constructor() {
+    this.statusCode = 200;
+    this.headersSent = false;
+    this._headers = new Map();
+    this._body = [];
+    this._ended = false;
+  }
+  setHeader(k, v) {
+    this._headers.set(String(k).toLowerCase(), { k: String(k), v: v === undefined || v === null ? '' : String(v) });
+  }
+  getHeader(k) {
+    const e = this._headers.get(String(k).toLowerCase());
+    return e ? e.v : undefined;
+  }
+  removeHeader(k) {
+    this._headers.delete(String(k).toLowerCase());
+  }
+  writeHead(code, headers) {
+    this.statusCode = code;
+    if (headers) for (const k of Object.keys(headers)) this.setHeader(k, headers[k]);
+    return this;
+  }
+  write(chunk) {
+    if (chunk !== undefined && chunk !== null) this._body.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
+    return true;
+  }
+  end(chunk) {
+    if (chunk !== undefined && chunk !== null) this.write(chunk);
+    this._ended = true;
+    this.headersSent = true;
+    return this;
+  }
+  on() {
+    return this;
+  }
+  once() {
+    return this;
+  }
+  flushHeaders() {}
+  toResponse() {
+    const headers = new Headers();
+    let contentType = '';
+    for (const { k, v } of this._headers.values()) {
+      headers.set(k, v);
+      if (k.toLowerCase() === 'content-type') contentType = v;
+    }
+    if (!headers.has('access-control-allow-origin')) {
+      for (const k of Object.keys(CORS)) headers.set(k, CORS[k]);
+    }
+    const parts = this._body;
+    let body;
+    if (!parts.length) body = new Uint8Array(0);
+    else if (parts.length === 1) body = parts[0];
+    else body = Buffer.concat(parts);
+    if (body && body.length && !contentType) headers.set('Content-Type', 'application/json; charset=utf-8');
+    return new Response(body && body.length ? body : null, { status: this.statusCode || 200, headers });
+  }
+}
+
+/* -------------------------------- 캐시 ---------------------------------- */
+function cacheSeconds(res) {
+  const cc = res.headers.get('cache-control') || '';
+  if (/no-store|no-cache|private/i.test(cc)) return 0;
+  const m = cc.match(/s-maxage=(\d+)/) || cc.match(/max-age=(\d+)/);
+  if (!m) return 0;
+  const n = Number(m[1]);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+const CACHE_ORIGIN = 'https://fox-api.hwen21c.workers.dev';
+/* Workers 는 자기 스크립트 호스트를 fetch 하면 error 1042 로 막힌다.
+   원본 코드 곳곳이 '자기 호스트'의 /api·/data 를 다시 부르므로,
+   공개 오리진을 fox-live 프록시로 바꿔 내려 준다(프록시가 /api→이 워커, /data→Pages). */
+const DEFAULT_PUBLIC_HOST = 'fox-live.hwen21c.workers.dev';
+
+function cacheKeyFor(url) {
+  const u = new URL(url.href);
+  u.hash = '';
+  return new Request(CACHE_ORIGIN + u.pathname + u.search, { method: 'GET' });
+}
+
+/* 내부 self-fetch 브리지 — workers.dev 의 다른 워커는 공개 fetch 로 부를 수 없다(1042).
+   원본 코드의 fetch('https://<공개호스트>/...') 를 서비스 바인딩으로 돌려준다. */
+function installFetchBridge(env) {
+  if (globalThis.__FOX_BRIDGE__ || !env || !env.FOX_PUBLIC) return;
+  const host = env.FOX_PUBLIC_HOST || DEFAULT_PUBLIC_HOST;
+  const orig = globalThis.fetch;
+  globalThis.__FOX_BRIDGE__ = true;
+  globalThis.fetch = function (input, init) {
+    try {
+      const u = typeof input === 'string' ? input : (input && input.url) || '';
+      if (u.indexOf('https://' + host + '/') === 0) {
+        return env.FOX_PUBLIC.fetch(new Request(u, init));
+      }
+    } catch (e) { /* 아래 원래 fetch 로 진행 */ }
+    return orig(input, init);
+  };
+}
+
+async function handle(request, env, ctx) {
+  installFetchBridge(env);
+  const url = new URL(request.url);
+
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CORS });
+  }
+
+  /* /data/* · /audio/* — Vercel 이 같이 서빙하던 정적 파일.
+     API 코드가 자기 호스트의 /data/flow_timeline_today.json 을 읽으므로(수급 타임라인),
+     워커에서 GitHub Pages / 공개 저장소 raw 로 프록시해 같은 경로를 유지한다. */
+  const staticMatch = url.pathname.match(/^\/(data|audio)\/(.+)$/);
+  if (staticMatch && request.method === 'GET') {
+    const kind = staticMatch[1];
+    const rest = staticMatch[2];
+    if (rest.includes('..')) return new Response('bad path', { status: 400, headers: CORS });
+    const dataSources = [
+      'https://hwen21c-tech.github.io/stock-dashboard/data/' + rest,
+      'https://raw.githubusercontent.com/hwen21c-tech/stock-dashboard-live/main/public/data/' + rest,
+    ];
+    const upstreamList = kind === 'data' ? dataSources
+      : ['https://raw.githubusercontent.com/hwen21c-tech/stock-dashboard-live/main/public/audio/' + rest];
+    const ck = new Request(CACHE_ORIGIN + url.pathname + url.search);
+    const hit = await caches.default.match(ck);
+    if (hit) return withCors(new Response(hit.body, { status: hit.status, headers: hit.headers }));
+    try {
+      let up = null;
+      for (const u of upstreamList) {
+        const r = await fetch(u, { cf: { cacheTtl: 60, cacheEverything: true } });
+        if (r.ok || r.status !== 404) { up = r; break; }
+      }
+      if (!up) up = new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+      const ttl = kind === 'data' ? 60 : 600;
+      const headers = new Headers(up.headers);
+      headers.set('Cache-Control', 'public, max-age=' + ttl);
+      headers.delete('set-cookie');
+      const body = await up.arrayBuffer();
+      const out = new Response(body, { status: up.status, headers });
+      if (up.ok) ctx.waitUntil(caches.default.put(ck, new Response(body, { status: 200, headers })).catch(() => {}));
+      return withCors(out);
+    } catch (e) {
+      return new Response(JSON.stringify({ ok: false, reason: 'static_proxy_failed', error: String((e && e.message) || e) }), {
+        status: 502,
+        headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS },
+      });
+    }
+  }
+
+  if (url.pathname === '/' || url.pathname === '/api/health' || url.pathname === '/health') {
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        service: 'fox-api',
+        runtime: 'cloudflare-workers',
+        time: new Date().toISOString(),
+        routes: Object.keys(HANDLERS),
+        keys: {
+          gemini: !!(env.GEMINI_API_KEY || '').trim(),
+          kis: !!(env.KIS_APP_KEY || '').trim(),
+          supabase: !!(env.SUPABASE_URL || '').trim(),
+          dart: !!(env.DART_API_KEY || '').trim(),
+          naver: !!(env.NAVER_CLIENT_ID || '').trim(),
+          pixabay: !!(env.PIXABAY_API_KEY || '').trim(),
+          elevenlabs: !!(env.ELEVENLABS_API_KEY || '').trim(),
+          telegram: !!(env.TELEGRAM_BOT_TOKEN || '').trim(),
+          google_bridge: !!(env.GOOGLE_BRIDGE_URL || '').trim(),
+        },
+      }, null, 1),
+      { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS } },
+    );
+  }
+
+  const m = url.pathname.match(/^\/api\/([A-Za-z0-9_-]+)\/?$/);
+  if (!m) {
+    return new Response(JSON.stringify({ ok: false, reason: 'not_found', path: url.pathname }), {
+      status: 404,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS },
+    });
+  }
+  const name = m[1];
+  const fn = HANDLERS[name];
+  if (!fn) {
+    return new Response(JSON.stringify({ ok: false, reason: 'not_found', path: url.pathname }), {
+      status: 404,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS },
+    });
+  }
+
+  /* GET 은 엣지 캐시 먼저 (?fresh=1 은 통과) */
+  const fresh = url.searchParams.has('fresh');
+  const cacheable = request.method === 'GET' && !fresh;
+  const cache = caches.default;
+  const key = cacheable ? cacheKeyFor(url) : null;
+  if (cacheable) {
+    const hit = await cache.match(key);
+    if (hit) {
+      const h = new Headers(hit.headers);
+      h.set('X-Fox-Cache', 'hit');
+      for (const k of Object.keys(CORS)) h.set(k, CORS[k]);
+      return new Response(hit.body, { status: hit.status, headers: h });
+    }
+  }
+
+  let body = null;
+  const method = request.method;
+  if (method !== 'GET' && method !== 'HEAD') {
+    const ab = await request.arrayBuffer();
+    body = new Uint8Array(ab || new ArrayBuffer(0));
+  }
+
+  const req = new Req(request, url, body);
+  const publicHost = env.FOX_PUBLIC_HOST || DEFAULT_PUBLIC_HOST;
+  req.headers.host = publicHost;
+  req.headers['x-forwarded-host'] = publicHost;
+  req.headers['x-forwarded-proto'] = 'https';
+  const res = new Res();
+
+  try {
+    /* company-task · youtube-search 는 Vercel rewrite 처럼 mode 를 붙여 넘긴다 */
+    if (name === 'company-task' && !url.searchParams.has('mode')) {
+      req.url = '/api/content-ai?mode=company-task' + (url.search ? '&' + url.search.slice(1) : '');
+    } else if (name === 'youtube-search' && !url.searchParams.has('mode')) {
+      req.url = '/api/content-ai?mode=youtube-search' + (url.search ? '&' + url.search.slice(1) : '');
+    } else if (name === 'breadth' && !url.searchParams.has('mode')) {
+      req.url = '/api/macro-live?mode=breadth' + (url.search ? '&' + url.search.slice(1) : '');
+    }
+    await fn(req, res);
+  } catch (err) {
+    if (!res.headersSent) {
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.end(JSON.stringify({
+        ok: false,
+        reason: 'worker_internal_error',
+        message: '워커에서 응답을 만들지 못했습니다.',
+        error: String((err && err.message) || err).slice(0, 200),
+      }));
+    }
+  }
+
+  const response = res.toResponse();
+  const ttl = cacheSeconds(response);
+  if (cacheable && ttl > 0 && response.status === 200) {
+    const h = new Headers(response.headers);
+    h.set('Cache-Control', 'public, max-age=' + ttl);
+    h.delete('CDN-Cache-Control');
+    h.delete('Vercel-CDN-Cache-Control');
+    const copy = new Response(response.clone().body, { status: 200, headers: h });
+    ctx.waitUntil(cache.put(key, copy).catch(() => {}));
+  }
+  const outHeaders = new Headers(response.headers);
+  outHeaders.set('X-Fox-Cache', cacheable ? 'miss' : 'skip');
+  return new Response(response.body, { status: response.status, headers: outHeaders });
+}
+
+module.exports = { fetch: handle };
+module.exports.__handlers = HANDLERS;
