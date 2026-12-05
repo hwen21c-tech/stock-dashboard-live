@@ -1,5 +1,5 @@
 /* 🏭 폭스 뉴스룸 (FOX NEWSROOM) — 정형 4단계 파이프라인
-   비서부 · 경제부 · 테크교육팀 · 리서치부 · 딥리서치부 · 콘텐츠부(+검증부) · 결재함 · 매뉴얼
+   인사팀 · 금융분석팀 · 인재개발팀 · 트렌드 조사팀 · 심층 분석팀 · 미디어 기획팀(+품질검증팀) · 결재함 · 매뉴얼
    · 자료: ./data/newsroom_latest.json (1시간 순번 파이프라인이 만든 실측)
    · 즉시 실행: ⚙️에 저장한 사용자 Gemini 키(localStorage['nr.gemini_key'])로 브라우저에서 직접 호출
    · 키가 없어도 이미 축적된 실측으로 결재·보관·폐기·스튜디오 전송까지 100% 동작
@@ -11,7 +11,7 @@
     cards: 'nr.v1.cards', manuals: 'nr.v1.manuals', likes: 'nr.v1.likes', theme: 'nr.theme',
     tab: 'nr.v1.tab', key: 'nr.gemini_key', model: 'nr.v1.model', sel: 'nr.v1.sel',
     deepSel: 'nr.v1.deepsel', topic: 'nr.v1.topic', form: 'nr.v1.form',
-    fail: 'nr.v1.fail', saju: 'nr.v1.saju', sajuQ: 'nr.v1.sajuq', kw: 'nr.v1.kw'
+    fail: 'nr.v1.fail', saju: 'nr.v1.saju', sajuQ: 'nr.v1.sajuq', kw: 'nr.v1.kw', mind: 'nr.v1.mind'
   };
   /* 🔎 선택 키워드 실측 수집 프록시 — Cloudflare Worker (기사: Google 뉴스 RSS · 블로그: 네이버 검색) */
   var NR_API = 'https://fox-newsroom-search.hwen21c.workers.dev';
@@ -20,19 +20,20 @@
   var SB = { url: 'https://hiruybkapzuhjrzjoyik.supabase.co', key: 'sb_publishable_e5JJbvCPDhY91uXaUEVNVA_8Byv_gI8', table: 'family_sync', code: 'work_dashboard_v3' };
 
   var DEPTS = [
-    { k: 'secretary', icon: '📋', name: '비서부' },
-    { k: 'economy', icon: '📈', name: '경제부' },
-    { k: 'tech', icon: '🧪', name: '테크·교육팀' },
-    { k: 'research', icon: '🔎', name: '리서치부' },
-    { k: 'deep', icon: '🔬', name: '딥리서치부' },
-    { k: 'content', icon: '✍️', name: '콘텐츠부' },
-    { k: 'verify', icon: '🔍', name: '검증부' },
+    { k: 'secretary', icon: '📋', name: '인사팀' },
+    { k: 'economy', icon: '📈', name: '금융분석팀' },
+    { k: 'tech', icon: '🧪', name: '인재개발팀' },
+    { k: 'research', icon: '🔎', name: '트렌드 조사팀' },
+    { k: 'deep', icon: '🔬', name: '심층 분석팀' },
+    { k: 'content', icon: '✍️', name: '미디어 기획팀' },
+    { k: 'verify', icon: '🔍', name: '품질검증팀' },
+    { k: 'mind', icon: '💚', name: '마음건강센터' },
     { k: 'inbox', icon: '🗂', name: '결재함' },
     { k: 'manual', icon: '📒', name: '매뉴얼' }
   ];
   /* 🗺️ 파이프라인 맵 노드 — 왼쪽(지시·수집) / 오른쪽(생산·검수·결재) */
-  var MAP_L = [{ k: 'secretary', icon: '📋', name: '비서부' }, { k: 'economy', icon: '📈', name: '경제부' }, { k: 'tech', icon: '🧪', name: '테크·교육' }];
-  var MAP_R = [{ k: 'research', icon: '🔎', name: '리서치부' }, { k: 'deep', icon: '🔬', name: '딥리서치부' }, { k: 'content', icon: '✍️', name: '콘텐츠부' }, { k: 'verify', icon: '🔍', name: '검증부' }, { k: 'inbox', icon: '🗂', name: '결재함' }];
+  var MAP_L = [{ k: 'secretary', icon: '📋', name: '인사팀' }, { k: 'economy', icon: '📈', name: '금융분석팀' }, { k: 'tech', icon: '🧪', name: '인재개발팀' }];
+  var MAP_R = [{ k: 'research', icon: '🔎', name: '트렌드 조사팀' }, { k: 'deep', icon: '🔬', name: '심층 분석팀' }, { k: 'content', icon: '✍️', name: '미디어 기획팀' }, { k: 'verify', icon: '🔍', name: '품질검증팀' }, { k: 'mind', icon: '💚', name: '마음건강센터' }, { k: 'inbox', icon: '🗂', name: '결재함' }];
   var DEPT_BY = {}; DEPTS.forEach(function (d) { DEPT_BY[d.k] = d; });
   var TOPIC_DEPT = { secretary: 'secretary', economy: 'economy', tech: 'tech', research: 'research', deep: 'deep', content: 'content' };
 
@@ -47,7 +48,7 @@
     data: null, tab: 'secretary', busy: false, cards: [], manuals: null, likes: {},
     theme: 'dark', sel: {}, deepSel: null, topic: null, lastRun: {}, model: 'gemini-3.5-flash',
     dataError: '', loading: true, runMsg: '', runBusy: false, revuQ: '', shopQ: '', lastCardId: '', kw: {},
-    activity: {}, activityDone: {}, fails: [], saju: null, curDept: ''
+    activity: {}, activityDone: {}, fails: [], saju: null, curDept: '', mind: null
   };
 
   /* ────────────────────────── 유틸 ────────────────────────── */
@@ -147,6 +148,7 @@
     state.topic = lsJson(LS.topic, null);
     state.manuals = normalizeManuals(lsJson(LS.manuals, null));
     state.kw = lsJson(LS.kw, {}) || {};
+    state.mind = null;   /* 💚 마음건강센터 대화는 처음 쓸 때 LS 에서 읽는다 */
   }
   function normalizeManuals(m) {
     m = m && typeof m === 'object' ? m : {};
@@ -270,17 +272,18 @@
       items = '<div class="card-body" style="padding-top:0"><div class="items">' + card.items.map(function (it, i) {
         var u = safeUrl(it.url);
         return '<div class="item' + (it.dup ? ' dup' : '') + '">' +
-          '<div class="idx">' + (i + 1) + '</div><div class="it">' +
+          '<div class="idx">' + (i + 1) + '</div>' + thumbHtml(card, it, i) + '<div class="it">' +
           (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(it.title || u) + '</a>' : '<span>' + esc(it.title || '') + '</span>') +
           '<div class="im">' + (it.meta || []).map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('<span aria-hidden="true">·</span>') +
-          (it.dup ? '<span class="badge warn">7일 내 중복</span>' : '') + '</div></div>' +
+          (it.dup ? '<span class="badge warn">7일 내 중복</span>' : '') + '</div>' +
+          dlBtn(it) + '</div>' +
           (it.action && !compact ? '<div class="act">' + it.action + '</div>' : '') +
           '</div>';
       }).join('') + '</div></div>';
     }
     var checks = '';
     if (card.verify && card.verify.checks && card.verify.checks.length) {
-      checks = '<div class="card-body" style="padding-top:0"><details><summary>🔍 검증부 검사 ' + card.verify.checks.length + '항목 — ' + esc(card.verify.summary || '') + '</summary>' +
+      checks = '<div class="card-body" style="padding-top:0"><details><summary>🔍 품질검증팀 검사 ' + card.verify.checks.length + '항목 — ' + esc(card.verify.summary || '') + '</summary>' +
         '<ul class="checks">' + card.verify.checks.map(function (c) {
           return '<li><span class="ci">' + (c.ok ? '✅' : '⚠️') + '</span><span><b>' + esc(c.id || '') + '</b> ' + esc(c.label || '') +
             ' <span class="cd">— ' + esc(c.detail || '') + '</span></span></li>';
@@ -311,7 +314,7 @@
       '<div class="meta"><span>' + esc(d.name) + '</span><span>' + esc(card.subtitle || '') + '</span>' +
       '<span>' + esc(timeAgo(card.at)) + '</span>' +
       '<span class="badge ' + stTag + '">' + esc(card.status) + '</span>' + badgeOf(card) + '</div></div></div>' +
-      body + items + checks + srcs + acts + '</article>';
+      body + mediaHtml(card) + items + checks + srcs + acts + '</article>';
   }
 
   function cardsOf(dept) {
@@ -397,7 +400,7 @@
     return '<div class="banner"><span aria-hidden="true">🔑</span><div>Gemini 키가 없습니다 — <b>축적된 실측 자료</b>로 실행합니다. 즉시 새로 쓰려면 <button type="button" class="btn sm" data-act="settings">⚙️ 설정</button>에서 키를 넣어 주세요.</div></div>';
   }
 
-  /* ────────────────────────── 비서부 ────────────────────────── */
+  /* ────────────────────────── 인사팀 ────────────────────────── */
   function viewSecretary() {
     var d = state.data || {}, s = d.secretary || {};
     var cur = sel('secretary', 'cat', 'work');
@@ -423,7 +426,7 @@
 
   function runSecretary(cat) {
     var d = state.data || {}, s = d.secretary || {};
-    state.runBusy = true; state.runMsg = '비서부 실행 중…'; render();
+    state.runBusy = true; state.runMsg = '인사팀 실행 중…'; render();
     var fin = function (c) { state.runBusy = false; state.runMsg = ''; state.lastRun.secretary = { cat: cat }; mkCard(c); };
 
     if (cat === 'personal') {
@@ -491,7 +494,7 @@
     });
   }
 
-  /* ────────────────────────── 경제부 ────────────────────────── */
+  /* ────────────────────────── 금융분석팀 ────────────────────────── */
   function viewEconomy() {
     var cats = [{ k: 'all', label: '통합', icon: '🧾' }, { k: 'market', label: '시황', icon: '📊' }, { k: 'theme', label: '주도테마', icon: '🔥' }, { k: 'flow', label: '수급', icon: '💧' }];
     var forms = [FORMS.sum, FORMS.blog, FORMS.shorts].map(function (f) { return { k: f.key, label: f.label, icon: f.icon }; });
@@ -540,7 +543,7 @@
 
   function runEconomy(cat, form) {
     var eco = (state.data || {}).economy || {};
-    state.runBusy = true; state.runMsg = '경제부 실행 중…'; render();
+    state.runBusy = true; state.runMsg = '금융분석팀 실행 중…'; render();
     var base = economyText(eco, cat);
     var title = { all: '증시 통합', market: '시황', theme: '주도테마', flow: '수급' }[cat] || '증시';
     var sources = (eco.sources || []).map(function (s) { return { title: s, publisher: '관제탑 실측', url: '' }; });
@@ -551,7 +554,7 @@
       if (form !== 'sum' && !localStorage.getItem(LS.key)) toast('Gemini 키가 없어 실측 정리로 실행했습니다 (⚙️에서 키를 넣으면 초안까지)');
       return;
     }
-    var prompt = '너는 폭스 뉴스룸 경제부 기자다. 아래 관제탑 실측만 근거로 ' + (form === 'blog' ? '블로그 초안(1200~2000자, 소제목 3개, 표 1개)' : '쇼츠 대본(6컷, 자막+나레이션, 45~70초)') + '을 써라.\n' +
+    var prompt = '너는 폭스 뉴스룸 금융분석팀 기자다. 아래 관제탑 실측만 근거로 ' + (form === 'blog' ? '블로그 초안(1200~2000자, 소제목 3개, 표 1개)' : '쇼츠 대본(6컷, 자막+나레이션, 45~70초)') + '을 써라.\n' +
       '규칙: 자료에 없는 수치·종목·사건 금지, 단정·매수권유 금지, 초보자 눈높이, 결론 먼저, 각 사실에 근거 표시.\n' +
       manualBlock('economy') +
       '\n[실측]\n' + base + '\n\nJSON만 출력: {"title":"","body":"","scenes":[{"t":"","sub":"","narr":""}]}';
@@ -568,7 +571,7 @@
     });
   }
 
-  /* ────────────────────────── 테크·교육팀 ────────────────────────── */
+  /* ────────────────────────── 인재개발팀 ────────────────────────── */
   function viewTech() {
     var t = (state.data || {}).tech || {};
     var cats = [{ k: 'trend', label: 'AI·기술 트렌드', icon: '🤖' }, { k: 'idea', label: '교육게임 아이디어', icon: '🎲' }, { k: 'plan', label: '학습 앱 기획안', icon: '🧩' }];
@@ -594,7 +597,7 @@
     var kw = kwInputOf('tech'), mode = modeOf('tech');
     var catKey = LIVE_CAT[cat] || 'tech_trend';
     var games = ((t.plan || {}).games) || [];
-    state.runBusy = true; state.runMsg = (kw ? '「' + kw + '」 ' + modeCount(mode) + ' 수집 중…' : '테크·교육팀 수집 중…'); render();
+    state.runBusy = true; state.runMsg = (kw ? '「' + kw + '」 ' + modeCount(mode) + ' 수집 중…' : '인재개발팀 수집 중…'); render();
     liveSearch(catKey, kw, mode).then(function (live) {
       var news = (live && live.news) || [], blogs = (live && live.blogs) || [];
       var liveOk = !!(news.length || blogs.length);
@@ -636,7 +639,7 @@
       if (!localStorage.getItem(LS.key)) {
         return doIt('🧩 학습 앱 기획안 — ' + games.length + '종', '**아이들 학습 앱(포켓몬 언어유치원·기초산수)에 붙일 미니게임 기획안입니다.**' + (kw ? ' (주제: ' + kw + ')' : '') + '\n\n' + planBody + '\n\n> 이 기획안은 축적된 실측·아이디어 카드로 만들었습니다. Gemini 키를 넣으면 오늘 트렌드에 맞춰 다시 씁니다.', '규칙엔진', 'gold');
       }
-      var prompt = '너는 폭스 뉴스룸 테크·교육팀이다. 아래 실측 자료만 근거로, 아이들(초등 8세·유아 6세) 학습 앱에 붙일 미니게임 기획안 3개를 써라.\n' +
+      var prompt = '너는 폭스 뉴스룸 인재개발팀이다. 아래 실측 자료만 근거로, 아이들(초등 8세·유아 6세) 학습 앱에 붙일 미니게임 기획안 3개를 써라.\n' +
         (kw ? '이번 주제(키워드): ' + kw + '\n' : '') +
         '기존 앱: 포켓몬 언어유치원(한글·영어·일본어 낱말), 포켓몬 기초산수(수 세기·비교·덧셈).\n' +
         '규칙: 자료에 없는 수치·연구 금지, 아이가 혼자 할 수 있는 3분 이내 게임, 부모 PIN·1인 5판 제한 고려, 부드러운 권고형.\n' + manualBlock('tech') +
@@ -652,7 +655,7 @@
     });
   }
 
-  /* ────────────────────────── 리서치부 ────────────────────────── */
+  /* ────────────────────────── 트렌드 조사팀 ────────────────────────── */
   var REQ = [{ k: 'revu', label: '체험단 필터', icon: '🎁' }, { k: 'shop', label: '쇼핑 커넥트', icon: '🛍️' }, { k: 'review', label: '리뷰 작성', icon: '✍️' }, { k: 'deals', label: '맞춤 특가', icon: '🏷️' }];
 
   function viewResearch() {
@@ -805,7 +808,7 @@
       var mark = function (x) { x.dup = !!ph.urls[x.url]; return x; };
       news = news.map(mark); blogs = blogs.map(mark);
       var dup = news.concat(blogs).filter(function (x) { return x.dup; }).length;
-      var deepKw = kw || label;   /* 결재 → 딥리서치에 넘길 검색 주제 */
+      var deepKw = kw || label;   /* 결재 → 심층 분석에 넘길 검색 주제 */
 
       state.runBusy = false; state.runMsg = '';
       state.lastRun.research = { cat: 't:' + key, days: days, kw: kw, mode: mode };
@@ -813,14 +816,15 @@
         '\n\n- 수집: ' + src + (liveOk && live.at ? ' · ' + live.at : '') + ' · ' + modeLabel(mode) + (liveOk ? '' : ' · 대체 수집') +
         (notes.length ? '\n- ' + notes.join('\n- ') : '') +
         (dup ? '\n- 이미 다룬 링크 ' + dup + '건은 흐리게 표시했습니다.' : '') +
-        '\n\n기사·블로그 모두 「⭐ 결재」를 누르면 그 제목·주제로 딥리서치가 이어집니다.' +
+        '\n\n기사·블로그 모두 「⭐ 결재」를 누르면 그 제목·주제로 심층 분석으로 이어집니다.' +
         (news.some(function (x) { return x._stored; }) ? '\n- 📦 표시는 축적 실측(1시간 파이프라인)에서 채운 기사입니다.' : '') +
         '\n\n> 왜 링크를 그대로 두나: 제목만 보고 고르면 원문 링크·언론사·발행일을 직접 확인할 수 있습니다.';
-      mkCard({
+      var rc = mkCard({
         dept: 'research',
         title: '🔎 ' + label + (kw ? ' · ' + kw : '') + ' — 기사 ' + news.length + ' + 블로그 ' + blogs.length,
         subtitle: (liveOk ? '실측 ' + (live.at || '') : '축적 실측') + ' · ' + modeLabel(mode),
         body: body, badge: liveOk ? '실측' : '축적', badgeTone: liveOk ? 'ok' : 'gold',
+        imgKind: (key === 'stockbooks' || key === 'books') ? 'book' : '',
         items: news.map(function (x) {
           return { title: x.title, url: x.url, meta: [x._stored ? '📦' : '📰', x.publisher, mmdd(x.publishedDate), ageText(x.ageDays), x.dup ? '7일 내 다룸' : ''].filter(Boolean),
             dup: x.dup, action: approveBtn(x, deepKw) };
@@ -830,9 +834,12 @@
         })),
         sources: []
       });
+      if (key === 'stockbooks' || key === 'books') {
+        attachImages(rc.id, 'book', kw || (key === 'stockbooks' ? '주식 투자 기법' : '신간 도서'));
+      }
     });
   }
-  /* 기사·블로그 공통 ⭐ 결재 — 그 제목/주제로 딥리서치 릴레이 (원문 링크는 제목에 걸려 있다) */
+  /* 기사·블로그 공통 ⭐ 결재 — 그 제목/주제로 심층 분석 릴레이 (원문 링크는 제목에 걸려 있다) */
   function approveBtn(x, label) {
     return '<button type="button" class="btn sm" data-act="approve" data-url="' + esc(x.url || '') + '" data-kw="' + esc(label) + '" data-title="' + esc(x.title || '') + '">⭐ 결재</button>';
   }
@@ -881,13 +888,20 @@
     fetch('./data/hot-items-latest.json', { cache: 'no-store' }).then(function (x) { return x.ok ? x.json() : null; }).catch(function () { return null; }).then(function (hot) {
       var rows = [];
       var hItems = (hot && (hot.items || hot.products)) || [];
-      hItems.slice(0, 6).forEach(function (p) { rows.push({ title: p.title || p.name || '', url: p.url || p.link || '', meta: ['핫템', p.price ? p.price + '원' : '', p.source || ''].filter(Boolean) }); });
-      deals.forEach(function (x) { rows.push({ title: x.title, url: x.url, meta: ['특가', x.price ? x.price + '원' : '', x.place || '', x.source || ''].filter(Boolean) }); });
-      mkCard({
-        dept: 'research', title: '🛍️ 쇼핑 커넥트 — ' + (q || '오늘 핫템'), subtitle: rows.length + '개 후보',
-        body: '**쿠팡·핫템·특가 실측에서 모은 후보입니다.**\n\n- 키워드: ' + (q || '전체') + '\n- 가격·판매처는 수집 시점 값입니다 — 결제 전에 다시 확인하세요.\n- 왜 실측만 쓰나: 시세를 지어내면 비교가 무의미해집니다.',
-        badge: '실측', badgeTone: 'ok', items: rows
+      hItems.slice(0, 6).forEach(function (p) {
+        var nm = p.title || p.name || '';
+        var img = p.img || p.image || p.thumbnail || '';
+        rows.push({ title: nm, url: p.url || p.link || (p.links && p.links.naver) || '', meta: ['핫템', p.price ? p.price + '원' : '', p.store || p.source || ''].filter(Boolean),
+          img: /^https?:\/\//.test(String(img)) ? String(img) : '', imgTitle: nm });
       });
+      deals.forEach(function (x) { rows.push({ title: x.title, url: x.url, meta: ['특가', x.price ? x.price + '원' : '', x.place || '', x.source || ''].filter(Boolean),
+        img: /^https?:\/\//.test(String(x.img || x.image || '')) ? String(x.img || x.image) : '', imgTitle: x.title }); });
+      var sc = mkCard({
+        dept: 'research', title: '🛍️ 쇼핑 커넥트 — ' + (q || '오늘 핫템'), subtitle: rows.length + '개 후보',
+        body: '**쿠팡·핫템·특가 실측에서 모은 후보입니다.**\n\n- 키워드: ' + (q || '전체') + '\n- 가격·판매처는 수집 시점 값입니다 — 결제 전에 다시 확인하세요.\n- 이미지 저장 버튼은 판매처가 제공한 실상품 썸네일을 내려받습니다(출처를 밝혀 주세요).\n- 왜 실측만 쓰나: 시세를 지어내면 비교가 무의미해집니다.',
+        badge: '실측', badgeTone: 'ok', items: rows, imgKind: 'shop'
+      });
+      attachImages(sc.id, 'shop', '');
     });
   }
 
@@ -917,7 +931,7 @@
     mkCard({ dept: 'research', title: '✍️ 리뷰 작성 — ' + c.title.slice(0, 30), subtitle: c.platform + ' · 마감 ' + c.deadline, body: body, badge: '실측', badgeTone: 'ok', items: [{ title: c.title + ' (신청 페이지)', url: c.url, meta: [c.platform, c.offer || ''] }] });
   }
 
-  /* ────────────────────────── 딥리서치부 ────────────────────────── */
+  /* ────────────────────────── 심층 분석팀 ────────────────────────── */
   function packOf(id) {
     var p = (state.data || {}).deep || {};
     return (p.packs || {})[id] || null;
@@ -929,7 +943,7 @@
 
   function viewDeep() {
     var d = state.data || {}, dp = d.deep || {}, cands = ((d.research || {}).candidates) || [];
-    if (!cands.length) return '<div class="panel pad empty"><span class="big">🔬</span>딥리서치 후보가 아직 없습니다 — 리서치부가 수집을 마치면 채워집니다.</div>';
+    if (!cands.length) return '<div class="panel pad empty"><span class="big">🔬</span>심층 분석 후보가 아직 없습니다 — 트렌드 조사팀이 수집을 마치면 채워집니다.</div>';
     if (!state.deepSel) state.deepSel = cands[0].id;
     var pack = packOf(state.deepSel), cand = candOf(state.deepSel);
     var grid = '<div class="sec-title">오늘의 후보 5주제 <span class="hint">하나를 골라(결재) 그 주제로 심층 수집합니다</span></div>' +
@@ -981,7 +995,7 @@
     return grid + detail + histHtml;
   }
 
-  /* ────────────────────────── 콘텐츠부 (+검증부) ────────────────────────── */
+  /* ────────────────────────── 미디어 기획팀 (+품질검증팀) ────────────────────────── */
   function topicPack() {
     var t = state.topic;
     if (t && t.candidateId) {
@@ -997,9 +1011,9 @@
     var cur = sel('content', 'form', 'blog');
     var t = state.topic || {};
     var panel = '<section class="panel instr">' +
-      '<div class="instr-head"><b>🧭 정형 지시</b><span class="hint">결과 형태를 1초에 고르고 실행 — 작성 뒤 검증부가 검수합니다</span></div>' +
+      '<div class="instr-head"><b>🧭 정형 지시</b><span class="hint">결과 형태를 1초에 고르고 실행 — 작성 뒤 품질검증팀이 검수합니다</span></div>' +
       chipRow('결과 형태', forms, cur, 'sel', ' data-dept="content" data-key="form"') +
-      '<div class="row small muted" style="padding-left:2px">주제: <b style="color:var(--ink)">' + esc(t.title || c.topic || '딥리서치에서 주제를 고르세요') + '</b>' +
+      '<div class="row small muted" style="padding-left:2px">주제: <b style="color:var(--ink)">' + esc(t.title || c.topic || '심층 분석에서 주제를 고르세요') + '</b>' +
       (t.keyword ? ' · 키워드 「' + esc(t.keyword) + '」' : '') + '</div>' +
       runFoot('content', c.generatedBy ? ('축적 초안: ' + c.generatedBy + ' · ' + timeAgo(c.generatedAt)) : '') +
       '</section>';
@@ -1035,14 +1049,14 @@
     var c = (state.data || {}).content || {};
     var pack = topicPack();
     var t = state.topic || {};
-    state.runBusy = true; state.runMsg = '콘텐츠부 초안 작성 중…'; render();
+    state.runBusy = true; state.runMsg = '미디어 기획팀 초안 작성 중…'; render();
     var finish = function (body, title, badge, tone, verify, sources) {
       state.runBusy = false; state.runMsg = ''; state.lastRun.content = { form: form };
       mkCard({ dept: 'content', title: title, subtitle: FORMS[form].label + (t.keyword ? ' · 「' + t.keyword + '」' : ''), body: body, badge: badge, badgeTone: tone, verify: verify, sources: sources });
     };
     if (!pack) {
       state.runBusy = false; state.runMsg = '⚠️ 주제 자료가 없습니다'; actDone('content'); render();
-      toast('딥리서치부에서 주제를 먼저 결재해 주세요.');
+      toast('심층 분석팀에서 주제를 먼저 결재해 주세요.');
       return;
     }
     var isStored = c.variants && c.variants[form] && t && (c.topic === t.title || !t.title);
@@ -1081,7 +1095,7 @@
 
   function toCardBody(obj, form) {
     var v = ((obj.variants || {})[form]) || {};
-    var top = obj.generatedBy === 'gemini' ? '> 🤖 Gemini가 자료만 근거로 쓴 초안 · 검증부가 규칙 검사를 붙였습니다' : '> 🧾 축적된 실측으로 만든 초안 · 검증부가 규칙 검사를 붙였습니다';
+    var top = obj.generatedBy === 'gemini' ? '> 🤖 Gemini가 자료만 근거로 쓴 초안 · 품질검증팀이 규칙 검사를 붙였습니다' : '> 🧾 축적된 실측으로 만든 초안 · 품질검증팀이 규칙 검사를 붙였습니다';
     var body = '';
     if (form === 'blog') body = (v.title ? '# ' + v.title + '\n\n' : '') + (v.body || '');
     else if (form === 'shorts') body = (v.title ? '**' + v.title + '** (' + (v.durationSec || '') + '초)\n\n' : '') +
@@ -1142,7 +1156,7 @@
 
   function contentPrompt(pack, form, keyword) {
     var mode = { blog: '블로그 초안 1200~2200자, 소제목 3개 이상(질문형), 표 1개', shorts: '쇼츠 대본 6컷(자막+나레이션, 45~70초)', plan: '아이들(초등 8세·유아 6세) 학습 앱 미니게임 기획안 3개', sum: '핵심 요약 3줄(첫 줄에 기준일을 넣는다)' }[form];
-    return '너는 폭스 뉴스룸 콘텐츠부 기자(폭스기자)다. 아래 실측 자료만 근거로 ' + mode + '을 써라.\n' +
+    return '너는 폭스 뉴스룸 미디어 기획팀 기자(폭스기자)다. 아래 실측 자료만 근거로 ' + mode + '을 써라.\n' +
       '규칙: ① 모든 사실 뒤 [S1] 출처 번호 ② 자료에 없는 수치·사건 금지 ③ 단정·매수권유 금지, 부드러운 권고형 ④ 초보자 눈높이·결론 먼저·이유 1줄 ⑤ 한국어, 과장 금지.\n' +
       manualBlock('content') +
       '\n주제: ' + (state.topic && state.topic.title ? state.topic.title : pack.candidate.title) + '\n키워드: ' + keyword + '\n\n[자료]\n' + srcBlock(pack.news.concat(pack.blogs)) +
@@ -1156,7 +1170,7 @@
     }).join('\n');
   }
 
-  /* 검증부(검사관) — 브라우저 기계 검사 */
+  /* 품질검증팀(검사관) — 브라우저 기계 검사 */
   function verifyLocal(body, pack, form) {
     var srcs = (pack.news || []).concat(pack.blogs || []);
     var srcText = srcs.map(function (x) { return (x.title || '') + ' ' + (x.summary || ''); }).join(' ');
@@ -1239,7 +1253,7 @@
     var scope = sel('manual', 'scope', 'company');
     var dept = sel('manual', 'dept', 'content');
     var list = manualList(scope, dept);
-    var html = '<section class="panel instr"><div class="instr-head"><b>📒 업무 매뉴얼</b><span class="hint">초안 프롬프트와 검증부 검사에 함께 쓰입니다</span></div>' +
+    var html = '<section class="panel instr"><div class="instr-head"><b>📒 업무 매뉴얼</b><span class="hint">초안 프롬프트와 품질검증팀 검사에 함께 쓰입니다</span></div>' +
       '<div class="irow"><span class="lab">범위</span><div class="chips">' +
       '<button type="button" class="fchip" aria-pressed="' + (scope === 'company') + '" data-act="sel" data-dept="manual" data-key="scope" data-v="company">전사 공통</button>' +
       '<button type="button" class="fchip" aria-pressed="' + (scope === 'dept') + '" data-act="sel" data-dept="manual" data-key="scope" data-v="dept">부서</button>' +
@@ -1259,7 +1273,7 @@
     }).join('') + '</div>';
     html += '<div class="row" style="margin-top:12px"><button type="button" class="btn" data-act="mAdd" data-scope="' + esc(scope) + '" data-dept="' + esc(dept) + '">➕ 규칙 추가</button>' +
       '<button type="button" class="btn bad" data-act="mReset">🧹 직접 추가·다시 규칙 전체 초기화</button>' +
-      '<span class="small muted">기본 규칙(L01~L07)은 검증부 검사와 1:1로 연결됩니다.</span></div>';
+      '<span class="small muted">기본 규칙(L01~L07)은 품질검증팀 검사와 1:1로 연결됩니다.</span></div>';
     return html;
   }
 
@@ -1292,7 +1306,7 @@
       (hasKey ? '<button type="button" class="btn bad" data-act="keyDel">키 삭제</button><button type="button" class="btn" data-act="keyTest">연결 확인</button>' : '<button type="button" class="btn" data-act="keyTest">연결 확인</button>') +
       '<button type="button" class="btn" data-act="refresh">🔄 자료 새로고침</button>' +
       '<button type="button" class="btn primary" data-act="keySave">저장</button></div>' +
-      '<div class="small muted" style="margin-top:10px">개인 일정·할 일은 공개 JSON에 저장하지 않습니다. 비서부 카드는 열 때마다 Supabase에서 직접 읽습니다.</div>');
+      '<div class="small muted" style="margin-top:10px">개인 일정·할 일은 공개 JSON에 저장하지 않습니다. 인사팀 카드는 열 때마다 Supabase에서 직접 읽습니다.</div>');
   }
 
   function shortErr(e) {
@@ -1449,7 +1463,7 @@
       if (mm) return mm[1].trim().slice(0, 18);
     }
     if (card.dept === 'economy') return '증시·경제';
-    if (card.dept === 'tech') return '테크·교육';
+    if (card.dept === 'tech') return '인재개발';
     if (card.dept === 'secretary') return '비서·사주';
     if (card.dept === 'content') {
       var m2 = /「([^」]+)」/.exec(t);
@@ -1637,6 +1651,647 @@
     }).catch(function (e) { done(sajuAnswerLocal(q, t, L), '규칙 계산 · Gemini ' + shortErr(e)); });
   }
 
+  /* ══════════════════════ 💚 마음건강센터 (1:1 대화 상담) ══════════════════════
+     · 대화는 서버로 보내지 않는다 — 이 브라우저 localStorage['nr.v1.mind'] 에만 남긴다.
+     · 상대 2명: 🧠 멘탈리스트 심리 코치 / 🔮 마음 상담 사주비서 (각자 대화 따로)
+     · AI: ⚙️에 저장한 Gemini 키가 있으면 그 키로 대화하고, 없거나 429·네트워크 오류면
+       실제 상담에 쓸 수 있는 규칙 응답으로 이어 간다(폴백은 부드럽게 표기).
+  */
+  var MIND_WHO = {
+    coach: { k: 'coach', icon: '🧠', name: '멘탈리스트 심리 코치', sub: '회사 갈등 · 어려운 발표/보고 · 결정이 안 서는 고민' },
+    saju: { k: 'saju', icon: '🔮', name: '마음 상담 사주비서', sub: '오늘 일진 흐름을 곁에 두고 위로·응원·마음가짐' }
+  };
+  var MIND_GREET = {
+    coach: '안녕하세요. 여기는 마음건강센터예요.\n회사에서 있었던 일, 발표·보고 앞둔 마음, 결정이 안 서는 고민 — 어떤 이야기든 괜찮습니다. 편하게 적어 주시면 같이 정리해 볼게요.',
+    saju: '안녕하세요. 오늘의 흐름을 곁에 두고 같이 이야기 나눠요.\n사주는 정답을 맞히는 도구가 아니라 마음을 조금 가볍게 놓는 거울이에요. 지금 마음을 한 줄 적어 주세요.'
+  };
+  var SIP_PLAIN = {
+    '정관': '규칙과 약속이 힘을 주는 날', '편관': '책임이 몰려 어깨가 무거워지기 쉬운 날',
+    '정재': '숫자와 정산이 잘 맞아떨어지는 날', '편재': '바깥일이 분주하고 지출이 새기 쉬운 날',
+    '식신': '정리와 기록이 술술 풀리는 날', '상관': '말과 표현이 세지는 날',
+    '정인': '배움과 검토가 잘 어울리는 날', '편인': '생각이 많아지는 날',
+    '비견': '내 페이스가 살아나는 날', '겁재': '경쟁과 분산이 생기기 쉬운 날'
+  };
+  var MIND_TAGS = [
+    { k: 'present', re: /발표|프레젠테이션|ppt|피피티|보고|보고서|면접|브리핑|회의\s?발언|마이크/ },
+    { k: 'boss', re: /팀장|상사|부장|과장|차장|임원|사장|리더|보스|윗분|상사분|인사평가|평가/ },
+    { k: 'colleague', re: /동료|팀원|선배|후배|옆자리|같이\s?일|협업|파트너/ },
+    { k: 'burnout', re: /지쳐|지친|번아웃|무기력|우울|불면|잠이\s?안|힘들|막막|의욕/ },
+    { k: 'family', re: /아내|와이프|남편|아이|아이들|딸|아들|애들|부모|엄마|아빠|가족|장인|장모/ },
+    { k: 'mistake', re: /실수|잘못|망쳤|놓쳤|까먹|깜빡|사고|늦었|밀렸/ },
+    { k: 'money', re: /돈|월급|지출|대출|카드값|적금|투자|주식|수입/ },
+    { k: 'decision', re: /결정|선택|고민|어떡|어떻|갈림|망설|고를/ }
+  ];
+  var MIND_TONE = {
+    present: {
+      feel: '발표·보고를 앞두고 긴장이 올라오는 건 몸이 "중요한 일"이라고 표시하는 자연스러운 반응이에요. 이상한 게 아닙니다.',
+      view: '긴장하면 말이 빨라지고, 준비한 것 중 앞부분만 기억납니다. 그래서 "전부 잘하기"보다 "이것 하나만 전한다"를 정하는 쪽이 훨씬 편해요.',
+      line: '"지금부터 10분, 결정하실 것 세 가지만 말씀드리겠습니다."',
+      step: '첫 문장은 외우지 말고 구조만 정해 두세요 — ① 무엇을 ② 왜 ③ 무엇을 정해 주시면 되는지.',
+      ask: '보고·면접·회의 중 어느 자리인가요? 알려 주시면 그 자리에 맞는 첫 문장을 같이 잡아 드릴게요.',
+      saju: '오늘은 말의 속도보다 호흡이 힘을 주는 날이에요. 준비한 순서를 한 번만 소리 내어 읽고 들어가면 훨씬 편안합니다.',
+      aim: '완벽한 발표보다, 하고 싶은 말 한 가지를 끝까지 전하기',
+      act: '발표 전, 첫 문장 구조(① 무엇을 ② 왜 ③ 무엇을 정할지)를 메모 한 줄로 적어 두기'
+    },
+    boss: {
+      feel: '윗분과 부딪히면 "내가 틀렸나"부터 생각나기 쉬워요. 그 서운함은 관계를 놓고 싶지 않다는 마음에서 오는 경우가 많습니다.',
+      view: '그분은 대개 결과와 책임을 함께 보고 있어서 말이 짧아지고 판단이 빨라진 상태예요. 무시가 아니라 "지금 결정해야 한다"는 모드인 경우가 많습니다. 다만 그 방식이 서운하게 닿는 건 사실이에요.',
+      line: '"팀장님, 어제 회의에서 제 의견은 잠시 접어두고 결론만 다시 확인하고 싶습니다. 제가 이해한 바로는 ○○인데, 맞을까요?"',
+      step: '말은 감정이 조금 가라앉은 뒤, 사람이 적은 시간(퇴근 전 15분)에 꺼내는 게 좋아요.',
+      ask: '그때 그분이 정확히 어떤 말을 했는지 한 줄만 알려 주시면, 그 말에 맞는 대응 문장으로 바꿔 드릴게요.',
+      saju: '오늘은 감정이 앞서기 쉬운 흐름이에요. 바로 말하기보다 한 시간 묵혔다가 꺼내면 같은 말도 훨씬 부드럽게 닿습니다.',
+      aim: '이기려 하지 않고, 확인하려 하기',
+      act: '오늘 안에 확인할 질문 한 줄을 메모로 남겨 두기'
+    },
+    colleague: {
+      feel: '동료와 어긋나면 하루 종일 그 장면이 떠오르죠. 그만큼 일에 마음을 쓰고 있다는 뜻이에요.',
+      view: '동료 갈등은 감정보다 역할이 겹칠 때 생깁니다. "누가 맞나"로 가면 끝이 안 나고, "누가 무엇을 맡나"로 가면 풀립니다.',
+      line: '"이번 건은 내가 ○○까지 맡을게. 너는 ○○ 쪽 부탁해도 될까? 경계만 한 번 맞추자."',
+      step: '오늘 안에 역할을 글로 한 줄 남겨 두세요 — 말로만 하면 다시 흐려집니다.',
+      ask: '그 일에서 내 몫과 상대 몫이 어디서 겹쳤는지 한 줄로 적어 볼 수 있을까요?',
+      saju: '오늘은 사람 사이의 선을 긋는 이야기가 잘 먹히는 날이에요. 짧게, 문서로 남기면 오해가 줄어듭니다.',
+      aim: '사람을 이기지 않고, 역할을 정리하기',
+      act: '내 몫과 상대 몫을 글로 한 줄씩 나눠 적어 두기'
+    },
+    decision: {
+      feel: '결정이 안 서는 건 우유부단해서가 아니라 기준이 아직 없어서예요. 그래서 같은 자리에서 계속 맴돌게 됩니다.',
+      view: '선택지가 나쁜 경우는 드물어요. 대개는 둘 다 괜찮은데 잃는 게 아까운 마음이 결정을 붙잡고 있습니다.',
+      line: '두 가지만 정하면 빨라집니다 — ① 되돌릴 수 있는가 ② 6개월 뒤에도 중요할까.',
+      step: '가장 되돌리기 쉬운 쪽을 3일만 해 보세요. 3일은 잃는 시간이 아니라 확인하는 시간입니다.',
+      ask: '지금 고민 중인 선택지를 두 줄로만 적어 주시면 같이 비교해 드릴게요.',
+      saju: '오늘은 판단보다 확인이 잘 맞는 흐름이에요. 큰 결정은 하루 묵히고, 오늘은 자료만 모아 두세요.',
+      aim: '빨리 정하기보다, 후회를 줄이는 쪽으로 정하기',
+      act: '비교할 선택지를 두 줄로 적어 놓고 하루 묵혀 보기'
+    },
+    burnout: {
+      feel: '지금의 무기력은 게을러서가 아니라, 오래 긴장한 몸이 브레이크를 건 상태예요. 의지 문제가 아닙니다.',
+      view: '이럴 때 "더 잘하기"를 목표로 잡으면 더 지칩니다. 목표를 "덜 소모하기"로 바꾸면 회복이 시작돼요.',
+      line: '오늘은 딱 한 가지 일만 남기고 나머지는 내일로 넘기세요. 그게 오늘의 성과입니다.',
+      step: '5분만 밖에 나가 걷고 물 한 잔. 잠들기 30분 전에는 화면을 내려놓으세요.',
+      ask: '요즘 잠은 몇 시간쯤 주무시나요? 잠부터 보면 어디서 지치는지 보입니다.',
+      saju: '오늘은 기운을 새로 채우기보다 지키는 쪽이 나은 날이에요. 일찍 눕는 것이 가장 좋은 처방입니다.',
+      aim: '오늘 하루를 버티는 게 아니라, 회복하는 데 쓰기',
+      act: '오늘 할 일을 하나만 남기고, 평소보다 30분 일찍 눕기'
+    },
+    family: {
+      feel: '가까운 사람일수록 말이 짧아지고 서운함은 오래 남죠. 그 서운함은 관계를 아끼고 있다는 신호이기도 합니다.',
+      view: '집에서의 갈등은 내용보다 "내 말이 들리지 않았다"는 느낌에서 커집니다. 설명을 늘리는 것보다 먼저 들려주는 게 효과적이에요.',
+      line: '"오늘 내가 말이 좀 딱딱했어. 내가 서운했던 건 ○○이었어. 너는 어떻게 느꼈는지 말해 줄래?"',
+      step: '아이 앞에서 이야기하지 말고, 둘만 있는 10분을 만드세요.',
+      ask: '언제부터 그 마음이 쌓였는지, 기억나는 장면 하나만 알려 주실래요?',
+      saju: '오늘은 가까운 사람과의 대화가 잘 풀리는 흐름이에요. 짧은 인사 한마디가 오래 쌓인 서운함을 풉니다.',
+      aim: '맞는 말보다, 먼저 다가가는 말',
+      act: '오늘 저녁, 둘만 있는 10분을 만들어 한마디 먼저 꺼내기'
+    },
+    mistake: {
+      feel: '실수하고 나면 세상이 다 알 것 같은 기분이 들죠. 그런데 대개는 나만 그 장면을 계속 되감고 있습니다.',
+      view: '지금 필요한 건 변명이 아니라 "다음에 어떻게 막는가"예요. 먼저 알리는 사람이 신뢰를 지킵니다.',
+      line: '"제가 ○○을 놓쳤습니다. 지금 ○○까지 복구했습니다. 재발 방지로 ○○을 하겠습니다."',
+      step: '오늘 안에 한 번만 보고하고, 복구한 것과 막을 것을 구분해서 말하세요.',
+      ask: '지금 가장 걱정되는 건 혼나는 것과 일이 커지는 것 중 어느 쪽인가요?',
+      saju: '오늘은 숨기면 커지고, 말하면 작아지는 흐름이에요. 먼저 말하는 쪽이 결국 편해집니다.',
+      aim: '잘한 사람보다, 먼저 말하는 사람 되기',
+      act: '복구한 것과 막을 것을 나눠 한 번만 보고하기'
+    },
+    money: {
+      feel: '돈 걱정은 숫자보다 "언제까지 얼마"가 정해지지 않아서 커져요. 막연할수록 밤에 더 커집니다.',
+      view: '그래서 확인할 수 있는 숫자 하나를 정확히 보는 것부터 시작하는 게 좋아요. 전체를 한 번에 보려 하면 더 불안해집니다.',
+      line: '이번 달 고정지출만 종이에 한 번 적어 보세요. 줄일 수 있는 건 보통 두세 개로 좁혀집니다.',
+      step: '구독·자동결제 목록을 오늘 한 번만 훑어보세요.',
+      ask: '지금 가장 부담이 되는 지출 하나는 무엇인가요?',
+      saju: '오늘은 새로 쓰기보다 정리하는 쪽이 편한 날이에요. 결제는 하루 묵혀 보고 결정하세요.',
+      aim: '불안을 줄이기보다, 숫자를 정확히 알기',
+      act: '이번 달 고정지출·구독 목록을 한 번 훑어보기'
+    },
+    generic: {
+      feel: '말해 주셔서 고맙습니다. 마음이 무거운 데는 다 이유가 있을 거예요.',
+      view: '지금은 결론을 내기보다 무엇이 가장 힘든지 한 가지로 좁히는 게 먼저예요. 좁히면 다음이 보입니다.',
+      line: '그 상황에서 가장 힘들었던 순간을 한 문장으로 적어 보세요.',
+      step: '적은 문장을 소리 내어 한 번 읽어 보면, 감정과 사실이 조금 갈라집니다.',
+      ask: '지금 가장 바라는 건 무엇인가요 — 상황이 바뀌는 것, 아니면 누군가 알아주는 것?',
+      saju: '오늘은 마음이 여러 곳으로 흩어지기 쉬운 날이에요. 한 가지만 붙잡아도 하루가 달라집니다.',
+      aim: '한 가지에만 마음을 두기',
+      act: '가장 힘들었던 순간을 한 문장으로 적어 소리 내어 읽어 보기'
+    }
+  };
+
+  var brTimer = null;
+  var BR_PHASES = [
+    { k: 'in', n: '들이쉬세요', s: 4, tip: '코로 4초 — 배가 부풀어 오르게' },
+    { k: 'hold', n: '잠시 참으세요', s: 4, tip: '4초 멈춤 — 어깨에 힘을 빼고' },
+    { k: 'out', n: '내쉬세요', s: 6, tip: '입으로 6초 — 천천히 길게' }
+  ];
+  var brState = { on: false, done: false, round: 1, rounds: 4, phase: 0, left: 0 };
+
+  function mindStore() {
+    if (state.mind) return state.mind;
+    var m = lsJson(LS.mind, null) || {};
+    var norm = function (o) {
+      o = o && typeof o === 'object' ? o : {};
+      return { msgs: Array.isArray(o.msgs) ? o.msgs.slice(-120) : [], flow: o.flow || null };
+    };
+    state.mind = {
+      who: m.who === 'saju' ? 'saju' : 'coach',
+      coach: norm(m.coach), saju: norm(m.saju)
+    };
+    return state.mind;
+  }
+  function mindSave() { try { lsJsonSet(LS.mind, state.mind); } catch (e) {} }
+  function mindThread() { var m = mindStore(); return m[m.who] || m.coach; }
+  function mindWho() { return MIND_WHO[mindStore().who] || MIND_WHO.coach; }
+
+  function mindLogHtml() {
+    var th = mindThread(), w = mindWho();
+    var h = '';
+    if (!th.msgs.length) {
+      h += '<div class="mh-row co"><div class="mh-av" aria-hidden="true">' + w.icon + '</div>' +
+        '<div><div class="mh-b">' + esc(MIND_GREET[mindStore().who] || MIND_GREET.coach) + '</div>' +
+        '<div class="mh-meta">' + esc(w.name) + ' · 시작하기 전</div></div></div>';
+    }
+    th.msgs.forEach(function (m) {
+      if (m.r === 'me') {
+        h += '<div class="mh-row me"><div class="mh-b">' + esc(m.t) + '</div></div>';
+      } else {
+        var meta = (m.src === 'AI' ? '🤖 AI 코치' : (m.src === '가이드' ? '🧭 가이드' : '🪶 규칙으로 다듬은 답'));
+        h += '<div class="mh-row co"><div class="mh-av" aria-hidden="true">' + w.icon + '</div>' +
+          '<div><div class="mh-b">' + esc(m.t) + '</div><div class="mh-meta">' + esc(meta) +
+          (m.at ? ' · ' + esc(String(m.at).slice(11, 16)) : '') + '</div></div></div>';
+      }
+    });
+    return h;
+  }
+  function mindLogPaint(scroll) {
+    var box = $('#mindLog'); if (!box) return;
+    box.innerHTML = mindLogHtml();
+    if (scroll !== false) box.scrollTop = box.scrollHeight;
+  }
+  function mindTyping(on) {
+    var box = $('#mindLog'); if (!box) return;
+    var ex = $('#mindTyping');
+    if (ex) ex.parentNode.removeChild(ex);
+    if (!on) return;
+    var w = mindWho();
+    var d = document.createElement('div');
+    d.id = 'mindTyping'; d.className = 'mh-row co';
+    d.innerHTML = '<div class="mh-av" aria-hidden="true">' + w.icon + '</div><div class="mh-b"><span class="mh-typing"><i></i><i></i><i></i></span></div>';
+    box.appendChild(d); box.scrollTop = box.scrollHeight;
+  }
+  function mindPush(r, t, src) {
+    var th = mindThread();
+    th.msgs.push({ r: r, t: String(t || '').slice(0, 4000), at: new Date().toISOString(), src: src || '' });
+    if (th.msgs.length > 120) th.msgs = th.msgs.slice(-120);
+    mindSave(); mindLogPaint();
+  }
+
+  function viewMind() {
+    var m = mindStore(), who = m.who, w = MIND_WHO[who];
+    var chips = [
+      { a: 'mindBreath', ic: '🫁', t: '1분 호흡 진정' },
+      { a: 'mindPitch', ic: '🎤', t: '발표 전 마인드셋' },
+      { a: 'mind3q', ic: '🧩', t: '고민 정리 3질문' }
+    ];
+    return '<section class="panel mind" id="mindCard">' +
+      '<div class="mh-head"><span class="mh-ic" aria-hidden="true">💚</span>' +
+      '<div><b>마음건강센터</b><span class="hint">보고서가 아니라 1:1 대화입니다 · 상담 상대를 골라 편하게 이야기하세요</span></div>' +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="btn sm" data-act="mindClear">🗑 대화 비우기</button></div>' +
+      '<div class="mh-priv">🔒 내 기기에만 보관 — 대화 내용은 서버로 보내지 않고 이 브라우저(localStorage)에만 남습니다</div>' +
+      '<div class="mh-who" role="tablist" aria-label="상담 상대">' +
+      Object.keys(MIND_WHO).map(function (k) {
+        var x = MIND_WHO[k];
+        return '<button type="button" role="tab" aria-pressed="' + (who === k) + '" data-act="mindTo" data-v="' + k + '">' +
+          '<span class="wi" aria-hidden="true">' + x.icon + '</span><span><span class="wt">' + esc(x.name) + '</span>' +
+          '<span class="ws">' + esc(x.sub) + '</span></span></button>';
+      }).join('') + '</div>' +
+      '<div class="mh-chips">' + chips.map(function (c) {
+        var on = (c.a === 'mindBreath' && brState.on);
+        return '<button type="button" aria-pressed="' + !!on + '" data-act="' + c.a + '"><span aria-hidden="true">' + c.ic + '</span> ' + esc(c.t) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="mh-stage" id="mindStage" hidden></div>' +
+      '<div class="mh-log" id="mindLog" aria-live="polite">' + mindLogHtml() + '</div>' +
+      '<div class="mh-input"><textarea id="mindInput" rows="2" maxlength="600" ' +
+      'placeholder="' + esc(who === 'saju' ? '오늘 마음이 어떤지 한 줄 적어 주세요 (예: 요즘 회사 가는 게 무겁다)' : '편하게 적어 주세요 (예: 팀장님 앞에서 말할 때 자꾸 얼어요)') + '"></textarea>' +
+      '<button type="button" class="btn primary" data-act="mindSend">보내기</button></div>' +
+      '<div class="mh-foot"><span>Enter 전송 · Shift+Enter 줄바꿈</span><span>' +
+      (localStorage.getItem(LS.key) ? '🤖 AI 대화 연결됨' : '⚙️ 설정에서 Gemini 키를 넣으면 대화가 AI로 이어집니다') +
+      '</span></div></section>';
+  }
+  function mindAfterRender() {
+    var box = $('#mindLog'); if (box) box.scrollTop = box.scrollHeight;
+    if (brState.on || brState.done) mindStagePaint();
+  }
+
+  /* ── 백엔드: 키가 있으면 Gemini 대화, 없거나 실패하면 규칙 상담 ── */
+  function mindSajuPlain() {
+    var t = sajuToday(), c = sajuCache();
+    var L = (c && c.lines) || sajuLines(t);
+    var rel = t.rels.length ? t.rels.map(function (r) { return r.pos + '지 ' + r.rel; }).join(', ') : '특별히 걸린 자리 없음';
+    return '날짜 ' + t.date + ' · 마음 ' + (SIP_PLAIN[t.stemSip] || '차분한 날') +
+      ' · 몸 ' + (SIP_PLAIN[t.jSip] || '-') + ' · 지지 관계 ' + rel + '\n' +
+      '일: ' + L.il + '\n재물: ' + L.jae + '\n컨디션: ' + L.cond;
+  }
+  function mindHistoryText(n) {
+    var th = mindThread(), msgs = th.msgs.slice(-n);
+    return msgs.map(function (m) { return (m.r === 'me' ? '나: ' : '코치: ') + String(m.t || '').replace(/\n/g, ' '); }).join('\n');
+  }
+  function mindPrompt(text) {
+    var who = mindStore().who;
+    var hist = mindHistoryText(8);
+    if (who === 'saju') {
+      return '너는 폭스 뉴스룸 마음건강센터의 "마음 상담 사주비서"다. 사용자(1984-06-23생, 40대 직장인, 초등 아이 둘 아빠)와 1:1 대화로 상담한다.\n' +
+        '[오늘 흐름 — 앱이 계산한 값]\n' + mindSajuPlain() + '\n' +
+        (hist ? '[최근 대화]\n' + hist + '\n' : '') +
+        '[사용자]\n' + text + '\n\n' +
+        '[규칙]\n' +
+        '1) 한자·전문용어 없이 아주 쉬운 한국어 존댓말. 사주를 단정하거나 예언하지 않는다(점치기 금지).\n' +
+        '2) ① 마음을 비추는 한 문장 ② 오늘 흐름을 위로로 바꾼 1~2문장 ③ 지금 해 볼 수 있는 마음가짐 한 줄 ④ 작은 행동 하나.\n' +
+        '3) 질병 진단·투자 지시·단정 금지. 4~6문장. 마지막에 짧은 질문 하나.\n' +
+        '4) 사용자가 말하지 않은 사건·사람·날짜를 지어내지 않는다.\n' +
+        '평문으로만 답한다(JSON·목록 기호·이모지 남발 금지).';
+    }
+    return '너는 폭스 뉴스룸 마음건강센터의 "멘탈리스트 심리 코치"다. 40대 직장인(초등 아이 둘 아빠)과 1:1 대화로 상담한다.\n' +
+      (hist ? '[최근 대화]\n' + hist + '\n' : '') +
+      '[사용자]\n' + text + '\n\n' +
+      '[규칙]\n' +
+      '1) 먼저 감정을 한 문장으로 비춘다("~하셨군요" 같은 말로).\n' +
+      '2) 상황과 상대 입장을 1~2문장으로 정리한다.\n' +
+      '3) 실제로 쓸 수 있는 첫 마디를 큰따옴표로 하나 제안한다.\n' +
+      '4) 마지막에 짧은 질문 하나 또는 24시간 안에 할 수 있는 작은 행동 하나.\n' +
+      '5) 진단·병명·훈계·예언·투자 지시 금지. 5~7문장, 쉽고 따뜻한 존댓말. 한자·전문용어 금지.\n' +
+      '6) 사용자가 말하지 않은 사실을 지어내지 않는다.\n' +
+      '평문으로만 답한다(JSON·제목·목록 기호 금지).';
+  }
+  function mindQuote(text) {
+    var s = String(text || '').replace(/\s+/g, ' ').trim();
+    if (s.length < 4 || s.length > 42) return '';
+    return s.replace(/[.!?~ㅋㅎ]+$/, '');
+  }
+  function mindTagsOf(text) {
+    var s = String(text || '');
+    var out = [];
+    MIND_TAGS.forEach(function (t) { if (t.re.test(s)) out.push(t.k); });
+    return out;
+  }
+  function mindRulesCoach(text) {
+    var tags = mindTagsOf(text), T = MIND_TONE[tags[0]] || MIND_TONE.generic;
+    var q = mindQuote(text), out = [];
+    out.push((q ? '「' + q + '」 — 그 말에 마음이 많이 담겨 있네요.\n' : '') + T.feel);
+    out.push(T.view);
+    out.push('이렇게 말해 보시면 어떨까요.\n' + T.line);
+    out.push(T.step);
+    out.push(T.ask);
+    return out.join('\n\n');
+  }
+  function mindRulesSaju(text) {
+    var tags = mindTagsOf(text), T = MIND_TONE[tags[0]] || MIND_TONE.generic;
+    var t = sajuToday(), c = sajuCache(), L = (c && c.lines) || sajuLines(t);
+    var q = mindQuote(text), out = [];
+    out.push((q ? '「' + q + '」 — 오늘 흐름과 같이 놓고 보면 조금 가벼워질 수 있어요.' : '오늘 흐름과 같이 놓고 볼게요.'));
+    out.push('오늘은 ' + (SIP_PLAIN[t.stemSip] || '차분한 날') + '이고, 몸 쪽으로는 ' + (SIP_PLAIN[t.jSip] || '무난한 날') + '입니다.' +
+      (t.rels.length ? ' 관계에서는 ' + t.rels.map(function (r) { return r.rel; }).join('·') + '이 걸려 있어요.' : ''));
+    out.push(L.cond);
+    out.push('기운으로 보면 ' + T.saju.replace(/^오늘은\s*/, ''));
+    out.push('오늘의 마음가짐 — ' + T.aim + '\n작은 행동 — ' + (T.act || T.step));
+    out.push('사주는 정답을 맞히는 도구가 아니에요. 오늘 마음을 조금 가볍게 두는 참고로만 써 주세요.');
+    return out.join('\n\n');
+  }
+  function mindRules(text) {
+    return mindStore().who === 'saju' ? mindRulesSaju(text) : mindRulesCoach(text);
+  }
+  /* 🧠 상담 장면 — content-ai 의 mentalist_coach 에 넘길 최소 장면값 */
+  var MIND_SCENE = {
+    present: { title: '발표·보고를 앞둔 긴장', scene: '발표·보고 자리', them: '청중과 상사', goal: '하고 싶은 말을 끝까지 전하기' },
+    boss: { title: '상사와의 갈등', scene: '회의·보고', them: '팀장·상사', goal: '내 의견을 확인받기' },
+    colleague: { title: '동료와의 역할 갈등', scene: '협업 자리', them: '동료', goal: '역할 경계를 맞추기' },
+    burnout: { title: '지침·무기력', scene: '일상', them: '나', goal: '덜 소모하며 회복하기' },
+    family: { title: '가족과의 서운함', scene: '집', them: '배우자·가족', goal: '서운함을 전하고 듣기' },
+    mistake: { title: '실수 보고', scene: '업무 보고', them: '상사', goal: '복구와 재발방지를 알리기' },
+    money: { title: '돈 걱정', scene: '가계', them: '나·가족', goal: '숫자를 확인하기' },
+    decision: { title: '결정이 안 서는 고민', scene: '선택의 자리', them: '나', goal: '기준을 세우기' },
+    generic: { title: '마음 나누기', scene: '일상', them: '나', goal: '마음을 정리하기' }
+  };
+  function mindPostJson(url, body, ms) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, ms || 22000);
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal })
+      .then(function (r) {
+        clearTimeout(timer);
+        return r.json().then(function (j) {
+          if (!r.ok || !j || j.ok === false) throw new Error((j && (j.message || j.reason)) || ('HTTP ' + r.status));
+          return j;
+        });
+      }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function mindSajuPrefix() {
+    var t = sajuToday(), c = sajuCache(), L = (c && c.lines) || sajuLines(t);
+    return '오늘은 ' + (SIP_PLAIN[t.stemSip] || '차분한 날') + '이고, 몸 쪽으로는 ' + (SIP_PLAIN[t.jSip] || '무난한 날') + '입니다.' +
+      (t.rels.length ? ' 관계에서는 ' + t.rels.map(function (r) { return r.rel; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join('·') + '이 걸려 있어요.' : '') +
+      '\n' + L.cond;
+  }
+  function mindCoachFormat(d, text) {
+    var who = mindStore().who, tags = mindTagsOf(text), T = MIND_TONE[tags[0]] || MIND_TONE.generic;
+    var risky = (d.risky || [])[0] || null;
+    var better = (d.better || []).filter(Boolean).slice(0, 2);
+    var out = [];
+    if (who === 'saju') {
+      out.push(mindSajuPrefix());
+      out.push('기운으로 보면 ' + T.saju.replace(/^오늘은\s*/, ''));
+      if (better.length) out.push('한마디로 이렇게 말해 보세요.\n· ' + better[0]);
+      if (d.tip) out.push('마음가짐 — ' + d.tip);
+      out.push('사주는 정답을 맞히는 도구가 아니에요. 오늘 마음을 조금 가볍게 두는 참고로만 써 주세요.');
+      return out.join('\n\n');
+    }
+    out.push(T.feel);
+    if (risky && risky.why) {
+      var rq = String(risky.quote || '').replace(/^"|"$/g, '').slice(0, 60);
+      out.push((rq ? '지금 하신 「' + rq + '」, 그대로 전하면 ' : '지금 하신 그 말, 그대로 전하면 ') + '상대에게는 이렇게 들릴 수 있어요 — ' + risky.why);
+    }
+    if (better.length) out.push('이렇게 말해 보시면 어떨까요.\n' + better.map(function (x) { return '· ' + x; }).join('\n'));
+    if (d.tip) out.push('코치 한마디 — ' + d.tip);
+    if (d.next && String(d.next).length <= 240) out.push('이어질 대화 예시\n' + d.next);
+    return out.join('\n\n');
+  }
+  function mindGemini(text) {
+    if (!localStorage.getItem(LS.key)) return Promise.reject(new Error('no-key'));
+    return geminiText(mindPrompt(text)).then(function (t) {
+      var s = String(t || '').trim().replace(/^```[a-z]*\s*/i, '').replace(/```$/, '').trim();
+      if (s.length < 20) throw new Error('empty-response');
+      return { text: s, src: 'AI' };
+    });
+  }
+  /* 1순위 content-ai(mentalist_coach) → 2순위 이 브라우저 Gemini 키 → 3순위 규칙 상담 */
+  function mindAsk(text) {
+    var tags = mindTagsOf(text), sc = MIND_SCENE[tags[0]] || MIND_SCENE.generic;
+    var body = {
+      action: 'mentalist_coach', level: '2',
+      scenario: { title: sc.title, scene: sc.scene, them: sc.them, goal: sc.goal, hint: '', good: [] },
+      line: String(text || '').slice(0, 300)
+    };
+    return mindPostJson('https://fox-api.hwen21c.workers.dev/api/content-ai', body, 24000).then(function (j) {
+      var d = (j && (j.data || j)) || null;
+      if (!d) throw new Error('empty-coach');
+      var formatted = mindCoachFormat(d, text);
+      if (!formatted || formatted.length < 20) throw new Error('empty-coach');
+      return { text: formatted, src: 'AI' };
+    }).catch(function (e1) {
+      return mindGemini(text).catch(function (e2) {
+        return { text: mindRules(text), src: '규칙', err: shortErr(e1) };
+      });
+    });
+  }
+  function mindRespond(text) {
+    var flow = mindFlowStep(text);
+    if (flow) {
+      mindTyping(true);
+      setTimeout(function () { mindTyping(false); mindPush('c', flow.text, '가이드'); }, 260);
+      return;
+    }
+    mindTyping(true);
+    mindAsk(text).then(function (r) {
+      mindTyping(false);
+      mindPush('c', r.text, r.src);
+      if (r.err) toast('지금은 규칙으로 다듬은 답을 드렸어요 (' + r.err + ').', 3200);
+    }).catch(function () {
+      mindTyping(false);
+      mindPush('c', mindRules(text), '규칙');
+    });
+  }
+  function mindSend() {
+    var ta = $('#mindInput'); if (!ta) return;
+    var txt = String(ta.value || '').replace(/\s+$/, '');
+    if (!txt.trim()) { toast('하고 싶은 이야기를 한 줄 적어 주세요.'); return; }
+    ta.value = '';
+    mindPush('me', txt.trim());
+    mindRespond(txt.trim());
+  }
+
+  /* ── 고민 정리 3질문 (대화로 이어지는 3단계) ── */
+  function mind3qStart() {
+    var th = mindThread();
+    th.flow = { k: '3q', step: 0, answers: [] };
+    mindSave();
+    mindPush('c', '복잡한 고민은 세 칸으로 나누면 정리가 됩니다. 한 번에 하나씩, 편하게 답해 주세요.\n\n' +
+      '1) 사실 — 지금 실제로 일어난 일은 무엇인가요? (해석 말고 사실만)', '가이드');
+    var ta = $('#mindInput'); if (ta) ta.focus();
+  }
+  function mindFlowStep(text) {
+    var th = mindThread(), f = th.flow;
+    if (!f || f.k !== '3q') return null;
+    f.answers.push(String(text || '').slice(0, 160));
+    f.step++;
+    if (f.step === 1) {
+      mindSave();
+      return { text: '잘 적어 주셨어요. 사실과 내 해석을 갈라 두는 것만으로도 마음이 조금 가벼워집니다.\n\n' +
+        '2) 내 몫 — 그중 내가 바꿀 수 있는 건 무엇인가요?' };
+    }
+    if (f.step === 2) {
+      mindSave();
+      return { text: '좋습니다. 바꿀 수 있는 것에 눈을 두면 힘이 덜 빠집니다.\n\n' +
+        '3) 다음 한 걸음 — 24시간 안에 할 수 있는, 가장 작은 행동 하나는 무엇인가요?' };
+    }
+    th.flow = null; mindSave();
+    var a = f.answers;
+    return { text: '정리해 보면 이렇습니다.\n\n' +
+      '· 사실 — ' + (a[0] || '') + '\n' +
+      '· 내 몫 — ' + (a[1] || '') + '\n' +
+      '· 다음 한 걸음 — ' + (a[2] || '') + '\n\n' +
+      '가장 작은 것부터 오늘 안에 하나만 해 보세요. 해 보고 어땠는지 알려 주시면 같이 조정할게요.' };
+  }
+
+  /* ── 발표 전 마인드셋 ── */
+  function mindPitchGuide() {
+    mindPush('c', '지금부터 3분만 이렇게 해 보세요.\n\n' +
+      '1) 몸 — 어깨를 한 번 올렸다가 툭 떨어뜨리고, 발바닥이 바닥에 닿는 감각을 5초 느껴 보세요.\n' +
+      '2) 숨 — 코로 4초 들이쉬고 4초 참고 6초 내쉬기를 세 번. (위의 🫁 1분 호흡 진정 버튼으로 같이 할 수 있어요)\n' +
+      '3) 첫 문장 — 인사부터 늘어놓지 말고 "오늘 정리해 드릴 것"으로 시작하세요. 외우지 말고 순서만 정해 두면 됩니다.\n\n' +
+      '자리에 맞는 첫 마디 예시\n' +
+      '· 보고: "지금부터 10분, 결정하실 것 세 가지만 말씀드리겠습니다."\n' +
+      '· 면담: "오늘 말씀드리고 싶은 건 딱 하나입니다. ○○입니다."\n' +
+      '· 회의: "제 의견은 결론부터 말씀드리면 ○○입니다. 이유는 두 가지입니다."\n\n' +
+      '어떤 자리인지 알려 주시면 그 자리에 맞춰 첫 문장을 같이 잡아 드릴게요.', '가이드');
+  }
+
+  /* ── 1분 호흡 진정 타이머 (4초 들숨 → 4초 참기 → 6초 날숨 × 4바퀴) ── */
+  function mindStagePaint() {
+    var st = $('#mindStage'); if (!st) return;
+    if (!brState.on && !brState.done) { st.hidden = true; st.innerHTML = ''; return; }
+    st.hidden = false;
+    var ph = BR_PHASES[brState.phase] || BR_PHASES[0];
+    var total = ph.s, left = Math.max(0, brState.left);
+    var pct = total ? (1 - left / total) : 0;
+    var C = 2 * Math.PI * 34;
+    st.innerHTML = '<div class="br-wrap ' + (brState.done ? 'in' : ph.k) + '">' +
+      '<svg class="br-ring" viewBox="0 0 80 80" aria-hidden="true">' +
+      '<circle class="br-bg" cx="40" cy="40" r="34"></circle>' +
+      '<circle class="br-fg" cx="40" cy="40" r="34" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - (brState.done ? 1 : pct))).toFixed(1) + '"></circle>' +
+      '</svg>' +
+      '<div class="br-mid"><b>' + (brState.done ? '✓' : left) + '</b><span>' + esc(brState.done ? '마쳤어요' : ph.n) + '</span></div>' +
+      '<div class="br-side"><div class="br-round">' + (brState.done ? '4바퀴 호흡 완료' : (brState.round + ' / ' + brState.rounds + ' 바퀴 · 초')) + '</div>' +
+      '<div class="br-tip">' + esc(brState.done ? '어깨에 힘을 한 번 풀고, 물 한 모금 드세요.' : ph.tip) + '</div>' +
+      '<div><button type="button" class="btn sm" data-act="mindBreathStop">' + (brState.done ? '닫기' : '그만하기') + '</button></div></div></div>';
+  }
+  function breathStart() {
+    brState = { on: true, done: false, round: 1, rounds: 4, phase: 0, left: BR_PHASES[0].s };
+    clearInterval(brTimer);
+    mindStagePaint();
+    brTimer = setInterval(breathTick, 1000);
+    var chips = $$('[data-act="mindBreath"]');
+    chips.forEach(function (b) { b.setAttribute('aria-pressed', 'true'); });
+  }
+  function breathTick() {
+    if (!brState.on) return;
+    brState.left--;
+    if (brState.left <= 0) {
+      brState.phase++;
+      if (brState.phase >= BR_PHASES.length) {
+        brState.phase = 0; brState.round++;
+        if (brState.round > brState.rounds) { breathDone(); return; }
+      }
+      brState.left = BR_PHASES[brState.phase].s;
+    }
+    mindStagePaint();
+  }
+  function breathDone() {
+    clearInterval(brTimer); brTimer = null;
+    brState.on = false; brState.done = true;
+    mindStagePaint();
+    $$('[data-act="mindBreath"]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+  }
+  function breathStop() {
+    clearInterval(brTimer); brTimer = null;
+    brState.on = false; brState.done = false;
+    var st = $('#mindStage'); if (st) { st.hidden = true; st.innerHTML = ''; }
+    $$('[data-act="mindBreath"]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+  }
+
+  function mindClear() {
+    var who = mindStore().who;
+    if (!window.confirm('이 기기에 저장된 ' + mindWho().name + ' 대화를 지울까요? 되돌릴 수 없습니다.')) return;
+    state.mind[who] = { msgs: [], flow: null };
+    mindSave(); render(); toast('대화를 이 기기에서 지웠습니다.');
+  }
+
+  /* ══════════════════════ 🖼 도서 표지 · 상품 이미지 ══════════════════════ */
+  var IMG_CACHE = {};
+  function fetchImg(kind, q, n) {
+    var key = kind + '|' + n + '|' + q;
+    if (IMG_CACHE[key]) return Promise.resolve(IMG_CACHE[key]);
+    var u = NR_API + '/?action=img&kind=' + encodeURIComponent(kind) + '&n=' + (n || 1) + '&q=' + encodeURIComponent(q);
+    return fetchJson(u, 14000).then(function (j) {
+      var list = (j && j.items) || [];
+      if (list.length) IMG_CACHE[key] = list;
+      return list;
+    }).catch(function (e) { failAdd(e); return []; });
+  }
+  /* 기사 제목에서 '책 제목'만 뽑아 본다 — 『』 “” ‘’ 안쪽 → 앞머리 괄호 제거 → 첫 절 */
+  function bookQueryFromTitle(t) {
+    var s = String(t || '');
+    var m = /[『《]([^』》]{2,40})[』》]/.exec(s);
+    if (m) return m[1].trim();
+    m = /[“"]([^”"]{2,40})[”"]/.exec(s);
+    if (m) return m[1].trim();
+    m = /‘([^’]{2,40})’/.exec(s);
+    if (m) return m[1].trim();
+    s = s.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/^[\s\-–|]+/, '');
+    s = s.split(/\s[|·]\s|\s-\s|…|\.\.\./)[0];
+    s = s.replace(/(베스트셀러|신간|서평|추천도서|출간|1위|판매량|독후감|작가|저자)/g, ' ');
+    s = s.replace(/\s+/g, ' ').trim();
+    return s.length >= 2 ? s.slice(0, 40) : '';
+  }
+  function thumbHtml(card, it, i) {
+    if (!card.imgKind) return '';
+    if (it.imgState === 'skip') return '';
+    var cls = 'ithumb' + (card.imgKind === 'shop' ? ' sq' : '');
+    var inner;
+    if (it.img) inner = '<img src="' + esc(it.img) + '" alt="' + esc(it.imgTitle || it.title || '이미지') + '" loading="lazy" referrerpolicy="no-referrer" />';
+    else if (it.imgState === 'none') inner = '<span class="noimg">이미지<br>없음</span>';
+    else inner = '<span class="skthumb"></span>';
+    return '<div class="' + cls + '" id="th-' + esc(card.id) + '-' + i + '" title="' + esc(it.imgTitle || '') + '">' + inner + '</div>';
+  }
+  function dlBtn(it) {
+    if (!it.img) return '';
+    var nm = String(it.imgTitle || it.title || 'fox-image').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'fox-image';
+    return '<button type="button" class="btn sm imgdl" data-act="imgdl" data-u="' + esc(it.img) + '" data-n="' + esc(nm) + '">⬇️ 이미지 저장</button>';
+  }
+  function mediaHtml(card) {
+    if (!card.media || !card.media.length) return '';
+    var sq = card.imgKind === 'shop';
+    return '<div class="mstrip-head">' + (sq ? '🛍️' : '📚') + ' 이미지 미리보기 <span class="h">' +
+      esc(card.mediaNote || (sq ? '에누리 실상품 썸네일' : '알라딘 실표지')) + '</span></div>' +
+      '<div class="mstrip">' + card.media.map(function (m, i) {
+        return '<div class="ms-item' + (sq ? ' sq' : '') + '">' +
+          '<img src="' + esc(m.image) + '" alt="' + esc(m.title || '이미지') + '" loading="lazy" referrerpolicy="no-referrer" />' +
+          '<div class="ms-t" title="' + esc(m.meta || '') + '">' + esc(m.title || '') + '</div>' +
+          '<button type="button" class="btn sm" data-act="imgdl" data-u="' + esc(m.imageBig || m.image) + '" data-n="' +
+          esc(String(m.title || '이미지').slice(0, 40)) + '">⬇️ 저장</button></div>';
+      }).join('') + '</div>';
+  }
+  function patchCard(card) {
+    var el = document.getElementById('card-' + card.id); if (!el) return;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = cardHtml(card);
+    var neu = tmp.firstChild;
+    if (neu) el.parentNode.replaceChild(neu, el);
+  }
+  /* 카드의 항목마다 실제 표지/상품 이미지를 붙인다 — 못 찾으면 '이미지 없음'으로 정직하게 둔다 */
+  function attachImages(cardId, kind, stripQuery) {
+    var card = state.cards.filter(function (c) { return c.id === cardId; })[0];
+    if (!card) return;
+    card.imgKind = kind;
+    if (stripQuery) {
+      fetchImg(kind, stripQuery, kind === 'shop' ? 6 : 6).then(function (list) {
+        if (!list.length) return;
+        card.media = list.slice(0, 6);
+        card.mediaNote = (list[0].sourceName || (kind === 'shop' ? '에누리' : '알라딘')) + ' 실측';
+        saveCards(); patchCard(card);
+      });
+    }
+    var queue = [];
+    (card.items || []).forEach(function (it) {
+      if (!it || it.img) return;
+      if (queue.length < 4) queue.push(it);
+      else if (!it.imgState) it.imgState = 'skip';   /* 조회하지 않는 항목 — 썸네일 자리를 만들지 않는다 */
+    });
+    var run = function () {
+      var it = queue.shift();
+      if (!it) return;
+      var q = kind === 'shop' ? String(it.title || '').slice(0, 40) : bookQueryFromTitle(it.title);
+      if (!q || q.length < 2) { it.imgState = 'none'; return run(); }
+      fetchImg(kind, q, 1).then(function (list) {
+        if (list && list.length) {
+          it.img = list[0].imageBig || list[0].image;
+          it.imgTitle = list[0].title;
+        } else { it.imgState = 'none'; }
+        saveCards(); patchCard(card);
+        setTimeout(run, 120);
+      });
+    };
+    setTimeout(run, 200);
+  }
+
+  function imgDownload(u, name) {
+    var url = safeUrl(u);
+    if (!url) { toast('이미지 주소를 확인하지 못했습니다.'); return; }
+    var base = String(name || 'fox-image').replace(/[\\/:*?"<>|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 50) || 'fox-image';
+    var ext = (/\.(jpe?g|png|webp|gif)$/i.exec(url) || [])[1] || 'jpg';
+    var purl = NR_API + '/?action=img-proxy&url=' + encodeURIComponent(url) + '&name=' + encodeURIComponent(base + '.' + ext);
+    toast('이미지를 저장하는 중…', 1200);
+    fetch(purl, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.blob();
+    }).then(function (blob) {
+      var obj = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = obj; a.download = base + '.' + ext;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(obj); }, 5000);
+      toast('⬇️ 이미지를 저장했습니다 — ' + (base.length > 22 ? base.slice(0, 22) + '…' : base));
+    }).catch(function (e) {
+      toast('저장이 막혀 새 탭으로 엽니다 (' + shortErr(e) + ') — 길게 눌러 저장해 주세요.', 4000);
+      try { window.open(url, '_blank', 'noopener'); } catch (err) {}
+    });
+  }
+
   /* ══════════════════════ 🗺️ 파이프라인 맵 ══════════════════════ */
   var actTimer = {};
   function actSet(dept, text) {
@@ -1666,7 +2321,7 @@
     }
     if (dept === 'tech') {
       var tk = kwInputOf('tech'), tc = sel('tech', 'cat', 'trend');
-      var tlab = ({ trend: 'AI·기술 트렌드', idea: '교육게임 아이디어', plan: '학습 앱 기획안' })[tc] || '테크·교육';
+      var tlab = ({ trend: 'AI·기술 트렌드', idea: '교육게임 아이디어', plan: '학습 앱 기획안' })[tc] || '인재개발';
       return tlab + (tk ? ' · ' + tk : '') + ' ' + modeCount(modeOf('tech')) + ' 찾는 중…';
     }
     if (dept === 'research') {
@@ -1723,6 +2378,11 @@
       var p = pendingN();
       return { st: p ? 'need' : (doneN() ? 'done' : 'idle'), tx: p ? ('결재 ' + p + '건 대기') : (doneN() ? '처리 ' + doneN() + '건' : '대기 없음'), need: !!p };
     }
+    if (k === 'mind') {
+      var m = mindStore();
+      var mn = ((m.coach || {}).msgs || []).length + ((m.saju || {}).msgs || []).length;
+      return { st: mn ? 'done' : 'idle', tx: mn ? ('상담 ' + mn + '마디 · 내 기기에만') : '1:1 상담 · 서버 저장 없음', need: false };
+    }
     return { st: 'idle', tx: '', need: false };
   }
   function hubInfo() {
@@ -1748,7 +2408,7 @@
     var vf = d.verify || {};
     return [
       { k: 'research', tab: 'research', label: '리서치', st: state.activity.research ? 'now' : (((d.research || {}).topics || []).length ? 'done' : '') },
-      { k: 'deep', tab: 'deep', label: '딥리서치', st: state.activity.deep ? 'now' : (packs ? 'done' : '') },
+      { k: 'deep', tab: 'deep', label: '심층 분석', st: state.activity.deep ? 'now' : (packs ? 'done' : '') },
       { k: 'content', tab: 'content', label: '초안', st: state.activity.content ? 'now' : (Object.keys(((d.content || {}).variants) || {}).length ? 'done' : '') },
       { k: 'verify', tab: 'verify', label: '검수', st: (vf.status && vf.status !== 'pass') ? 'need' : (vf.checks ? 'done' : '') },
       { k: 'inbox', tab: 'inbox', label: '결재', st: pendingN() ? 'need' : (doneN() ? 'done' : '') }
@@ -1900,12 +2560,12 @@
       '<button type="button" class="btn primary" data-act="modalClose">닫기</button></div>');
   }
 
-  /* ══════════════════════ 🔍 검증부 탭 ══════════════════════ */
+  /* ══════════════════════ 🔍 품질검증팀 탭 ══════════════════════ */
   function viewVerify() {
     var d = state.data || {}, v = d.verify || {}, checks = v.checks || [];
     var pass = checks.filter(function (c) { return c.ok; }).length;
     var cards = state.cards.filter(function (c) { return c.verify && c.status !== '폐기'; });
-    var head = '<section class="panel instr"><div class="instr-head"><b>🔍 검증부</b><span class="hint">L01~L07 규칙으로 초안을 검수합니다 · ' + esc(v.at ? timeAgo(v.at) : '') + '</span></div>' +
+    var head = '<section class="panel instr"><div class="instr-head"><b>🔍 품질검증팀</b><span class="hint">L01~L07 규칙으로 초안을 검수합니다 · ' + esc(v.at ? timeAgo(v.at) : '') + '</span></div>' +
       '<div class="kpis">' +
       '<div class="kpi"><div class="k">오늘 검수</div><div class="v">' + (v.status === 'pass' ? '통과' : (v.status ? '확인 필요' : '없음')) + '</div><div class="s">' + esc(v.summary || '') + '</div></div>' +
       '<div class="kpi"><div class="k">검사 항목</div><div class="v">' + pass + '/' + checks.length + '</div><div class="s">L01~L07</div></div>' +
@@ -1917,12 +2577,13 @@
     }).join('') + '</div>' : '';
     var hist = cards.length ? '<div class="sec-title">내가 만든 초안 검수 기록 <span class="hint">카드마다 검사 결과가 붙습니다</span></div><div class="cards">' +
       cards.slice(0, 6).map(function (c) { return cardHtml(c); }).join('') + '</div>'
-      : '<div class="panel pad empty"><span class="big">🔍</span>아직 검수된 초안이 없습니다 — 콘텐츠부에서 [▶ 실행]을 누르면 자동 검수됩니다.</div>';
+      : '<div class="panel pad empty"><span class="big">🔍</span>아직 검수된 초안이 없습니다 — 미디어 기획팀에서 [▶ 실행]을 누르면 자동 검수됩니다.</div>';
     return head + list + hist;
   }
 
   /* ────────────────────────── 렌더 ────────────────────────── */
   function render() {
+    if (state.tab !== 'mind' && brTimer) breathStop();
     renderHeader(); renderTabs(); renderMap();
     var main = $('#main'); if (!main) return;
     if (state.loading) {
@@ -1945,11 +2606,13 @@
     else if (state.tab === 'deep') v = viewDeep();
     else if (state.tab === 'content') v = viewContent();
     else if (state.tab === 'verify') v = viewVerify();
+    else if (state.tab === 'mind') v = viewMind();
     else if (state.tab === 'inbox') v = viewInbox();
     else if (state.tab === 'manual') v = viewManual();
     main.innerHTML = v;
     main.style.overflowX = 'hidden';
     if (state.tab === 'secretary') sajuEnsure();
+    if (state.tab === 'mind') mindAfterRender();
   }
 
   /* ────────────────────────── 이벤트 ────────────────────────── */
@@ -2009,7 +2672,7 @@
         var cand2 = candOf(id); var p = packOf(id);
         if (cand2) { state.topic = { title: cand2.title, keyword: cand2.keyword, candidateId: cand2.id }; lsJsonSet(LS.topic, state.topic); }
         state.tab = 'content'; lsSet(LS.tab, 'content'); render(); window.scrollTo({ top: 0 });
-        toast('콘텐츠부로 주제를 넘겼습니다 — 결과 형태를 고르고 [▶ 실행]을 누르세요.');
+        toast('미디어 기획팀로 주제를 넘겼습니다 — 결과 형태를 고르고 [▶ 실행]을 누르세요.');
       }
       else if (act === 'settings') { openSettings(); }
       else if (act === 'theme') { setTheme(b.getAttribute('data-v')); }
@@ -2027,10 +2690,26 @@
       }
       else if (act === 'sajuAsk') { sajuAsk(); }
       else if (act === 'sajuQuick') { sajuAsk(b.getAttribute('data-q')); }
+      /* 💚 마음건강센터 */
+      else if (act === 'mindTo') {
+        var mw = b.getAttribute('data-v');
+        mindStore().who = (mw === 'saju' ? 'saju' : 'coach'); mindSave();
+        state.tab = 'mind'; lsSet(LS.tab, 'mind'); render();
+      }
+      else if (act === 'mindSend') { mindSend(); }
+      else if (act === 'mindBreath') {
+        if (brState.on) breathStop(); else breathStart();
+        $$('[data-act="mindBreath"]').forEach(function (x) { x.setAttribute('aria-pressed', String(brState.on)); });
+      }
+      else if (act === 'mindBreathStop') { breathStop(); $$('[data-act="mindBreath"]').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); }
+      else if (act === 'mindPitch') { mindPitchGuide(); var tp = $('#mindInput'); if (tp) tp.focus(); }
+      else if (act === 'mind3q') { mind3qStart(); }
+      else if (act === 'mindClear') { mindClear(); }
+      else if (act === 'imgdl') { imgDownload(b.getAttribute('data-u'), b.getAttribute('data-n')); }
       else if (act === 'recResearch') {
         setSel('research', 'cat', b.getAttribute('data-v'));
         state.tab = 'research'; lsSet(LS.tab, 'research'); render(); window.scrollTo({ top: 0 });
-        toast('리서치부로 이동했습니다 — [▶ 실행]을 누르면 그 주제로 수집합니다.');
+        toast('트렌드 조사팀로 이동했습니다 — [▶ 실행]을 누르면 그 주제로 수집합니다.');
       }
       else if (act === 'refresh') { closeModal(); toast('자료를 다시 읽습니다…', 1200); loadData(true).then(function (d) { if (d) toast('실측 ' + d.generatedAtKst + ' 기준으로 갱신했습니다.'); }); }
       else if (act === 'keySave') {
@@ -2089,6 +2768,8 @@
         e.preventDefault(); setKw(e.target.getAttribute('data-kwdept'), e.target.value); doRun(e.target.getAttribute('data-kwdept'));
       }
       if (e.key === 'Enter' && e.target && e.target.id === 'sajuQ') { e.preventDefault(); sajuAsk(); }
+      /* 💚 상담 입력: Enter 전송 · Shift+Enter 줄바꼄 */
+      if (e.key === 'Enter' && !e.shiftKey && e.target && e.target.id === 'mindInput') { e.preventDefault(); mindSend(); }
     });
     window.addEventListener('hashchange', function () {
       state.tab = (location.hash || '').replace('#', '') || 'secretary'; render();
@@ -2187,7 +2868,13 @@
     analytics: function () { return analytics(); },
     errors: function () { return { fails: state.fails, groups: retryGroups(), hot429: has429() }; },
     failTest: function (dept, kind) { state.curDept = dept || 'content'; failAdd({ message: kind || 'HTTP 429 quota' }); state.curDept = ''; return nodeInfo(dept || 'content'); },
-    version: '2026-12-05.2',
+    version: '2026-12-05.3',
+    mind: function () {
+      var m = mindStore();
+      return { who: m.who, coach: (m.coach.msgs || []).length, saju: (m.saju.msgs || []).length,
+        breath: { on: brState.on, round: brState.round, phase: brState.phase, left: brState.left },
+        hasKey: !!localStorage.getItem(LS.key) };
+    },
     selfTest: function () { try { return JSON.stringify({ cards: state.cards.length, tab: state.tab, data: !!state.data, theme: state.theme, map: !!document.getElementById('mapBody') }); } catch (e) { return String(e); } }
   };
 })();

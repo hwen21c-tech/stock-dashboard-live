@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>🏭 폭스 뉴스룸 v2 · FOX NEWSROOM</title>
 <meta name="theme-color" content="#0A0F1A" />
-<meta name="description" content="폭스 뉴스룸 v2 — AI 비서 허브 파이프라인 맵 · 4단계 정형 파이프라인(리서치 → 딥리서치 → 초안 → 검수 → 결재) · 사주비서 · 3종 테마." />
+<meta name="description" content="폭스 뉴스룸 v2 — 8개 팀(인사팀 · 금융분석팀 · 인재개발팀 · 트렌드 조사팀 · 심층 분석팀 · 미디어 기획팀 · 품질검증팀 · 💚 마음건강센터)이 붙은 AI 비서 허브. 1:1 마음 상담 대화, 도서 표지·상품 이미지 미리보기·저장, 3종 테마." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%AD%3C/text%3E%3C/svg%3E" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -372,7 +372,80 @@ details>summary{cursor:pointer;font-size:11.5px;color:var(--info);padding:4px 0}
   .tbtn{padding:3px 5px;font-size:10.5px}
   .iconbtn .lab{display:none}
   .sj-head a{font-size:10.5px;padding:2px 7px}
+  .mh-b{max-width:88%}
+  .mh-who button{flex:1 1 100%}
+  .mh-log{max-height:min(48vh,340px)}
 }
+
+/* 💚 마음건강센터 — 1:1 대화 */
+.mind{padding:12px;margin-top:10px}
+.mh-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mh-head b{font-size:14px}
+.mh-head .hint{display:block;font-size:11px;color:var(--muted)}
+.mh-ic{font-size:22px;line-height:1}
+.mh-priv{margin-top:7px;font-size:11px;line-height:1.5;color:var(--ok);background:var(--okSoft);border:1px solid color-mix(in srgb,var(--ok) 35%,var(--line2));border-radius:9px;padding:5px 9px}
+.mh-who{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.mh-who button{flex:1 1 190px;min-width:0;text-align:left;display:flex;gap:8px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:8px 10px;color:var(--ink2)}
+.mh-who button:hover{border-color:var(--fox2)}
+.mh-who button[aria-pressed="true"]{background:linear-gradient(180deg,var(--foxSoft),var(--panel2));border-color:var(--fox);color:var(--ink)}
+.mh-who .wi{font-size:17px;line-height:1.15;flex:0 0 auto}
+.mh-who .wt{display:block;font-size:12.5px;font-weight:800;line-height:1.3}
+.mh-who .ws{display:block;font-size:10.5px;color:var(--muted);font-weight:500;line-height:1.4;margin-top:1px;white-space:normal}
+.mh-who button[aria-pressed="true"] .ws{color:var(--ink2)}
+.mh-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.mh-chips button{background:var(--panel3);border:1px solid var(--line2);border-radius:999px;padding:6px 11px;font-size:12px;color:var(--ink2);display:inline-flex;align-items:center;gap:5px}
+.mh-chips button:hover{border-color:var(--fox2);color:var(--ink)}
+.mh-chips button[aria-pressed="true"]{background:var(--fox);border-color:var(--fox);color:#FFF7EC;font-weight:800}
+.mh-stage{margin-top:10px}
+.mh-stage[hidden]{display:none}
+.br-wrap{position:relative;display:flex;gap:12px;align-items:center;background:linear-gradient(180deg,var(--infoSoft),var(--panel2));border:1px solid color-mix(in srgb,var(--info) 40%,var(--line2));border-radius:14px;padding:10px 12px;overflow:hidden}
+.br-wrap.in{background:linear-gradient(180deg,var(--okSoft),var(--panel2));border-color:color-mix(in srgb,var(--ok) 40%,var(--line2))}
+.br-wrap.out{background:linear-gradient(180deg,var(--goldSoft),var(--panel2));border-color:color-mix(in srgb,var(--gold) 40%,var(--line2))}
+.br-ring{width:80px;height:80px;flex:0 0 auto}
+.br-ring circle{fill:none;stroke-width:7;transform:rotate(-90deg);transform-origin:50% 50%}
+.br-ring .br-bg{stroke:var(--panel3)}
+.br-ring .br-fg{stroke:var(--info);stroke-linecap:round;transition:stroke-dashoffset .9s linear}
+.br-wrap.in .br-fg{stroke:var(--ok)}
+.br-wrap.out .br-fg{stroke:var(--gold)}
+.br-mid{position:absolute;left:12px;top:0;bottom:0;width:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.br-mid b{font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
+.br-mid span{font-size:9.5px;color:var(--muted);margin-top:2px;line-height:1.2;text-align:center}
+.br-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.br-round{font-size:11px;color:var(--muted);font-weight:700}
+.br-tip{font-size:12.5px;line-height:1.45}
+.mh-log{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);padding:10px;max-height:min(56vh,420px);overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.mh-row{display:flex;gap:6px;align-items:flex-end;max-width:100%}
+.mh-row.me{justify-content:flex-end}
+.mh-av{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--panel3);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-size:14px}
+.mh-b{max-width:84%;border-radius:14px;padding:8px 11px;font-size:12.8px;line-height:1.62;overflow-wrap:anywhere;word-break:keep-all;white-space:pre-wrap}
+.mh-row.me .mh-b{background:var(--fox);color:#FFF7EC;border-bottom-right-radius:4px}
+.mh-row.co .mh-b{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-bottom-left-radius:4px}
+.mh-meta{font-size:10px;color:var(--muted);margin-top:3px;padding-left:2px}
+.mh-typing{display:inline-flex;gap:3px;align-items:center}
+.mh-typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:mhdot 1s infinite}
+.mh-typing i:nth-child(2){animation-delay:.15s}
+.mh-typing i:nth-child(3){animation-delay:.3s}
+@keyframes mhdot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+.mh-input{display:flex;gap:7px;align-items:flex-end;margin-top:9px}
+.mh-input textarea{flex:1;min-width:0;background:var(--panel3);border:1px solid var(--line2);border-radius:12px;color:var(--ink);padding:9px 11px;font:inherit;font-size:13px;resize:vertical;min-height:44px;max-height:150px}
+.mh-foot{display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:7px;line-height:1.6}
+
+/* 🖼 도서 표지 · 상품 이미지 */
+.ithumb{flex:0 0 auto;width:46px;height:62px;border-radius:7px;overflow:hidden;background:var(--panel3);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.ithumb.sq{height:46px}
+.ithumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ithumb.sq img{object-fit:contain}
+.ithumb .noimg{font-size:9px;line-height:1.2;color:var(--muted);text-align:center;padding:2px}
+.ithumb .skthumb{width:100%;height:100%;background:linear-gradient(90deg,var(--panel2),var(--panel3),var(--panel2));background-size:200% 100%;animation:sh 1.1s infinite}
+.imgdl{margin-top:5px}
+.mstrip-head{display:flex;align-items:baseline;gap:6px;padding:9px 12px 0;font-size:11.5px;font-weight:800}
+.mstrip-head .h{font-weight:500;color:var(--muted);font-size:10.5px}
+.mstrip{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 10px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),transparent)}
+.mstrip .ms-item{flex:0 0 auto;width:78px;text-align:center}
+.mstrip .ms-item img{width:78px;height:104px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--panel3);display:block}
+.mstrip .ms-item.sq img{height:78px;object-fit:contain}
+.mstrip .ms-t{font-size:10px;line-height:1.35;margin-top:4px;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.mstrip .ms-item .btn{padding:2px 6px;font-size:10px;border-radius:7px;margin-top:3px}
 </style>
 </head>
 <body>
@@ -383,7 +456,7 @@ details>summary{cursor:pointer;font-size:11.5px;color:var(--info);padding:4px 0}
       <span class="mark" aria-hidden="true">🏭</span>
       <div style="min-width:0">
         <h1>FOX NEWSROOM <span>v2</span></h1>
-        <div class="sub" id="subLine">AI 비서 허브 · 리서치 → 딥리서치 → 초안 → 검수 → 결재</div>
+        <div class="sub" id="subLine">AI 비서 허브 · 트렌드 조사 → 심층 분석 → 초안 → 검수 → 결재 · 💚 마음건강센터</div>
       </div>
     </div>
     <div class="hstat" aria-live="polite">
