@@ -1,0 +1,3276 @@
+{
+ "schema": "fox-newsroom/v1",
+ "generatedAt": "2026-12-05T11:10:00+09:00",
+ "generatedAtKst": "12/5(토) 11:10",
+ "dateKst": "2026-12-05",
+ "weekdayKst": "토요일",
+ "cycle": {
+  "hourKst": 11,
+  "key": "living",
+  "label": "생활정보",
+  "icon": "🏠",
+  "order": [
+   "economy",
+   "policy",
+   "stockbooks",
+   "books",
+   "travel",
+   "living"
+  ],
+  "nextKey": "economy",
+  "nextLabel": "경제·재테크",
+  "nextAt": "12:00 KST"
+ },
+ "feed": {
+  "news": "Google 뉴스 RSS (hl=ko&gl=KR&ceid=KR:ko)",
+  "blog": "네이버 블로그 검색(실측)",
+  "stocks": "관제탑 저장 실측 JSON",
+  "note": "모든 항목은 실행 시각에 실제로 받아온 자료입니다. 받지 못한 값은 비워 두고 '확인되지 않음'으로 표시합니다."
+ },
+ "rules": [
+  {
+   "id": "L01",
+   "title": "원문 출처 표기",
+   "text": "모든 사실 주장 뒤에 [S1] 같은 출처 번호를 붙이고, 글 끝에 출처 목록(언론사·날짜·링크)을 둔다."
+  },
+  {
+   "id": "L02",
+   "title": "날짜 명시",
+   "text": "자료의 기준일(발행일·집계 시각)을 본문에 드러낸다. 오늘 날짜를 사실처럼 지어내지 않는다."
+  },
+  {
+   "id": "L03",
+   "title": "수치 원문 대조",
+   "text": "숫자는 수집한 자료에 있는 값만 쓴다. 없으면 '확인되지 않음'이라고 적는다."
+  },
+  {
+   "id": "L04",
+   "title": "단정·권유 금지",
+   "text": "'무조건', '반드시 오른다', '100%' 같은 단정과 매수·매도 권유를 쓰지 않는다."
+  },
+  {
+   "id": "L05",
+   "title": "분량·형태",
+   "text": "블로그 900~3000자, 쇼츠 45~70초(5컷 이상), 기획안은 게임 3개 이상."
+  },
+  {
+   "id": "L06",
+   "title": "7일 중복 금지",
+   "text": "최근 7일 안에 다룬 주제·링크는 다시 쓰지 않는다(자동 제외)."
+  },
+  {
+   "id": "L07",
+   "title": "초보자 눈높이",
+   "text": "결론을 먼저 쓰고, 어려운 말은 한 줄 풀이를 붙인다. 각 결론에 '왜'를 한 줄로 붙인다."
+  }
+ ],
+ "secretary": {
+  "date": "2026-12-05",
+  "weekday": "토요일",
+  "dateLabel": "12/5(토)",
+  "ilsin": {
+   "ganzi": "癸丑",
+   "index": 49,
+   "text": "癸丑日",
+   "note": "규칙 계산(60갑자 순산·2000-01-01 戊午 기준). 절기·진태양시 보정 없음."
+  },
+  "hint": "업무·회의·런과 구글 캘린더 요약은 이 화면에서 업무 대시보드(Supabase)를 직접 읽어 붙입니다.",
+  "privacy": "개인 일정·할 일은 공개 JSON에 저장하지 않고, 열람하는 브라우저에서만 읽습니다."
+ },
+ "economy": {
+  "asOf": "🌙 12/4(금) 통합 마감(정규+애프터)",
+  "asOfDate": "2026-12-04",
+  "asOfAt": "2026-12-04T20:25:00+09:00",
+  "indices": [
+   {
+    "name": "코스피",
+    "value": "5,348.86",
+    "change": "+1.22%",
+    "dir": "up"
+   },
+   {
+    "name": "코스닥",
+    "value": "730.74",
+    "change": "+0.07%",
+    "dir": "up"
+   }
+  ],
+  "summaryLine": "코스피: 5,348.86 (+64.28p, +1.22%) · 시 5,383.17 · 고 5,461.10 · 저 5,307.91 · 대금 17조5,133억 · 거래량 270,920천주",
+  "briefTitle": "16:00 정규장 마감 통합 브리핑",
+  "briefAt": "2026-12-02T16:33:25+09:00",
+  "themes": [
+   "워런 버핏 별세(96세)"
+  ],
+  "blogTitle": "[폭스기자] 오전에 5,682까지 올랐던 코스피, 5,241로 끝났습니다 — 살아남은 곳은 반도체가 아니었습니다",
+  "shortsTitle": "오전에 5,682까지 올랐던 코스피, 5,241로 끝났습니다 — 살아남은 곳은 반도체가 아니었습니다",
+  "scorecardHeadline": "엑스게이트 3330억 +22.44% · 드림시큐리티 1903억 +2.46%",
+  "scorecardSummary": {
+   "measured": 14,
+   "up": 3,
+   "down": 9,
+   "held": 0,
+   "broken": 2,
+   "pending": 0,
+   "items": 14
+  },
+  "picks": [
+   {
+    "name": "효성중공업",
+    "verdict": "하락",
+    "changePct": -7.78,
+    "valueEok": 1933.0,
+    "label": "07:30 장전 시황 브리핑"
+   },
+   {
+    "name": "엑스게이트",
+    "verdict": "상승",
+    "changePct": 22.44,
+    "valueEok": 3330.0,
+    "label": "07:30 장전 시황 브리핑"
+   },
+   {
+    "name": "아이씨티케이",
+    "verdict": "하락",
+    "changePct": -6.39,
+    "valueEok": 2585.0,
+    "label": "07:30 장전 시황 브리핑"
+   },
+   {
+    "name": "삼성SDI",
+    "verdict": "하락",
+    "changePct": -4.91,
+    "valueEok": 2004.0,
+    "label": "07:30 장전 시황 브리핑"
+   },
+   {
+    "name": "드림시큐리티",
+    "verdict": "상승",
+    "changePct": 2.46,
+    "valueEok": 1903.0,
+    "label": "07:30 장전 시황 브리핑"
+   },
+   {
+    "name": "코스피",
+    "verdict": "이탈",
+    "changePct": null,
+    "valueEok": null,
+    "label": "07:30 장전 시황 브리핑"
+   }
+  ],
+  "snapshot": [
+   {
+    "schema": "fox-stock-snapshot/v1",
+    "updatedAt": "2026-12-04T20:12:20+09:00",
+    "basis": "네이버 일봉 마지막 거래일 종가(장 마감 후 스냅샷) · 실시간은 /api/stock-live",
+    "tradeDate": "2026-12-04"
+   }
+  ],
+  "sources": [
+   "data/content_auto_latest.json (2026-12-04T20:25:00+09:00)",
+   "data/latest-briefing.json (2026-12-02T16:33:25+09:00)",
+   "data/signal_scorecard.json (2026-12-04T20:12:20+09:00)"
+  ],
+  "note": "장 마감 뒤 저장된 관제탑 실측입니다. 지수·수급은 마지막 집계 시각 기준입니다."
+ },
+ "tech": {
+  "trends": [
+   {
+    "title": "[WEEKLY BOOK PICK] AI가 뒤흔든 부의 지도.. 『머니 트렌드 2027』이 말하는 생존 전략",
+    "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBkZ2tuMHpUYVZWZEZCM2w5RHhuQURvekJVNnA0S045ZGRoVnBjNFlpNEppUGNOUWpFYllRV2tjUUIyUVo1OWNIeWlDSW1ZOWdvNmZ1Z25pbFBsYjdPdk1Ma284TG9HbmxWLTlCMQ?oc=5",
+    "publisher": "데일리25",
+    "published": "2026-12-05T06:30:00+09:00",
+    "publishedDate": "2026-12-04",
+    "ageDays": 0,
+    "via": "Google 뉴스 RSS",
+    "query": "AI 인공지능 기술 트렌드 when:3d",
+    "summary": "[WEEKLY BOOK PICK] AI가 뒤흔든 부의 지도.. 『머니 트렌드 2027』이 말하는 생존 전략 데일리25"
+   },
+   {
+    "title": "2027년 여행 트렌드: 베트남 사람들은 신비로운 곳을 탐험하고 싶어 할까?",
+    "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPbko3TnBJamdpb3NEVEs1a0ZJZHR2bkNvcXEtMjluRjMyWUZYLW5IY3NPaFNGcmlSN1NVOXp5MDJVSE1TUl9kQ2ZocmpHZGxTLWplUEVfcU9oNUJpNEd1SVVKTHFoZkRqTnhfTy1Ld2RDN0F0R1NGdG5IR2d6VDI1UE10S0hHbmUxTU9Kb2lYRG9ZUnVScXFj?oc=5",
+    "publisher": "Vietnam.vn",
+    "published": "2026-12-04T23:58:38+09:00",
+    "publishedDate": "2026-12-04",
+    "ageDays": 0,
+    "via": "Google 뉴스 RSS",
+    "query": "AI 인공지능 기술 트렌드 when:3d",
+    "summary": "2027년 여행 트렌드: 베트남 사람들은 신비로운 곳을 탐험하고 싶어 할까? Vietnam.vn"
+   },
+   {
+    "title": "한국 과학기술정보통신부, AI 에이전트 마켓플레이스 개장",
+    "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOTkZrVG9VSnlMTWRhQ0l1X2RpZUdnZk05SWZVb1ZxUmlHNUxRbTh0bG5pQzNwUjZVWi01ZUdSeW0yZGNBV1lUeVNMU3lRbFhjUmJUWkJnYlJYVlk5UkJFQTY5WFNfZTQ1NjZKUXBKRlFhbGI0SUhkVWRLZ0l5b21qRUhJbS1XS0V4?oc=5",
+    "publisher": "Unite.AI",
+    "published": "2026-12-04T23:27:04+09:00",
+    "publishedDate": "2026-12-04",
+    "ageDays": 0,
+    "via": "Google 뉴스 RSS",
+    "query": "AI 인공지능 기술 트렌드 when:3d",
+    "summary": "한국 과학기술정보통신부, AI 에이전트 마켓플레이스 개장 Unite.AI"
+   },
+   {
+    "title": "2027년에는 핵심 뱅킹 시스템 현대화가 최우선 투자 과제가 될 것입니다.",
+    "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPdmFfbVcwdS11SUtibFZreV84b09UVmk4UjVvR2ZHVkZPbG1xWGY1ODhHM3V5THl4T1ROQ0x1Z1ZMQ3BJSjA3TWJPQnRxWXZ2cVA0VmlBdmJ6SkJLQlhOWUdaQldtbE9pT2Y1c3RqbHoxRHQxLWl3R18zUEhMNkZDY1lwZWpGT29memI4Qw?oc=5",
+    "publisher": "Vietnam.vn",
+    "published": "2026-12-04T23:22:27+09:00",
+    "publishedDate": "2026-12-04",
+    "ageDays": 0,
+    "via": "Google 뉴스 RSS",
+    "query": "AI 인공지능 기술 트렌드 when:3d",
+    "summary": "2027년에는 핵심 뱅킹 시스템 현대화가 최우선 투자 과제가 될 것입니다. Vietnam.vn"
+   },
+   {
+    "title": "국제 과학 출판물 홍보 및 새로운 기술 동향에 대한 접근성 향상.",
+    "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQTmNQZzR5VFJNSE40RnhHR2FTeUVCTkJBYU1VUnZuNTFnNHFxZmxnV1BXUW0xakk3NGhmS3dtc2RrMFdnT0hvNEJLekRvT19SYjhRUk1CUzllWXNGUGJCY0xsUDdpOHY3VTJqZmdnSi1oenUtd2RrOXdRMXVCalU4LV95enpxdlVKQVhIN09XamVMSko3clE?oc=5",
+    "publisher": "Vietnam.vn",
+    "published": "2026-12-04T22:56:24+09:00",
+    "publishedDate": "2026-12-04",
+    "ageDays": 0,
+    "via": "Google 뉴스 RSS",
+    "query": "AI 인공지능 기술 트렌드 when:3d",
+    "summary": "국제 과학 출판물 홍보 및 새로운 기술 동향에 대한 접근성 향상. Vietnam.vn"
+   }
+  ],
+  "eduNews": [
+   {
+    "title": "인천시교육청, '2026년 어린이집 5세 이음교육 보호자 연수' 운영",
+    "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9VRGhSWUprZi1laWdhNnV1Y1dqcDk1enhCUl9xbHU0U1c4RVk1Vnl2U0dQdVp6YU9hVUxacTdGU05OUWFKRXYxcTVKUTlBLXVfV05lZ1JkMEVHOHRNdGh2dXYzVW4?oc=5",
+    "publisher": "매일일보",
+    "published": "2026-12-05T10:56:14+09:00",
+    "publishedDate": "2026-12-05",
+    "ageDays": 0,
+    "via": "Google 뉴스 RSS",
+    "query": "초등 교육 AI 학습 when:7d",
+    "summary": "인천시교육청, '2026년 어린이집 5세 이음교육 보호자 연수' 운영 매일일보"
+   },
+   {
+    "title": "인천남부교육지원청, 초등 신규 교사 대상 수업 설계 워크숍 운영",
+    "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5tZGdLS2dscDY2ZW5mM19aaUZLbENISjQzalFjOFoxM2hIeEMtaFB6Q0pmRDc2ZU5qNk5vSl9tVFFubWt2cGhiSldKNXkwY0ZxQUE?oc=5",
+    "publisher": "한국정경신문",
+    "published": "2026-12-04T21:26:29+09:00",
+    "publishedDate": "2026-12-04",
+    "ageDays": 0,
+    "via": "Google 뉴스 RSS",
+    "query": "초등 교육 AI 학습 when:7d",
+    "summary": "인천남부교육지원청, 초등 신규 교사 대상 수업 설계 워크숍 운영 한국정경신문"
+   },
+   {
+    "title": "인천남부교육지원청, 초등 신규 교사 40명 수업 설계 워크숍 운영",
+    "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTFBkcG1NRjBPUEdkNDNrNlVQVXBnZ1R1d0ZBZWV5dXJGa3dlWVhkOXZTNC1DZlF5VFFvbGdrUTZqQnMtTUhqVjQxT244QnA?oc=5",
+    "publisher": "시사 앤 뉴스",
+    "published": "2026-12-04T16:52:17+09:00",
+    "publishedDate": "2026-12-04",
+    "ageDays": 0,
+    "via": "Google 뉴스 RSS",
+    "query": "초등 교육 AI 학습 when:7d",
+    "summary": "인천남부교육지원청, 초등 신규 교사 40명 수업 설계 워크숍 운영 시사 앤 뉴스"
+   }
+  ],
+  "blogs": [
+   {
+    "title": "한양도성박물관 겨울방학 프로그램 | 12월 7일 10시 접수",
+    "url": "https://blog.naver.com/ujiuter/224504887441",
+    "publisher": "네이버 블로그",
+    "blogger": "ujiuter",
+    "published": "2026-12-05T11:05:00+09:00",
+    "publishedDate": "2026-12-05",
+    "ageDays": 0,
+    "via": "네이버 블로그 검색",
+    "summary": "서울역사박물관 분관인 한양도성박물관이 2027년 겨울방학 교육을 두 개 엽니다. 참가비가 없고 초등 저학년도 신청할 수 있는지부터 먼저... - 대상 : 예비 초4부터 초6까지 - 방식 : 학생만 수업에 참여합니다 - 보호자 : 수업이 끝날 때까지 학습실 밖에서 기다립니다 - 운영 기간...",
+    "query": "초등 교육 게임 학습"
+   },
+   {
+    "title": "[정보] 면목동에 원장 혼자 세계관 과몰입한 발레학원 있음ㅋㅋㅋㅋ 면목동 쁘앙뜨 발레학원....",
+    "url": "https://blog.naver.com/pointeballet37/224504887894",
+    "publisher": "네이버 블로그",
+    "blogger": "pointeballet37",
+    "published": "2026-12-05T11:05:00+09:00",
+    "publishedDate": "2026-12-05",
+    "ageDays": 0,
+    "via": "네이버 블로그 검색",
+    "summary": "7) : 조기 엘프 교육의 중요성 ㄷㄷ ㅇㅇ(175.223) : 아동반은 드레스코드 자발적 참여인데 성인반은 조직적 저항 중임 ㅇㅇ(106.101) : 원장님... 201) : 초등학생들이 원장님의 정서적 욕구를 충족시켜 드리고 있음ㅋㅋㅋㅋ ㅇㅇ(118.235) : 원장님이 애들 눈높이에 맞춘 게 아니라 드디어 원장님...",
+    "query": "초등 교육 게임 학습"
+   },
+   {
+    "title": "중2 아들의 영재교육원 도전은?니 아들 영재야??",
+    "url": "https://blog.naver.com/6769km/224504885692",
+    "publisher": "네이버 블로그",
+    "blogger": "6769km",
+    "published": "2026-12-05T11:03:00+09:00",
+    "publishedDate": "2026-12-05",
+    "ageDays": 0,
+    "via": "네이버 블로그 검색",
+    "summary": "영재교육원은 단순히 학교 공부를 잘하는 아이들에게 선행학습을 시키는 곳이 아니다. 수학과 과학을 활용해 스스로 문제를 발견하고, 실험하고... 홈페이지: https://www.mechasolution.com/ ⑤ 누구나과학 초등 교과 실험부터 공통과학, 과학기기까지 살펴볼 수 있다. 홈페이지: https://nugunasc.com/ 이런...",
+    "query": "초등 교육 게임 학습"
+   },
+   {
+    "title": "한국교원대학교 인기학과",
+    "url": "https://blog.naver.com/nalsin77/224504885363",
+    "publisher": "네이버 블로그",
+    "blogger": "nalsin77",
+    "published": "2026-12-05T11:03:00+09:00",
+    "publishedDate": "2026-12-05",
+    "ageDays": 0,
+    "via": "네이버 블로그 검색",
+    "summary": "대한민국 공교육의 미래를 이끌어갈 선생님을 길러내는 곳, 바로 한국교원대학교입니다. 일반... 초등교육과는 전 과목 지도 역량을 갖춘 초등학교 교사를 양성하는 학과로, 아동 발달에 대한 이해와 학급 운영, 교과별 교수·학습 방법을 폭넓게 다룹니다. 한 명의 교사가 국어, 수학, 사회, 과학...",
+    "query": "초등 교육 게임 학습"
+   },
+   {
+    "title": "2611 함께 첫눈을 보는 순간에는",
+    "url": "https://blog.naver.com/scsan7/224504885177",
+    "publisher": "네이버 블로그",
+    "blogger": "scsan7",
+    "published": "2026-12-05T11:02:00+09:00",
+    "publishedDate": "2026-12-05",
+    "ageDays": 0,
+    "via": "네이버 블로그 검색",
+    "summary": "그게임하다가 너무 웃겨서 맹장 터질뻔함; 고기 구워먹었는데 눈이 너무 아파서 금방 귀가 문헌정보학과 파이팅 ㅈㄴ추브당!! 붕어낚시했어요... 풍문 무료홍보대사 풍문 많이 가세요 여러분 교육봉사하러 병원 탈출함 외출증 쓰고나왓어요 헌장학습 인솔했어요 부산박물관-유엔공원-항일",
+    "query": "초등 교육 게임 학습"
+   }
+  ],
+  "updatedAt": "2026-12-05T11:10:10+09:00",
+  "counts": {
+   "trends": 5,
+   "edu": 3,
+   "blogs": 5
+  },
+  "plan": {
+   "games": [
+    {
+     "name": "AI 에이전트 심부름 대작전",
+     "play": "아이들이 간단한 지시어를 조합해 가상 비서 캐릭터가 방 청소나 물건 정리를 돕도록 심부름을 시키는 게임입니다.",
+     "learn": "에이전트 개념과 순차적인 지시 방법",
+     "level": "유아 6세",
+     "howToAdd": "기초산수 앱에 붙여서, 산수 문제를 풀 때 AI 에이전트 캐릭터가 힌트를 주거나 함께 계산을 돕는 방식으로 확장해 볼 수 있습니다.",
+     "src": "아이디어"
+    },
+    {
+     "name": "신기한 과학 탐험대와 기술 도감",
+     "play": "새로운 과학 기술과 자연 현상이 숨겨진 탐험 지도를 누비며 퀴즈를 풀고 도감을 채워나가는 게임입니다.",
+     "learn": "새로운 기술 동향 및 기초 과학 상식",
+     "level": "초등 8세",
+     "howToAdd": "포켓몬 언어유치원 앱에 붙여서, 새로운 탐험 지역에서 만나는 동물이나 식물, 신기술 용어들을 영어와 한글 언어유치원 학습 카드 형태로 수집하도록 적용해 볼 수 있습니다.",
+     "src": "아이디어"
+    },
+    {
+     "name": "머니 트렌드 미래 마을 꾸미기",
+     "play": "다양한 자원과 경제 활동 요소를 활용하여 아이들이 스스로 미래의 친환경 마을을 설계하고 운영해 보는 시뮬레이션 게임입니다.",
+     "learn": "기초적인 경제 흐름 및 자원 관리 개념",
+     "level": "초등 8세",
+     "howToAdd": "기초산수 앱에 붙여서, 마을 건물을 짓거나 물건을 거래할 때 필요한 재화를 덧셈과 뺄셈 연산을 통해 계산하도록 결합할 수 있습니다.",
+     "src": "아이디어"
+    }
+   ],
+   "generatedBy": "규칙엔진",
+   "at": "2026-12-05T11:10:00+09:00"
+  },
+  "topTrend": "[WEEKLY BOOK PICK] AI가 뒤흔든 부의 지도.. 『머니 트렌드 2027』이 말하는 생존 전략"
+ },
+ "research": {
+  "topics": [
+   {
+    "key": "economy",
+    "label": "경제·재테크",
+    "icon": "💰",
+    "newsQuery": "경제 전망 금리 환율 물가",
+    "blogQuery": "재테크",
+    "news": [
+     {
+      "title": "[분석] 美 고용 쇼크 속 '금리 인상' 전망…K-반도체, 긴축 경로 촉각",
+      "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE9PcGFVbWgxbW4zc3R6VEMxYTA2RERoNVNpUmQxc0hNVThNREJadThncEJ2ZHQ5VVlZX3dQcmcwMk9RTXpKQkExMG95UmlrQTVOaTdfN0FRa011c2tPV21aekVvWHNpbENnNzZ2ekhDV1otY1Ju?oc=5",
+      "publisher": "파이낸셜포스트",
+      "published": "2026-12-05T09:25:50+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "경제 전망 금리 환율 물가 when:3d",
+      "summary": "[분석] 美 고용 쇼크 속 '금리 인상' 전망…K-반도체, 긴축 경로 촉각 파이낸셜포스트",
+      "dup": false
+     },
+     {
+      "title": "3.1% 성장과 5630억달러 흑자 그 다음은…금융연구원이 짚은 4대 해법",
+      "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE9HME9WWlVFS01ieWFIcjYwSHVjUWFvdFVMSXlsa05Wb1RYa1dfRWx0TGwwcmRvd0RRT2R1MVFQZ1BjWVNJcmR2dG5RVXlxN0JibGg5T0YyNFpDMlE4bnJzVU1vaUVtckRWSlltNVN1QjBkSjRm?oc=5",
+      "publisher": "파이낸셜포스트",
+      "published": "2026-12-05T09:00:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "경제 전망 금리 환율 물가 when:3d",
+      "summary": "3.1% 성장과 5630억달러 흑자 그 다음은…금융연구원이 짚은 4대 해법 파이낸셜포스트",
+      "dup": false
+     },
+     {
+      "title": "RBI 금리 6.00%로 인상, OECD 성장률 상향 | 4 12월 2026",
+      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE52QmFhZ3RoekpWTWUwbGtLT0ZHY1Vhc2VYbEQyOExObEZRM3Z5N2FvQnhWX2prUzFtVjVnZ3h1aE1sVzFoTTI1RjQtdzlJRGNYSTZnUUdLOG1OYUdRN3RTQmRPZ2hvV01KYWk2UGlMWF9sWlVJbEs1bGRDZzY?oc=5",
+      "publisher": "www.tmgm.com",
+      "published": "2026-12-05T08:06:41+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "경제 전망 금리 환율 물가 when:3d",
+      "summary": "RBI 금리 6.00%로 인상, OECD 성장률 상향 | 4 12월 2026 www.tmgm.com",
+      "dup": false
+     },
+     {
+      "title": "BNP파리바, S&P500 목표 8100 전망",
+      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE84Z09VeVlzVGFvRjVkSzZqVVFHWjJyRE1mNlZ2aVZHN2pqLW9VVFlVNW1sS1dzdWhLNzg2UV90QWZ0NmJDUjhkZTNpdGxRVDF3bzNHbGhR0gFbQVVfeXFMTzcxNC13UTlTZ21lSGJSeTJ2V3p1RjBaWndJR01TQk9OLU13RFQ4bmY5TEdKTmFjS2tEVTJTSjB6NnM3MkR6UkItSWpwb2IwenlxNDFBU1lqa2Nodw?oc=5",
+      "publisher": "토큰포스트",
+      "published": "2026-12-05T04:37:25+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "경제 전망 금리 환율 물가 when:3d",
+      "summary": "BNP파리바, S&P500 목표 8100 전망 토큰포스트",
+      "dup": false
+     },
+     {
+      "title": "11월 미국 비농업 취업자 6천 명 감소…연준 금리 경로와 한국 경제에 던지는 파장",
+      "url": "https://news.google.com/rss/articles/CBMiREFVX3lxTE94SVlESWJ6c0t0VHA1R09NWTVvOF9PN1pZOTdFUkhuUmx3MVR0aW1rSEZ0QWdCblhraEZRMmttSHFqQTFF?oc=5",
+      "publisher": "한국공공정책신문",
+      "published": "2026-12-05T03:00:31+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "경제 전망 금리 환율 물가 when:3d",
+      "summary": "11월 미국 비농업 취업자 6천 명 감소…연준 금리 경로와 한국 경제에 던지는 파장 한국공공정책신문",
+      "dup": false
+     }
+    ],
+    "blogs": [
+     {
+      "title": "땅집고 강남 애플스토어 건물 2550억 전액 현금 매입 소식과 임대 수익률 분석",
+      "url": "https://blog.naver.com/kimm690410/224504887405",
+      "publisher": "네이버 블로그",
+      "blogger": "kimm690410",
+      "published": "2026-12-05T11:05:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "#땅집고 #강남빌딩매매 #애플스토어강남 #비제바노빌딩 #넥슨2세 #와이즈키즈 #강남대로빌딩 #상업용부동산 #빌딩투자 #부동산재테크 #강남역부동산 #신논현역빌딩 #수익형부동산 #임대수익률 #현금매입 #부동산공시 #김정주창업주 #NXC자사주 #빌딩매매가 #역삼동빌딩 #꼬마빌딩투자...",
+      "query": "재테크",
+      "dup": false
+     },
+     {
+      "title": "이혜영 청담동 명품 VIP룸 2,000만 원 결제로 본 럭셔리 프라이빗 마케팅의 비밀",
+      "url": "https://blog.naver.com/setkfkdgo/224504887183",
+      "publisher": "네이버 블로그",
+      "blogger": "setkfkdgo",
+      "published": "2026-12-05T11:05:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "청담동명품관 #명품VIP룸 #프라이빗쇼핑 #루이비통크루즈 #명품셋업 #VIP마케팅 #럭셔리쇼핑 #2000만원플렉스 #명품브랜드 #비즈니스분석 #VIP혜택 #프라이빗세일즈 #명품하울 #연예인패션 #명품재킷 #명품스커트 #청담동플래그십 #럭셔리트렌드 #소비심리 #경험마케팅 #재테크관점 #2026트렌드",
+      "query": "재테크",
+      "dup": false
+     },
+     {
+      "title": "새해 통장 나누기 전에, 월 400만 원이면 얼마 남겨야 평균일까?｜흑자율 29.6%, 한 달 127.6만 원",
+      "url": "https://blog.naver.com/remnantlawyer/224504887013",
+      "publisher": "네이버 블로그",
+      "blogger": "remnantlawyer",
+      "published": "2026-12-05T11:04:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "11.26.), 국가데이터처·금융감독원·한국은행 「2026년 가계금융복지조사 결과」(2026.12.3.) #가계부 #통장쪼개기 #통장나누기 #흑자율 #가계동향 #생활비 #비상금 #저축 #엑셀가계부 #신혼가계부 #순자산 #가계금융복지조사 #재테크 #새해계획 #만태의경제이슈",
+      "query": "재테크",
+      "dup": false
+     },
+     {
+      "title": "2027년 1분기 청년미래적금 3차 모집 예고! 소득요건 폐지·기여금 최대 25% 상향안 총정리",
+      "url": "https://blog.naver.com/money_log744/224504886157",
+      "publisher": "네이버 블로그",
+      "blogger": "money_log744",
+      "published": "2026-12-05T11:04:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "직장인 재테크와 최신 AI 트렌드를 전하는 머니로그입니다. 지난 2차 청년미래적금 모집 기간을 아쉽게 놓치셨거나, 소득 기준에 걸려 가입을 못 하셨던 분들에게 반가운 소식이 나왔습니다. 금융위원회가 2026년 12월 3일 발표한 자료에 따르면, 2027년 1분기 중 청년미래적금 3차 모집이...",
+      "query": "재테크",
+      "dup": false
+     },
+     {
+      "title": "적금 이자 계산법, 연 4% 적금인데 이자가 왜 절반일까?",
+      "url": "https://blog.naver.com/dailyrollroll/224504886224",
+      "publisher": "네이버 블로그",
+      "blogger": "dailyrollroll",
+      "published": "2026-12-05T11:04:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "fss.or.kr 토스뱅크 정기예금과 정기적금 금리 계산하는 법 https://www.tossbank.com/articles/interestcalculator 2026년 12월 5일 확인 #적금이자계산 #적금이자 #적금계산기 #이자소득세 #단리적금 #예금적금차이 #세후이자 #재테크기초 #부엉머니",
+      "query": "재테크",
+      "dup": false
+     }
+    ],
+    "updatedAt": "2026-12-05T11:10:01+09:00",
+    "counts": {
+     "news": 5,
+     "blogs": 5,
+     "dup": 0
+    },
+    "freshness": {
+     "newest": "2026-12-05",
+     "oldestPublish": "2026-12-04"
+    }
+   },
+   {
+    "key": "policy",
+    "label": "정부정책",
+    "icon": "🏛️",
+    "newsQuery": "정부 정책 지원금 발표",
+    "blogQuery": "정부 지원금 신청",
+    "news": [
+     {
+      "title": "2027년 예산 825조 원 확정…양극화 해소·민생안정 대폭 보강",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFA5SjRVekxuM3ZadEdLdXhRdldrTW1JTlJQSnFHZlg4ZF85MTRVRkRlX1dKam9jM3dxaDg1RnhwT2k3MHNxRnAzaTNIZ2RKenZUZG1xOFU3MHltSzI1Y3BpV3FmNnBwdjk5REp6QQ?oc=5",
+      "publisher": "대한민국 정책브리핑",
+      "published": "2026-12-05T10:52:26+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "정부 정책 지원금 발표 when:3d",
+      "summary": "2027년 예산 825조 원 확정…양극화 해소·민생안정 대폭 보강 대한민국 정책브리핑",
+      "dup": false
+     },
+     {
+      "title": "진도군, 국고 건의사업 및 공모사업 대응 보고회 개최 > 뉴스",
+      "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTFBQWjY3YzJkQlJ5Q1RCQWtsYjNKTmUydjNialZZQi04QUZuREdmZlVfS1h1Q3EzNTNjbElPMG15bzlXZG4wcnVycU1qWQ?oc=5",
+      "publisher": "더코리아",
+      "published": "2026-12-04T22:59:12+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "정부 정책 지원금 발표 when:3d",
+      "summary": "진도군, 국고 건의사업 및 공모사업 대응 보고회 개최 > 뉴스 더코리아",
+      "dup": false
+     },
+     {
+      "title": "동탑대학교 - 학생들을 위한 다양한 장학금 및 실질적 지원 정책을 제공합니다.",
+      "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxOT1MyVW5rVEN4Tmk4U1FvZFNOOWZuNFZ5UkcyWENDbWFDZ0hoR2hYZ29oTnlWQmZJekdVS0hXb2Zpa05VVnZhal93Ym1xMjVyUkxDUElpMDFsZ3NmeFBGR2dWeVprQzZnTnpfQzJlYS1USlFheTc1WTIzOGMtUDlHYlhILVU1OVVMS3FTMlE2clVyZGlHbldLUW1wSmRxM1R5QlE3RkllNU11ZWI2UndJYUw1OHVOaGdNbExtTjdRdw?oc=5",
+      "publisher": "Vietnam.vn",
+      "published": "2026-12-04T22:00:11+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "정부 정책 지원금 발표 when:3d",
+      "summary": "동탑대학교 - 학생들을 위한 다양한 장학금 및 실질적 지원 정책을 제공합니다. Vietnam.vn",
+      "dup": false
+     },
+     {
+      "title": "보건부는 딸 둘을 둔 가정에 대한 지원 정책을 명확히 했습니다.",
+      "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxOMzFmQmNuaHdWUTg2MmEzbTZZVGFzeHhCVmNZRTlYSExFNlRzNzdRQ2tPeWN3UkpWVWp5ZktwelBrRExCSzJzc0UweklyZE1TS1JMVkV4OG9rZjNPbVU2UGVVSVE2REdRd2FWbDExUjZvZ1YyWXlfdWNtakpBb0RxamdnX1Yxb3lacFE?oc=5",
+      "publisher": "Vietnam.vn",
+      "published": "2026-12-04T20:52:21+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "정부 정책 지원금 발표 when:3d",
+      "summary": "보건부는 딸 둘을 둔 가정에 대한 지원 정책을 명확히 했습니다. Vietnam.vn",
+      "dup": false
+     },
+     {
+      "title": "박준영 부산시의원 “소방 안전시설 예산 차질 없어야”…정부 지원금 활용 대책 촉구",
+      "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE8wVXJiaVRqMjhsX3hSdnJOOWVKVUE3OW5qbE1VbTNFOGpSd1VUSGRoNWdaOVgzUTZNQTl1NFlYTHVOVmZodlpXWTBGektCTkdKTEs2Wg?oc=5",
+      "publisher": "이투데이",
+      "published": "2026-12-04T18:30:00+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "정부 정책 지원금 발표 when:3d",
+      "summary": "박준영 부산시의원 “소방 안전시설 예산 차질 없어야”…정부 지원금 활용 대책 촉구 이투데이",
+      "dup": false
+     }
+    ],
+    "blogs": [
+     {
+      "title": "자동차 환급금 조회 방법! 잠자고 있는 내 돈 찾기, 자동차 채권 환급금 확인하세요",
+      "url": "https://blog.naver.com/sarang1002/224504888422",
+      "publisher": "네이버 블로그",
+      "blogger": "sarang1002",
+      "published": "2026-12-05T11:06:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "환급 대상이라면 상환 신청 지역에 따라 취급 은행이 다르므로 반드시 확인해야 한다. 3. 지역별 자동차 채권 환급 은행 - 서울 : 신한은행 - 부산... 자동차 환급금은 정부에서 새롭게 지급하는 지원금이나 보조금이 아니다. 과거 자동차 등록 과정에서 내가 매입했던 채권을 돌려받는 것이다....",
+      "query": "정부 지원금 신청",
+      "dup": false
+     },
+     {
+      "title": "[지원]계룡시 결혼지원금 500만원 지급, 2026년 신청 대상 및 지급 조건 총정리",
+      "url": "https://blog.naver.com/chachada966/224504888249",
+      "publisher": "네이버 블로그",
+      "blogger": "chachada966",
+      "published": "2026-12-05T11:06:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "400만원 신청 가능 과거 거주기간 등의 조건으로 지원금을 받지 못했다면 현재 적용되는 기준에 따라 지원 대상에 해당하는지 확인할 수 있습니다. 소득 및 재산 조건 정부24 서비스 안내 기준 별도의 소득 및 재산 선정 기준은 명시되어 있지 않습니다. 건강보험료, 연간 소득, 보유 재산 등을...",
+      "query": "정부 지원금 신청",
+      "dup": false
+     },
+     {
+      "title": "휴대폰 요금 · OTT · AI 구독료 아끼는 법! 최적요금제 고지제와 스마트초이스 총정리",
+      "url": "https://blog.naver.com/yksjehej/224504887438",
+      "publisher": "네이버 블로그",
+      "blogger": "yksjehej",
+      "published": "2026-12-05T11:05:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "특히 정부는 이번 디지털통신비 다이어트 캠페인을 통해 스마트초이스에서 OTT·AI 결합요금제와 통신사 멤버십, 플랫폼 제휴 구독료까지 한눈에 비교할 수 있도록 지원을 넓히고 있습니다.... 단말기 지원금을 받으며 일정 기간 요금제를 유지하기로 했거나 선택약정할인(25% 할인)을...",
+      "query": "정부 지원금 신청",
+      "dup": false
+     },
+     {
+      "title": "정부24 자동 신청 19종과 12월 고향사랑기부 40%",
+      "url": "https://blog.naver.com/todinfo/224504887608",
+      "publisher": "네이버 블로그",
+      "blogger": "todinfo",
+      "published": "2026-12-05T11:05:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "혜택을 찾아 주던 서비스가 신청까지 한다 자동 신청은 국민이 정부24 혜택알리미에서 미리 동의해 두면, 개인별 자격정보를 바탕으로 지원... 혜택은 신청이 바로 이뤄지지 않을 수 있다. 지원 금액과 세부 요건은 혜택을 맡은 지방정부가 정한다. 보도자료에는 혜택 이름과 소관 기관만...",
+      "query": "정부 지원금 신청",
+      "dup": false
+     },
+     {
+      "title": "한국화학안전협회 2026년 12월 AX 전문훈련 중대재해처벌법 AI 교육 일정",
+      "url": "https://blog.naver.com/hyppaday/224504886379",
+      "publisher": "네이버 블로그",
+      "blogger": "hyppaday",
+      "published": "2026-12-05T11:04:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "참여 요건을 충족한 기업은 교육비와 진단비를 전액 정부지원 받을 수 있어요. 참여기업 수당은 별도 지급 요건을 충족한 경우에 지급돼요.... 참여 신청 후 센터에서 과정과 제출 서류를 안내해 드려요. 재직자 과정은 고용보험 가입 여부를 확인하며, 정식 수강 신청에는 기업 협약이...",
+      "query": "정부 지원금 신청",
+      "dup": false
+     }
+    ],
+    "updatedAt": "2026-12-05T11:10:01+09:00",
+    "counts": {
+     "news": 5,
+     "blogs": 5,
+     "dup": 0
+    },
+    "freshness": {
+     "newest": "2026-12-05",
+     "oldestPublish": "2026-12-04"
+    }
+   },
+   {
+    "key": "stockbooks",
+    "label": "도서(주식·투자기법)",
+    "icon": "📈",
+    "newsQuery": "주식 투자 기법",
+    "blogQuery": "주식 투자 공부",
+    "news": [
+     {
+      "title": "[💸이 기업은 어떻게 돈을 버는가?] 삼성E&A, 3조 6천억 원 화공플랜트 계약으로 살펴보는 EPC 기업의 수익 구조",
+      "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNTzVrYUZyVzMwMFQyUW85SG5ISnd6YTRnUmtJVWN4TjUwUzliWG1vd1hiWjJfUFZLQUFsUXdKU1hvc3J0ZUtEZ0o5MFpvdm52RTZ5SEs0TzlXUzcwQWR4YkplS2ZZSTcwMlZkaDlsZXljMjRJMFBla09meUdLd3JZNmxaZVFXVmZ5bUZkag?oc=5",
+      "publisher": "네이버 프리미엄콘텐츠",
+      "published": "2026-12-04T17:35:00+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "주식 투자 기법 when:3d",
+      "summary": "[💸이 기업은 어떻게 돈을 버는가?] 삼성E&A, 3조 6천억 원 화공플랜트 계약으로 살펴보는 EPC 기업의 수익 구조 네이버 프리미엄콘텐츠",
+      "dup": false
+     },
+     {
+      "title": "[생생경제] AI 투자 광풍과 증시 변동성…워런 버핏이 남긴 투자 원칙",
+      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9IUXRGWUF4ZC1nbGN1NW1CUE44TUxfZEhHbnlsWmlCS2VQVHh2RVl6SHotaWtNM3RnQ0FmbzB2dHdkcUhKSXBBMG9Qd1pubnRCUmNSWmsyZ0NXNGw1N1d6RWlaLTBZclXSAWtBVV95cUxORmZIRE1NVmdVdnlyczhCZmVIXzhaLXBvNHdpVG1ycklpVUl3aXlXLVh3QWtJc0JuN0kxNFJ1QTZuM0FHTXdJbnQ5UzA0Y1ZmOU1vXzVYc2pMT3ZDRmJqZ21SZlVpeEpKZ1BrSQ?oc=5",
+      "publisher": "SR타임스",
+      "published": "2026-12-04T17:03:33+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "주식 투자 기법 when:3d",
+      "summary": "[생생경제] AI 투자 광풍과 증시 변동성…워런 버핏이 남긴 투자 원칙 SR타임스",
+      "dup": false
+     },
+     {
+      "title": "[기자수첩] 주가 출렁일 때마다 언급되는 공매도…'무자본 M&A'처럼 규제하자는 의견도",
+      "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFBlSE0zMWEtejl1QmxjUFZ6Ynd1V3hDNlZYM1VuMW90Wncwc0hJQ1MtRWVqWmtVR0FycWVxYVpaUF9jZDRIQ2w2MnhTUl9FRmZjYzBadGdISnRIdnJMbkR3LTNSWdIBZ0FVX3lxTE54blBKTzZzY3VrdlBzTVRwQXNZOEFjeEVyTXoyUW9CV2VTblRwZGN5ZW9WZmVyeGJJTVhpT01QZ1U4cjdpM1VhTGZxUWNXVXJLZVI3MThoRWdFMHQxWlgyQ0w0UjJQOVU?oc=5",
+      "publisher": "리버티코리아포스트",
+      "published": "2026-12-04T16:35:45+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "주식 투자 기법 when:3d",
+      "summary": "[기자수첩] 주가 출렁일 때마다 언급되는 공매도…'무자본 M&A'처럼 규제하자는 의견도 리버티코리아포스트",
+      "dup": false
+     },
+     {
+      "title": "국내 주식 손실 확대 속 단타 투자자, 오전 9시 50분 매매 전략 제시",
+      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxNbjN2SDZ6aFZJa1NoT2pKYWdQT2djdDNUdFFad2ZwSGhVQ2lnNzIyUzhHR3hrNFA0OUVkTGN2NEhnQ3hHLXREN01Vd18tdXZxMmVWTzdFOXFxUjVsLVJRNmNvS2ZmNjczVXpOa1pJTlhVSkFVeE8zQjlNcExsUU1vR3U3aU5xSlhtZ29fNjdxN1pXSlU?oc=5",
+      "publisher": "Traders Union",
+      "published": "2026-12-04T11:11:41+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "주식 투자 기법 when:3d",
+      "summary": "국내 주식 손실 확대 속 단타 투자자, 오전 9시 50분 매매 전략 제시 Traders Union",
+      "dup": false
+     },
+     {
+      "title": "“돈 버는 법은 없다”면서 판매량 44배 폭증…버핏 책 왜 조명 받나",
+      "url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE1tSk5EOFhIVUMxR1pqSTdJZ1VDVXVUODE1NDdTdnJXbnMyQV9DMUktSTQzSHZqN2dZZVIwR05MbmpyZ2U5T3U3UlYxNmVqR3BB0gFUQVVfeXFMTW9yUDBVdUFMQzZfY2FSbFN5YTBrN09yQ2VObFJZRkpxUnpIb0g2elpmN1hiRjYxXzJIQU52NGtaS3NuOTNhR05ycnFRcks4S195VFVR?oc=5",
+      "publisher": "세계일보",
+      "published": "2026-12-04T10:15:41+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 1,
+      "via": "Google 뉴스 RSS",
+      "query": "주식 투자 기법 when:3d",
+      "summary": "“돈 버는 법은 없다”면서 판매량 44배 폭증…버핏 책 왜 조명 받나 세계일보",
+      "dup": false
+     }
+    ],
+    "blogs": [
+     {
+      "title": "코스피 5% 급락·비트코인 4만5천 달러 붕괴…다음 주 12월 10일이 분수령인 이유",
+      "url": "https://blog.naver.com/uf2304/224504888940",
+      "publisher": "네이버 블로그",
+      "blogger": "uf2304",
+      "published": "2026-12-05T11:07:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "다만 레버리지를 쓴 투자자들의 손실이 하락 폭을 키우고 있다는 점은 분명해요. 다음 주 캘린더: 12월 10일이 분수령 다음 주에는 주식·환율·대출에 모두 영향을 줄 일정이 목요일 하루에 몰려 있어요. 날짜 (한국 시간) 일정 볼 포인트 12월 7일(월) 국내 증시 개장 금요일 밤 미국...",
+      "query": "주식 투자 공부",
+      "dup": false
+     },
+     {
+      "title": "주식 처음 시작하는데 어떤 책부터 읽어야 할까? 초보를 위한 입문서 추천",
+      "url": "https://blog.naver.com/richrich50100/224504887132",
+      "publisher": "네이버 블로그",
+      "blogger": "richrich50100",
+      "published": "2026-12-05T11:05:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "주식 공부를 시작하기로 마음먹고 앙드레 코스톨라니의 <돈, 뜨럽게 사랑하고 차갑게 다루어라>를 읽고 있다. 이 책은 주식의 기본 개념이나 용어를 설명하기보다는 투자자의 심리와 돈을 대하는 태도에 대한 내용을 주로 다루고 있다. 주식 투자를 시작하는 데 있어 꼭 필요한 내용이라고...",
+      "query": "주식 투자 공부",
+      "dup": false
+     },
+     {
+      "title": "오픈 AI 쇼크, 6거래일 오른 코스피를 하루 -5.01%로 끌어내린 금요일 대응은 잘하셨나요?",
+      "url": "https://blog.naver.com/realestate999-11/224504887635",
+      "publisher": "네이버 블로그",
+      "blogger": "realestate999-11",
+      "published": "2026-12-05T11:05:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "주가가 급락할 때 금융기관이 돈을 모아 주식을 사들이는 기금입니다. 이번 주 흐름 3가지 오픈 ai 쇼크 한 주, 코스피 일별 마감 출발점 : 증안펀드 자금이 들어오자 외국인이 먼저 돌아왔다 지난주 한국은행이 기준금리를 3.25%로 올렸고, 코스피는 사이드카가 네 번이나 걸리는...",
+      "query": "주식 투자 공부",
+      "dup": false
+     },
+     {
+      "title": "부모님·자녀 간 계좌이체, 생활비로 보내줬는데 증여세가 나올 수 있을까요?",
+      "url": "https://blog.naver.com/kicpa_jeong/224504886705",
+      "publisher": "네이버 블로그",
+      "blogger": "kicpa_jeong",
+      "published": "2026-12-05T11:04:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "저축하거나 주식·부동산 등 재산 취득 자금으로 활용한 경우에는 증여세 과세 대상이 됩니다. 3.... \" 쉽게 비유하자면, 세법은 가족 간 송금을 “당장 먹고살고 공부하는 데 쓰는 용돈·생활비... 저축·투자 계좌와 완전히 분리된 생활비 전용 체크카드 계좌로만 필요 시점에 이체하시기 바랍니다. (2)...",
+      "query": "주식 투자 공부",
+      "dup": false
+     },
+     {
+      "title": "투자스터디-HD현대일렉트릭 심층 기업분석",
+      "url": "https://blog.naver.com/yeangel84/224504886636",
+      "publisher": "네이버 블로그",
+      "blogger": "yeangel84",
+      "published": "2026-12-05T11:04:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "차이를 공부하였다. 이번 강의에서는 전력산업의 대표적인 고수익 기업인 HD현대일렉트릭을 통해 다음 사항을 학습하고자 한다. 높은 영업이익률의 발생 원인 산업 호황과 기업 고유의 경쟁력 구분 공급 부족 해소 이후의 수익성 신규 설비투자의 경제성 높은 ROIC의 지속 가능성...",
+      "query": "주식 투자 공부",
+      "dup": false
+     }
+    ],
+    "updatedAt": "2026-12-05T11:10:02+09:00",
+    "counts": {
+     "news": 5,
+     "blogs": 5,
+     "dup": 0
+    },
+    "freshness": {
+     "newest": "2026-12-05",
+     "oldestPublish": "2026-12-04"
+    }
+   },
+   {
+    "key": "books",
+    "label": "도서(일반)",
+    "icon": "📚",
+    "newsQuery": "신간 도서 베스트셀러",
+    "blogQuery": "책 추천 서평",
+    "news": [
+     {
+      "title": "전한길 『탄핵실록』, 교보문고 정치·사회 분야 주간 베스트셀러 1위",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1abDR0RHVxbjhNd2RFaWVQV01UeUk1TzkyNjA4QXhVT3dmSEowbzNCb0pCc1lqOXJGNVN6ZFlRSEpLOU9uTEFCWkRlTWdmdW9rTW1keUR2aGVxbkd5a2NLS3AzVWdHNDRYbnNHQQ?oc=5",
+      "publisher": "프리진경제",
+      "published": "2026-12-05T01:23:43+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "신간 도서 베스트셀러 when:3d",
+      "summary": "전한길 『탄핵실록』, 교보문고 정치·사회 분야 주간 베스트셀러 1위 프리진경제",
+      "dup": false
+     },
+     {
+      "title": "[N오리진] 1937년 조선의 신문에도 '베스트셀러'가 있었다?",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5NZFBDZGJIUmxkMmtJRlJtcTNGb2s2eGFZNHZyZ2pvaXVoY2c4emZUS3lfSHpPd3Q5TzI4V0JvbGl4dDUzVDhyNFpTQ1RweUtLNzVMWjVfMTlnejVMSFQ5SjhsSThTdw?oc=5",
+      "publisher": "뉴스컬처",
+      "published": "2026-12-04T16:30:00+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "신간 도서 베스트셀러 when:3d",
+      "summary": "[N오리진] 1937년 조선의 신문에도 '베스트셀러'가 있었다? 뉴스컬처",
+      "dup": false
+     },
+     {
+      "title": "미국에서 크리스마스 책 부족 사태가 발생하고 있다.",
+      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE4zelFITFdtSlBIeG85c0IzM1VmU2VBMlN2dHNZaTRCN2MtaXVKTFhTZ0lkSVlzRUZqNW9MSVFGbTZuRGhBMnF1bHVocGR0X3I4UE14SDUyT2ZfcWgtYm51WmVkSDQ3ZE1oanNLQ3ZaaE5vYldrcFEwUEN3?oc=5",
+      "publisher": "Vietnam.vn",
+      "published": "2026-12-04T14:04:38+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "신간 도서 베스트셀러 when:3d",
+      "summary": "미국에서 크리스마스 책 부족 사태가 발생하고 있다. Vietnam.vn",
+      "dup": false
+     },
+     {
+      "title": "[신간] 최백호·정지우·김성신 등 10명이 죽음을 상상하고 쓴 '나의 부고장'",
+      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE11b0NYOFU3SW54OU5TR1dFNkxPZzVkTmpYR1JsM0FOUzQ5WUlTbU1PbmF0RktybkJrNkkxTS1vek94cnNZTktITnZ5Wmw5TDg0SDhHamkwSDctU1cteWVWRU01QnpXek5kWTJrRGtYMDk?oc=5",
+      "publisher": "인천투데이",
+      "published": "2026-12-04T14:00:00+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "신간 도서 베스트셀러 when:3d",
+      "summary": "[신간] 최백호·정지우·김성신 등 10명이 죽음을 상상하고 쓴 '나의 부고장' 인천투데이",
+      "dup": false
+     },
+     {
+      "title": "[신간도서] 쓰다 보니, 내 얘기… 좋은 문장에 기대어 인생을 다시 읽다",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1Kc1R0NTNGTnVlZ1ZicHNOT2xYZmJldUxLazlxMm9ndGZHMnZNTjZhUGhYWjFhSXZJMjJfTHBOQXVYaHhuczJhTUZCWnZpdFJlYkVyeUFuUlN6T0FRZXJTZWxpb0FlMHBWb0VWcA?oc=5",
+      "publisher": "충청도민일보",
+      "published": "2026-12-03T20:45:04+09:00",
+      "publishedDate": "2026-12-03",
+      "ageDays": 1,
+      "via": "Google 뉴스 RSS",
+      "query": "신간 도서 베스트셀러 when:3d",
+      "summary": "[신간도서] 쓰다 보니, 내 얘기… 좋은 문장에 기대어 인생을 다시 읽다 충청도민일보",
+      "dup": false
+     }
+    ],
+    "blogs": [
+     {
+      "title": "스티븐 위어 작가 '90가지 재앙으로 읽는 세계사', 오답 노트를 펼치는 밤",
+      "url": "https://blog.naver.com/seoneun515/224504881754",
+      "publisher": "네이버 블로그",
+      "blogger": "seoneun515",
+      "published": "2026-12-05T10:58:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "❦ ❝ 표지에 적힌 한 줄의 고백 ❞ 책 아래쪽을 두른 파란 띠에는 이런 문장이 놓여 있습니다. “이 책은 매번 같은 실수를 반복하는 인류의... 작품 정보 등 언론보도, 커뮤니티 #90가지재앙으로읽는세계사 #스티븐위어 #에릭샬린 #현대지성 #세계사 #역사책추천 #전쟁사 #트로이전쟁 #신간도서 #서평",
+      "query": "책 추천 서평",
+      "dup": false
+     },
+     {
+      "title": "최상운 작가 '365일 세계 미술관 도슨트 투어', 여권 없이 걷는 1년",
+      "url": "https://blog.naver.com/seoneun515/224504878510",
+      "publisher": "네이버 블로그",
+      "blogger": "seoneun515",
+      "published": "2026-12-05T10:55:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "하루 한 장씩 그림 앞에 머무는 시간을 서평으로 전합니다. 저자 : 최상운 출판 : 현대지성 발행 : 2026-10-30 분야 : 예술/대중문화 · 미술 이야기... 미술 에세이스트이자 조이 뮤지엄 대표이며 『그림 읽는 밤』을 쓴 이소영 저자는 이 책에 이런 추천의 말을 보탰습니다. “1일 1페이지씩 1년이면...",
+      "query": "책 추천 서평",
+      "dup": false
+     },
+     {
+      "title": "최진영 『끝나지 않는 노래』 독후감 ｜ 여성 3대의 삶과 대물림되는 현실",
+      "url": "https://blog.naver.com/mikerose/224504875518",
+      "publisher": "네이버 블로그",
+      "blogger": "mikerose",
+      "published": "2026-12-05T10:51:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "■ 책 정보 끝나지 않는 노래 최진영2026한겨레출판 · 지은이 : 최진영 · 초판 1쇄 : 2011년 12월 · 개정판 1쇄 : 2026년 9월 - 읽음 · 쪽수 : 352쪽 · 펴낸곳 : (주)한겨레엔 2011년 초판이 출간되었고, 2026년에 개정판이 나왔습니다. 15년이라는 시간이 흘렀지만 여전히 독자들에게 읽히고 있다는 사실이...",
+      "query": "책 추천 서평",
+      "dup": false
+     },
+     {
+      "title": "[서평후기] 코코와이오 걸모먼츠 :소녀의 순간들",
+      "url": "https://blog.naver.com/jjerong/224504874924",
+      "publisher": "네이버 블로그",
+      "blogger": "jjerong",
+      "published": "2026-12-05T10:50:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "저는 이 책을 채색할 때 다음과 같은 방법을 추천하고 싶어요. *색연필을 사용하신다면: 한 가지 색으로 끝내기보다 비슷한 계열의 색을 여러 번 얇게 쌓아주면 캐릭터와 소품에 부드러운 깊이감이 생겨요. *마카그라데이션 기법: 하늘과 밤 풍경, 옷이나 담요 등에 어두운색에서 밝은색으로...",
+      "query": "책 추천 서평",
+      "dup": false
+     },
+     {
+      "title": "사각사각 써 내려가는 마음의 위로, 영어 명문장 필사 노트2",
+      "url": "https://blog.naver.com/jety07/224504868415",
+      "publisher": "네이버 블로그",
+      "blogger": "jety07",
+      "published": "2026-12-05T10:42:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "*본 서평은 출판사로부터 도서를 제공받아 작성되었습니다* 영어 명문장 필사 노트 2... 아니 책 한 권에 이렇게 다 받아도 되는지??!!! 필사 노트여서 그런가 역시 책 제본이 너무 좋았다.... #영어명문장필사노트2, #이근철, #링크북스, #영어필사, #필사책추천, #명언필사, #필사, #직장인취미",
+      "query": "책 추천 서평",
+      "dup": false
+     }
+    ],
+    "updatedAt": "2026-12-05T11:10:03+09:00",
+    "counts": {
+     "news": 5,
+     "blogs": 5,
+     "dup": 0
+    },
+    "freshness": {
+     "newest": "2026-12-05",
+     "oldestPublish": "2026-12-03"
+    }
+   },
+   {
+    "key": "travel",
+    "label": "여행·라이프",
+    "icon": "✈️",
+    "newsQuery": "여행 트렌드",
+    "blogQuery": "여행 준비물",
+    "news": [
+     {
+      "title": "방한객 2000만 명 시대 열린 K-관광, 양적 성장 넘어 가치 대전환으로 가야",
+      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBvdmpBZWV2ZHdYUFZ1Ykk2R0dzQ0xUc19YRnpORTNtQUllYURmVEJNYUZLUVJheUpJNVluWV9pTHBlc2tpZkdDUnRscUVSZm14OFJGanhqQTZPcmVIUWxDSHNyUmg5cC11RENZSWhR?oc=5",
+      "publisher": "국제뉴스",
+      "published": "2026-12-05T03:09:57+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "여행 트렌드 when:3d",
+      "summary": "방한객 2000만 명 시대 열린 K-관광, 양적 성장 넘어 가치 대전환으로 가야 국제뉴스",
+      "dup": false
+     },
+     {
+      "title": "호텔 머물며 요가-명상-독서… ‘온전한 쉼표’ 찾는 여행 뜬다",
+      "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE50emtDOFJDZzhuNDh5aXRMT2p2TEh2cDdoNEcyaE1YeXExcGc4YkhmSnU1bWtDWHZzR2RIemxMVDMwQXQ5TXdCLUtDbXRRSUJOYm9IQzdvVU1acTRiRmhMVF83MjBlNy03X2JiLWJaMmJ3ZjVFbUHSAWZBVV95cUxPeXZMeUtfRW9LWjJxNml6QUVfaGl1RVlldVJSaW1mMjhsMHBtY3pBYUpOYnFpYWEwLWN1WXJrUkFWUDYycjZEYWtXaHpWSTFJV0N4cW9ZdmpqY2xFZVEwLXNVZW00NkE?oc=5",
+      "publisher": "동아일보",
+      "published": "2026-12-05T01:40:00+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "여행 트렌드 when:3d",
+      "summary": "호텔 머물며 요가-명상-독서… ‘온전한 쉼표’ 찾는 여행 뜬다 동아일보",
+      "dup": false
+     },
+     {
+      "title": "[현장] 한국관광학회, ‘2027 글로벌 관광 트렌드 및 K-관광 정책 의제’ 발표… 비전 ‘K-제너시스’로 질적 대전환 선언",
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTFBaTzF4MDhMYU5DQl94LVBUcFpPZnYxWEs1WW5qeVNWMWVHbktESXlVV2x2UUk0VnVHMTYzUWxpeVNjeHd2SjBaSk1QMGRZbmwycXhmc3AxSXN0a2lVMkwwSVBRTjZhRy1MckpaUWkzRnNFUQ?oc=5",
+      "publisher": "디스커버리뉴스(DISCOVERYNEWS)",
+      "published": "2026-12-05T00:07:17+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "여행 트렌드 when:3d",
+      "summary": "[현장] 한국관광학회, ‘2027 글로벌 관광 트렌드 및 K-관광 정책 의제’ 발표… 비전 ‘K-제너시스’로 질적 대전환 선언 디스커버리뉴스(DISCOVERYNEWS)",
+      "dup": false
+     },
+     {
+      "title": "2027년 여행 트렌드: 베트남 사람들은 신비로운 곳을 탐험하고 싶어 할까?",
+      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPbko3TnBJamdpb3NEVEs1a0ZJZHR2bkNvcXEtMjluRjMyWUZYLW5IY3NPaFNGcmlSN1NVOXp5MDJVSE1TUl9kQ2ZocmpHZGxTLWplUEVfcU9oNUJpNEd1SVVKTHFoZkRqTnhfTy1Ld2RDN0F0R1NGdG5IR2d6VDI1UE10S0hHbmUxTU9Kb2lYRG9ZUnVScXFj?oc=5",
+      "publisher": "Vietnam.vn",
+      "published": "2026-12-04T23:58:38+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "여행 트렌드 when:3d",
+      "summary": "2027년 여행 트렌드: 베트남 사람들은 신비로운 곳을 탐험하고 싶어 할까? Vietnam.vn",
+      "dup": false
+     },
+     {
+      "title": "말레이시아는 메콩델타 지역에서 더 많은 관광객을 유치하기를 희망합니다.",
+      "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxPRUJMREI2Ty1pUnBQTFBpU2ZfaDBndGFrcmpxRDNwWWJhZHctMk5SWGZiLU1sRTRjMkh5LXlnWmlpWUxmay1XdVIzT1psV3hwNE1vbXN4OEo3R0NEeUFtOHY5b2ctQXNtcWx6TU1PWVJVaUNaTWROaEVhQmN5QXFpbEM0RERneUJCZzFzNUtRWnV2U21XY1E?oc=5",
+      "publisher": "Vietnam.vn",
+      "published": "2026-12-04T22:46:25+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "여행 트렌드 when:3d",
+      "summary": "말레이시아는 메콩델타 지역에서 더 많은 관광객을 유치하기를 희망합니다. Vietnam.vn",
+      "dup": false
+     }
+    ],
+    "blogs": [
+     {
+      "title": "신혼여행 가기 전날 인천공항에서 고프로12를 하루 빌려보니 생각보다 편했어요",
+      "url": "https://blog.naver.com/x4uwrg_n/224504889101",
+      "publisher": "네이버 블로그",
+      "blogger": "x4uwrg_n",
+      "published": "2026-12-05T11:07:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "신혼여행 전날 급하게 빌린 액션캠 신혼여행 준비하다 보니 바다 앞에서 찍을 영상 장비가 필요하더라고요. 캠코더는 무겁고 폰은 흔들리고, 그래서... ▼▼ 대여 구성은 아래 링크에서 한번 확인해보세요 ▼▼ #여행준비물 #액션캠추천 #공항수령반납 #고프로대여 #신혼여행필수품 #인천공항렌트...",
+      "query": "여행 준비물",
+      "dup": false
+     },
+     {
+      "title": "2027 충남 해돋이 명소 BEST 5｜서해에서 만나는 새해 일출 추천 장소",
+      "url": "https://blog.naver.com/tukjukal1234/224504888042",
+      "publisher": "네이버 블로그",
+      "blogger": "tukjukal1234",
+      "published": "2026-12-05T11:06:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "태안 안면암 목록 < 관광지 < 여행지 < 충남관광 충남 태안군 안면읍 여수해길 198-160 안면암 주변 주차 공간 이용 방문 전 이용 가능 여부 확인... 2027 충남 해돋이 명소를 찾아 새벽 나들이를 계획한다면 방한 준비는 필수겠죠? 특히 겨울 바닷가는 바람이 강하게 불어 체감온도가 낮을 수...",
+      "query": "여행 준비물",
+      "dup": false
+     },
+     {
+      "title": "히로시마·미야지마 2박 3일 겨울 여행 코스 | 공항 리무진 1,500엔·노면전차 240엔·이쓰쿠시마....",
+      "url": "https://blog.naver.com/kellymuze/224504887698",
+      "publisher": "네이버 블로그",
+      "blogger": "kellymuze",
+      "published": "2026-12-05T11:05:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "히로시마는 처음 가는 분에게 조금 낯선 도시입니다. 이름은 익숙한데, 막상 동선을 짜려면 시내와 미야지마가 얼마나 떨어져 있는지, 배와 전차와 버스를 어떻게 갈아타야 하는지 감이 잘 오지 않습니다. 실제로는 아주 단순합니다. 공항에서 시내까지 버스 한 번, 시내에서는...",
+      "query": "여행 준비물",
+      "dup": false
+     },
+     {
+      "title": "2026년 10월 조약돌 가족 통영 여행~(2)",
+      "url": "https://blog.naver.com/bok5126/224504887362",
+      "publisher": "네이버 블로그",
+      "blogger": "bok5126",
+      "published": "2026-12-05T11:05:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "총무님이 준비한 깜짝 이벤트~짱~ 올해 칠순이 된 주인공 두 분~ 많이 많이 축하드립니다. 건강하게 9988 아시죠~^^ 살아온 반년을 훨씬 넘게 조약돌... 모두 모두 다 함께요~^^ 총무님(춘환삼촌)이 특별히 준비해온 16년산 양주 두병~ 어제 한 병에 이어 오늘 더 좋은 양주 인가 ~!ㅎ암튼 오늘은 의미 있는...",
+      "query": "여행 준비물",
+      "dup": false
+     },
+     {
+      "title": "겨울 대구 여행 6곳 총정리 — 이월드 야간권 3만5천원·케이블카 1만4천원·무료 3곳·KTX 3만9....",
+      "url": "https://blog.naver.com/n22vo/224504887084",
+      "publisher": "네이버 블로그",
+      "blogger": "n22vo",
+      "published": "2026-12-05T11:05:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "겨울 대구 여행은 유료 3곳에 무료 3곳을 더하는 것이 좋습니다. 돈을 내는 곳은 이월드 야간 자유이용권 어른 35,000원, 앞산 케이블카 왕복 14,000원, 팔공산 케이블카 왕복 14,000원이고, 입장료가 없는 곳은 김광석 다시그리기길, 서문시장, 국립대구박물관입니다. 서울에서는...",
+      "query": "여행 준비물",
+      "dup": false
+     }
+    ],
+    "updatedAt": "2026-12-05T11:10:04+09:00",
+    "counts": {
+     "news": 5,
+     "blogs": 5,
+     "dup": 0
+    },
+    "freshness": {
+     "newest": "2026-12-05",
+     "oldestPublish": "2026-12-04"
+    }
+   },
+   {
+    "key": "living",
+    "label": "생활정보",
+    "icon": "🏠",
+    "newsQuery": "생활 정보",
+    "blogQuery": "생활 꿀팁",
+    "news": [
+     {
+      "title": "“기초연금 다 똑같이 받는 줄 알았는데…” 내년부터 38만원·35만9000원·34만9700원",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE5OX29vX0RZQUZBeE5EOGFHeVNxMEFOMzRobWlXQjJLc3B0alF6X1RfTm9tanRPYmo0c1BJYWtDSmdQQTFwYzRYRkNmdnlzb3ktdlZNYkd5T2kxWG1jTEdwWjBSWVhFTFlvR3djQ214TGFzdXFDaTZ3c1ZVYw?oc=5",
+      "publisher": "뉴스와",
+      "published": "2026-12-05T07:55:00+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "생활 정보 when:3d",
+      "summary": "“기초연금 다 똑같이 받는 줄 알았는데…” 내년부터 38만원·35만9000원·34만9700원 뉴스와",
+      "dup": false
+     },
+     {
+      "title": "[생활정보] 2027년 최저임금 1월 '급여명세서' 확인 항목, 공제 내역까지",
+      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9FMjB0aDFJM1d0bmRfdmowNEF2eXRSRTZyUklReHF2VnhRclJCVEM2SzM4WW4waHliVjFqX3I3OXc2NkV5aHZGWm9BOGNwZk9jb0I4ZDhB?oc=5",
+      "publisher": "위키트리",
+      "published": "2026-12-04T19:02:00+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "생활 정보 when:3d",
+      "summary": "[생활정보] 2027년 최저임금 1월 '급여명세서' 확인 항목, 공제 내역까지 위키트리",
+      "dup": false
+     },
+     {
+      "title": "남양주시, 우리 동네 생활불편민원 지도에서 한눈에",
+      "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE5tcUJSaENwR0EzaUdOc3B0Y2xiazhIeXZteE5FMGV5WnRUSWpIOFhZc0JEcVpUcGt2NFJUdmktUFJHSDBMalgybEZwb0xTNXd1NVg3TndrYjY4OHZzc01sdDdlSdIBY0FVX3lxTE5tcUJSaENwR0EzaUdOc3B0Y2xiazhIeXZteE5FMGV5WnRUSWpIOFhZc0JEcVpUcGt2NFJUdmktUFJHSDBMalgybEZwb0xTNXd1NVg3TndrYjY4OHZzc01sdDdlSQ?oc=5",
+      "publisher": "뉴스인오늘",
+      "published": "2026-12-04T16:53:41+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "생활 정보 when:3d",
+      "summary": "남양주시, 우리 동네 생활불편민원 지도에서 한눈에 뉴스인오늘",
+      "dup": false
+     },
+     {
+      "title": "02-120에 영어 문자 보내면 서울 생활정보 상담",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE52c29OWXZaSTdtaGluczVIV29haE5hV3AtMk03SHNoeHZydXZSdkIxcUNHTUlvZW5mUkppa1BJT1pYanRRTjVqZkdZaVEyOGxES0lyTFlfZWpuaWNmWnZlWlJXM0pydw?oc=5",
+      "publisher": "비건뉴스",
+      "published": "2026-12-04T16:26:35+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "생활 정보 when:3d",
+      "summary": "02-120에 영어 문자 보내면 서울 생활정보 상담 비건뉴스",
+      "dup": false
+     },
+     {
+      "title": "일상 속 작은 주소 불편 개선… 양평군, 생활 중심 주소정책 추진",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1tLWNpd1B2eTd6Sjg1Z3Z1aW85aHNqdzJjWm1paWJZSlYzOUNzZXJoVHM2VGxhbXRiQi10Q2ZZWkJfTkVEb1RPVUJ5d3RWRnZVRlI0bUdjLVUzc08xUEh6WXlLNG9USzJHVTAw?oc=5",
+      "publisher": "팔당유역신문",
+      "published": "2026-12-04T16:19:07+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "생활 정보 when:3d",
+      "summary": "일상 속 작은 주소 불편 개선… 양평군, 생활 중심 주소정책 추진 팔당유역신문",
+      "dup": false
+     }
+    ],
+    "blogs": [
+     {
+      "title": "대구보청기, 사기만 하면 끝이 아닙니다! 최적의 청취를 위한 소리조절 주기 알아보기",
+      "url": "https://blog.naver.com/mhearing25/224504888133",
+      "publisher": "네이버 블로그",
+      "blogger": "mhearing25",
+      "published": "2026-12-05T11:06:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "여러분의 건강한 청취 생활을 돕는 [메트로 보청기 반월당점]입니다. 보청기를 처음 맞추신 분들께서 가장 많이 하시는 질문 중 하나가 바로 \"소리... 위한 꿀팁 방문하실 때 '어떤 상황에서, 어떤 소리가 불편했는지' 스마트폰 메모장이나 수첩에 간단히 적어 오시면 훨씬 더 정밀한 소리조절이...",
+      "query": "생활 꿀팁",
+      "dup": false
+     },
+     {
+      "title": "좁은 주방 수납공간 늘리는 방법, 정리해도 자꾸 비좁아지는 이유? 아파트 주방 구석구석 활....",
+      "url": "https://blog.naver.com/withcg/224504887524",
+      "publisher": "네이버 블로그",
+      "blogger": "withcg",
+      "published": "2026-12-05T11:05:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "우리 함께 만들어 봐요. ♡ #좁은주방수납 #주방수납 #주방정리 #주방수납공간 #주방수납방법 #아파트주방 #작은주방 #싱크대정리 #싱크대하부장 #상부장정리 #프라이팬정리 #냄비정리 #반찬통정리 #틈새수납 #수납꿀팁 #정리정돈 #살림꿀팁 #생활꿀팁 #리빙블로그 #살림정보",
+      "query": "생활 꿀팁",
+      "dup": false
+     },
+     {
+      "title": "12월 카드 온라인쇼핑 혜택 총정리 | 쿠팡·컬리·네이버 최대 20% 할인",
+      "url": "https://blog.naver.com/daily_story85/224504886739",
+      "publisher": "네이버 블로그",
+      "blogger": "daily_story85",
+      "published": "2026-12-05T11:04:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "생활정보 · 2026년 12월 5일 기준 혜택은 몰 + 카드 + 결제수단 세 개가 맞아야 붙어요. 응모... 온라인쇼핑·생활 혜택을 한 번에 묶었어요. 컬리는 뷰티·주방용품·식품·가전에서 7~20... 생활 쪽도 챙길 만해요. 롯데마트는 10만 원 이상 결제 시 4,000원, 이마트24는 1만 5천 원 이상 결제 시...",
+      "query": "생활 꿀팁",
+      "dup": false
+     },
+     {
+      "title": "생활비를 아끼는 현실적인 절약 습관",
+      "url": "https://blog.naver.com/cms5528/224504886803",
+      "publisher": "네이버 블로그",
+      "blogger": "cms5528",
+      "published": "2026-12-05T11:04:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "가지씩 실천하다 보면 어느새 생활비가 줄어드는 변화를 경험할 수 있습니다. 작은 절약이 모이면 큰 목돈이 됩니다. 오늘부터 나에게 맞는 절약 습관을 하나씩 시작해 보세요! #생활비 절약 #절약 습관 #알뜰살림 #가계부 작성 #식비 절약 #전기 요금 절약 #현명한 소비 #저축습관 #생활정보 #살림 꿀팁",
+      "query": "생활 꿀팁",
+      "dup": false
+     },
+     {
+      "title": "다이소 냉동실 수납함 품절 대란! 알리 대체품으로 냉동실 공간 확보한 후기",
+      "url": "https://blog.naver.com/hj920321/224504886228",
+      "publisher": "네이버 블로그",
+      "blogger": "hj920321",
+      "published": "2026-12-05T11:04:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "오늘도 호뭉이의 소소한 생활 꿀팁이 도움이 되셨길 바라며 다음 포스팅에서 만나요~ #다이소냉동실수납함 #다이소냉동실정리 #다이소욕실수납함 #다이소품절템 #다이소대체품 #다이소추천템 #알리익스프레스 #알리추천템 #알리수납함 #냉동실정리 #냉동실수납 #냉동실공간활용 #냉장고정리...",
+      "query": "생활 꿀팁",
+      "dup": false
+     }
+    ],
+    "updatedAt": "2026-12-05T11:10:05+09:00",
+    "counts": {
+     "news": 5,
+     "blogs": 5,
+     "dup": 0
+    },
+    "freshness": {
+     "newest": "2026-12-05",
+     "oldestPublish": "2026-12-04"
+    }
+   }
+  ],
+  "candidates": [
+   {
+    "id": "stockbooks:90393",
+    "topicKey": "stockbooks",
+    "topicLabel": "도서(주식·투자기법)",
+    "icon": "📈",
+    "title": "[생생경제] AI 투자 광풍과 증시 변동성…워런 버핏이 남긴 투자 원칙",
+    "publisher": "SR타임스",
+    "published": "2026-12-04T17:03:33+09:00",
+    "publishedDate": "2026-12-04",
+    "ageDays": 0,
+    "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9IUXRGWUF4ZC1nbGN1NW1CUE44TUxfZEhHbnlsWmlCS2VQVHh2RVl6SHotaWtNM3RnQ0FmbzB2dHdkcUhKSXBBMG9Qd1pubnRCUmNSWmsyZ0NXNGw1N1d6RWlaLTBZclXSAWtBVV95cUxORmZIRE1NVmdVdnlyczhCZmVIXzhaLXBvNHdpVG1ycklpVUl3aXlXLVh3QWtJc0JuN0kxNFJ1QTZuM0FHTXdJbnQ5UzA0Y1ZmOU1vXzVYc2pMT3ZDRmJqZ21SZlVpeEpKZ1BrSQ?oc=5",
+    "keyword": "투자 원칙",
+    "newsCount": 5,
+    "blogCount": 5,
+    "score": 11.5
+   },
+   {
+    "id": "books:8301",
+    "topicKey": "books",
+    "topicLabel": "도서(일반)",
+    "icon": "📚",
+    "title": "전한길 『탄핵실록』, 교보문고 정치·사회 분야 주간 베스트셀러 1위",
+    "publisher": "프리진경제",
+    "published": "2026-12-05T01:23:43+09:00",
+    "publishedDate": "2026-12-04",
+    "ageDays": 0,
+    "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1abDR0RHVxbjhNd2RFaWVQV01UeUk1TzkyNjA4QXhVT3dmSEowbzNCb0pCc1lqOXJGNVN6ZFlRSEpLOU9uTEFCWkRlTWdmdW9rTW1keUR2aGVxbkd5a2NLS3AzVWdHNDRYbnNHQQ?oc=5",
+    "keyword": "베스트셀러",
+    "newsCount": 5,
+    "blogCount": 5,
+    "score": 11.5
+   },
+   {
+    "id": "economy:2424",
+    "topicKey": "economy",
+    "topicLabel": "경제·재테크",
+    "icon": "💰",
+    "title": "[분석] 美 고용 쇼크 속 '금리 인상' 전망…K-반도체, 긴축 경로 촉각",
+    "publisher": "파이낸셜포스트",
+    "published": "2026-12-05T09:25:50+09:00",
+    "publishedDate": "2026-12-05",
+    "ageDays": 0,
+    "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE9PcGFVbWgxbW4zc3R6VEMxYTA2RERoNVNpUmQxc0hNVThNREJadThncEJ2ZHQ5VVlZX3dQcmcwMk9RTXpKQkExMG95UmlrQTVOaTdfN0FRa011c2tPV21aekVvWHNpbENnNzZ2ekhDV1otY1Ju?oc=5",
+    "keyword": "금리",
+    "newsCount": 5,
+    "blogCount": 5,
+    "score": 11.5
+   },
+   {
+    "id": "policy:1741",
+    "topicKey": "policy",
+    "topicLabel": "정부정책",
+    "icon": "🏛️",
+    "title": "2027년 예산 825조 원 확정…양극화 해소·민생안정 대폭 보강",
+    "publisher": "대한민국 정책브리핑",
+    "published": "2026-12-05T10:52:26+09:00",
+    "publishedDate": "2026-12-05",
+    "ageDays": 0,
+    "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFA5SjRVekxuM3ZadEdLdXhRdldrTW1JTlJQSnFHZlg4ZF85MTRVRkRlX1dKam9jM3dxaDg1RnhwT2k3MHNxRnAzaTNIZ2RKenZUZG1xOFU3MHltSzI1Y3BpV3FmNnBwdjk5REp6QQ?oc=5",
+    "keyword": "예산",
+    "newsCount": 5,
+    "blogCount": 5,
+    "score": 11.5
+   },
+   {
+    "id": "travel:72557",
+    "topicKey": "travel",
+    "topicLabel": "여행·라이프",
+    "icon": "✈️",
+    "title": "방한객 2000만 명 시대 열린 K-관광, 양적 성장 넘어 가치 대전환으로 가야",
+    "publisher": "국제뉴스",
+    "published": "2026-12-05T03:09:57+09:00",
+    "publishedDate": "2026-12-04",
+    "ageDays": 0,
+    "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBvdmpBZWV2ZHdYUFZ1Ykk2R0dzQ0xUc19YRnpORTNtQUllYURmVEJNYUZLUVJheUpJNVluWV9pTHBlc2tpZkdDUnRscUVSZm14OFJGanhqQTZPcmVIUWxDSHNyUmg5cC11RENZSWhR?oc=5",
+    "keyword": "겨울 여행",
+    "newsCount": 5,
+    "blogCount": 5,
+    "score": 7.5
+   }
+  ],
+  "rotation": {
+   "hourKst": 11,
+   "key": "living",
+   "label": "생활정보",
+   "icon": "🏠",
+   "order": [
+    "economy",
+    "policy",
+    "stockbooks",
+    "books",
+    "travel",
+    "living"
+   ],
+   "nextKey": "economy",
+   "nextLabel": "경제·재테크",
+   "nextAt": "12:00 KST"
+  },
+  "requestTypes": [
+   "체험단 필터",
+   "쇼핑 커넥트",
+   "리뷰 작성",
+   "맞춤 특가"
+  ],
+  "revu": {
+   "meta": {
+    "source": "레뷰 13건 · 리뷰노트 96건 · 디너의여왕 291건 · 미블 29건 · 강남맛집 0건 · 포포몬 53건 · 오마이블로그 60건 · 더먹자 40건 · 원픽체험단 45건 · 리뷰플레이스 40건 · 링블 44건 · 클라우드리뷰 70건 · 메타체험단 44건 · 리뷰웨이브 21건 · 스타일씨 80건",
+    "collectedAt": "2026-12-05T07:42:00+09:00",
+    "count": 926,
+    "newCount": 2,
+    "newRawCount": 2,
+    "newCapPerPlatform": 3,
+    "newByPlatform": {
+     "reviewnote": {
+      "raw": 2,
+      "shown": 2
+     }
+    },
+    "platformMaxId": {
+     "dinnerqueen": 1684947,
+     "mrblog": 1158083,
+     "ohmyblog": 440959,
+     "onepik": 3364,
+     "popomon": 357635,
+     "reviewnote": 1586633,
+     "reviewplace": 325374,
+     "revu": 1447382,
+     "ringble": 287413,
+     "themukja": 1796345217,
+     "cloudreview": 261770,
+     "metareview": 1796296153,
+     "reviewwave": 1796369064,
+     "stylec": 171621
+    },
+    "newRule": "NEW = 등록 시점이 확인된 것만. ① 플랫폼 id 가 숫자면 \"플랫폼별 지금까지 본 가장 큰 id\" 보다 큰 id 로 들어온 캠페인(직전 수집 이후 새로 등록), ② id 가 숫자가 아니면 상세의 모집 시작일(openedAt)이 48시간 이내인 캠페인. 마감이 지난 캠페인은 제외. 플랫폼이 하루 회차를 통째로 올리는 곳(디너의여왕·리뷰노트·오마이블로그·리뷰플레이스·링블)은 회차 전체가 신규로 잡혀 예전처럼 NEW 가 도배되므로, 플랫폼별 최신 3건만 NEW 로 표시하고 나머지는 마감임박(🔥 오늘마감 / ⏰ D-1~3) 뱃지로 보여준다.",
+    "normalizeRule": "type = 원본 type(스타일씨는 매장 지역 코드면 방문형) → categoryRaw(기자단·원고료/페이백·구매평/배송) → 지역명 → 미확인, flags.extraCost = 제공내역·제목·미션·주의 문구의 배송비·초과·자부담·본인부담·페이백 자동 감지, flags.faceRequired = 문장 단위로 얼굴 노출·공개·정면/셀카/인물 촬영/본인 출연/착용샷 요건이 있는 경우만(부정·선택 표현과 플랫폼 초상권 동의만 있는 경우는 제외, 동의는 flags.portraitConsent), region = 배송형은 원문이 배송 지역을 밝힌 경우만 그 권역(아니면 전국·배송), 그 밖에는 플랫폼 지역(city) → categoryRaw 지역 표기 → 제목 지역 표기(방문형) → 전국·배송/지역 미표기, price = 플랫폼이 준 금액이 없을 때 제공내역 → 제목의 \"N만원·N만N천원·N,NNN원\" 표기에서 가장 큰 금액 (배송비·주차비 같은 내는 돈과 \"N원 이상 구매\" 조건 문구는 제외, 인원·글자수·수량은 보지 않음)",
+    "priceRule": "price = 플랫폼이 준 금액이 없을 때만 제공내역 → 제목의 \"N만원·N만N천원·N,NNN원\" 표기에서 가장 큰 금액을 원 단위 정수로 채운다. 배송비·주차비·교통비처럼 사용자가 내는 돈과 \"N원 이상 구매\" 같은 조건 문구는 제외하고, 인원(명·인)·글자수(자)·수량(개·입)은 보지 않는다. 원본 문구에 금액이 없으면 비워 둔다(추정 금액을 만들지 않는다).",
+    "priceStats": {
+     "total": 926,
+     "withPrice": 560,
+     "fromText": 290,
+     "fromPlatform": 270,
+     "noPrice": 366
+    },
+    "platforms": [
+     {
+      "key": "revu",
+      "name": "레뷰",
+      "status": "ok",
+      "count": 13,
+      "note": "공개 API(/v1/campaigns/trending)는 비로그인 접근이 가능하지만 목록이 10건 고정입니다. 전체 목록 API(/v1/campaigns)는 인증(401)이 필요해 비로그인 수집이 불가합니다. 오늘 아침 상세 페이지에서 직접 확인한 기존 실측 3건을 합쳐 유지합니다.",
+      "reason": null
+     },
+     {
+      "key": "reviewnote",
+      "name": "리뷰노트",
+      "status": "ok",
+      "count": 96,
+      "note": "캠페인 목록 페이지 SSR(__NEXT_DATA__)에서 96건 수집. 페이지네이션은 클라이언트 처리라 1페이지(전체 96건) 응답에 전 목록이 포함됩니다.",
+      "reason": null
+     },
+     {
+      "key": "dinnerqueen",
+      "name": "디너의여왕",
+      "status": "ok",
+      "count": 291,
+      "note": "캠페인 목록 기본 탭 6페이지 + 유형 탭(배송) 5페이지 = 11페이지에서 291건 수집(id 중복 제거). 마감일·발표일·리뷰기간·제공내역·필수 키워드는 상세 페이지(/taste/{id})에서 확인.",
+      "reason": null
+     },
+     {
+      "key": "mrblog",
+      "name": "미블",
+      "status": "ok",
+      "count": 29,
+      "note": "홈페이지에 공개된 추천/마감임박 섹션만 수집(29건). 목록(/campaigns)과 상세(/campaigns/{id})는 로그인 세션이 있어야 열려 비로그인 수집이 불가합니다. 마감일은 화면의 D-day 표기에서 역산.",
+      "reason": null
+     },
+     {
+      "key": "gangnam",
+      "name": "강남맛집",
+      "status": "blocked",
+      "count": 0,
+      "note": "RuntimeError: 강남맛집.net 접속 실패 — ConnectTimeout: HTTPSConnectionPool(host='xn--939au0g4vj8sq.net', port=443): Max retries exceeded with url (https://xn--939au0g4vj8sq.net/)",
+      "reason": "사이트 접속 시간 초과(네트워크·지역 차단 추정)"
+     },
+     {
+      "key": "popomon",
+      "name": "포포몬",
+      "status": "ok",
+      "count": 53,
+      "note": "홈페이지가 스스로 불러오는 공개 API(api_p/main)의 플래티넘·신규·인기·오픈예정·카테고리 인기 목록에서 58건 수집. 전체 목록(/campaign)은 로그인 후에만 렌더되어 비로그인 수집이 불가합니다(robots.txt 도 /campaign 을 Disallow).",
+      "reason": null
+     },
+     {
+      "key": "ohmyblog",
+      "name": "오마이블로그",
+      "status": "ok",
+      "count": 60,
+      "note": "공개 API(/api/web/campaign/active)에서 진행 중 캠페인 380건 중 60건 수집. 상세 링크는 웹에서 열리는 상세 페이지(productDetail.apsl?app_seq=)입니다 (2026-12-04 이전의 제목 검색 링크는 검색 결과가 비어 실제 캠페인으로 가지 못했습니다).",
+      "reason": null
+     },
+     {
+      "key": "themukja",
+      "name": "더먹자",
+      "status": "ok",
+      "count": 40,
+      "note": "목록 페이지(review_campaign_list.php)에서 40건 수집. 수원·화성·평택 등 경기 남부 맛집 방문형 중심이며 마감일은 화면 D-day 표기에서 역산. 상세(review_campaign.php)에서 키워드·미션·방문 예약 안내 보강.",
+      "reason": null
+     },
+     {
+      "key": "onepik",
+      "name": "원픽체험단",
+      "status": "ok",
+      "count": 45,
+      "note": "목록(/campaigns) 서버렌더 카드에서 최신 45건 수집(전체 2,800여 건 중 최신순 상한). 마감일은 화면 D-day 표기에서 역산, 상세에서 리뷰 미션·해시태그 보강. 우리동네체험단(wowdan.kr)은 같은 캠페인을 97% 중복으로 제공해 중복 카드 방지를 위해 넣지 않았습니다.",
+      "reason": null
+     },
+     {
+      "key": "reviewplace",
+      "name": "리뷰플레이스",
+      "status": "ok",
+      "count": 40,
+      "note": "리뷰플레이스 목록(제품·지역) 40건 + 상세의 모집기간·발표일·제공내역·키워드·미션·주의사항 보강. 마감일은 목록 D-day 역산, 상세에서 확인되면 상세 값 우선.",
+      "reason": null
+     },
+     {
+      "key": "ringble",
+      "name": "링블",
+      "status": "ok",
+      "count": 44,
+      "note": "카테고리(제품·방문·기자단) 목록 44건 + 상세의 모집기간·발표일·제공내역·키워드·미션·유의사항 보강. 인스타·유튜브 카테고리는 유형(배송/방문) 표기가 없어 제외.",
+      "reason": null
+     },
+     {
+      "key": "cloudreview",
+      "name": "클라우드리뷰",
+      "status": "ok",
+      "count": 70,
+      "note": "채널별 목록(블로그·인스타·숏폼·구매평)에서 모집 중 1382건 중 최근 등록 55건 + 마감임박 방문형 15건을 담고, 상세에서 제공 금액·캠페인 타입·모집/선정 기간·신청자를 확인. 비로그인 공개 조회.",
+      "reason": null
+     },
+     {
+      "key": "metareview",
+      "name": "메타체험단",
+      "status": "ok",
+      "count": 44,
+      "note": "목록 44건 + 상세의 제공내역·모집기간·선정자 발표·모집 현황·키워드·리뷰 미션 확인. 비로그인 공개 조회(앞단 CUPID 쿠키 자동 통과). 대부분 제품 구매형(페이백) 캠페인.",
+      "reason": null
+     },
+     {
+      "key": "reviewwave",
+      "name": "리뷰웨이브",
+      "status": "ok",
+      "count": 21,
+      "note": "목록 JSON 21건(전체 21건) + 상세의 제공내역·모집기간·선정자 발표·신청 현황·키워드·미션 확인. 비로그인 공개 조회.",
+      "reason": null
+     },
+     {
+      "key": "stylec",
+      "name": "스타일씨",
+      "status": "ok",
+      "count": 80,
+      "note": "공개 API(/v1/trial)에서 모집 중 ?건 중 80건 수집. 마감일은 API 의 dday 역산. 상세 페이지는 로그인 없이 열리지만 목록·혜택 정보는 API 에서만 제공.",
+      "reason": null
+     }
+    ],
+    "warnings": [
+     "강남맛집 수집 실패 — 사이트 접속 시간 초과(네트워크·지역 차단 추정) (0건)"
+    ],
+    "blocked": [
+     {
+      "name": "강남맛집",
+      "key": "gangnam",
+      "reason": "사이트 접속 시간 초과(네트워크·지역 차단 추정)"
+     }
+    ],
+    "notice": "강남맛집은(는) 수집 실패 — 사이트 접속 시간 초과(네트워크·지역 차단 추정) | 레뷰는 공개 트렌딩 API 10건까지만 비로그인 조회가 가능하고 전체 목록 API는 인증이 필요합니다. | 미블은 목록·상세가 로그인 필수여서 홈페이지 공개 섹션만 담았습니다. 마감일은 D-day 역산입니다. | 포포몬은 홈 공개 API(플래티넘·신규·인기·오픈예정)만 수집합니다 — 전체 목록은 로그인 후에만 열립니다. | 오마이블로그는 상세 페이지(productDetail.apsl) 링크로 열립니다 — 제목 검색 링크는 검색 결과가 비어 있어 바꿨습니다(12/04). | 클라우드리뷰는 모집 캠페인이 1,300건 넘어 최근 등록 55건 + 마감임박 방문형 15건만 상세까지 확인해 담습니다. | 메타체험단은 제품 구매형(페이백) 중심이고, 혜택가는 플랫폼이 공개한 리워드 포인트(P) 값을 그대로 씁니다. | 리뷰웨이브는 목록 JSON(전체 60여건)을 모두 담고, 혜택가는 상세 제공내역의 결제 금액 표기에서 계산합니다. | 모집이 마감된 캠페인 5건은 목록에서 뺐습니다(신청·관리 중인 건은 유지).",
+    "noticeShort": "체험단 926건 · 레뷰·리뷰노트·디너의여왕·미블·포포몬·오마이블로그·더먹자·원픽체험단·리뷰플레이스·링블·클라우드리뷰·메타체험단·리뷰웨이브·스타일씨 실측 · 강남맛집 차단",
+    "blog": {
+     "name": "Always smile",
+     "id": "hwen21c",
+     "url": "https://blog.naver.com/hwen21c",
+     "publicPostsRecent": 1,
+     "lastPostDate": "2026-11-20",
+     "lastPostNote": "레뷰 블로그 연결 확인용 전체공개+검색허용 일상 글 1개"
+    },
+    "scanner": "scripts/scan_review_campaigns.py"
+   },
+   "total": 926,
+   "openCount": 915,
+   "items": [
+    {
+     "id": "340409",
+     "platform": "포포몬",
+     "title": "[서울/송파구]광주서울곱창 가락시장",
+     "category": "맛집",
+     "price": 100000,
+     "offer": "자유 식사권",
+     "deadline": "2026-12-05",
+     "dday": null,
+     "rate": 44.33,
+     "applicants": 133,
+     "capacity": 3,
+     "mission": null,
+     "url": "https://popomon.com/campaign/340409",
+     "thumbnail": "https://d17jwiodubhsh2.cloudfront.net/UPLOAD/CAMPAIGN_THUMB/20260722_161649_f0C8oVb_681231707.jpg",
+     "flags": {
+      "aiBanned": null,
+      "extraCost": false,
+      "visitRequired": true,
+      "faceRequired": false
+     }
+    },
+    {
+     "id": "339839",
+     "platform": "포포몬",
+     "title": "[경기/수원시]징관청훠궈 수원점",
+     "category": "맛집",
+     "price": 80000,
+     "offer": "식사권",
+     "deadline": "2026-12-05",
+     "dday": null,
+     "rate": 25.33,
+     "applicants": 228,
+     "capacity": 9,
+     "mission": null,
+     "url": "https://popomon.com/campaign/339839",
+     "thumbnail": "https://d17jwiodubhsh2.cloudfront.net/UPLOAD/CAMPAIGN_THUMB/20260111_211226_6cJGwma_songcn55.png",
+     "flags": {
+      "aiBanned": null,
+      "extraCost": false,
+      "visitRequired": true,
+      "faceRequired": false
+     }
+    },
+    {
+     "id": "356667",
+     "platform": "포포몬",
+     "title": "[기타]부산항만공사 | 2026년 부산항 시민참여혁신단 모집",
+     "category": "기타",
+     "price": null,
+     "offer": null,
+     "deadline": "2026-12-05",
+     "dday": null,
+     "rate": 19.33,
+     "applicants": 58,
+     "capacity": 3,
+     "mission": null,
+     "url": "https://popomon.com/campaign/356667",
+     "thumbnail": "https://d17jwiodubhsh2.cloudfront.net/UPLOAD/CAMPAIGN_THUMB/20260904_134602_QiEusHD_xperty.png",
+     "flags": {
+      "aiBanned": null,
+      "extraCost": false,
+      "visitRequired": false,
+      "faceRequired": false
+     }
+    },
+    {
+     "id": "355227",
+     "platform": "포포몬",
+     "title": "[숙소]마녀의언덕",
+     "category": "여가",
+     "price": null,
+     "offer": null,
+     "deadline": "2026-12-05",
+     "dday": null,
+     "rate": 17.8,
+     "applicants": 89,
+     "capacity": 5,
+     "mission": null,
+     "url": "https://popomon.com/campaign/355227",
+     "thumbnail": "https://d17jwiodubhsh2.cloudfront.net/UPLOAD/CAMPAIGN_THUMB/20260115_115815_Sgclw2G__GWY7ImEk.jpg",
+     "flags": {
+      "aiBanned": null,
+      "extraCost": false,
+      "visitRequired": false,
+      "faceRequired": false
+     }
+    },
+    {
+     "id": "353855",
+     "platform": "포포몬",
+     "title": "[식품]히비스코",
+     "category": "식품",
+     "price": 150000,
+     "offer": "히비골드 파우더",
+     "deadline": "2026-12-05",
+     "dday": null,
+     "rate": 12.9,
+     "applicants": 129,
+     "capacity": 10,
+     "mission": null,
+     "url": "https://popomon.com/campaign/353855",
+     "thumbnail": "https://d17jwiodubhsh2.cloudfront.net/UPLOAD/CAMPAIGN_THUMB/20261120_160255_LVs4Bt0_ZmPqI31p0.png",
+     "flags": {
+      "aiBanned": null,
+      "extraCost": false,
+      "visitRequired": false,
+      "faceRequired": false
+     }
+    },
+    {
+     "id": "355781",
+     "platform": "포포몬",
+     "title": "[식품]사유제과",
+     "category": "식품",
+     "price": 18000,
+     "offer": "18000원상당 에그타르트6구 박스",
+     "deadline": "2026-12-05",
+     "dday": null,
+     "rate": 10.0,
+     "applicants": 50,
+     "capacity": 5,
+     "mission": null,
+     "url": "https://popomon.com/campaign/355781",
+     "thumbnail": "https://d17jwiodubhsh2.cloudfront.net/UPLOAD/CAMPAIGN_THUMB/20250109_173825_r3Oa0Wu_adman1983.jpg",
+     "flags": {
+      "aiBanned": null,
+      "extraCost": false,
+      "visitRequired": false,
+      "faceRequired": false
+     }
+    },
+    {
+     "id": "3335",
+     "platform": "원픽체험단",
+     "title": "[서울 용산구] 팝네일 이달의 아트 무료시술 (젤제거 포함)",
+     "category": "뷰티",
+     "price": 80000,
+     "offer": "이달아 무료시술(기존 젤 제거 포함)",
+     "deadline": "2026-12-05",
+     "dday": "오늘 마감",
+     "rate": 8.5,
+     "applicants": 17,
+     "capacity": 2,
+     "mission": "본문 1,000자 이상 · 사진 15장 이상 · 지도 삽입 · 필수 키워드 4개",
+     "url": "https://onepik.kr/campaigns/3335",
+     "thumbnail": "https://onepik.kr/img-proxy?url=https%3A%2F%2Fmodan.kr%2Fuploads%2Fbiz%2F1795868799323_51azlypeawb.jpg&w=400",
+     "flags": {
+      "aiBanned": null,
+      "extraCost": false,
+      "visitRequired": true,
+      "faceRequired": false
+     }
+    },
+    {
+     "id": "354983",
+     "platform": "포포몬",
+     "title": "[기타]세무사기자단 모집",
+     "category": "기타",
+     "price": null,
+     "offer": null,
+     "deadline": "2026-12-05",
+     "dday": null,
+     "rate": 7.4,
+     "applicants": 37,
+     "capacity": 5,
+     "mission": null,
+     "url": "https://popomon.com/campaign/354983",
+     "thumbnail": "https://d17jwiodubhsh2.cloudfront.net/UPLOAD/CAMPAIGN_THUMB/20261130_142032_izM2cxZ_dymin.png",
+     "flags": {
+      "aiBanned": null,
+      "extraCost": false,
+      "visitRequired": false,
+      "faceRequired": false
+     }
+    },
+    {
+     "id": "354427",
+     "platform": "포포몬",
+     "title": "[식품/배송형]웰빙한끼샐러드",
+     "category": "식품",
+     "price": null,
+     "offer": "샐러드 .야샐김밥.스프 1팩씩",
+     "deadline": "2026-12-05",
+     "dday": null,
+     "rate": 7.0,
+     "applicants": 70,
+     "capacity": 10,
+     "mission": null,
+     "url": "https://popomon.com/campaign/354427",
+     "thumbnail": "https://d17jwiodubhsh2.cloudfront.net/UPLOAD/CAMPAIGN_THUMB/20240810_195252_x2bFCRH_likecjh.jpg",
+     "flags": {
+      "aiBanned": null,
+      "extraCost": false,
+      "visitRequired": false,
+      "faceRequired": false
+     }
+    },
+    {
+     "id": "353645",
+     "platform": "포포몬",
+     "title": "[패션]바이희 부평점",
+     "category": "패션",
+     "price": null,
+     "offer": null,
+     "deadline": "2026-12-05",
+     "dday": null,
+     "rate": 5.55,
+     "applicants": 61,
+     "capacity": 11,
+     "mission": null,
+     "url": "https://popomon.com/campaign/353645",
+     "thumbnail": "https://d17jwiodubhsh2.cloudfront.net/UPLOAD/CAMPAIGN_THUMB/20260605_145928_HldQZVr_593976876.jpg",
+     "flags": {
+      "aiBanned": null,
+      "extraCost": false,
+      "visitRequired": false,
+      "faceRequired": false
+     }
+    },
+    {
+     "id": "354423",
+     "platform": "포포몬",
+     "title": "[배송형/식품]꼼꼼푸드",
+     "category": "식품",
+     "price": null,
+     "offer": "꼼꼼왕갈비탕1kg 1팩+참소스1개",
+     "deadline": "2026-12-05",
+     "dday": null,
+     "rate": 5.2,
+     "applicants": 52,
+     "capacity": 10,
+     "mission": null,
+     "url": "https://popomon.com/campaign/354423",
+     "thumbnail": "https://d17jwiodubhsh2.cloudfront.net/UPLOAD/CAMPAIGN_THUMB/20240813_101411_A0wS2Nn_yd5477.jpg",
+     "flags": {
+      "aiBanned": null,
+      "extraCost": false,
+      "visitRequired": false,
+      "faceRequired": false
+     }
+    },
+    {
+     "id": "353800",
+     "platform": "포포몬",
+     "title": "[식품]프로즌",
+     "category": "식품",
+     "price": 10000,
+     "offer": "밀키트(화덕브레드 파누오쪼 토마토치즈 1팩)",
+     "deadline": "2026-12-05",
+     "dday": null,
+     "rate": 5.0,
+     "applicants": 50,
+     "capacity": 10,
+     "mission": null,
+     "url": "https://popomon.com/campaign/353800",
+     "thumbnail": "https://d17jwiodubhsh2.cloudfront.net/UPLOAD/CAMPAIGN_THUMB/20261027_093814_rmJgCDl_155807880.jpg",
+     "flags": {
+      "aiBanned": null,
+      "extraCost": false,
+      "visitRequired": false,
+      "faceRequired": false
+     }
+    }
+   ]
+  },
+  "deals": []
+ },
+ "deep": {
+  "selected": {
+   "id": "stockbooks:90393",
+   "topicKey": "stockbooks",
+   "topicLabel": "도서(주식·투자기법)",
+   "icon": "📈",
+   "title": "[생생경제] AI 투자 광풍과 증시 변동성…워런 버핏이 남긴 투자 원칙",
+   "publisher": "SR타임스",
+   "published": "2026-12-04T17:03:33+09:00",
+   "publishedDate": "2026-12-04",
+   "ageDays": 0,
+   "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9IUXRGWUF4ZC1nbGN1NW1CUE44TUxfZEhHbnlsWmlCS2VQVHh2RVl6SHotaWtNM3RnQ0FmbzB2dHdkcUhKSXBBMG9Qd1pubnRCUmNSWmsyZ0NXNGw1N1d6RWlaLTBZclXSAWtBVV95cUxORmZIRE1NVmdVdnlyczhCZmVIXzhaLXBvNHdpVG1ycklpVUl3aXlXLVh3QWtJc0JuN0kxNFJ1QTZuM0FHTXdJbnQ5UzA0Y1ZmOU1vXzVYc2pMT3ZDRmJqZ21SZlVpeEpKZ1BrSQ?oc=5",
+   "keyword": "투자 원칙",
+   "newsCount": 5,
+   "blogCount": 5,
+   "score": 11.5
+  },
+  "packs": {
+   "stockbooks:90393": {
+    "candidate": {
+     "id": "stockbooks:90393",
+     "topicKey": "stockbooks",
+     "topicLabel": "도서(주식·투자기법)",
+     "icon": "📈",
+     "title": "[생생경제] AI 투자 광풍과 증시 변동성…워런 버핏이 남긴 투자 원칙",
+     "publisher": "SR타임스",
+     "published": "2026-12-04T17:03:33+09:00",
+     "publishedDate": "2026-12-04",
+     "ageDays": 0,
+     "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9IUXRGWUF4ZC1nbGN1NW1CUE44TUxfZEhHbnlsWmlCS2VQVHh2RVl6SHotaWtNM3RnQ0FmbzB2dHdkcUhKSXBBMG9Qd1pubnRCUmNSWmsyZ0NXNGw1N1d6RWlaLTBZclXSAWtBVV95cUxORmZIRE1NVmdVdnlyczhCZmVIXzhaLXBvNHdpVG1ycklpVUl3aXlXLVh3QWtJc0JuN0kxNFJ1QTZuM0FHTXdJbnQ5UzA0Y1ZmOU1vXzVYc2pMT3ZDRmJqZ21SZlVpeEpKZ1BrSQ?oc=5",
+     "keyword": "투자 원칙",
+     "newsCount": 5,
+     "blogCount": 5,
+     "score": 11.5
+    },
+    "keyword": "투자 원칙",
+    "news": [
+     {
+      "title": "맥모닝에 콜라, 달달한 디저트…버핏의 ‘초딩 입맛’ 투자 철학 똑 닮아",
+      "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxOV29nNEU3anFBYVVHNklDbDBoaXpWbUU1d3pYbTJrOE1IOG5fNHV3ekFXaG1LclBxWV9XT1ZmQlFSWmtxa1A2XzJ1UUlSY1dQdkJ3ZjZ5OWFwWXdVUVE5WWszQWRJTHFCbk1KLUUyaGx1ZFpkWG9KbkZaTW9TU3F5RW1R?oc=5",
+      "publisher": "한겨레",
+      "published": "2026-12-04T01:04:00+09:00",
+      "publishedDate": "2026-12-03",
+      "ageDays": 1,
+      "via": "Google 뉴스 RSS",
+      "query": "투자 원칙 when:14d",
+      "summary": "맥모닝에 콜라, 달달한 디저트…버핏의 ‘초딩 입맛’ 투자 철학 똑 닮아 한겨레"
+     },
+     {
+      "title": "\"현금 90%는 여기에 넣어라\"…워런 버핏이 남긴 '투자 원칙'",
+      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1SX2pMaHJGbkUtczFCWWdfZ09GSEgzWE1wSmZMcXVDLW5iSzZxY3YtZ3ZiZkU1bmhmaTEtR01ycWlqOWEzdFpLU0tsclREX2NtOGktLUlB?oc=5",
+      "publisher": "위키트리",
+      "published": "2026-12-03T21:48:00+09:00",
+      "publishedDate": "2026-12-03",
+      "ageDays": 1,
+      "via": "Google 뉴스 RSS",
+      "query": "투자 원칙 when:14d",
+      "summary": "\"현금 90%는 여기에 넣어라\"…워런 버핏이 남긴 '투자 원칙' 위키트리"
+     },
+     {
+      "title": "김성주 국민연금 이사장, 버핏 원칙으로 국내 증시 직격",
+      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9vdjJpWEIxOXhjbFVwMWxyNDcybmVfUks4ZlhTU2drZlI3S0poazR6SUw2aHprVmVCMG1LdXFpcG84ZVBMMG01T3R4UENmYVdmSkhuYmxTOGlRXzI5YUNSUzhCVy1LWkg3bmRvVExn0gFuQVVfeXFMT292MmlYQjE5eGNsVXAxbHI0NzJuZV9SSzhmWFNTZ2tmUjdLSmhrNHpJTDZoemtWZUIwbUt1cWlwbzhlUEwwbTVPdHhQQ2ZhV2ZKSG5ibFM4aVFfMjlhQ1JTOEJXLUtaSDduZG9UTGc?oc=5",
+      "publisher": "공공뉴스",
+      "published": "2026-12-03T19:34:40+09:00",
+      "publishedDate": "2026-12-03",
+      "ageDays": 1,
+      "via": "Google 뉴스 RSS",
+      "query": "투자 원칙 when:14d",
+      "summary": "김성주 국민연금 이사장, 버핏 원칙으로 국내 증시 직격 공공뉴스"
+     },
+     {
+      "title": "워런 버핏이 남긴 가치투자와 책임 자본주의…AI 시대 재조명되는 60년의 지혜",
+      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1JbkdWUW5uSUVDT3F6dHliZjZ6NXl2UUhRSEUwY2JxY0gyWmc2V21Qb3RNUFR4NzJ6dEUyYmRXQzZvamk4WFQxLVpvUVh3YjlhTTgwV3kwbVBTOTZDc211cm5nZjFYMTNYQTQ4Ym9n?oc=5",
+      "publisher": "아시아투데이",
+      "published": "2026-12-03T17:55:43+09:00",
+      "publishedDate": "2026-12-03",
+      "ageDays": 1,
+      "via": "Google 뉴스 RSS",
+      "query": "투자 원칙 when:14d",
+      "summary": "워런 버핏이 남긴 가치투자와 책임 자본주의…AI 시대 재조명되는 60년의 지혜 아시아투데이"
+     },
+     {
+      "title": "[휘낭시에 카페] 38년 코카콜라 그리고 테스코의 실패...버핏이 남긴 투자 원칙",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBXNEJmVHNOenFFUm1NbG5UdmttSExrbHc0M29CbzhYUTFSNUZOcm1CUnNNY01qVGQwMF94TU5wR3dDeUxpUm5xSlk2blY1MVM4dzBfaU9SVzdNX05JOU1XR3dhQXlubDR0eElR0gFvQVVfeXFMTTdRQVl1RHpZNHVzQ0NDOW1VWmNZZTNyLXpjeU1iM0l3VnVnVjItcm15UXozcEtlbXliZ1luWWdJY2d4aExxVS1qbnlJSFFkQktjYldHQ2xvYlV4RTZyNnFQS1JYTUVydGg4OTF3Ymtv?oc=5",
+      "publisher": "투데이신문",
+      "published": "2026-12-03T15:41:53+09:00",
+      "publishedDate": "2026-12-03",
+      "ageDays": 1,
+      "via": "Google 뉴스 RSS",
+      "query": "투자 원칙 when:14d",
+      "summary": "[휘낭시에 카페] 38년 코카콜라 그리고 테스코의 실패...버핏이 남긴 투자 원칙 투데이신문"
+     }
+    ],
+    "blogs": [
+     {
+      "title": "오래 소장할 가치가 있는 명품 시계",
+      "url": "https://blog.naver.com/testx1/224504889016",
+      "publisher": "네이버 블로그",
+      "blogger": "testx1",
+      "published": "2026-12-05T11:07:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "바우하우스의 디자인 철학인 ‘형태는 기능을 따른다’는 원칙에서 영감을 얻은 컬렉션이기도 하다. 파텍 필립이 추구하는 시계 제작 철학을... 소장 가치와 투자 가치는 구분해야 한다. 오랫동안 만족하며 착용할 시계를 고르려면 다음 사항을 살펴보는 것이 좋다. 중고 시장에서 가격이 높게...",
+      "query": "투자 원칙"
+     },
+     {
+      "title": "분당 재건축 단지 분석: 선도지구·2차 구역·미선정 10개 단지 가격 지도와 필요 현금",
+      "url": "https://blog.naver.com/jipsuda/224504886325",
+      "publisher": "네이버 블로그",
+      "blogger": "jipsuda",
+      "published": "2026-12-05T11:04:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "투기과열지구 재건축은 사업시행자 지정 고시일 이후 산 사람이 원칙적으로 조합원이 될 수 없어, 선도지구에서는 예외 요건을 갖춘 매물만 의미 있게 거래됩니다. 연평균에 지정 전 거래가 많이 섞여 있다는 점도 함께 봐야 합니다. 시범우성 84㎡는 10월 15일 21.5억원에 거래돼 올해...",
+      "query": "투자 원칙"
+     },
+     {
+      "title": "[토지 매매 실무 01/50] 좋은 땅이란 어떤 땅인가? 땅을 사기 전 반드시 확인해야 할 7가지 조건",
+      "url": "https://blog.naver.com/aipap/224504886472",
+      "publisher": "네이버 블로그",
+      "blogger": "aipap",
+      "published": "2026-12-05T11:04:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "⑦ 전체 투자비용이 합리적인 땅 토지는 매매가격만으로 경제성을 판단해서는 안 됩니다. 취득세, 중개보수, 측량비, 설계비, 토목공사비, 인허가... 건축법 제44조 건축물의 대지는 원칙적으로 건축법상 도로에 2m 이상 접해야 합니다. 다만 법률에서 정한 예외가 있으며, 도로의 너비와 접하는...",
+      "query": "투자 원칙"
+     },
+     {
+      "title": "부모님·자녀 간 계좌이체, 생활비로 보내줬는데 증여세가 나올 수 있을까요?",
+      "url": "https://blog.naver.com/kicpa_jeong/224504886705",
+      "publisher": "네이버 블로그",
+      "blogger": "kicpa_jeong",
+      "published": "2026-12-05T11:04:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "원칙적 비과세 범위: 민법상 부양의무가 있는 가족 간에 사회통념상 인정되는 피부양자의 생활비·교육비·치료비를 직접 필요할 때마다 지원하고... (1) 용도별 계좌 분리 관리: 실제 생활비·교육비 지원 목적이라면 부모님이 학원비·병원비·공과금을 직접 결제하시거나, 자녀의 저축·투자 계좌와...",
+      "query": "투자 원칙"
+     },
+     {
+      "title": "템플턴의 일대기와 투자 철학｜모두가 비관할 때 그는 무엇을 보고 샀을까?",
+      "url": "https://blog.naver.com/donghangro/224504885536",
+      "publisher": "네이버 블로그",
+      "blogger": "donghangro",
+      "published": "2026-12-05T11:03:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "John Templeton Foundation #존템플턴 #템플턴 #투자의거장들 #역발상투자 #최대비관 #가치투자 #글로벌투자 #템플턴그로스펀드 #프랭클린템플턴 #투자철학 #투자원칙 #저평가주 #52주저점 #52주최저가 #배당주 #배당투자 #배당수익률 #기업분석 #기업가치 #기업실적 #현금흐름 #재무제표 #차입금...",
+      "query": "투자 원칙"
+     }
+    ],
+    "counts": {
+     "news": 5,
+     "blogs": 5,
+     "collected": 24,
+     "skipped": 4
+    },
+    "numbers": [
+     {
+      "value": "90%",
+      "context": "\"현금 90%는 여기에 넣어라\"…워런 버핏이 남긴 '투자 원",
+      "source": "위키트리",
+      "date": "2026-12-03",
+      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1SX2pMaHJGbkUtczFCWWdfZ09GSEgzWE1wSmZMcXVDLW5iSzZxY3YtZ3ZiZkU1bmhmaTEtR01ycWlqOWEzdFpLU0tsclREX2NtOGktLUlB?oc=5"
+     },
+     {
+      "value": "60년",
+      "context": "가치투자와 책임 자본주의…AI 시대 재조명되는 60년의 지혜 · 워런 버핏이 남긴 가치투자와 책임",
+      "source": "아시아투데이",
+      "date": "2026-12-03",
+      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1JbkdWUW5uSUVDT3F6dHliZjZ6NXl2UUhRSEUwY2JxY0gyWmc2V21Qb3RNUFR4NzJ6dEUyYmRXQzZvamk4WFQxLVpvUVh3YjlhTTgwV3kwbVBTOTZDc211cm5nZjFYMTNYQTQ4Ym9n?oc=5"
+     },
+     {
+      "value": "38년",
+      "context": "[휘낭시에 카페] 38년 코카콜라 그리고 테스코의 실패...버핏이 남긴",
+      "source": "투데이신문",
+      "date": "2026-12-03",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBXNEJmVHNOenFFUm1NbG5UdmttSExrbHc0M29CbzhYUTFSNUZOcm1CUnNNY01qVGQwMF94TU5wR3dDeUxpUm5xSlk2blY1MVM4dzBfaU9SVzdNX05JOU1XR3dhQXlubDR0eElR0gFvQVVfeXFMTTdRQVl1RHpZNHVzQ0NDOW1VWmNZZTNyLXpjeU1iM0l3VnVnVjItcm15UXozcEtlbXliZ1luWWdJY2d4aExxVS1qbnlJSFFkQktjYldHQ2xvYlV4RTZyNnFQS1JYTUVydGg4OTF3Ymtv?oc=5"
+     },
+     {
+      "value": "15일",
+      "context": "함께 봐야 합니다. 시범우성 84㎡는 10월 15일 21.5억원에 거래돼 올해...",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/jipsuda/224504886325"
+     },
+     {
+      "value": "21.5억",
+      "context": "봐야 합니다. 시범우성 84㎡는 10월 15일 21.5억원에 거래돼 올해...",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/jipsuda/224504886325"
+     },
+     {
+      "value": "44조",
+      "context": ", 설계비, 토목공사비, 인허가... 건축법 제44조 건축물의 대지는 원칙적으로 건축법상 도로에 2",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/aipap/224504886472"
+     }
+    ],
+    "changes": [
+     {
+      "text": "맥모닝에 콜라, 달달한 디저트…버핏의 ‘초딩 입맛’ 투자 철학 똑 닮아",
+      "date": "2026-12-03",
+      "source": "한겨레",
+      "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxOV29nNEU3anFBYVVHNklDbDBoaXpWbUU1d3pYbTJrOE1IOG5fNHV3ekFXaG1LclBxWV9XT1ZmQlFSWmtxa1A2XzJ1UUlSY1dQdkJ3ZjZ5OWFwWXdVUVE5WWszQWRJTHFCbk1KLUUyaGx1ZFpkWG9KbkZaTW9TU3F5RW1R?oc=5"
+     },
+     {
+      "text": "\"현금 90%는 여기에 넣어라\"…워런 버핏이 남긴 '투자 원칙'",
+      "date": "2026-12-03",
+      "source": "위키트리",
+      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1SX2pMaHJGbkUtczFCWWdfZ09GSEgzWE1wSmZMcXVDLW5iSzZxY3YtZ3ZiZkU1bmhmaTEtR01ycWlqOWEzdFpLU0tsclREX2NtOGktLUlB?oc=5"
+     },
+     {
+      "text": "김성주 국민연금 이사장, 버핏 원칙으로 국내 증시 직격",
+      "date": "2026-12-03",
+      "source": "공공뉴스",
+      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9vdjJpWEIxOXhjbFVwMWxyNDcybmVfUks4ZlhTU2drZlI3S0poazR6SUw2aHprVmVCMG1LdXFpcG84ZVBMMG01T3R4UENmYVdmSkhuYmxTOGlRXzI5YUNSUzhCVy1LWkg3bmRvVExn0gFuQVVfeXFMT292MmlYQjE5eGNsVXAxbHI0NzJuZV9SSzhmWFNTZ2tmUjdLSmhrNHpJTDZoemtWZUIwbUt1cWlwbzhlUEwwbTVPdHhQQ2ZhV2ZKSG5ibFM4aVFfMjlhQ1JTOEJXLUtaSDduZG9UTGc?oc=5"
+     },
+     {
+      "text": "워런 버핏이 남긴 가치투자와 책임 자본주의…AI 시대 재조명되는 60년의 지혜",
+      "date": "2026-12-03",
+      "source": "아시아투데이",
+      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1JbkdWUW5uSUVDT3F6dHliZjZ6NXl2UUhRSEUwY2JxY0gyWmc2V21Qb3RNUFR4NzJ6dEUyYmRXQzZvamk4WFQxLVpvUVh3YjlhTTgwV3kwbVBTOTZDc211cm5nZjFYMTNYQTQ4Ym9n?oc=5"
+     }
+    ],
+    "checklist": [
+     "원문 확인: 한겨레 · 2026-12-03 「맥모닝에 콜라, 달달한 디저트…버핏의 ‘초딩 입맛’ 투자 철학 똑 닮아」의 수치를 직접 확인",
+     "원문 확인: 위키트리 · 2026-12-03 「\"현금 90%는 여기에 넣어라\"…워런 버핏이 남긴 '투자 원칙'」의 수치를 직접 확인",
+     "원문 확인: 공공뉴스 · 2026-12-03 「김성주 국민연금 이사장, 버핏 원칙으로 국내 증시 직격」의 수치를 직접 확인",
+     "숫자를 인용할 때 기준일을 함께 적었는지 확인",
+     "7일 안에 이미 다룬 링크가 섞이지 않았는지 확인"
+    ],
+    "updatedAt": "2026-12-05T11:10:06+09:00",
+    "note": "키워드 「투자 원칙」로 다시 수집했습니다. 7일 안에 다룬 링크 4건은 건너뛰었습니다."
+   },
+   "books:8301": {
+    "candidate": {
+     "id": "books:8301",
+     "topicKey": "books",
+     "topicLabel": "도서(일반)",
+     "icon": "📚",
+     "title": "전한길 『탄핵실록』, 교보문고 정치·사회 분야 주간 베스트셀러 1위",
+     "publisher": "프리진경제",
+     "published": "2026-12-05T01:23:43+09:00",
+     "publishedDate": "2026-12-04",
+     "ageDays": 0,
+     "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1abDR0RHVxbjhNd2RFaWVQV01UeUk1TzkyNjA4QXhVT3dmSEowbzNCb0pCc1lqOXJGNVN6ZFlRSEpLOU9uTEFCWkRlTWdmdW9rTW1keUR2aGVxbkd5a2NLS3AzVWdHNDRYbnNHQQ?oc=5",
+     "keyword": "베스트셀러",
+     "newsCount": 5,
+     "blogCount": 5,
+     "score": 11.5
+    },
+    "keyword": "베스트셀러",
+    "news": [
+     {
+      "title": "전한길 『탄핵실록』, 교보문고 정치·사회 분야 주간 베스트셀러 1위",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1abDR0RHVxbjhNd2RFaWVQV01UeUk1TzkyNjA4QXhVT3dmSEowbzNCb0pCc1lqOXJGNVN6ZFlRSEpLOU9uTEFCWkRlTWdmdW9rTW1keUR2aGVxbkd5a2NLS3AzVWdHNDRYbnNHQQ?oc=5",
+      "publisher": "프리진경제",
+      "published": "2026-12-05T01:23:43+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "베스트셀러 when:14d",
+      "summary": "전한길 『탄핵실록』, 교보문고 정치·사회 분야 주간 베스트셀러 1위 프리진경제"
+     },
+     {
+      "title": "[베스트셀러] 하루키 ‘가호’ 6주 연속 1위",
+      "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTFBVUkRnbUxhUWdnb3FINlV1c0FleWphdGk5dV9fNVBuZjd6UmNTZ1NoUThDOUtXODE3eHVxMnFhaElmX2F4VGEzMWc0YnMxdXZRRFdN0gFTQVVfeXFMUFVSRGdtTGFRZ2dvcUg2VXVzQWV5amF0aTl1X181UG5mN3pSY1NnU2hROEM5S1c4MTd4dXEycWFoSWZfYXhUYTMxZzRiczF1dlFEV00?oc=5",
+      "publisher": "서울경제",
+      "published": "2026-12-04T17:21:15+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "베스트셀러 when:14d",
+      "summary": "[베스트셀러] 하루키 ‘가호’ 6주 연속 1위 서울경제"
+     },
+     {
+      "title": "[N오리진] 1937년 조선의 신문에도 '베스트셀러'가 있었다?",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5NZFBDZGJIUmxkMmtJRlJtcTNGb2s2eGFZNHZyZ2pvaXVoY2c4emZUS3lfSHpPd3Q5TzI4V0JvbGl4dDUzVDhyNFpTQ1RweUtLNzVMWjVfMTlnejVMSFQ5SjhsSThTdw?oc=5",
+      "publisher": "뉴스컬처",
+      "published": "2026-12-04T16:30:00+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "베스트셀러 when:14d",
+      "summary": "[N오리진] 1937년 조선의 신문에도 '베스트셀러'가 있었다? 뉴스컬처"
+     },
+     {
+      "title": "[표] 베스트셀러",
+      "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE1FbVhKUENhTlJtbVh2bE82WWN5NTBwcnZnbEpvaDFBUF9ISG1XRzg0YUlmZlRqQkVvcS00TWszSU5jT2c2djk3LW9BVWdEUHZjRlNoag?oc=5",
+      "publisher": "매일경제",
+      "published": "2026-12-04T16:28:22+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "베스트셀러 when:14d",
+      "summary": "[표] 베스트셀러 매일경제"
+     },
+     {
+      "title": "[베스트셀러] 하루키 ‘가호’ 6주 연속 1위…AI 관련 서적도 강세",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBfUVJJS1BWR19ZQjRhbFFFamRWemtRbDg4LXprd0JrSkZXNU1IeDd4S0hYT09IbmJYVDFsYUVENjFrX0RBR3RKem5qR0w3N01CUTYtS1RpY194RmFxY3dmTTZSSjZ3UjNkTllZ?oc=5",
+      "publisher": "애드뉴스인천",
+      "published": "2026-12-04T11:42:00+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "베스트셀러 when:14d",
+      "summary": "[베스트셀러] 하루키 ‘가호’ 6주 연속 1위…AI 관련 서적도 강세 애드뉴스인천"
+     }
+    ],
+    "blogs": [
+     {
+      "title": "연말선물 추천 취 Chwi 고려청자 핸드워시, 감각적인 크리스마스 선물세트",
+      "url": "https://blog.naver.com/hwiburi/224504888141",
+      "publisher": "네이버 블로그",
+      "blogger": "hwiburi",
+      "published": "2026-12-05T11:06:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "고즈넉한 나무 사찰을 담은 사찰향 취 고려청자 핸드&바디워시에는 브랜드의 대표 베스트셀러인 사찰향이 담겨 있어요. TOP : 파촐리, 시더우드 MIDDLE : 인센스, 토바코, 샌달우드 LAST : 발삼, 알데하이드 숲속 깊은 곳에 자리한 작은 나무 사찰에서 영감을 받은 향이라고 해요. 따뜻한 나무의 향과...",
+      "query": "베스트셀러"
+     },
+     {
+      "title": "부자아빠의 예언, 역사상 최대 폭락이 오히려 기회?",
+      "url": "https://blog.naver.com/k-hunter7/224504887458",
+      "publisher": "네이버 블로그",
+      "blogger": "k-hunter7",
+      "published": "2026-12-05T11:05:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "세계적인 베스트셀러 '부자 아빠 가난한 아빠'의 저자 로버트 기요사키가 또다시 금융시장 폭락을 경고했습니다. 1929년 대공황보다 더 파괴적인 폭락이 시작됐다는 주장인데요. 그런데 정작 기요사키는 이번 폭락이 부를 늘릴 기회가 될 수 있다고 강조했습니다. 대체 어떤 이유에서일까요? 역사상...",
+      "query": "베스트셀러"
+     },
+     {
+      "title": "얼굴형 완벽 커버 단발 모즈펌 인천 송도 미용실 아이디헤어 부원장 지녕",
+      "url": "https://blog.naver.com/roarang_hair/224504885347",
+      "publisher": "네이버 블로그",
+      "blogger": "roarang_hair",
+      "published": "2026-12-05T11:03:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "너무 무겁지도, 그렇다고 너무 가볍지도 않게 턱선 아래에서 몽글몽글하게 안기며 사랑스러움을 뿜어내는 ‘단발 모즈펌(Mods Perm)’이야말로 사계절 내내 사랑받는 베스트셀러죠! \"단발로 자르면 얼굴이 더 커 보일까 봐 걱정돼요 \" \"손질을 잘 못하는 똥손인데, 아침마다 고데기 없이도 드라이한...",
+      "query": "베스트셀러"
+     },
+     {
+      "title": "\"폭락장은 부자가 되는 세일 기간?\" 로버트 기요사키의 최신 시장 전망과 자산 배분 핵심 메....",
+      "url": "https://blog.naver.com/fkdsla2/224504885489",
+      "publisher": "네이버 블로그",
+      "blogger": "fkdsla2",
+      "published": "2026-12-05T11:03:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "2026년 12월 5일 오늘, 국내 구글 실시간 급상승 검색어 1위에 경제경영 스테디셀러 <부자 아빠 가난한 아빠>가 올랐습니다. 최근 비트코인이 5만 달러... 저가매수 #자산배분 #재테크공부 #경제경영도서 #베스트셀러 #인플레이션 #금투자 #은투자 #비트코인전망 #시사경제 #투자마인드 #블로그포스팅",
+      "query": "베스트셀러"
+     },
+     {
+      "title": "김은숙 작가가 5년이나 거절당한 남배우.. 결국 캐스팅하더니 케이블 최초 20.5% 찍고 백상까....",
+      "url": "https://blog.naver.com/techonelab/224504885073",
+      "publisher": "네이버 블로그",
+      "blogger": "techonelab",
+      "published": "2026-12-05T11:02:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "방송 이후 해당 작품이 수록된 시 모음집은 대형서점 종합 베스트셀러 1위까지 올라갔어요. 시인의 기존 시집도 새롭게 출간됐고요. 에일리의 OST인 '첫눈처럼 너에게 가겠다' 역시 각종 음원 차트에서 정상을 차지했어요. 드라마 한 편이 출판과 음악 시장까지 움직였죠. 케이블 22년의 역사를...",
+      "query": "베스트셀러"
+     }
+    ],
+    "counts": {
+     "news": 5,
+     "blogs": 5,
+     "collected": 24,
+     "skipped": 0
+    },
+    "numbers": [
+     {
+      "value": "1937년",
+      "context": "[N오리진] 1937년 조선의 신문에도 '베스트셀러'가 있었다? ·",
+      "source": "뉴스컬처",
+      "date": "2026-12-04",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5NZFBDZGJIUmxkMmtJRlJtcTNGb2s2eGFZNHZyZ2pvaXVoY2c4emZUS3lfSHpPd3Q5TzI4V0JvbGl4dDUzVDhyNFpTQ1RweUtLNzVMWjVfMTlnejVMSFQ5SjhsSThTdw?oc=5"
+     },
+     {
+      "value": "1929년",
+      "context": "요사키가 또다시 금융시장 폭락을 경고했습니다. 1929년 대공황보다 더 파괴적인 폭락이 시작됐다는 주장",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/k-hunter7/224504887458"
+     },
+     {
+      "value": "2026년",
+      "context": "신 시장 전망과 자산 배분 핵심 메.... · 2026년 12월 5일 오늘, 국내 구글 실시간 급상승",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/fkdsla2/224504885489"
+     },
+     {
+      "value": "5일",
+      "context": "산 배분 핵심 메.... · 2026년 12월 5일 오늘, 국내 구글 실시간 급상승 검색어 1위에",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/fkdsla2/224504885489"
+     },
+     {
+      "value": "5년",
+      "context": "김은숙 작가가 5년이나 거절당한 남배우.. 결국 캐스팅하더니 케이",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/techonelab/224504885073"
+     },
+     {
+      "value": "20.5%",
+      "context": "당한 남배우.. 결국 캐스팅하더니 케이블 최초 20.5% 찍고 백상까.... · 방송 이후 해당 작품이",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/techonelab/224504885073"
+     },
+     {
+      "value": "22년",
+      "context": "편이 출판과 음악 시장까지 움직였죠. 케이블 22년의 역사를...",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/techonelab/224504885073"
+     }
+    ],
+    "changes": [
+     {
+      "text": "전한길 『탄핵실록』, 교보문고 정치·사회 분야 주간 베스트셀러 1위",
+      "date": "2026-12-04",
+      "source": "프리진경제",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1abDR0RHVxbjhNd2RFaWVQV01UeUk1TzkyNjA4QXhVT3dmSEowbzNCb0pCc1lqOXJGNVN6ZFlRSEpLOU9uTEFCWkRlTWdmdW9rTW1keUR2aGVxbkd5a2NLS3AzVWdHNDRYbnNHQQ?oc=5"
+     },
+     {
+      "text": "[베스트셀러] 하루키 ‘가호’ 6주 연속 1위",
+      "date": "2026-12-04",
+      "source": "서울경제",
+      "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTFBVUkRnbUxhUWdnb3FINlV1c0FleWphdGk5dV9fNVBuZjd6UmNTZ1NoUThDOUtXODE3eHVxMnFhaElmX2F4VGEzMWc0YnMxdXZRRFdN0gFTQVVfeXFMUFVSRGdtTGFRZ2dvcUg2VXVzQWV5amF0aTl1X181UG5mN3pSY1NnU2hROEM5S1c4MTd4dXEycWFoSWZfYXhUYTMxZzRiczF1dlFEV00?oc=5"
+     },
+     {
+      "text": "[N오리진] 1937년 조선의 신문에도 '베스트셀러'가 있었다?",
+      "date": "2026-12-04",
+      "source": "뉴스컬처",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5NZFBDZGJIUmxkMmtJRlJtcTNGb2s2eGFZNHZyZ2pvaXVoY2c4emZUS3lfSHpPd3Q5TzI4V0JvbGl4dDUzVDhyNFpTQ1RweUtLNzVMWjVfMTlnejVMSFQ5SjhsSThTdw?oc=5"
+     },
+     {
+      "text": "[표] 베스트셀러",
+      "date": "2026-12-04",
+      "source": "매일경제",
+      "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE1FbVhKUENhTlJtbVh2bE82WWN5NTBwcnZnbEpvaDFBUF9ISG1XRzg0YUlmZlRqQkVvcS00TWszSU5jT2c2djk3LW9BVWdEUHZjRlNoag?oc=5"
+     }
+    ],
+    "checklist": [
+     "원문 확인: 프리진경제 · 2026-12-04 「전한길 『탄핵실록』, 교보문고 정치·사회 분야 주간 베스트셀러 1위」의 수치를 직접 확인",
+     "원문 확인: 서울경제 · 2026-12-04 「[베스트셀러] 하루키 ‘가호’ 6주 연속 1위」의 수치를 직접 확인",
+     "원문 확인: 뉴스컬처 · 2026-12-04 「[N오리진] 1937년 조선의 신문에도 '베스트셀러'가 있었다?」의 수치를 직접 확인",
+     "숫자를 인용할 때 기준일을 함께 적었는지 확인",
+     "7일 안에 이미 다룬 링크가 섞이지 않았는지 확인"
+    ],
+    "updatedAt": "2026-12-05T11:10:07+09:00",
+    "note": "키워드 「베스트셀러」로 다시 수집했습니다. 7일 안에 다룬 링크 0건은 건너뛰었습니다."
+   },
+   "economy:2424": {
+    "candidate": {
+     "id": "economy:2424",
+     "topicKey": "economy",
+     "topicLabel": "경제·재테크",
+     "icon": "💰",
+     "title": "[분석] 美 고용 쇼크 속 '금리 인상' 전망…K-반도체, 긴축 경로 촉각",
+     "publisher": "파이낸셜포스트",
+     "published": "2026-12-05T09:25:50+09:00",
+     "publishedDate": "2026-12-05",
+     "ageDays": 0,
+     "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE9PcGFVbWgxbW4zc3R6VEMxYTA2RERoNVNpUmQxc0hNVThNREJadThncEJ2ZHQ5VVlZX3dQcmcwMk9RTXpKQkExMG95UmlrQTVOaTdfN0FRa011c2tPV21aekVvWHNpbENnNzZ2ekhDV1otY1Ju?oc=5",
+     "keyword": "금리",
+     "newsCount": 5,
+     "blogCount": 5,
+     "score": 11.5
+    },
+    "keyword": "금리",
+    "news": [
+     {
+      "title": "트럼프, 연준 금리 인하 재차 압박…“성장률 20% 달할 것”",
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE40Y2Qzb0RxSWYxc01DN2dsVTU3NkRVZzhGOFVhWDdzc241QnROV0o0YzNtdVBHSENIQmNnNkxtVkF5TURUOE90MS14bXRpSzBhNFE2WV9sd05QQ3hXZHM0bVREOXQ?oc=5",
+      "publisher": "서울경제TV",
+      "published": "2026-12-05T09:40:15+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "금리 when:14d",
+      "summary": "트럼프, 연준 금리 인하 재차 압박…“성장률 20% 달할 것” 서울경제TV"
+     },
+     {
+      "title": "트럼프 \"연준, 금리 내려야…경제성장률 20%도 가능\"",
+      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE15dDk5eVBDMFlTcVBCdWVCRjNvaEVYZkM2NGlMR2djYmtWR1J6ZC1xM0NJUUQ3WnJVbGZDUkRqOEFMNkJkbXVhaEFnbmxWOWV0U2ZwTVRkWUxXWVlGbmh0VnpPYU1NUTg?oc=5",
+      "publisher": "연합뉴스TV",
+      "published": "2026-12-05T08:59:00+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "금리 when:14d",
+      "summary": "트럼프 \"연준, 금리 내려야…경제성장률 20%도 가능\" 연합뉴스TV"
+     },
+     {
+      "title": "트럼프 \"연준, 잘못된 사고방식 바꿔야…금리 올려선 안 돼\"",
+      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBBd3FfdXNqNjBnd0hHOHVUV0ktc3dva0c3R0l4SGw5dkdSQ19BTVQyVDdJdW41TGc2VXpDUmhvQ19McndmOXdJWU1FZDBlWEtrSzk2d1JiZzI1REJrMHNMQlBTa3JCMzZFS0tNS3VJX2I?oc=5",
+      "publisher": "연합인포맥스",
+      "published": "2026-12-05T07:34:22+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "금리 when:14d",
+      "summary": "트럼프 \"연준, 잘못된 사고방식 바꿔야…금리 올려선 안 돼\" 연합인포맥스"
+     },
+     {
+      "title": "미 고용 예상 밖 감소…“다음 주 금리인상 전망 유지”",
+      "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBzZ3F2UDBpYTFBM20tOXZJOXhCY090M3V1M2Z1YkFwd2dpNV9NN3EtN3VZaUV3R252UFMtQlA3S2FMWUlub3RSb25oZkhQLXN5RlZ5SWlsWnplRFk?oc=5",
+      "publisher": "KBS 뉴스",
+      "published": "2026-12-05T07:25:00+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "금리 when:14d",
+      "summary": "미 고용 예상 밖 감소…“다음 주 금리인상 전망 유지” KBS 뉴스"
+     },
+     {
+      "title": "트럼프 \"연준, 잘못된 사고방식 바꿔 금리 내려야\"",
+      "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFA2dGVFYTB2MkJ6aTBRUEQxLXpHYVlRbzBmNGhGaW5hR2RQQUdzZFNha3dmWGlMbHhLMHJLRTJMdDRWcUhMQ2RGeHhfemZjTl9QWkV5dElpVjNQNFlZQnc?oc=5",
+      "publisher": "YTN",
+      "published": "2026-12-05T06:48:00+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "금리 when:14d",
+      "summary": "트럼프 \"연준, 잘못된 사고방식 바꿔 금리 내려야\" YTN"
+     }
+    ],
+    "blogs": [
+     {
+      "title": "코스피 5% 급락·비트코인 4만5천 달러 붕괴…다음 주 12월 10일이 분수령인 이유",
+      "url": "https://blog.naver.com/uf2304/224504888940",
+      "publisher": "네이버 블로그",
+      "blogger": "uf2304",
+      "published": "2026-12-05T11:07:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "다음 주 목요일(12/10) 새벽 미국 금리 결정이 나오고, 같은 날 국내 선물·옵션 동시만기가 겹쳐요. 0.25%p 인상은 이미 예상된 만큼, 내년 금리 경로를 보여주는 점도표가 관건이에요.... 미국 일자리 6,000개 감소, 금리엔 어떤 의미일까 같은 날 밤 나온 미국 11월 고용보고서도 시장을...",
+      "query": "금리"
+     },
+     {
+      "title": "2026.12.04 미국 증시 마감 시황",
+      "url": "https://blog.naver.com/wnsung/224504888386",
+      "publisher": "네이버 블로그",
+      "blogger": "wnsung",
+      "published": "2026-12-05T11:06:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "다만 같은 날 발표된 11월 고용이 6,000명 감소로 예상을 크게 밑돌자 국채 금리는... 기술주에서 밀려난 매수세가 경기 영향을 덜 받는 업종으로 향했고, 부동산에는 국채 금리... 대체자산 동향 자산 현재가 / 종가 등락률 (변동폭) 핵심 변동 요인 미 국채 10년물 금리 5.02% -0.05...",
+      "query": "금리"
+     },
+     {
+      "title": "오늘 미국 증시 현황, 나스닥 2.37% 급락…엔비디아·오픈AI 악재에 기술주 약세｜12월 5일",
+      "url": "https://blog.naver.com/wbhealthy/224504888007",
+      "publisher": "네이버 블로그",
+      "blogger": "wbhealthy",
+      "published": "2026-12-05T11:06:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "37% 하락…미국 4대 지수 동반 약세 미국 11월 고용 예상 밖 감소에 국채금리 하락…12월 금리 인상 전망은 유지 오픈AI 매출 목표 미달... 주요 지표 현황 <금리·환율> ㆍ미국 10년물 국채금리: 5.013% (-0.062%p, -6.2bp) ㆍ미국 2년물 국채금리: 4.802% (-0.060%p, -6.0bp) ㆍ달러인덱스(DXY)...",
+      "query": "금리"
+     },
+     {
+      "title": "오픈 AI 쇼크, 6거래일 오른 코스피를 하루 -5.01%로 끌어내린 금요일 대응은 잘하셨나요?",
+      "url": "https://blog.naver.com/realestate999-11/224504887635",
+      "publisher": "네이버 블로그",
+      "blogger": "realestate999-11",
+      "published": "2026-12-05T11:05:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "9%) 시장 금리 ▲ 다시 오름 국고채 3년 3.741%(+5.6bp) · 10년 3.929%(+9.7bp) / 미국채 10년 5.013%(+7.0bp) 대출 금리 부담 ■ 새 발표 없음 은행 주 담대 신규취급액 4.98%(10월 · 11/27 발표) · 기준금리 3.25% 유가 ■ 보합 WTI 83.07달러 · 주간 -0.01달러 / 브렌트 91.44달러 서울 집값 ▼ 95주 만 하락 -0.01...",
+      "query": "금리"
+     },
+     {
+      "title": "괴산 차량담보대출, 차량 입고 담보와 대부업 상담 포인트 한 번에 정리",
+      "url": "https://blog.naver.com/suncapital_/224504887477",
+      "publisher": "네이버 블로그",
+      "blogger": "suncapital_",
+      "published": "2026-12-05T11:05:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "차량은 보관소에 입고하는지 확인 상담비·선이자 요구가 없는지 먼저 확인 법정 최고 금리 연 20% 이내인지 확인 당일 입금 가능 여부는 심사 뒤 확인 중도상환 조건도 미리 물어보기 차량담보대출 대출사례 맞벌이였던 한 가정이 급한 지출을 넘긴 사례 괴산 외곽에서 맞벌이로 지내던 40대 부부가...",
+      "query": "금리"
+     }
+    ],
+    "counts": {
+     "news": 5,
+     "blogs": 5,
+     "collected": 24,
+     "skipped": 0
+    },
+    "numbers": [
+     {
+      "value": "20%",
+      "context": "트럼프, 연준 금리 인하 재차 압박…“성장률 20% 달할 것” · 트럼프, 연준 금리 인하 재차",
+      "source": "서울경제TV",
+      "date": "2026-12-05",
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE40Y2Qzb0RxSWYxc01DN2dsVTU3NkRVZzhGOFVhWDdzc241QnROV0o0YzNtdVBHSENIQmNnNkxtVkF5TURUOE90MS14bXRpSzBhNFE2WV9sd05QQ3hXZHM0bVREOXQ?oc=5"
+     },
+     {
+      "value": "5%",
+      "context": "코스피 5% 급락·비트코인 4만5천 달러 붕괴…다음 주 1",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/uf2304/224504888940"
+     },
+     {
+      "value": "10일",
+      "context": "·비트코인 4만5천 달러 붕괴…다음 주 12월 10일이 분수령인 이유 · 다음 주 목요일(12/10",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/uf2304/224504888940"
+     },
+     {
+      "value": "0.25%",
+      "context": "같은 날 국내 선물·옵션 동시만기가 겹쳐요. 0.25%p 인상은 이미 예상된 만큼, 내년 금리 경로를",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/uf2304/224504888940"
+     },
+     {
+      "value": "6,000명",
+      "context": "시황 · 다만 같은 날 발표된 11월 고용이 6,000명 감소로 예상을 크게 밑돌자 국채 금리는...",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/wnsung/224504888386"
+     },
+     {
+      "value": "10년",
+      "context": "가 등락률 (변동폭) 핵심 변동 요인 미 국채 10년물 금리 5.02% -0.05...",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/wnsung/224504888386"
+     },
+     {
+      "value": "5.02%",
+      "context": "동폭) 핵심 변동 요인 미 국채 10년물 금리 5.02% -0.05...",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/wnsung/224504888386"
+     },
+     {
+      "value": "2.37%",
+      "context": "오늘 미국 증시 현황, 나스닥 2.37% 급락…엔비디아·오픈AI 악재에 기술주 약세｜1",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/wbhealthy/224504888007"
+     }
+    ],
+    "changes": [
+     {
+      "text": "트럼프, 연준 금리 인하 재차 압박…“성장률 20% 달할 것”",
+      "date": "2026-12-05",
+      "source": "서울경제TV",
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE40Y2Qzb0RxSWYxc01DN2dsVTU3NkRVZzhGOFVhWDdzc241QnROV0o0YzNtdVBHSENIQmNnNkxtVkF5TURUOE90MS14bXRpSzBhNFE2WV9sd05QQ3hXZHM0bVREOXQ?oc=5"
+     },
+     {
+      "text": "트럼프 \"연준, 금리 내려야…경제성장률 20%도 가능\"",
+      "date": "2026-12-04",
+      "source": "연합뉴스TV",
+      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE15dDk5eVBDMFlTcVBCdWVCRjNvaEVYZkM2NGlMR2djYmtWR1J6ZC1xM0NJUUQ3WnJVbGZDUkRqOEFMNkJkbXVhaEFnbmxWOWV0U2ZwTVRkWUxXWVlGbmh0VnpPYU1NUTg?oc=5"
+     },
+     {
+      "text": "트럼프 \"연준, 잘못된 사고방식 바꿔야…금리 올려선 안 돼\"",
+      "date": "2026-12-04",
+      "source": "연합인포맥스",
+      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBBd3FfdXNqNjBnd0hHOHVUV0ktc3dva0c3R0l4SGw5dkdSQ19BTVQyVDdJdW41TGc2VXpDUmhvQ19McndmOXdJWU1FZDBlWEtrSzk2d1JiZzI1REJrMHNMQlBTa3JCMzZFS0tNS3VJX2I?oc=5"
+     },
+     {
+      "text": "미 고용 예상 밖 감소…“다음 주 금리인상 전망 유지”",
+      "date": "2026-12-04",
+      "source": "KBS 뉴스",
+      "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBzZ3F2UDBpYTFBM20tOXZJOXhCY090M3V1M2Z1YkFwd2dpNV9NN3EtN3VZaUV3R252UFMtQlA3S2FMWUlub3RSb25oZkhQLXN5RlZ5SWlsWnplRFk?oc=5"
+     }
+    ],
+    "checklist": [
+     "원문 확인: 서울경제TV · 2026-12-05 「트럼프, 연준 금리 인하 재차 압박…“성장률 20% 달할 것”」의 수치를 직접 확인",
+     "원문 확인: 연합뉴스TV · 2026-12-04 「트럼프 \"연준, 금리 내려야…경제성장률 20%도 가능\"」의 수치를 직접 확인",
+     "원문 확인: 연합인포맥스 · 2026-12-04 「트럼프 \"연준, 잘못된 사고방식 바꿔야…금리 올려선 안 돼\"」의 수치를 직접 확인",
+     "숫자를 인용할 때 기준일을 함께 적었는지 확인",
+     "7일 안에 이미 다룬 링크가 섞이지 않았는지 확인"
+    ],
+    "updatedAt": "2026-12-05T11:10:08+09:00",
+    "note": "키워드 「금리」로 다시 수집했습니다. 7일 안에 다룬 링크 0건은 건너뛰었습니다."
+   },
+   "policy:1741": {
+    "candidate": {
+     "id": "policy:1741",
+     "topicKey": "policy",
+     "topicLabel": "정부정책",
+     "icon": "🏛️",
+     "title": "2027년 예산 825조 원 확정…양극화 해소·민생안정 대폭 보강",
+     "publisher": "대한민국 정책브리핑",
+     "published": "2026-12-05T10:52:26+09:00",
+     "publishedDate": "2026-12-05",
+     "ageDays": 0,
+     "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFA5SjRVekxuM3ZadEdLdXhRdldrTW1JTlJQSnFHZlg4ZF85MTRVRkRlX1dKam9jM3dxaDg1RnhwT2k3MHNxRnAzaTNIZ2RKenZUZG1xOFU3MHltSzI1Y3BpV3FmNnBwdjk5REp6QQ?oc=5",
+     "keyword": "예산",
+     "newsCount": 5,
+     "blogCount": 5,
+     "score": 11.5
+    },
+    "keyword": "예산",
+    "news": [
+     {
+      "title": "2027년 예산 825조 원 확정…양극화 해소·민생안정 대폭 보강",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFA5SjRVekxuM3ZadEdLdXhRdldrTW1JTlJQSnFHZlg4ZF85MTRVRkRlX1dKam9jM3dxaDg1RnhwT2k3MHNxRnAzaTNIZ2RKenZUZG1xOFU3MHltSzI1Y3BpV3FmNnBwdjk5REp6QQ?oc=5",
+      "publisher": "대한민국 정책브리핑",
+      "published": "2026-12-05T10:52:26+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "예산 when:14d",
+      "summary": "2027년 예산 825조 원 확정…양극화 해소·민생안정 대폭 보강 대한민국 정책브리핑"
+     },
+     {
+      "title": "새해 825조 슈퍼 예산… K-뷰티 몫은 얼마?",
+      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1lOHpkcjNnTlFYeGxCNmFXM0FYeXhtdGxqaVJSWUpReDM3OWwxVmxxN0xPT2V2SHQ2dmxQM2R6S0JLRExpd3o2R25QSUpMb0pLdUVlaXN5V3RLcjVpdzAxMnp3?oc=5",
+      "publisher": "CNC NEWS",
+      "published": "2026-12-05T07:33:10+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "예산 when:14d",
+      "summary": "새해 825조 슈퍼 예산… K-뷰티 몫은 얼마? CNC NEWS"
+     },
+     {
+      "title": "항소심 패소·예산 삭감...새만금 국제공항 '안갯속'",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5XZ0tzTXpqa2pvaUI3YlZ5M2tfVEZPaW9RaXdPd2pPbXhSRG1naF9fQ1BPRnZ6Q2Mzc3QzTUdVVURuMm1aczYwNGF4a0o3bVlseGV0c3Bjc0NaVDFmUkdCOXJLWDNQaFR4bHdtRUFrSQ?oc=5",
+      "publisher": "YTN",
+      "published": "2026-12-05T04:38:00+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "예산 when:14d",
+      "summary": "항소심 패소·예산 삭감...새만금 국제공항 '안갯속' YTN"
+     },
+     {
+      "title": "2027 국민예산 무엇이 바뀔까?",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5zWmtUWFB6X1d0RVZKODZvbUg4NHZpQUtEYWFIb1RUaElhNEZIQ3dTNy1EQTduUVBieFUxVUZEWm9rWDZaSVV0T0xESXUyTjhwVzBqWl85ZXRRdWN5WFVrTVVqZklTSjEtTDBDbw?oc=5",
+      "publisher": "대한민국 정책브리핑",
+      "published": "2026-12-05T03:11:15+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "예산 when:14d",
+      "summary": "2027 국민예산 무엇이 바뀔까? - 영상 | 멀티미디어 대한민국 정책브리핑"
+     },
+     {
+      "title": "보훈진료비 예산 관련",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE1aR0Q1blBYTGRhajVaLXBua1lpRDNudzJQMWpWaFNvSklhMERPYXVQMzFMeU5hb0Q1dHhuUk5ERk1RS0lXcVozN1JvRXkyVEpSckVRNFNYRHVFcmhPMkF5ZGpKVFQwang0ZWJncGp4Yw?oc=5",
+      "publisher": "대한민국 정책브리핑",
+      "published": "2026-12-05T03:00:00+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "예산 when:14d",
+      "summary": "보훈진료비 예산 관련 대한민국 정책브리핑"
+     }
+    ],
+    "blogs": [
+     {
+      "title": "가덕 신공항~울산 철도, 기장·울주도 달라질까?",
+      "url": "https://blog.naver.com/mxy5095-/224504889359",
+      "publisher": "네이버 블로그",
+      "blogger": "mxy5095-",
+      "published": "2026-12-05T11:07:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "앞으로 확인할 것은 세 가지입니다 • 최종 고시에서 해당 노선이 어떤 내용으로 확정되는지 • 세부 정차역과 환승·운행계획이 어떻게 정해지는지 • 사업성 검토와 예산 확보가 어떻게 진행되는지 계획 기간이 2026~2035년이라고 해서 모든 노선이 2035년까지 반드시 개통한다는 의미로...",
+      "query": "예산"
+     },
+     {
+      "title": "쉐보레 볼트 VOLT 타이어 | 215/50R17 한국타이어·금호타이어 가격",
+      "url": "https://blog.naver.com/no1tire_/224504889212",
+      "publisher": "네이버 블로그",
+      "blogger": "no1tire_",
+      "published": "2026-12-05T11:07:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "교체 수량에 따른 예산 같은 215/50R17에서 키너지 ST AS (H318)와 마제스티 솔루스 엣지 (TA91+)의 한 본 가격 차이는 2,000원입니다. 아래 제품명 옆에 하중·속도 표기도 함께 적었습니다. 주문 전 확인 실차의 하중지수·속도기호와 보강형 또는 전용 마킹을 대조한 뒤...",
+      "query": "예산"
+     },
+     {
+      "title": "제네바 공항 근처 실속 숙소, 이비스 버젯 쁘띠 랑시 3인실과 이동",
+      "url": "https://blog.naver.com/staydaynote/224504888834",
+      "publisher": "네이버 블로그",
+      "blogger": "staydaynote",
+      "published": "2026-12-05T11:07:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "시내 중심 호텔 대신 쁘띠랑시 권역을 택하면 같은 예산으로도 트윈이나 3인실 선택이 훨씬 수월해져요. 아래 표에서 타입별 크기와 침구 배치를... 하나 예산으로 해결돼 가성비가 돋보여요. 반대로 둘이서 잠자리를 따로 쓰고 싶다면 싱글 2개가 놓인 트윈룸이 훨씬 편안하죠. 같은 날짜에 룸...",
+      "query": "예산"
+     },
+     {
+      "title": "기초연금 월 38만원, 소득 하위 30%·45%에서 달라지는 점",
+      "url": "https://blog.naver.com/tipinlife/224504887986",
+      "publisher": "네이버 블로그",
+      "blogger": "tipinlife",
+      "published": "2026-12-05T11:06:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "12월 2일 국회가 2027년도 예산을 의결하면서 물가 인상분 소급 지원이 담겼어요. 지원 대상은 어르신 가운데 소득 하위 45%에 해당하는 분들로, 약... 이 예산으로 기초연금 몫은 정부안보다 1010억원 늘었어요. 반면 3구간에 속하는 약 290만명은 소급이 없어요. 4월 이후에도 받는 기준 금액은...",
+      "query": "예산"
+     },
+     {
+      "title": "쉐보레 더 뉴 카마로 SS 타이어 | 앞 245/40R20·뒤 275/35R20",
+      "url": "https://blog.naver.com/no1tire_/224504888100",
+      "publisher": "네이버 블로그",
+      "blogger": "no1tire_",
+      "published": "2026-12-05T11:06:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "교체 수량에 따른 예산 익스트림컨택트 DWS06 플러스의 앞 두 본은 682,000원, 뒤 두 본은 790,000원입니다. 이 조합을 네 본 모두 교체하면 기본 장착가 합계는 1,472,000원입니다. 주문 전 확인 실차의 하중지수·속도기호와 보강형 또는 전용 마킹을 대조한 뒤 선택하세요. 아래...",
+      "query": "예산"
+     }
+    ],
+    "counts": {
+     "news": 5,
+     "blogs": 5,
+     "collected": 24,
+     "skipped": 0
+    },
+    "numbers": [
+     {
+      "value": "2027년",
+      "context": "2027년 예산 825조 원 확정…양극화 해소·민생안정",
+      "source": "대한민국 정책브리핑",
+      "date": "2026-12-05",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFA5SjRVekxuM3ZadEdLdXhRdldrTW1JTlJQSnFHZlg4ZF85MTRVRkRlX1dKam9jM3dxaDg1RnhwT2k3MHNxRnAzaTNIZ2RKenZUZG1xOFU3MHltSzI1Y3BpV3FmNnBwdjk5REp6QQ?oc=5"
+     },
+     {
+      "value": "825조",
+      "context": "2027년 예산 825조 원 확정…양극화 해소·민생안정 대폭 보강 ·",
+      "source": "대한민국 정책브리핑",
+      "date": "2026-12-05",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFA5SjRVekxuM3ZadEdLdXhRdldrTW1JTlJQSnFHZlg4ZF85MTRVRkRlX1dKam9jM3dxaDg1RnhwT2k3MHNxRnAzaTNIZ2RKenZUZG1xOFU3MHltSzI1Y3BpV3FmNnBwdjk5REp6QQ?oc=5"
+     },
+     {
+      "value": "2035년",
+      "context": "확보가 어떻게 진행되는지 계획 기간이 2026~2035년이라고 해서 모든 노선이 2035년까지 반드시",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/mxy5095-/224504889359"
+     },
+     {
+      "value": "2,000원",
+      "context": "루스 엣지 (TA91+)의 한 본 가격 차이는 2,000원입니다. 아래 제품명 옆에 하중·속도 표기도 함",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/no1tire_/224504889212"
+     },
+     {
+      "value": "38만원",
+      "context": "기초연금 월 38만원, 소득 하위 30%·45%에서 달라지는 점 ·",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/tipinlife/224504887986"
+     },
+     {
+      "value": "30%",
+      "context": "기초연금 월 38만원, 소득 하위 30%·45%에서 달라지는 점 · 12월 2일 국회가",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/tipinlife/224504887986"
+     },
+     {
+      "value": "45%",
+      "context": "기초연금 월 38만원, 소득 하위 30%·45%에서 달라지는 점 · 12월 2일 국회가 202",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/tipinlife/224504887986"
+     },
+     {
+      "value": "2일",
+      "context": "하위 30%·45%에서 달라지는 점 · 12월 2일 국회가 2027년도 예산을 의결하면서 물가 인",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/tipinlife/224504887986"
+     }
+    ],
+    "changes": [
+     {
+      "text": "2027년 예산 825조 원 확정…양극화 해소·민생안정 대폭 보강",
+      "date": "2026-12-05",
+      "source": "대한민국 정책브리핑",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFA5SjRVekxuM3ZadEdLdXhRdldrTW1JTlJQSnFHZlg4ZF85MTRVRkRlX1dKam9jM3dxaDg1RnhwT2k3MHNxRnAzaTNIZ2RKenZUZG1xOFU3MHltSzI1Y3BpV3FmNnBwdjk5REp6QQ?oc=5"
+     },
+     {
+      "text": "새해 825조 슈퍼 예산… K-뷰티 몫은 얼마?",
+      "date": "2026-12-04",
+      "source": "CNC NEWS",
+      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1lOHpkcjNnTlFYeGxCNmFXM0FYeXhtdGxqaVJSWUpReDM3OWwxVmxxN0xPT2V2SHQ2dmxQM2R6S0JLRExpd3o2R25QSUpMb0pLdUVlaXN5V3RLcjVpdzAxMnp3?oc=5"
+     },
+     {
+      "text": "항소심 패소·예산 삭감...새만금 국제공항 '안갯속'",
+      "date": "2026-12-04",
+      "source": "YTN",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5XZ0tzTXpqa2pvaUI3YlZ5M2tfVEZPaW9RaXdPd2pPbXhSRG1naF9fQ1BPRnZ6Q2Mzc3QzTUdVVURuMm1aczYwNGF4a0o3bVlseGV0c3Bjc0NaVDFmUkdCOXJLWDNQaFR4bHdtRUFrSQ?oc=5"
+     },
+     {
+      "text": "2027 국민예산 무엇이 바뀔까?",
+      "date": "2026-12-04",
+      "source": "대한민국 정책브리핑",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5zWmtUWFB6X1d0RVZKODZvbUg4NHZpQUtEYWFIb1RUaElhNEZIQ3dTNy1EQTduUVBieFUxVUZEWm9rWDZaSVV0T0xESXUyTjhwVzBqWl85ZXRRdWN5WFVrTVVqZklTSjEtTDBDbw?oc=5"
+     }
+    ],
+    "checklist": [
+     "원문 확인: 대한민국 정책브리핑 · 2026-12-05 「2027년 예산 825조 원 확정…양극화 해소·민생안정 대폭 보강」의 수치를 직접 확인",
+     "원문 확인: CNC NEWS · 2026-12-04 「새해 825조 슈퍼 예산… K-뷰티 몫은 얼마?」의 수치를 직접 확인",
+     "원문 확인: YTN · 2026-12-04 「항소심 패소·예산 삭감...새만금 국제공항 '안갯속'」의 수치를 직접 확인",
+     "숫자를 인용할 때 기준일을 함께 적었는지 확인",
+     "7일 안에 이미 다룬 링크가 섞이지 않았는지 확인"
+    ],
+    "updatedAt": "2026-12-05T11:10:08+09:00",
+    "note": "키워드 「예산」로 다시 수집했습니다. 7일 안에 다룬 링크 0건은 건너뛰었습니다."
+   },
+   "travel:72557": {
+    "candidate": {
+     "id": "travel:72557",
+     "topicKey": "travel",
+     "topicLabel": "여행·라이프",
+     "icon": "✈️",
+     "title": "방한객 2000만 명 시대 열린 K-관광, 양적 성장 넘어 가치 대전환으로 가야",
+     "publisher": "국제뉴스",
+     "published": "2026-12-05T03:09:57+09:00",
+     "publishedDate": "2026-12-04",
+     "ageDays": 0,
+     "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBvdmpBZWV2ZHdYUFZ1Ykk2R0dzQ0xUc19YRnpORTNtQUllYURmVEJNYUZLUVJheUpJNVluWV9pTHBlc2tpZkdDUnRscUVSZm14OFJGanhqQTZPcmVIUWxDSHNyUmg5cC11RENZSWhR?oc=5",
+     "keyword": "겨울 여행",
+     "newsCount": 5,
+     "blogCount": 5,
+     "score": 7.5
+    },
+    "keyword": "겨울 여행",
+    "news": [
+     {
+      "title": "[주말픽] 평화접경지 고성으로 떠나는 다이나믹 겨울여행",
+      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE0zbmxhanJkdFlpX0E1VEVqZVNHSV9najg0ZXdRenNxRktLdGFsTnhQQk4wdGlPUk1IQkh5Z2xGX2JPaUN3WmNTUjNSYnRTS0VXeUZIRWpUTGVpanpXR1JkR29yVF9pcU0?oc=5",
+      "publisher": "강원도민일보",
+      "published": "2026-12-05T08:39:16+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "겨울 여행 when:14d",
+      "summary": "[주말픽] 평화접경지 고성으로 떠나는 다이나믹 겨울여행 강원도민일보"
+     },
+     {
+      "title": "여수 새조개 샤브샤브 먹으러 갈까? 겨울 바다와 함께하는 한 끼",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE9tRU5sNjRCbXB2QVRaSXJFWFZDZ2N5ZUZ3OHVudzdiZWhWYXpDMDJBOUJOdTh4c2p5VUN5NGcwRGd0S2FjbGdlQUZpVmJIQjJYNnNsMEZwcE1rMnhhNEhHaXIzTWlhWU5MSS1QQXNjUQ?oc=5",
+      "publisher": "강릉뉴스",
+      "published": "2026-12-05T01:44:02+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "겨울 여행 when:14d",
+      "summary": "여수 새조개 샤브샤브 먹으러 갈까? 겨울 바다와 함께하는 한 끼 강릉뉴스"
+     },
+     {
+      "title": "가족과 함께 떠나는 겨울 별자리 여행",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE83Z3FCVk5SQ1VVTVpCX0JWdERzdVRUeDM5RTdnYlNWY3ZRRVJ0b3JWS2hmR21QekZpT09UNjRmUndqN1M5S2M4RDM4RGxTSDNoak9FTS1ORkxYQTFnU0VJUVNaYnhsRTR0WEFR?oc=5",
+      "publisher": "강남내일신문",
+      "published": "2026-12-04T20:19:06+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "겨울 여행 when:14d",
+      "summary": "가족과 함께 떠나는 겨울 별자리 여행 강남내일신문"
+     },
+     {
+      "title": "겨울 경북 여행, 전통시장에서 만나는 사람 냄새와 장터의 온기",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE51eC1RV1FXUF9OQWk4QmhoVXpSYkFubF8wVFdmTW1LRU1oRGRLay1LYkhLSzF4bmhRd0lvWWxMWTE2eXV5R3lQeEVKTkVlX1dxbWVkNldGUUxaR2NVNDVtYVE4WXZmdw?oc=5",
+      "publisher": "이로운넷",
+      "published": "2026-12-04T17:43:23+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "겨울 여행 when:14d",
+      "summary": "겨울 경북 여행, 전통시장에서 만나는 사람 냄새와 장터의 온기 이로운넷"
+     },
+     {
+      "title": "[겨울 미식여행] 부안 설숭어축제 12월 11일 개막…제철 숭어와 변산반도 겨울바다 1박2일 여행",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFA3aFJhaE9xWWR3X2kyd2pfZnRoNUxPWWJoWjl3dnRRUllDMkV3UWFpb2ZoS2hXbkZmaGVWT2VZUWNLa1U0Tk14MmRxcmRIaW9iVTRfcE1rbVh0OUV1S0J6WS1aSWRIbnNTclMySUY4RQ?oc=5",
+      "publisher": "강릉뉴스",
+      "published": "2026-12-04T15:28:41+09:00",
+      "publishedDate": "2026-12-04",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "겨울 여행 when:14d",
+      "summary": "[겨울 미식여행] 부안 설숭어축제 12월 11일 개막…제철 숭어와 변산반도 겨울바다 1박2일 여행 강릉뉴스"
+     }
+    ],
+    "blogs": [
+     {
+      "title": "2027 아이오닉5 가격 내렸다길래 견적 내봤더니, 결국 안 사기로 한 이유",
+      "url": "https://blog.naver.com/ascc1/224504887995",
+      "publisher": "네이버 블로그",
+      "blogger": "ascc1",
+      "published": "2026-12-05T11:06:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "전기차는 겨울에 히터 틀면 주행거리가 뚝뚝 떨어져서 시트랑 핸들 열선으로 버티는 게 전비 관리의 기본이거든요. 현대차가 원가 절감할 품목을 잘못 짚은 셈이죠. 226만 원이 적은 돈은 아니지만 한 번 사서 오래 탈 생각이라면 무조건 모던입니다. 이중접합 차음유리까지 챙길 수 있으니...",
+      "query": "겨울 여행"
+     },
+     {
+      "title": "크롬하츠 스모크쇼 선글라스",
+      "url": "https://blog.naver.com/nana231029/224504888088",
+      "publisher": "네이버 블로그",
+      "blogger": "nana231029",
+      "published": "2026-12-05T11:06:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "여름 휴가지는 물론, 햇빛이 강한 겨울 스키장이나 운전할 때도 꼭 필요하죠. 크롬하츠 스모크쇼는 기본에 충실한 블랙 선글라스라 캐주얼, 정장, 리조트룩 어디에나 무리 없이 어울립니다. 여기에 크롬하츠의 실버 장식이 더해져, 단순한 블랙 선글라스와는 다른 확실한 개성을 보여 줘요. 여행을...",
+      "query": "겨울 여행"
+     },
+     {
+      "title": "롯데하이마트 신천점 12월 오픈런 대란템! 9,900원부터 최대 50.3% 할인!",
+      "url": "https://blog.naver.com/bongdoo777/224504887921",
+      "publisher": "네이버 블로그",
+      "blogger": "bongdoo777",
+      "published": "2026-12-05T11:06:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "고객님들의 따뜻한 겨울과 알뜰한 연말 쇼핑을 위해 롯데하이마트 신천점에서 특별한 할인 행사를 준비했습니다. 2026년 연말 총결산 세일... 행사가 단돈 9,900원 모델명 : PLEIGO-B113 고속충전 지원 휴대하기 편리한 디자인 배터리 잔량 확인 디스플레이 출퇴근길, 여행, 등하굣길에...",
+      "query": "겨울 여행"
+     },
+     {
+      "title": "2027 충남 해돋이 명소 BEST 5｜서해에서 만나는 새해 일출 추천 장소",
+      "url": "https://blog.naver.com/tukjukal1234/224504888042",
+      "publisher": "네이버 블로그",
+      "blogger": "tukjukal1234",
+      "published": "2026-12-05T11:06:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "태안 안면암 목록 < 관광지 < 여행지 < 충남관광 충남 태안군 안면읍 여수해길 198-160 안면암 주변 주차 공간 이용 방문 전 이용 가능 여부 확인... 조용한 겨울 바다를 좋아하는 분들이라면 함께 둘러보세요. 다만 일출 방향에 따라 간월암 뒤로 해가 떠오르는 모습을 항상 볼 수 있는 것은...",
+      "query": "겨울 여행"
+     },
+     {
+      "title": "히로시마·미야지마 2박 3일 겨울 여행 코스 | 공항 리무진 1,500엔·노면전차 240엔·이쓰쿠시마....",
+      "url": "https://blog.naver.com/kellymuze/224504887698",
+      "publisher": "네이버 블로그",
+      "blogger": "kellymuze",
+      "published": "2026-12-05T11:05:00+09:00",
+      "publishedDate": "2026-12-05",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "특히 이번 겨울은 갈 만한 이유가 하나 더 있습니다. 2026년 12월은 원폭돔과 이쓰쿠시마 신사가 세계문화유산에 등록된 지 30주년이 되는 달이고, 히로시마 시내에서는 12월 4일부터 겨울 일루미네이션 '히로시마 드리미네이션'이 시작됐습니다. 다만 히로시마성 천수각은 2026년 3월에...",
+      "query": "겨울 여행"
+     }
+    ],
+    "counts": {
+     "news": 5,
+     "blogs": 5,
+     "collected": 24,
+     "skipped": 0
+    },
+    "numbers": [
+     {
+      "value": "11일",
+      "context": "[겨울 미식여행] 부안 설숭어축제 12월 11일 개막…제철 숭어와 변산반도 겨울바다 1박2일",
+      "source": "강릉뉴스",
+      "date": "2026-12-04",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFA3aFJhaE9xWWR3X2kyd2pfZnRoNUxPWWJoWjl3dnRRUllDMkV3UWFpb2ZoS2hXbkZmaGVWT2VZUWNLa1U0Tk14MmRxcmRIaW9iVTRfcE1rbVh0OUV1S0J6WS1aSWRIbnNTclMySUY4RQ?oc=5"
+     },
+     {
+      "value": "2일",
+      "context": "11일 개막…제철 숭어와 변산반도 겨울바다 1박2일 여행 · [겨울 미식여행] 부안 설숭어축제 1",
+      "source": "강릉뉴스",
+      "date": "2026-12-04",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFA3aFJhaE9xWWR3X2kyd2pfZnRoNUxPWWJoWjl3dnRRUllDMkV3UWFpb2ZoS2hXbkZmaGVWT2VZUWNLa1U0Tk14MmRxcmRIaW9iVTRfcE1rbVh0OUV1S0J6WS1aSWRIbnNTclMySUY4RQ?oc=5"
+     },
+     {
+      "value": "226만 원",
+      "context": "대차가 원가 절감할 품목을 잘못 짚은 셈이죠. 226만 원이 적은 돈은 아니지만 한 번 사서 오래 탈 생",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/ascc1/224504887995"
+     },
+     {
+      "value": "9,900원",
+      "context": "롯데하이마트 신천점 12월 오픈런 대란템! 9,900원부터 최대 50.3% 할인! · 고객님들의 따뜻",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/bongdoo777/224504887921"
+     },
+     {
+      "value": "50.3%",
+      "context": "12월 오픈런 대란템! 9,900원부터 최대 50.3% 할인! · 고객님들의 따뜻한 겨울과 알뜰한 연",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/bongdoo777/224504887921"
+     },
+     {
+      "value": "2026년",
+      "context": "신천점에서 특별한 할인 행사를 준비했습니다. 2026년 연말 총결산 세일... 행사가 단돈 9,900",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/bongdoo777/224504887921"
+     },
+     {
+      "value": "3일",
+      "context": "히로시마·미야지마 2박 3일 겨울 여행 코스 | 공항 리무진 1,500엔·",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/kellymuze/224504887698"
+     },
+     {
+      "value": "4일",
+      "context": "년이 되는 달이고, 히로시마 시내에서는 12월 4일부터 겨울 일루미네이션 '히로시마 드리미네이션'",
+      "source": "네이버 블로그",
+      "date": "2026-12-05",
+      "url": "https://blog.naver.com/kellymuze/224504887698"
+     }
+    ],
+    "changes": [
+     {
+      "text": "[주말픽] 평화접경지 고성으로 떠나는 다이나믹 겨울여행",
+      "date": "2026-12-04",
+      "source": "강원도민일보",
+      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE0zbmxhanJkdFlpX0E1VEVqZVNHSV9najg0ZXdRenNxRktLdGFsTnhQQk4wdGlPUk1IQkh5Z2xGX2JPaUN3WmNTUjNSYnRTS0VXeUZIRWpUTGVpanpXR1JkR29yVF9pcU0?oc=5"
+     },
+     {
+      "text": "여수 새조개 샤브샤브 먹으러 갈까? 겨울 바다와 함께하는 한 끼",
+      "date": "2026-12-04",
+      "source": "강릉뉴스",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE9tRU5sNjRCbXB2QVRaSXJFWFZDZ2N5ZUZ3OHVudzdiZWhWYXpDMDJBOUJOdTh4c2p5VUN5NGcwRGd0S2FjbGdlQUZpVmJIQjJYNnNsMEZwcE1rMnhhNEhHaXIzTWlhWU5MSS1QQXNjUQ?oc=5"
+     },
+     {
+      "text": "가족과 함께 떠나는 겨울 별자리 여행",
+      "date": "2026-12-04",
+      "source": "강남내일신문",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE83Z3FCVk5SQ1VVTVpCX0JWdERzdVRUeDM5RTdnYlNWY3ZRRVJ0b3JWS2hmR21QekZpT09UNjRmUndqN1M5S2M4RDM4RGxTSDNoak9FTS1ORkxYQTFnU0VJUVNaYnhsRTR0WEFR?oc=5"
+     },
+     {
+      "text": "겨울 경북 여행, 전통시장에서 만나는 사람 냄새와 장터의 온기",
+      "date": "2026-12-04",
+      "source": "이로운넷",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE51eC1RV1FXUF9OQWk4QmhoVXpSYkFubF8wVFdmTW1LRU1oRGRLay1LYkhLSzF4bmhRd0lvWWxMWTE2eXV5R3lQeEVKTkVlX1dxbWVkNldGUUxaR2NVNDVtYVE4WXZmdw?oc=5"
+     }
+    ],
+    "checklist": [
+     "원문 확인: 강원도민일보 · 2026-12-04 「[주말픽] 평화접경지 고성으로 떠나는 다이나믹 겨울여행」의 수치를 직접 확인",
+     "원문 확인: 강릉뉴스 · 2026-12-04 「여수 새조개 샤브샤브 먹으러 갈까? 겨울 바다와 함께하는 한 끼」의 수치를 직접 확인",
+     "원문 확인: 강남내일신문 · 2026-12-04 「가족과 함께 떠나는 겨울 별자리 여행」의 수치를 직접 확인",
+     "숫자를 인용할 때 기준일을 함께 적었는지 확인",
+     "7일 안에 이미 다룬 링크가 섞이지 않았는지 확인"
+    ],
+    "updatedAt": "2026-12-05T11:10:09+09:00",
+    "note": "키워드 「겨울 여행」로 다시 수집했습니다. 7일 안에 다룬 링크 0건은 건너뛰었습니다."
+   }
+  }
+ },
+ "content": {
+  "topic": "[생생경제] AI 투자 광풍과 증시 변동성…워런 버핏이 남긴 투자 원칙",
+  "keyword": "투자 원칙",
+  "generatedBy": "gemini",
+  "generatedAt": "2026-12-05T11:10:22+09:00",
+  "variants": {
+   "blog": {
+    "title": "[생생경제] AI 투자 광풍 속에서 되돌아보는 워런 버핏의 투자 원칙",
+    "body": "2026년 12월 3일에 보도된 실측 자료를 바탕으로, 최근 AI 투자 광풍과 증시 변동성 속에서 조명받는 워런 버핏의 투자 원칙을 살펴봅니다 [S1, S2, S3, S4, S5]. 증시가 흔들릴 때 초보 투자자가 가장 먼저 기억해야 할 핵심은 기본에 충실한 가치투자입니다.\n\n### 왜 지금 워런 버핏의 원칙을 봐야 할까요?\n2026년 12월 3일 기준 언론 보도에 따르면, AI 투자 열풍으로 시장 변동성이 커진 가운데 60년 동안 지켜온 워런 버핏의 가치투자 철학과 책임 자본주의가 다시 주목받고 있습니다 [S4]. 코카콜라 장기 보유 사례나 테스코의 실패 교훈처럼, 유행을 쫓기보다 오래 소장할 가치가 있는 기업을 보는 눈이 필요합니다 [S5]. 국민연금 김성주 이사장 역시 버핏의 원칙을 국내 증시에 적용해 발언하는 등 시장 전반에 시사하는 바가 큽니다 [S3].\n\n* 용어 풀이(가치투자): 기업의 실제 가치보다 저렴할 때 사서 오래 보유하는 투자 방식.\n* 왜 살펴보나요?: 눈앞의 유행에 흔들리지 않고 자산을 지키는 안전판이 되기 때문입니다.\n\n### 초보자가 알아야 할 핵심 투자 원칙은?\n버핏의 투자 철학은 복잡하지 않습니다. 맥모닝이나 콜라처럼 친숙하고 이해하기 쉬운 비즈니스 모델을 선호하는 것이 특징입니다 [S1]. 또한 철저한 현금 관리와 책임 있는 자본주의 정신을 강조합니다 [S2, S4].\n\n| 구분 | 버핏의 투자 철학 핵심 | 시장 적용 포인트 |\n| --- | --- | --- |\n| 대상 | 내가 잘 아는 기업 (초딩 입맛 수준의 친숙함) | 복잡한 테마주 대신 실적 검증된 기업 [S1] |\n| 태도 | 장기 소장과 가치 중심 | 단기 변동성에 흔들리지 않는 태도 [S4] |\n| 관리 | 현금 흐름과 책임 자본주의 | 무리한 차입 지양 및 합리적 자산 배분 [S2, S4] |\n\n* 용어 풀이(책임 자본주의): 기업이 사회적 책임을 다하며 건전하게 이익을 내는 구조.\n* 왜 알아야 하나요?: 초보자가 감당하기 어려운 위험을 줄여주기 때문입니다.\n\n### 변동성 장세에서 우리가 취할 태도는?\n투자에 정답은 없으며 무조건적인 성공을 보장하는 방식은 없습니다. 다만 2026년 12월 3일 발표된 자료들이 공통으로 말하듯, 맹목적인 추종 매수보다는 기업의 내실을 따져보는 부드러운 접근이 필요합니다 [S1, S2, S3, S4, S5].\n\n* 용어 풀이(변동성): 주가가 위아래로 심하게 흔들리는 정도.\n* 왜 이렇게 해야 하나요?: 급등락하는 시장에서 자산을 안전하게 지키기 위해서입니다."
+   },
+   "shorts": {
+    "title": "AI 시대, 버핏의 60년 지혜",
+    "durationSec": 55,
+    "scenes": [
+     {
+      "t": "0-9초",
+      "sub": "2026.12.3 AI 광풍과 증시 변동성",
+      "narr": "2026년 12월 3일 보도에 따르면, AI 투자 광풍 속에서 증시 변동성이 커지고 있습니다."
+     },
+     {
+      "t": "9-18초",
+      "sub": "워런 버핏의 60년 지혜 재조명",
+      "narr": "이때 워런 버핏이 남긴 가치투자와 책임 자본주의의 철학이 다시 주목받고 있습니다."
+     },
+     {
+      "t": "18-28초",
+      "sub": "코카콜라 38년 보유 & 초딩 입맛 철학",
+      "narr": "맥모닝과 콜라처럼 친숙하고 잘 아는 기업에 장기 투자하는 것이 그의 핵심 원칙입니다."
+     },
+     {
+      "t": "28-37초",
+      "sub": "국민연금 김성주 이사장 버핏 원칙 언급",
+      "narr": "국내에서도 버핏의 원칙을 바탕으로 증시를 바라보는 시도가 이어지고 있습니다."
+     },
+     {
+      "t": "37-46초",
+      "sub": "맹목적 매수 금지 & 현금 관리 강조",
+      "narr": "무조건적인 상승을 믿기보다, 철저한 현금 관리와 기업 가치 분석이 우선입니다."
+     },
+     {
+      "t": "46-55초",
+      "sub": "초보자를 위한 가치투자 권고",
+      "narr": "변동성이 큰 장세일수록 기본에 충실한 현명한 투자를 고민해 보세요."
+     }
+    ]
+   },
+   "plan": {
+    "title": "어린이를 위한 경제·가치 미니게임 학습 앱 기획안",
+    "body": "초등학생(8세)과 유아(6세) 눈높이에 맞춰, 워런 버핏의 '오래 보는 가치'와 '현명한 선택' 개념을 자연스럽게 익히는 미니게임 3종 기획안입니다.",
+    "games": [
+     {
+      "name": "내가 좋아하는 콜라 찾기",
+      "play": "화면에 나오는 여러 물건 중 내가 잘 알고 매일 쓰는 친숙한 물건(음료, 장난감 등)을 고르는 게임",
+      "learn": "내가 잘 아는 익숙한 대상의 가치를 이해하는 법",
+      "level": "유아",
+      "howToAdd": "포켓몬 언어유치원 앱의 캐릭터 수집 및 선택 방식에 결합"
+     },
+     {
+      "name": "금고 속 동전 지키기",
+      "play": "주어진 현금을 한 번에 다 쓰지 않고 꼭 필요한 곳에 나눠 담는 저금통 채우기 미니게임",
+      "learn": "현금을 아끼고 현명하게 관리하는 습관",
+      "level": "초등",
+      "howToAdd": "기초산수 앱의 덧셈·뺄셈 스테이지 클리어 보상 시스템에 연동"
+     },
+     {
+      "name": "튼튼한 상자 고르기",
+      "play": "반짝거리는 가짜 보물상자와 오래 써도 튼튼한 나무 상자 중 가치 있는 것을 고르는 퍼즐",
+      "learn": "눈앞의 화려함보다 오래 가는 실속을 구별하는 눈",
+      "level": "초등",
+      "howToAdd": "기초산수 앱의 크기 비교 및 분류 문제에 선택형 퀴즈로 삽입"
+     }
+    ]
+   },
+   "sum": {
+    "title": "오늘의 경제 핵심 요약",
+    "bullets": [
+     "2026년 12월 3일 보도에 따르면 AI 투자 광풍 속에서 워런 버핏의 가치투자 철학이 재조명되고 있습니다.",
+     "초보자는 무조건적인 매수를 피하고, 내가 잘 아는 기업과 현금 관리에 집중하는 기본 원칙을 참고할 수 있습니다.",
+     "어린이 교육용 앱에서도 친숙함과 저축 개념을 담은 미니게임을 통해 경제 기초 체력을 기를 수 있습니다."
+    ]
+   }
+  },
+  "sources": [
+   {
+    "id": "S1",
+    "title": "맥모닝에 콜라, 달달한 디저트…버핏의 ‘초딩 입맛’ 투자 철학 똑 닮아",
+    "publisher": "한겨레",
+    "publishedDate": "2026-12-03",
+    "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxOV29nNEU3anFBYVVHNklDbDBoaXpWbUU1d3pYbTJrOE1IOG5fNHV3ekFXaG1LclBxWV9XT1ZmQlFSWmtxa1A2XzJ1UUlSY1dQdkJ3ZjZ5OWFwWXdVUVE5WWszQWRJTHFCbk1KLUUyaGx1ZFpkWG9KbkZaTW9TU3F5RW1R?oc=5"
+   },
+   {
+    "id": "S2",
+    "title": "\"현금 90%는 여기에 넣어라\"…워런 버핏이 남긴 '투자 원칙'",
+    "publisher": "위키트리",
+    "publishedDate": "2026-12-03",
+    "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1SX2pMaHJGbkUtczFCWWdfZ09GSEgzWE1wSmZMcXVDLW5iSzZxY3YtZ3ZiZkU1bmhmaTEtR01ycWlqOWEzdFpLU0tsclREX2NtOGktLUlB?oc=5"
+   },
+   {
+    "id": "S3",
+    "title": "김성주 국민연금 이사장, 버핏 원칙으로 국내 증시 직격",
+    "publisher": "공공뉴스",
+    "publishedDate": "2026-12-03",
+    "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9vdjJpWEIxOXhjbFVwMWxyNDcybmVfUks4ZlhTU2drZlI3S0poazR6SUw2aHprVmVCMG1LdXFpcG84ZVBMMG01T3R4UENmYVdmSkhuYmxTOGlRXzI5YUNSUzhCVy1LWkg3bmRvVExn0gFuQVVfeXFMT292MmlYQjE5eGNsVXAxbHI0NzJuZV9SSzhmWFNTZ2tmUjdLSmhrNHpJTDZoemtWZUIwbUt1cWlwbzhlUEwwbTVPdHhQQ2ZhV2ZKSG5ibFM4aVFfMjlhQ1JTOEJXLUtaSDduZG9UTGc?oc=5"
+   },
+   {
+    "id": "S4",
+    "title": "워런 버핏이 남긴 가치투자와 책임 자본주의…AI 시대 재조명되는 60년의 지혜",
+    "publisher": "아시아투데이",
+    "publishedDate": "2026-12-03",
+    "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1JbkdWUW5uSUVDT3F6dHliZjZ6NXl2UUhRSEUwY2JxY0gyWmc2V21Qb3RNUFR4NzJ6dEUyYmRXQzZvamk4WFQxLVpvUVh3YjlhTTgwV3kwbVBTOTZDc211cm5nZjFYMTNYQTQ4Ym9n?oc=5"
+   },
+   {
+    "id": "S5",
+    "title": "[휘낭시에 카페] 38년 코카콜라 그리고 테스코의 실패...버핏이 남긴 투자 원칙",
+    "publisher": "투데이신문",
+    "publishedDate": "2026-12-03",
+    "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBXNEJmVHNOenFFUm1NbG5UdmttSExrbHc0M29CbzhYUTFSNUZOcm1CUnNNY01qVGQwMF94TU5wR3dDeUxpUm5xSlk2blY1MVM4dzBfaU9SVzdNX05JOU1XR3dhQXlubDR0eElR0gFvQVVfeXFMTTdRQVl1RHpZNHVzQ0NDOW1VWmNZZTNyLXpjeU1iM0l3VnVnVjItcm15UXozcEtlbXliZ1luWWdJY2d4aExxVS1qbnlJSFFkQktjYldHQ2xvYlV4RTZyNnFQS1JYTUVydGg4OTF3Ymtv?oc=5"
+   },
+   {
+    "id": "S6",
+    "title": "오래 소장할 가치가 있는 명품 시계",
+    "publisher": "네이버 블로그",
+    "publishedDate": "2026-12-05",
+    "url": "https://blog.naver.com/testx1/224504889016"
+   },
+   {
+    "id": "S7",
+    "title": "분당 재건축 단지 분석: 선도지구·2차 구역·미선정 10개 단지 가격 지도와 필요 현금",
+    "publisher": "네이버 블로그",
+    "publishedDate": "2026-12-05",
+    "url": "https://blog.naver.com/jipsuda/224504886325"
+   },
+   {
+    "id": "S8",
+    "title": "[토지 매매 실무 01/50] 좋은 땅이란 어떤 땅인가? 땅을 사기 전 반드시 확인해야 할 7가지 조건",
+    "publisher": "네이버 블로그",
+    "publishedDate": "2026-12-05",
+    "url": "https://blog.naver.com/aipap/224504886472"
+   },
+   {
+    "id": "S9",
+    "title": "부모님·자녀 간 계좌이체, 생활비로 보내줬는데 증여세가 나올 수 있을까요?",
+    "publisher": "네이버 블로그",
+    "publishedDate": "2026-12-05",
+    "url": "https://blog.naver.com/kicpa_jeong/224504886705"
+   },
+   {
+    "id": "S10",
+    "title": "템플턴의 일대기와 투자 철학｜모두가 비관할 때 그는 무엇을 보고 샀을까?",
+    "publisher": "네이버 블로그",
+    "publishedDate": "2026-12-05",
+    "url": "https://blog.naver.com/donghangro/224504885536"
+   }
+  ],
+  "proof": [
+   {
+    "ref": "S1",
+    "title": "맥모닝에 콜라, 달달한 디저트…버핏의 ‘초딩 입맛’ 투자 철학 똑 닮아",
+    "publisher": "한겨레",
+    "date": "2026-12-03",
+    "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxOV29nNEU3anFBYVVHNklDbDBoaXpWbUU1d3pYbTJrOE1IOG5fNHV3ekFXaG1LclBxWV9XT1ZmQlFSWmtxa1A2XzJ1UUlSY1dQdkJ3ZjZ5OWFwWXdVUVE5WWszQWRJTHFCbk1KLUUyaGx1ZFpkWG9KbkZaTW9TU3F5RW1R?oc=5"
+   },
+   {
+    "ref": "S2",
+    "title": "\"현금 90%는 여기에 넣어라\"…워런 버핏이 남긴 '투자 원칙'",
+    "publisher": "위키트리",
+    "date": "2026-12-03",
+    "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1SX2pMaHJGbkUtczFCWWdfZ09GSEgzWE1wSmZMcXVDLW5iSzZxY3YtZ3ZiZkU1bmhmaTEtR01ycWlqOWEzdFpLU0tsclREX2NtOGktLUlB?oc=5"
+   },
+   {
+    "ref": "S3",
+    "title": "김성주 국민연금 이사장, 버핏 원칙으로 국내 증시 직격",
+    "publisher": "공공뉴스",
+    "date": "2026-12-03",
+    "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9vdjJpWEIxOXhjbFVwMWxyNDcybmVfUks4ZlhTU2drZlI3S0poazR6SUw2aHprVmVCMG1LdXFpcG84ZVBMMG01T3R4UENmYVdmSkhuYmxTOGlRXzI5YUNSUzhCVy1LWkg3bmRvVExn0gFuQVVfeXFMT292MmlYQjE5eGNsVXAxbHI0NzJuZV9SSzhmWFNTZ2tmUjdLSmhrNHpJTDZoemtWZUIwbUt1cWlwbzhlUEwwbTVPdHhQQ2ZhV2ZKSG5ibFM4aVFfMjlhQ1JTOEJXLUtaSDduZG9UTGc?oc=5"
+   },
+   {
+    "ref": "S4",
+    "title": "워런 버핏이 남긴 가치투자와 책임 자본주의…AI 시대 재조명되는 60년의 지혜",
+    "publisher": "아시아투데이",
+    "date": "2026-12-03",
+    "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1JbkdWUW5uSUVDT3F6dHliZjZ6NXl2UUhRSEUwY2JxY0gyWmc2V21Qb3RNUFR4NzJ6dEUyYmRXQzZvamk4WFQxLVpvUVh3YjlhTTgwV3kwbVBTOTZDc211cm5nZjFYMTNYQTQ4Ym9n?oc=5"
+   },
+   {
+    "ref": "S5",
+    "title": "[휘낭시에 카페] 38년 코카콜라 그리고 테스코의 실패...버핏이 남긴 투자 원칙",
+    "publisher": "투데이신문",
+    "date": "2026-12-03",
+    "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBXNEJmVHNOenFFUm1NbG5UdmttSExrbHc0M29CbzhYUTFSNUZOcm1CUnNNY01qVGQwMF94TU5wR3dDeUxpUm5xSlk2blY1MVM4dzBfaU9SVzdNX05JOU1XR3dhQXlubDR0eElR0gFvQVVfeXFMTTdRQVl1RHpZNHVzQ0NDOW1VWmNZZTNyLXpjeU1iM0l3VnVnVjItcm15UXozcEtlbXliZ1luWWdJY2d4aExxVS1qbnlJSFFkQktjYldHQ2xvYlV4RTZyNnFQS1JYTUVydGg4OTF3Ymtv?oc=5"
+   }
+  ]
+ },
+ "verify": {
+  "status": "pass",
+  "badge": "✅ 검수 통과",
+  "checks": [
+   {
+    "id": "L01",
+    "label": "원문 출처 표기",
+    "ok": true,
+    "detail": "본문 출처 표기 5종 (3종 이상 필요)"
+   },
+   {
+    "id": "L02",
+    "label": "날짜 명시",
+    "ok": true,
+    "detail": "본문에 기준일 표기"
+   },
+   {
+    "id": "L03",
+    "label": "수치 원문 대조",
+    "ok": true,
+    "detail": "본문 수치가 모두 자료 안에 있습니다"
+   },
+   {
+    "id": "L04",
+    "label": "단정·권유 금지",
+    "ok": true,
+    "detail": "단정·권유 표현 없음"
+   },
+   {
+    "id": "L05",
+    "label": "분량·형태",
+    "ok": true,
+    "detail": "블로그 1249자 · 쇼츠 6컷 · 기획안 게임 3개"
+   },
+   {
+    "id": "L06",
+    "label": "7일 중복 금지",
+    "ok": true,
+    "detail": "7일 안 중복 4건 제외"
+   },
+   {
+    "id": "L07",
+    "label": "초보자 눈높이(소제목·이유)",
+    "ok": true,
+    "detail": "소제목 3개 (3개 이상 필요)"
+   }
+  ],
+  "failed": [],
+  "at": "2026-12-05T11:10:38+09:00",
+  "summary": "7/7 통과"
+ },
+ "counts": {
+  "topics": 6,
+  "news": 30,
+  "blogs": 30,
+  "candidates": 5,
+  "deepNews": 5,
+  "deepBlogs": 5,
+  "skipped": 4,
+  "techNews": 5,
+  "techBlogs": 5
+ },
+ "history": {
+  "entries": 2,
+  "updatedAt": "2026-12-05T11:10:29+09:00",
+  "recent": [
+   {
+    "date": "2026-12-05",
+    "keyword": "투자 원칙",
+    "topicKey": "stockbooks",
+    "title": "[생생경제] AI 투자 광풍과 증시 변동성…워런 버핏이 남긴 투자 원칙"
+   },
+   {
+    "date": "2026-12-05",
+    "keyword": "투자 원칙",
+    "topicKey": "stockbooks",
+    "title": "[생생경제] AI 투자 광풍과 증시 변동성…워런 버핏이 남긴 투자 원칙"
+   }
+  ]
+ },
+ "meta": {
+  "python": "3.12.16",
+  "host": "local",
+  "mode": "all",
+  "slotsRun": [
+   "economy",
+   "policy",
+   "stockbooks",
+   "books",
+   "travel",
+   "living"
+  ]
+ }
+}

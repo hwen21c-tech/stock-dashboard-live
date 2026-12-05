@@ -1,0 +1,46 @@
+{
+ "schema": "fox-newsroom-history/v1",
+ "updatedAt": "2026-12-05T11:10:29+09:00",
+ "entries": [
+  {
+   "at": "2026-12-05T11:03:33+09:00",
+   "date": "2026-12-05",
+   "kind": "deep",
+   "topicKey": "stockbooks",
+   "keyword": "투자 원칙",
+   "title": "[생생경제] AI 투자 광풍과 증시 변동성…워런 버핏이 남긴 투자 원칙",
+   "urls": [
+    "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBTdFF6c1R0MUdtbHhoSzJhUm8tVWh2STJZbGhkLUR5RmpvLWxDclJ1OERwT1VXbGtXNWtrTlA3Tk5DRUgzYVB6Qkh3VkVHRzJaRmc?oc=5",
+    "https://news.google.com/rss/articles/CBMib0FVX3lxTE04aXJsQ3hybERCRW9fQWZoRV90aUVmQ2tJT1lHa09qNlRkbExvNDBqenRYWFcxZjlVUjRpZVRoVkVXSVZtdlNMaHpkb2FiZ3pGX0ctODJuQS15aklDRDlzWmdYNUVtRUc3Um9ORnIzQdIBc0FVX3lxTE1ucVFSbGRkcFJhb1JwdC0yWlllVlhfSFktWDgxbFQ0d0t6Um5abExraUh0cmZwZXpESFF5eXZneUNraThhT1NOT0c4Skd1ZWd0Z3Jrbkl0Rk1IR1NTQXNkNXFrTmZjR2IxT25MX01xX05uWm8?oc=5",
+    "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5NNXlZX1NYZTVpN1AzV19uZGVFam8yUjJEcVdQbFRseXB2Y2VCVGZ2dTByOVNkUFE3dTBUWHhUNUFpTGYtNkV2eDZXbEhmQS1IN2labUtvc1o?oc=5",
+    "https://news.google.com/rss/articles/CBMiREFVX3lxTFBNMGVGRzJVaGN1WEJ5cmF4dzFsZm04OWRuMnAxWG92ZUFrbGRFSno5NFBOR0RUc3RmUHdqU3ZwWENZX2N3?oc=5",
+    "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5PV0t6anFPX19CRHVTOXJOcXEtWFJBTk43NW00N3pJTGRNM3BpUDNBWjVSOUZuaUZ5UUVXaW5FOHExbnFXTFEyazYwU3NPSTBmZ0E?oc=5",
+    "https://blog.naver.com/aseatripnote/224504879113",
+    "https://blog.naver.com/onetopbudongsan/224504879077",
+    "https://blog.naver.com/nyslydia/224504878664",
+    "https://blog.naver.com/mhhowon/224504878006",
+    "https://blog.naver.com/world-response/224504876492"
+   ]
+  },
+  {
+   "at": "2026-12-05T11:10:29+09:00",
+   "date": "2026-12-05",
+   "kind": "deep",
+   "topicKey": "stockbooks",
+   "keyword": "투자 원칙",
+   "title": "[생생경제] AI 투자 광풍과 증시 변동성…워런 버핏이 남긴 투자 원칙",
+   "urls": [
+    "https://news.google.com/rss/articles/CBMiggFBVV95cUxOV29nNEU3anFBYVVHNklDbDBoaXpWbUU1d3pYbTJrOE1IOG5fNHV3ekFXaG1LclBxWV9XT1ZmQlFSWmtxa1A2XzJ1UUlSY1dQdkJ3ZjZ5OWFwWXdVUVE5WWszQWRJTHFCbk1KLUUyaGx1ZFpkWG9KbkZaTW9TU3F5RW1R?oc=5",
+    "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1SX2pMaHJGbkUtczFCWWdfZ09GSEgzWE1wSmZMcXVDLW5iSzZxY3YtZ3ZiZkU1bmhmaTEtR01ycWlqOWEzdFpLU0tsclREX2NtOGktLUlB?oc=5",
+    "https://news.google.com/rss/articles/CBMibkFVX3lxTE9vdjJpWEIxOXhjbFVwMWxyNDcybmVfUks4ZlhTU2drZlI3S0poazR6SUw2aHprVmVCMG1LdXFpcG84ZVBMMG01T3R4UENmYVdmSkhuYmxTOGlRXzI5YUNSUzhCVy1LWkg3bmRvVExn0gFuQVVfeXFMT292MmlYQjE5eGNsVXAxbHI0NzJuZV9SSzhmWFNTZ2tmUjdLSmhrNHpJTDZoemtWZUIwbUt1cWlwbzhlUEwwbTVPdHhQQ2ZhV2ZKSG5ibFM4aVFfMjlhQ1JTOEJXLUtaSDduZG9UTGc?oc=5",
+    "https://news.google.com/rss/articles/CBMibkFVX3lxTE1JbkdWUW5uSUVDT3F6dHliZjZ6NXl2UUhRSEUwY2JxY0gyWmc2V21Qb3RNUFR4NzJ6dEUyYmRXQzZvamk4WFQxLVpvUVh3YjlhTTgwV3kwbVBTOTZDc211cm5nZjFYMTNYQTQ4Ym9n?oc=5",
+    "https://news.google.com/rss/articles/CBMia0FVX3lxTFBXNEJmVHNOenFFUm1NbG5UdmttSExrbHc0M29CbzhYUTFSNUZOcm1CUnNNY01qVGQwMF94TU5wR3dDeUxpUm5xSlk2blY1MVM4dzBfaU9SVzdNX05JOU1XR3dhQXlubDR0eElR0gFvQVVfeXFMTTdRQVl1RHpZNHVzQ0NDOW1VWmNZZTNyLXpjeU1iM0l3VnVnVjItcm15UXozcEtlbXliZ1luWWdJY2d4aExxVS1qbnlJSFFkQktjYldHQ2xvYlV4RTZyNnFQS1JYTUVydGg4OTF3Ymtv?oc=5",
+    "https://blog.naver.com/testx1/224504889016",
+    "https://blog.naver.com/jipsuda/224504886325",
+    "https://blog.naver.com/aipap/224504886472",
+    "https://blog.naver.com/kicpa_jeong/224504886705",
+    "https://blog.naver.com/donghangro/224504885536"
+   ]
+  }
+ ]
+}
