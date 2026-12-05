@@ -11,8 +11,11 @@
     cards: 'nr.v1.cards', manuals: 'nr.v1.manuals', likes: 'nr.v1.likes', theme: 'nr.theme',
     tab: 'nr.v1.tab', key: 'nr.gemini_key', model: 'nr.v1.model', sel: 'nr.v1.sel',
     deepSel: 'nr.v1.deepsel', topic: 'nr.v1.topic', form: 'nr.v1.form',
-    fail: 'nr.v1.fail', saju: 'nr.v1.saju', sajuQ: 'nr.v1.sajuq'
+    fail: 'nr.v1.fail', saju: 'nr.v1.saju', sajuQ: 'nr.v1.sajuq', kw: 'nr.v1.kw'
   };
+  /* 🔎 선택 키워드 실측 수집 프록시 — Cloudflare Worker (기사: Google 뉴스 RSS · 블로그: 네이버 검색) */
+  var NR_API = 'https://fox-newsroom-search.hwen21c.workers.dev';
+  var LIVE_CAT = { economy: 'economy', policy: 'policy', stockbooks: 'stockbooks', books: 'books', travel: 'travel', living: 'living', trend: 'tech_trend', idea: 'tech_idea', plan: 'tech_plan' };
   /* 업무 대시보드 v3 — 공개 읽기(publishable) 키. 개인 자료는 이 브라우저에서만 읽고 저장하지 않는다. */
   var SB = { url: 'https://hiruybkapzuhjrzjoyik.supabase.co', key: 'sb_publishable_e5JJbvCPDhY91uXaUEVNVA_8Byv_gI8', table: 'family_sync', code: 'work_dashboard_v3' };
 
@@ -43,7 +46,7 @@
   var state = {
     data: null, tab: 'secretary', busy: false, cards: [], manuals: null, likes: {},
     theme: 'dark', sel: {}, deepSel: null, topic: null, lastRun: {}, model: 'gemini-3.5-flash',
-    dataError: '', loading: true, runMsg: '', runBusy: false, revuQ: '', shopQ: '', lastCardId: '',
+    dataError: '', loading: true, runMsg: '', runBusy: false, revuQ: '', shopQ: '', lastCardId: '', kw: {},
     activity: {}, activityDone: {}, fails: [], saju: null, curDept: ''
   };
 
@@ -143,6 +146,7 @@
     state.deepSel = lsGet(LS.deepSel, '') || null;
     state.topic = lsJson(LS.topic, null);
     state.manuals = normalizeManuals(lsJson(LS.manuals, null));
+    state.kw = lsJson(LS.kw, {}) || {};
   }
   function normalizeManuals(m) {
     m = m && typeof m === 'object' ? m : {};
@@ -341,6 +345,46 @@
     state.sel[dept][key] = v; lsJsonSet(LS.sel, state.sel);
   }
 
+  /* ── 선택 키워드 · 수집 대상 ───────────────────────────────── */
+  var MODES = [{ k: 'both', label: '기사+블로그 (반반)', icon: '📰' }, { k: 'news', label: '기사만', icon: '📄' }, { k: 'blog', label: '블로그만', icon: '🟢' }];
+  function modeOf(dept) { return sel(dept, 'mode', 'both'); }
+  function modeLabel(m) { return m === 'news' ? '기사만 최대 10' : (m === 'blog' ? '블로그만 최대 10' : '기사 5 + 블로그 5'); }
+  function modeCount(m) { return m === 'news' ? '기사 10' : (m === 'blog' ? '블로그 10' : '5+5'); }
+  function kwInputOf(dept) { return String((state.kw || {})[dept] || '').trim(); }
+  function setKw(dept, v) {
+    if (!state.kw) state.kw = {};
+    state.kw[dept] = v; lsJsonSet(LS.kw, state.kw);
+  }
+  /* 지금 고른 카테고리에서 자주 쓰는 빠른 칩 */
+  function kwChips(dept) {
+    if (dept === 'research') {
+      var c = sel('research', 'cat', 't:economy');
+      if (c.indexOf('t:') === 0) {
+        return ({ economy: ['연말정산', '금리', '환율'], policy: ['청년지원금', '정부지원', '연말정산'],
+          stockbooks: ['만쥬', '홍인기', '신정재'], books: ['베스트셀러', '신간', '서평'],
+          travel: ['동탄', '캠핑', '호캉스'], living: ['연말정산', '지원금', '전기요금'] })[c.slice(2)] || [];
+      }
+      return ({ revu: ['떡볶이', '식품', '배송형'], shop: ['가습기', '캠핑 의자', '선물'],
+        deals: ['동탄', '키즈', '호텔'], review: ['체험단', '리뷰'] })[c] || [];
+    }
+    var tc = sel('tech', 'cat', 'trend');
+    return ({ trend: ['AI', '생성형 AI', '에듀테크'], idea: ['초등 연산게임', '한글 게임', '영어 게임'],
+      plan: ['초등 연산게임', '포켓몬', '수 세기'] })[tc] || [];
+  }
+  function kwRow(dept) {
+    var v = kwInputOf(dept), chips = kwChips(dept);
+    return '<div class="irow kwrow"><span class="lab">키워드 (선택)</span><div class="kwbox">' +
+      '<div class="kwin">' +
+      '<input type="text" id="kw-' + dept + '" data-kwdept="' + dept + '" value="' + esc(v) + '" ' +
+      'placeholder="비우면 최신 대표 · 입력 시 집중 검색 (예: 만쥬, 연말정산, 초등 연산게임)" autocomplete="off" enterkeyhint="search" />' +
+      (v ? '<button type="button" class="kwclear" data-act="kwclear" data-dept="' + dept + '" aria-label="키워드 지우기">✕</button>' : '') +
+      '</div>' +
+      (chips.length ? '<div class="chips kwchips">' + chips.map(function (c) {
+        return '<button type="button" class="fchip" aria-pressed="' + (v === c) + '" data-act="kwq" data-dept="' + dept + '" data-v="' + esc(c) + '">' + esc(c) + '</button>';
+      }).join('') + '</div>' : '') +
+      '</div></div>';
+  }
+
   function runFoot(label, hint) {
     return '<div class="instr-foot">' +
       '<button type="button" class="btn primary" data-act="run" data-dept="' + label + '"' + (state.runBusy ? ' disabled' : '') + '>' +
@@ -532,6 +576,8 @@
     var panel = '<section class="panel instr">' +
       '<div class="instr-head"><b>🧭 정형 지시</b><span class="hint">실측 트렌드 + 아이들(초등·유아) 학습 앱 아이디어</span></div>' +
       chipRow('카테고리', cats, sel('tech', 'cat', 'trend'), 'sel', ' data-dept="tech" data-key="cat"') +
+      kwRow('tech') +
+      chipRow('수집 대상', MODES, modeOf('tech'), 'sel', ' data-dept="tech" data-key="mode"') +
       chipRow('결과 형태', forms, sel('tech', 'form', 'sum'), 'sel', ' data-dept="tech" data-key="form"') +
       runFoot('tech', '최신 수집 ' + timeAgo(t.updatedAt)) +
       '</section>';
@@ -545,46 +591,64 @@
 
   function runTech(cat, form) {
     var t = (state.data || {}).tech || {};
-    var trends = t.trends || [], games = ((t.plan || {}).games) || [], blogs = t.blogs || [];
-    state.runBusy = true; state.runMsg = '테크·교육팀 실행 중…'; render();
-    var sources = trends.concat(t.eduNews || [], blogs).slice(0, 10).map(function (x) {
-      return { title: x.title, publisher: x.publisher, publishedDate: x.publishedDate, url: x.url };
-    });
-    var doIt = function (title, body, badge, tone) {
-      state.runBusy = false; state.runMsg = ''; state.lastRun.tech = { cat: cat, form: form };
-      mkCard({ dept: 'tech', title: title, subtitle: (t.topTrend || '').slice(0, 46), body: body, badge: badge, badgeTone: tone, sources: sources });
-    };
-    if (cat === 'trend') {
-      var b = '**오늘 수집한 기술·교육 실측입니다.**\n\n### AI·기술 트렌드\n' +
-        trends.map(function (x, i) { return (i + 1) + ') ' + x.title + ' — ' + [x.publisher, x.publishedDate].filter(Boolean).join(' · ') + ' [' + (x.url ? '원문' : '') + ']'; }).join('\n') +
-        '\n\n### 교육 쪽 실측\n' + (t.eduNews || []).map(function (x) { return '- ' + x.title + ' — ' + x.publisher; }).join('\n') +
-        '\n\n> 제목·언론사·발행일은 수집 그대로입니다. 해석은 결과 형태를 「핵심 요약」으로 두고 다시 실행하면 Gemini가 붙입니다.';
-      return doIt('🧪 AI·기술 트렌드 — 실측 목록', b, '실측', 'ok');
-    }
-    if (cat === 'idea' && form !== 'plan') {
-      var b2 = '**교육게임 아이디어 ' + games.length + '개** (초등 8세·유아 6세 기준)\n\n' +
-        games.map(function (g, i) { return '### ' + (i + 1) + '. ' + g.name + '\n- 방법: ' + g.play + '\n- 배우는 것: ' + g.learn + '\n- 난이도: ' + (g.level || '') + '\n- 붙이는 곳: ' + (g.howToAdd || '') + '\n- 근거: ' + (g.src || '아이디어'); }).join('\n\n');
-      return doIt('🎲 교육게임 아이디어', b2, '아이디어', 'gold');
-    }
-    /* 기획안 (Gemini 또는 규칙) */
-    var planBody = games.map(function (g, i) {
-      return '### 게임 ' + (i + 1) + '. ' + g.name + '\n- 놀이 방법: ' + g.play + '\n- 배우는 것: ' + g.learn + '\n- 난이도: ' + (g.level || '') +
-        '\n- 기존 앱에 붙이기: ' + (g.howToAdd || '') + '\n- 화면: 문제 카드 + 점수 + 3분 타이머';
-    }).join('\n\n');
-    if (!localStorage.getItem(LS.key)) {
-      return doIt('🧩 학습 앱 기획안 — ' + games.length + '종', '**아이들 학습 앱(포켓몬 언어유치원·기초산수)에 붙일 미니게임 기획안입니다.**\n\n' + planBody + '\n\n> 이 기획안은 축적된 실측·아이디어 카드로 만들었습니다. Gemini 키를 넣으면 오늘 트렌드에 맞춰 다시 씁니다.', '규칙엔진', 'gold');
-    }
-    var prompt = '너는 폭스 뉴스룸 테크·교육팀이다. 아래 실측 자료만 근거로, 아이들(초등 8세·유아 6세) 학습 앱에 붙일 미니게임 기획안 3개를 써라.\n' +
-      '기존 앱: 포켓몬 언어유치원(한글·영어·일본어 낱말), 포켓몬 기초산수(수 세기·비교·덧셈).\n' +
-      '규칙: 자료에 없는 수치·연구 금지, 아이가 혼자 할 수 있는 3분 이내 게임, 부모 PIN·1인 5판 제한 고려, 부드러운 권고형.\n' + manualBlock('tech') +
-      '\n[자료]\n' + srcBlock(trends.concat(t.eduNews || [])) + '\n\nJSON만 출력: {"title":"","body":"","games":[{"name":"","play":"","learn":"","level":"","howToAdd":""}]}';
-    gemini(prompt).then(function (j) {
-      var b3 = (j.body ? j.body + '\n\n' : '') + (j.games || []).map(function (g, i) {
-        return '### 게임 ' + (i + 1) + '. ' + g.name + '\n- 놀이 방법: ' + g.play + '\n- 배우는 것: ' + g.learn + '\n- 난이도: ' + (g.level || '') + '\n- 기존 앱에 붙이기: ' + (g.howToAdd || '');
+    var kw = kwInputOf('tech'), mode = modeOf('tech');
+    var catKey = LIVE_CAT[cat] || 'tech_trend';
+    var games = ((t.plan || {}).games) || [];
+    state.runBusy = true; state.runMsg = (kw ? '「' + kw + '」 ' + modeCount(mode) + ' 수집 중…' : '테크·교육팀 수집 중…'); render();
+    liveSearch(catKey, kw, mode).then(function (live) {
+      var news = (live && live.news) || [], blogs = (live && live.blogs) || [];
+      var liveOk = !!(news.length || blogs.length);
+      if (!liveOk) { news = t.trends || []; blogs = t.blogs || []; }
+      var sources = news.concat(blogs).slice(0, 10).map(function (x) {
+        return { title: x.title, publisher: x.publisher, publishedDate: x.publishedDate, url: x.url };
+      });
+      var stamp = liveOk ? ('실측 · ' + (live.at || '')) : '축적 실측(1시간 파이프라인)으로 대체';
+      var sub = (kw ? '「' + kw + '」 · ' : '') + modeLabel(mode) + ' · ' + (cat === 'trend' ? 'AI·기술 트렌드' : cat === 'idea' ? '교육게임 아이디어' : '학습 앱 기획안');
+      var doIt = function (title, body, badge, tone) {
+        state.runBusy = false; state.runMsg = '';
+        state.lastRun.tech = { cat: cat, form: form, kw: kw, mode: mode };
+        mkCard({ dept: 'tech', title: title, subtitle: sub, body: body, badge: badge, badgeTone: tone, sources: sources });
+      };
+      var listNews = news.map(function (x, i) {
+        return (i + 1) + ') ' + x.title + ' — ' + [x.publisher, mmdd(x.publishedDate), ageText(x.ageDays)].filter(Boolean).join(' · ') + ' [' + (x.url ? '원문' : '') + ']';
+      }).join('\n');
+      var listBlogs = blogs.map(function (x, i) {
+        return (i + 1) + ') ' + x.title + ' — ' + [x.blogger || x.publisher, mmdd(x.publishedDate), ageText(x.ageDays)].filter(Boolean).join(' · ') + ' [' + (x.url ? '원문' : '') + ']';
+      }).join('\n');
+      if (cat === 'trend') {
+        var b = '**' + (kw ? '「' + kw + '」 ' : '') + '기술·교육 실측입니다.** (' + stamp + ')\n\n' +
+          '### AI·기술 트렌드 ' + news.length + '건\n' + (listNews || '- 수집된 기사가 없습니다.') +
+          '\n\n### 교육 쪽 블로그 ' + blogs.length + '건\n' + (listBlogs || '- 수집된 글이 없습니다.') +
+          '\n\n> 제목·언론사·발행일은 수집 그대로입니다. 해석은 결과 형태를 「핵심 요약」으로 두고 다시 실행하면 Gemini가 붙습니다.';
+        return doIt('🧪 AI·기술 트렌드' + (kw ? ' · ' + kw : '') + ' — 실측 ' + (news.length + blogs.length) + '건', b, liveOk ? '실측' : '축적', liveOk ? 'ok' : 'gold');
+      }
+      if (cat === 'idea' && form !== 'plan') {
+        var b2 = '**교육게임 아이디어 ' + games.length + '개** (초등 8세·유아 6세 기준)\n\n' +
+          games.map(function (g, i) { return '### ' + (i + 1) + '. ' + g.name + '\n- 방법: ' + g.play + '\n- 배우는 것: ' + g.learn + '\n- 난이도: ' + (g.level || '') + '\n- 붙이는 곳: ' + (g.howToAdd || '') + '\n- 근거: ' + (g.src || '아이디어'); }).join('\n\n') +
+          ((kw || liveOk) ? '\n\n### 이번에 모은 소재 ' + (news.length + blogs.length) + '건 (' + (kw ? '「' + kw + '」 · ' : '') + stamp + ')\n' + [listNews, listBlogs].filter(Boolean).join('\n') : '');
+        return doIt('🎲 교육게임 아이디어' + (kw ? ' · ' + kw : ''), b2, '아이디어', 'gold');
+      }
+      /* 기획안 (Gemini 또는 규칙) */
+      var planBody = games.map(function (g, i) {
+        return '### 게임 ' + (i + 1) + '. ' + g.name + '\n- 놀이 방법: ' + g.play + '\n- 배우는 것: ' + g.learn + '\n- 난이도: ' + (g.level || '') +
+          '\n- 기존 앱에 붙이기: ' + (g.howToAdd || '') + '\n- 화면: 문제 카드 + 점수 + 3분 타이머';
       }).join('\n\n');
-      doIt('🧩 학습 앱 기획안 — ' + (j.title || ''), b3, 'Gemini', 'info');
-    }).catch(function (e) {
-      doIt('🧩 학습 앱 기획안 — ' + games.length + '종', '**축적된 자료로 만든 기획안입니다.**\n\n' + planBody + '\n\n> Gemini 실패(' + shortErr(e) + ') — 규칙엔진 결과로 대체했습니다.', '규칙엔진', 'gold');
+      if (!localStorage.getItem(LS.key)) {
+        return doIt('🧩 학습 앱 기획안 — ' + games.length + '종', '**아이들 학습 앱(포켓몬 언어유치원·기초산수)에 붙일 미니게임 기획안입니다.**' + (kw ? ' (주제: ' + kw + ')' : '') + '\n\n' + planBody + '\n\n> 이 기획안은 축적된 실측·아이디어 카드로 만들었습니다. Gemini 키를 넣으면 오늘 트렌드에 맞춰 다시 씁니다.', '규칙엔진', 'gold');
+      }
+      var prompt = '너는 폭스 뉴스룸 테크·교육팀이다. 아래 실측 자료만 근거로, 아이들(초등 8세·유아 6세) 학습 앱에 붙일 미니게임 기획안 3개를 써라.\n' +
+        (kw ? '이번 주제(키워드): ' + kw + '\n' : '') +
+        '기존 앱: 포켓몬 언어유치원(한글·영어·일본어 낱말), 포켓몬 기초산수(수 세기·비교·덧셈).\n' +
+        '규칙: 자료에 없는 수치·연구 금지, 아이가 혼자 할 수 있는 3분 이내 게임, 부모 PIN·1인 5판 제한 고려, 부드러운 권고형.\n' + manualBlock('tech') +
+        '\n[자료]\n' + srcBlock(news.concat(blogs)) + '\n\nJSON만 출력: {"title":"","body":"","games":[{"name":"","play":"","learn":"","level":"","howToAdd":""}]}';
+      gemini(prompt).then(function (j) {
+        var b3 = (j.body ? j.body + '\n\n' : '') + (j.games || []).map(function (g, i) {
+          return '### 게임 ' + (i + 1) + '. ' + g.name + '\n- 놀이 방법: ' + g.play + '\n- 배우는 것: ' + g.learn + '\n- 난이도: ' + (g.level || '') + '\n- 기존 앱에 붙이기: ' + (g.howToAdd || '');
+        }).join('\n\n');
+        doIt('🧩 학습 앱 기획안 — ' + (j.title || ''), b3, 'Gemini', 'info');
+      }).catch(function (e) {
+        doIt('🧩 학습 앱 기획안 — ' + games.length + '종', '**축적된 자료로 만든 기획안입니다.**\n\n' + planBody + '\n\n> Gemini 실패(' + shortErr(e) + ') — 규칙엔진 결과로 대체했습니다.', '규칙엔진', 'gold');
+      });
     });
   }
 
@@ -599,29 +663,86 @@
     var cond = [{ k: '1', label: '오늘' }, { k: '3', label: '3일' }, { k: '7', label: '7일' }];
     var isReq = cur.indexOf('t:') !== 0;
     var extra = '';
-    if (cur === 'revu') extra = '<div class="irow"><span class="lab">키워드</span><input type="text" id="revuQ" placeholder="예) 떡볶이, 식품, 인스타그램" value="' + esc(state.revuQ) + '" /></div>' +
+    if (cur === 'revu') extra = '<div class="irow"><span class="lab">키워드 (선택)</span><input type="text" id="revuQ" placeholder="예) 떡볶이, 식품, 인스타그램" value="' + esc(state.revuQ) + '" /></div>' +
       '<div class="irow"><span class="lab">조건</span><div class="chips">' +
       ['AI 금지', '방문 필요', '마감 임박', '배송형'].map(function (t) {
         return '<button type="button" class="fchip" aria-pressed="' + (!!state.sel.revuCond && state.sel.revuCond.indexOf(t) >= 0) + '" data-act="revuCond" data-v="' + t + '">' + t + '</button>';
       }).join('') + '</div></div>';
-    if (cur === 'shop') extra = '<div class="irow"><span class="lab">상품 키워드</span><input type="text" id="shopQ" placeholder="예) 가습기, 캠핑 의자" value="' + esc(state.shopQ) + '" /></div>';
-    if (cur === 'deals') extra = '<div class="irow"><span class="lab">지역/키워드</span><input type="text" id="shopQ" placeholder="예) 동탄, 키즈, 호텔" value="' + esc(state.shopQ) + '" /></div>';
-    if (cur === 'review') extra = '<div class="irow"><span class="lab">대상</span><input type="text" id="revuQ" placeholder="체험단 제목 키워드" value="' + esc(state.revuQ) + '" /></div>';
+    if (cur === 'shop') extra = '<div class="irow"><span class="lab">키워드 (선택)</span><input type="text" id="shopQ" placeholder="예) 가습기, 캠핑 의자" value="' + esc(state.shopQ) + '" /></div>';
+    if (cur === 'deals') extra = '<div class="irow"><span class="lab">키워드 (선택)</span><input type="text" id="shopQ" placeholder="예) 동탄, 키즈, 호텔" value="' + esc(state.shopQ) + '" /></div>';
+    if (cur === 'review') extra = '<div class="irow"><span class="lab">키워드 (선택)</span><input type="text" id="revuQ" placeholder="체험단 제목 키워드" value="' + esc(state.revuQ) + '" /></div>';
 
     var panel = '<section class="panel instr">' +
       '<div class="instr-head"><b>🧭 정형 지시</b><span class="hint">자동 순번 6개 · 요청형 4개</span></div>' +
       chipRow('카테고리', cats, cur, 'sel', ' data-dept="research" data-key="cat"') +
-      (isReq ? extra : chipRow('기간', cond, sel('research', 'days', '3'), 'sel', ' data-dept="research" data-key="days"')) +
+      (isReq ? extra
+        : kwRow('research') +
+          chipRow('수집 대상', MODES, modeOf('research'), 'sel', ' data-dept="research" data-key="mode"') +
+          chipRow('기간', cond, sel('research', 'days', '3'), 'sel', ' data-dept="research" data-key="days"')) +
       runFoot('research', '이번 순번: ' + ((r.rotation || {}).label || '') + ' · 다음 ' + ((r.rotation || {}).nextAt || '')) +
       '</section>';
     return panel + cardsHtml('research') + keyHint();
   }
 
+  /* 기간 필터 — 살아남는 게 3건 미만이면 기간을 풀고 그대로 보여준다(빈 화면 방지) */
   function inDays(item, days) {
     if (!days) return true;
     var t = Date.parse(item.published || '');
     if (!t) return true;
     return (Date.now() - t) / 86400000 <= Number(days);
+  }
+  function filterDays(list, days) {
+    if (!days) return { items: list, relaxed: false };
+    var out = list.filter(function (x) { return inDays(x, days); });
+    if (out.length >= Math.min(3, list.length)) return { items: out, relaxed: false };
+    return { items: list, relaxed: list.length > 0 };
+  }
+  function ageText(n) {
+    if (n == null) return '';
+    if (n === 0) return '오늘';
+    if (n < 30) return n + '일 전';
+    if (n < 365) return Math.round(n / 30) + '개월 전';
+    return Math.round(n / 12) + '년 전';
+  }
+  /* 📈 주식·투자기법 도서 — 책·매매법 기사만 남기고 일반 시황(공매도·삼성E&A 등)은 뒤로 */
+  var BOOK_RE = /(책|도서|서적|매매법|투자법|투자서|베스트셀러|서평|독후감|출간|저자|신간|기법|원칙|버핏)/;
+  var NOISE_RE = /(공매도|상한가|하한가|급등|급락|시황|코스피|코스닥|삼성E&A|수주|실적\s?발표|주가|종목|매수|매도|차트|지수|증시|특징주|테마주)/;
+  function bookFilter(key, list) {
+    if (key !== 'stockbooks') return { items: list, dropped: 0 };
+    var hit = function (x) { return BOOK_RE.test(x.title || ''); };
+    var kept = list.filter(function (x) { return hit(x) || !NOISE_RE.test(x.title || ''); });
+    kept.sort(function (a, b) { return (hit(b) ? 1 : 0) - (hit(a) ? 1 : 0); });
+    return { items: kept, dropped: list.length - kept.length };
+  }
+
+  /* ── 실시간 수집 (기사 5 + 블로그 5 / 기사만 10 / 블로그만 10) ── */
+  function fetchJson(url, ms, body) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, ms || 20000);
+    var opt = { cache: 'no-store', signal: ctrl.signal };
+    if (body) { opt.method = 'POST'; opt.headers = { 'Content-Type': 'application/json' }; opt.body = JSON.stringify(body); }
+    return fetch(url, opt).then(function (r) {
+      clearTimeout(timer);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function normNews(x) {
+    return { title: x.title || '', url: x.url || x.link || '', publisher: x.publisher || x.media || 'Google 뉴스',
+      published: x.published || '', publishedDate: x.publishedDate || x.date || '', ageDays: x.ageDays != null ? x.ageDays : null };
+  }
+  function normBlog(x) {
+    return { title: x.title || '', url: x.url || x.link || '', publisher: x.publisher || '네이버 블로그', blogger: x.blogger || x.blogName || '',
+      published: x.published || '', publishedDate: x.publishedDate || '', ageDays: x.ageDays != null ? x.ageDays : null,
+      summary: x.summary || x.whyNow || '' };
+  }
+  /* 실시간 수집 — 뉴스룸 수집 프록시(Cloudflare Worker)가 막히면 null 을 돌려주고 축적 실측으로 대체한다 */
+  function liveSearch(cat, kw, mode) {
+    var u = NR_API + '/?cat=' + encodeURIComponent(cat) + '&mode=' + encodeURIComponent(mode || 'both') + '&q=' + encodeURIComponent(kw || '');
+    return fetchJson(u, 24000).then(function (j) {
+      if (!j || (!(j.news || []).length && !(j.blogs || []).length)) throw new Error((j && (j.notes || [])[0]) || '빈 응답');
+      return { news: (j.news || []).map(normNews), blogs: (j.blogs || []).map(normBlog), notes: j.notes || [], at: j.generatedAtKst || '', source: 'proxy' };
+    }).catch(function (e) { failAdd(e); return null; });
   }
 
   function runResearch(cat, days) {
@@ -635,28 +756,74 @@
 
   function runResearchTopic(key, days) {
     var t = ((state.data || {}).research.topics || []).filter(function (x) { return x.key === key; })[0];
-    if (!t) { actDone('research'); toast('그 카테고리의 실측이 아직 없습니다 — 다음 정기 실행(1시간)을 기다려 주세요.'); return; }
-    var ph = pubSeen();
-    var news0 = (t.news || []).filter(function (x) { return inDays(x, days); });
-    var blogs0 = (t.blogs || []).filter(function (x) { return inDays(x, days); });
-    var skipUrl = news0.concat(blogs0).filter(function (x) { return ph.urls[x.url]; }).length;
-    var news = news0.filter(function (x) { return !ph.urls[x.url]; });
-    var blogs = blogs0.filter(function (x) { return !ph.urls[x.url]; });
-    var dups = news.concat(blogs).filter(function (x) { return x.dup; }).length;
-    state.runBusy = false; state.runMsg = ''; state.lastRun.research = { cat: 't:' + key, days: days };
-    var body = '**' + t.label + ' — 뉴스 ' + news.length + '건 · 블로그 ' + blogs.length + '건** (기간 ' + days + '일)' +
-      ((skipUrl + dups) ? '\n\n> 스킵된 중복 ' + (skipUrl + dups) + '건 — 7일 안에 다룬 링크 ' + skipUrl + '건은 자동 제외했고, 서버 기록 중복 ' + dups + '건은 흐리게 표시했습니다.' : '') +
-      '\n\n뉴스에서 「⭐ 결재」를 누르면 그 주제로 딥리서치가 이어집니다.';
-    mkCard({
-      dept: 'research', title: '🔎 ' + t.label + ' 리서치', subtitle: '뉴스 ' + news.length + ' + 블로그 ' + blogs.length + (dups ? ' · 중복 ' + dups : ''),
-      body: body, badge: '실측', badgeTone: 'ok',
-      items: news.map(function (x) {
-        return { title: x.title, url: x.url, meta: [x.publisher, mmdd(x.publishedDate), x.ageDays != null ? (x.ageDays === 0 ? '오늘' : x.ageDays + '일 전') : ''], dup: x.dup, action: '<button type="button" class="btn sm" data-act="approve" data-url="' + esc(x.url) + '" data-kw="' + esc(t.key) + '" data-title="' + esc(x.title) + '">⭐ 결재</button>' };
-      }).concat(blogs.map(function (x) {
-        return { title: x.title, url: x.url, meta: [x.blogger || x.publisher, mmdd(x.publishedDate), x.ageDays != null ? (x.ageDays === 0 ? '오늘' : x.ageDays + '일 전') : ''], dup: x.dup };
-      })),
-      sources: []
+    var kw = kwInputOf('research'), mode = modeOf('research');
+    var label = t ? t.label : key;
+    state.runBusy = true; state.runMsg = label + (kw ? ' · ' + kw : '') + ' ' + modeCount(mode) + ' 찾는 중…'; render();
+    liveSearch(key, kw, mode).then(function (live) {
+      var news, blogs, src, notes = [], liveOk = !!(live && ((live.news || []).length || (live.blogs || []).length));
+      if (liveOk) {
+        news = live.news; blogs = live.blogs;
+        notes = (live.notes || []).slice();
+        src = 'Google 뉴스 RSS · 네이버 블로그 검색';
+      } else if (t) {
+        news = (t.news || []).slice(); blogs = (t.blogs || []).slice();
+        src = '축적 실측(1시간 파이프라인)';
+        if (kw) {
+          var hit = function (x) { return (x.title || '').indexOf(kw) >= 0 || (x.summary || '').indexOf(kw) >= 0; };
+          var n2 = news.filter(hit), b2 = blogs.filter(hit);
+          if (n2.length || b2.length) { news = n2; blogs = b2; }
+          else notes.push('키워드 「' + kw + '」는 아직 축적 자료에 없습니다 — 실서버 수집이 막혀 대표 자료로 보여줍니다.');
+        }
+      } else {
+        state.runBusy = false; state.runMsg = '';
+        actDone('research'); toast('그 카테고리의 실측이 아직 없습니다 — 다음 정기 실행(1시간)을 기다려 주세요.'); return;
+      }
+      /* 기간 필터(키워드 검색은 관련도 우선이라 기간을 풀어 둔다) */
+      var newsF = kw ? { items: news, relaxed: false } : filterDays(news, days);
+      var blogsF = kw ? { items: blogs, relaxed: false } : filterDays(blogs, days);
+      news = newsF.items; blogs = blogsF.items;
+      if (newsF.relaxed || blogsF.relaxed) notes.push('기간 ' + days + '일 안에 ' + modeCount(mode) + '가 안 차서 기간을 풀었습니다.');
+      if (kw && liveOk) notes.push('키워드 검색은 기간 제한 없이 「' + kw + '」 관련도·최신 순으로 모았습니다.');
+      if (key === 'stockbooks') {
+        var fn = bookFilter(key, news), fb = bookFilter(key, blogs);
+        news = fn.items; blogs = fb.items;
+        if (fn.dropped + fb.dropped) notes.push('책·매매법과 무관한 시황 기사 ' + (fn.dropped + fb.dropped) + '건은 뺐습니다.');
+      }
+      if (mode === 'news') blogs = [];
+      if (mode === 'blog') news = [];
+      var ph = pubSeen();
+      var mark = function (x) { x.dup = !!ph.urls[x.url]; return x; };
+      news = news.map(mark); blogs = blogs.map(mark);
+      var dup = news.concat(blogs).filter(function (x) { return x.dup; }).length;
+      var deepKw = kw || label;   /* 결재 → 딥리서치에 넘길 검색 주제 */
+
+      state.runBusy = false; state.runMsg = '';
+      state.lastRun.research = { cat: 't:' + key, days: days, kw: kw, mode: mode };
+      var body = '**' + label + (kw ? ' · 「' + kw + '」' : '') + ' — 기사 ' + news.length + '건 · 블로그 ' + blogs.length + '건**' +
+        '\n\n- 수집: ' + src + (liveOk && live.at ? ' · ' + live.at : '') + ' · ' + modeLabel(mode) + (liveOk ? '' : ' · 대체 수집') +
+        (notes.length ? '\n- ' + notes.join('\n- ') : '') +
+        (dup ? '\n- 이미 다룬 링크 ' + dup + '건은 흐리게 표시했습니다.' : '') +
+        '\n\n기사·블로그 모두 「⭐ 결재」를 누르면 그 제목·주제로 딥리서치가 이어집니다.' +
+        '\n\n> 왜 링크를 그대로 두나: 제목만 보고 고르면 원문 링크·언론사·발행일을 직접 확인할 수 있습니다.';
+      mkCard({
+        dept: 'research',
+        title: '🔎 ' + label + (kw ? ' · ' + kw : '') + ' — 기사 ' + news.length + ' + 블로그 ' + blogs.length,
+        subtitle: (liveOk ? '실측 ' + (live.at || '') : '축적 실측') + ' · ' + modeLabel(mode),
+        body: body, badge: liveOk ? '실측' : '축적', badgeTone: liveOk ? 'ok' : 'gold',
+        items: news.map(function (x) {
+          return { title: x.title, url: x.url, meta: ['📰', x.publisher, mmdd(x.publishedDate), ageText(x.ageDays), x.dup ? '7일 내 다룸' : ''].filter(Boolean),
+            dup: x.dup, action: approveBtn(x, deepKw) };
+        }).concat(blogs.map(function (x) {
+          return { title: x.title, url: x.url, meta: ['🟢', x.blogger || x.publisher, mmdd(x.publishedDate), ageText(x.ageDays), x.dup ? '7일 내 다룸' : ''].filter(Boolean),
+            dup: x.dup, action: approveBtn(x, deepKw) };
+        })),
+        sources: []
+      });
     });
+  }
+  /* 기사·블로그 공통 ⭐ 결재 — 그 제목/주제로 딥리서치 릴레이 (원문 링크는 제목에 걸려 있다) */
+  function approveBtn(x, label) {
+    return '<button type="button" class="btn sm" data-act="approve" data-url="' + esc(x.url || '') + '" data-kw="' + esc(label) + '" data-title="' + esc(x.title || '') + '">⭐ 결재</button>';
   }
 
   function revuFilter() {
@@ -1486,12 +1653,17 @@
       var c = sel('economy', 'cat', 'all');
       return ({ all: '증시 통합', market: '시황', theme: '주도테마', flow: '수급' }[c] || '증시') + ' 실측 정리 중…';
     }
-    if (dept === 'tech') return 'AI 트렌드·교육 실측 정리 중…';
+    if (dept === 'tech') {
+      var tk = kwInputOf('tech'), tc = sel('tech', 'cat', 'trend');
+      var tlab = ({ trend: 'AI·기술 트렌드', idea: '교육게임 아이디어', plan: '학습 앱 기획안' })[tc] || '테크·교육';
+      return tlab + (tk ? ' · ' + tk : '') + ' ' + modeCount(modeOf('tech')) + ' 찾는 중…';
+    }
     if (dept === 'research') {
       var cat = sel('research', 'cat', 't:economy');
+      var rkw = kwInputOf('research'), rmd = modeOf('research');
       if (cat.indexOf('t:') === 0) {
         var key = cat.slice(2), t = (((d.research || {}).topics) || []).filter(function (x) { return x.key === key; })[0];
-        if (t) return t.label + ' ' + t.counts.news + '+' + t.counts.blogs + ' 찾는 중…';
+        if (t) return t.label + (rkw ? ' · ' + rkw : '') + ' ' + modeCount(rmd) + ' 찾는 중…';
         return '리서치 수집 중…';
       }
       return ({ revu: '체험단 조건으로 거르는 중…', shop: '쇼핑·핫템 모으는 중…', deals: '맞춤 특가 추리는 중…', review: '리뷰 뼈대 쓰는 중…' }[cat] || '리서치 중…');
@@ -1777,6 +1949,12 @@
   }
 
   function bind() {
+    document.addEventListener('input', function (e) {
+      var el = e.target;
+      if (!el || !el.getAttribute) return;
+      var d = el.getAttribute('data-kwdept');
+      if (d) setKw(d, el.value);
+    });
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return;
       var act = b.getAttribute('data-act');
@@ -1787,6 +1965,8 @@
         onChip(b.getAttribute('data-dept'), b.getAttribute('data-key'), b.getAttribute('data-v'));
       }
       else if (act === 'run') { doRun(b.getAttribute('data-dept')); }
+      else if (act === 'kwq') { setKw(b.getAttribute('data-dept'), b.getAttribute('data-v')); render(); }
+      else if (act === 'kwclear') { setKw(b.getAttribute('data-dept'), ''); render(); }
       else if (act === 'status') {
         var c = state.cards.filter(function (x) { return x.id === id; })[0]; if (!c) return;
         c.status = b.getAttribute('data-status'); saveCards(); render();
@@ -1893,6 +2073,10 @@
     modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeModal();
+      /* 키워드 칸에서 Enter → 바로 실행 (폰 키보드의 '검색' 버튼) */
+      if (e.key === 'Enter' && e.target && e.target.getAttribute && e.target.getAttribute('data-kwdept')) {
+        e.preventDefault(); setKw(e.target.getAttribute('data-kwdept'), e.target.value); doRun(e.target.getAttribute('data-kwdept'));
+      }
       if (e.key === 'Enter' && e.target && e.target.id === 'sajuQ') { e.preventDefault(); sajuAsk(); }
     });
     window.addEventListener('hashchange', function () {
