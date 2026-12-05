@@ -413,6 +413,63 @@
     return h + '</div>';
   }
 
+  function cardHtml(card, compact) {
+    var d = DEPT_BY[card.dept] || { icon: '🗂', name: card.dept };
+    var stTag = { '대기': 'info', '보관': 'gold', '발행완료': 'ok', '폐기': 'bad' }[card.status] || 'info';
+    var viewDraft = !!(card.draft && state.cardView[card.id] === 'draft');
+    var bodySrc = viewDraft ? card.draft.body : card.body;
+    var titleSrc = viewDraft ? card.draft.title : card.title;
+    var body = bodySrc ? '<div class="card-body">' + (viewDraft ? '<div class="draftnote">📄 수정 전 초안 · ' + (card.score ? card.score.before : '') + '점</div>' : '') + md(bodySrc) + '</div>' : '';
+    var items = '';
+    if (card.items && card.items.length) {
+      items = '<div class="card-body" style="padding-top:0"><div class="items">' + card.items.map(function (it, i) {
+        var u = safeUrl(it.url);
+        return '<div class="item' + (it.dup ? ' dup' : '') + '">' +
+          '<div class="idx">' + (i + 1) + '</div>' + thumbHtml(card, it, i) + '<div class="it">' +
+          (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(it.title || u) + '</a>' : '<span>' + esc(it.title || '') + '</span>') +
+          '<div class="im">' + (it.meta || []).map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('<span aria-hidden="true">·</span>') +
+          (it.dup ? '<span class="badge warn">7일 내 중복</span>' : '') + '</div>' +
+          dlBtn(it) + '</div>' +
+          (it.action && !compact ? '<div class="act">' + it.action + '</div>' : '') +
+          '</div>';
+      }).join('') + '</div></div>';
+    }
+    var checks = '';
+    if (card.verify && card.verify.checks && card.verify.checks.length) {
+      checks = '<div class="card-body" style="padding-top:0"><details><summary>🔍 품질검증팀 검사 ' + card.verify.checks.length + '항목 — ' + esc(card.verify.summary || '') + '</summary>' +
+        '<ul class="checks">' + card.verify.checks.map(function (c) {
+          return '<li><span class="ci">' + (c.ok ? '✅' : '⚠️') + '</span><span><b>' + esc(c.id || '') + '</b> ' + esc(c.label || '') +
+            ' <span class="cd">— ' + esc(c.detail || '') + '</span></span></li>';
+        }).join('') + '</ul></details></div>';
+    }
+    var srcs = '';
+    if (card.sources && card.sources.length) {
+      srcs = '<div class="card-body" style="padding-top:0"><div class="srcs">📎 출처 ' + card.sources.length + '건' +
+        '<ol>' + card.sources.slice(0, 12).map(function (s) {
+          var u = safeUrl(s.url);
+          return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(s.title || u) + '</a>' : esc(s.title || '')) +
+            ' <span class="muted">' + esc([s.publisher, s.publishedDate].filter(Boolean).join(' · ')) + '</span></li>';
+        }).join('') + '</ol></div></div>';
+    }
+    var acts = compact ? '' :
+      '<div class="card-foot">' +
+      '<button type="button" class="btn sm" data-act="status" data-id="' + card.id + '" data-status="보관" title="결재함에 보관">⭐ 보관</button>' +
+      '<button type="button" class="btn sm" data-act="status" data-id="' + card.id + '" data-status="발행완료" title="발행까지 마쳤습니다">✅ 발행완료</button>' +
+      '<button type="button" class="btn sm bad" data-act="status" data-id="' + card.id + '" data-status="폐기" title="폐기">🗑 폐기</button>' +
+      '<button type="button" class="btn sm" data-act="studio" data-id="' + card.id + '" title="스튜디오 v2로 제목·본문·카테고리를 넘깁니다">✍️ 스튜디오 v2로 보내기</button>' +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="btn sm ghost" data-act="like" data-id="' + card.id + '" aria-pressed="' + !!state.likes[card.id] + '">👍 좋아요' + (card.likes ? ' ' + card.likes : '') + '</button>' +
+      '<button type="button" class="btn sm ghost" data-act="retry" data-id="' + card.id + '">🔁 다시</button>' +
+      '</div>';
+    return '<article class="card' + (card.id === state.lastCardId ? ' new' : '') + '" id="card-' + card.id + '">' +
+      '<div class="card-head"><span class="ic" aria-hidden="true">' + d.icon + '</span><div class="tt">' +
+      '<h3>' + esc(titleSrc || '결과') + '</h3>' +
+      '<div class="meta"><span>' + esc(d.name) + '</span><span>' + esc(card.subtitle || '') + '</span>' +
+      '<span>' + esc(timeAgo(card.at)) + '</span>' +
+      '<span class="badge ' + stTag + '">' + esc(card.status) + '</span>' + badgeOf(card) + '</div></div></div>' +
+      scorePanelHtml(card) + body + mediaHtml(card) + items + checks + srcs + acts + '</article>';
+  }
+
   function scoreRecordHtml(card) {
     var d = DEPT_BY[card.dept] || { icon: '🗂', name: card.dept };
     var stTag = { '대기': 'info', '보관': 'gold', '발행완료': 'ok', '폐기': 'bad' }[card.status] || 'info';
