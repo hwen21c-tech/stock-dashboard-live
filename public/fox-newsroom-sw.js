@@ -4,7 +4,7 @@
      (1시간 순번 파이프라인이 갱신한 실측이 옛 값으로 굳지 않게)
    · 오프라인이면 마지막으로 받은 화면 + 안내 띠를 보여 준다.
    · 이 파일을 고치면 VERSION 을 올려 주세요. */
-var VERSION = 'v2';
+var VERSION = 'v3';
 var CACHE = 'fox-newsroom-' + VERSION;
 var OLD_PREFIX = 'fox-newsroom-';
 var OFFLINE_KEY = new URL('__fox-newsroom-offline-shell', self.location.href).href;

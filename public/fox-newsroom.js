@@ -44,11 +44,104 @@
     sum: { key: 'sum', label: '핵심 요약', icon: '🧾' }
   };
 
+  /* ══════════════════════ 📐 분야별 블로그 양식 (스튜디오 v2 LIFE_CATS 기준) ══════════════════════
+     스튜디오 v2 의 카테고리 구성(econ·book·deals·revu·life·shopping·travel)을 뉴스룸 6분야로 묶었다.
+     blocks = 그 분야 글이 반드시 갖춰야 하는 칸. 품질검증팀이 이 칸을 세어 100점 중 10점을 준다. */
+  var BLOG_TPL = {
+    econ: {
+      key: 'econ', label: '경제·재테크·정책', icon: '💰', short: '결론 선제시 → 왜?(이유) → 비교표·수치 → 계좌·생활 적용 3가지',
+      topics: ['economy', 'policy'],
+      blocks: [
+        { id: 'conclusion', first: true, label: '결론 선제시', re: /결론|핵심|요약|한 줄|정리하면|답은/, make: 'conclusion' },
+        { id: 'why', label: '왜?(이유)', re: /왜|이유|배경|원인|때문/, make: 'why' },
+        { id: 'table', label: '비교표·수치', re: /표|수치|비교|숫자|지표|지갑/, make: 'table', table: true },
+        { id: 'apply', label: '계좌·생활 적용 3가지', re: /적용|계좌|생활|체크|확인할|지갑/, make: 'apply' }
+      ],
+      prompt: '결론 선제시 → 왜?(이유) → 비교표/수치 → 계좌·생활 적용 3가지 순서. 결론은 첫 3줄 안에, 적용은 번호 1) 2) 3) 세 개로 쓴다.'
+    },
+    book: {
+      key: 'book', label: '도서(주식·투자기법 / 일반)', icon: '📚', short: '책 핵심 3줄 요약 → 내 상황에 대입한 이유 → 밑줄 문장·적용법 → 추천 대상',
+      topics: ['stockbooks', 'books'],
+      blocks: [
+        { id: 'sum3', first: true, label: '책 핵심 3줄 요약', re: /요약|핵심|3줄|세 줄/, make: 'book3' },
+        { id: 'mine', label: '내 상황에 대입한 이유', re: /내 상황|대입|적용|왜/, make: 'bookMine' },
+        { id: 'line', label: '밑줄 문장·적용법', re: /밑줄|문장|인용|적용법/, make: 'bookLine' },
+        { id: 'who', label: '추천 대상', re: /추천|대상|맞는 사람|이런 분/, make: 'bookWho' }
+      ],
+      prompt: '책 핵심 3줄 요약 → 내 상황에 대입한 이유 → 밑줄 문장/적용법 → 추천 대상 순서. 요약은 1) 2) 3) 세 줄, 추천 대상은 "이런 분께 / 이런 분은"으로 나눈다.'
+    },
+    deal: {
+      key: 'deal', label: '특가·쇼핑 커넥트', icon: '🏷️', short: '한눈에 비교표(가격·핵심 스펙) → 실사용 관점 장단점 → 이런 분께 추천/비추천',
+      topics: ['deals', 'shopping', 'shop'],
+      blocks: [
+        { id: 'table', first: true, label: '한눈에 비교표', re: /비교|표|가격|스펙|한눈/, make: 'dealTable', table: true },
+        { id: 'pros', label: '실사용 장단점', re: /장단점|장점|단점|아쉬운|실사용/, make: 'dealPros' },
+        { id: 'who', label: '추천/비추천', re: /추천|비추천|이런 분/, make: 'dealWho' }
+      ],
+      prompt: '한눈에 비교표(가격·핵심 스펙) → 실사용 관점 장단점 → 이런 분께 추천/이런 분은 비추천 순서. 확인되지 않은 가격은 [확인 필요]로 적는다.'
+    },
+    revu: {
+      key: 'revu', label: '리뷰·체험단', icon: '🎁', short: '첫인상·선정 이유 → 핵심 포인트 3가지 → 솔직한 아쉬운 점·꿀팁 → 한 줄 총평',
+      topics: ['revu', 'review'],
+      blocks: [
+        { id: 'first', first: true, label: '첫인상·선정 이유', re: /첫인상|선정|계기|이유|후기/, make: 'revuFirst' },
+        { id: 'points', label: '핵심 포인트 3가지', re: /포인트|핵심|3가지/, make: 'revuPoints' },
+        { id: 'sorry', label: '아쉬운 점·꿀팁', re: /아쉬|단점|꿀팁|팁/, make: 'revuSorry' },
+        { id: 'total', label: '한 줄 총평', re: /총평|한 줄|마무리|결론/, make: 'revuTotal' }
+      ],
+      prompt: '첫인상/선정 이유 → 핵심 포인트 3가지 → 솔직한 아쉬운 점·꿀팁 → 한 줄 총평 순서. 장점만 늘어놓지 말고 아쉬운 점을 먼저 말한다.'
+    },
+    life: {
+      key: 'life', label: '여행·라이프·생활정보', icon: '🧳', short: '핵심 일정·비용/체크리스트 표 → 동선·준비물 꿀팁 → 주의할 점',
+      topics: ['travel', 'living', 'life'],
+      blocks: [
+        { id: 'table', first: true, label: '일정·비용 체크리스트 표', re: /일정|비용|체크|준비|표/, make: 'lifeTable', table: true },
+        { id: 'route', label: '동선·준비물 꿀팁', re: /동선|준비물|코스|꿀팁|순서/, make: 'lifeRoute' },
+        { id: 'care', label: '주의할 점', re: /주의|조심|유의|리스크|함정/, make: 'lifeCare' }
+      ],
+      prompt: '핵심 일정·비용(또는 체크리스트) 표 → 동선·준비물 꿀팁 → 주의할 점 순서. 조건·기간·금액을 앞세우고 확인되지 않은 값은 [확인 필요]로 적는다.'
+    },
+    tech: {
+      key: 'tech', label: '인재개발(기술·AI·교육·게임)', icon: '🧪', short: '핵심 변화 1줄 → 아이·실생활 적용 아이디어 → 바로 써먹을 팁',
+      topics: ['tech', 'trend', 'idea', 'plan'],
+      blocks: [
+        { id: 'change', first: true, label: '핵심 변화 1줄', re: /핵심 변화|변화|한 줄|요약/, make: 'techChange' },
+        { id: 'idea', label: '아이·실생활 적용 아이디어', re: /적용|아이디어|활용|우리 아이|실생활/, make: 'techIdea' },
+        { id: 'tip', label: '바로 써먹을 팁', re: /팁|써먹|방법|실천/, make: 'techTip' }
+      ],
+      prompt: '핵심 변화 1줄 → 아이/실생활 적용 아이디어 → 바로 써먹을 팁 순서. 초등·유아 눈높이의 예시를 하나씩 붙인다.'
+    }
+  };
+  var TPL_ORDER = ['econ', 'book', 'deal', 'revu', 'life', 'tech'];
+  function tplByKey(k) { return BLOG_TPL[k] || BLOG_TPL.econ; }
+  /* 주제 팩의 topicKey·키워드로 분야를 고른다. 사용자가 [분야 양식] 칩으로 바꾸면 그 값이 우선. */
+  function tplAuto(pack) {
+    var c = (pack && pack.candidate) || {};
+    var key = String(c.topicKey || '');
+    var probe = [key, c.topicLabel || '', c.title || '', pack && pack.keyword || ''].join(' ');
+    if (/economy|policy/.test(key)) return 'econ';
+    if (/stockbooks|books/.test(key)) return 'book';
+    if (/travel|living/.test(key)) return 'life';
+    if (/revu|review/.test(key)) return 'revu';
+    if (/deals|shopping|shop/.test(key)) return 'deal';
+    if (/tech|trend|idea|plan/.test(key)) return 'tech';
+    if (/주식|증시|금리|환율|물가|세금|연금|대출|청약|지원금|정책|재테크|예산/.test(probe)) return 'econ';
+    if (/책|도서|서평|저자|베스트셀러|출간|매매법|투자법/.test(probe)) return 'book';
+    if (/특가|할인|쇼핑|가격|스펙|핫템|상품/.test(probe)) return 'deal';
+    if (/리뷰|체험단|후기|내돈내산/.test(probe)) return 'revu';
+    if (/AI|인공지능|기술|교육|게임|학습|앱|에듀테크/.test(probe)) return 'tech';
+    return 'life';
+  }
+  function tplCur(pack) {
+    var pick = sel('content', 'cat', 'auto');
+    return tplByKey(pick === 'auto' ? tplAuto(pack) : pick);
+  }
+
   var state = {
     data: null, tab: 'secretary', busy: false, cards: [], manuals: null, likes: {},
     theme: 'dark', sel: {}, deepSel: null, topic: null, lastRun: {}, model: 'gemini-3.5-flash',
     dataError: '', loading: true, runMsg: '', runBusy: false, revuQ: '', shopQ: '', lastCardId: '', kw: {},
-    activity: {}, activityDone: {}, fails: [], saju: null, curDept: '', mind: null
+    activity: {}, activityDone: {}, fails: [], saju: null, curDept: '', mind: null, cardView: {}
   };
 
   /* ────────────────────────── 유틸 ────────────────────────── */
@@ -255,6 +348,7 @@
   }
 
   function badgeOf(card) {
+    if (card.score) return scoreBadgeOf(card.score);
     if (card.verify && card.verify.badge) {
       var bad = card.verify.status === 'pass';
       return '<span class="badge ' + (bad ? 'ok' : 'warn') + '">' + esc(card.verify.badge) + '</span>';
@@ -263,10 +357,64 @@
     return '';
   }
 
+  function scoreBadgeOf(s) {
+    if (!s) return '';
+    var tone = s.after >= DIAG_LINE ? 'ok' : (s.after >= 70 ? 'warn' : 'bad');
+    var txt = s.tried
+      ? ('🔍 ' + s.before + '점 → ' + s.after + '점' + (s.after > s.before ? ' · 자동 보완 1회' : ' · 보완 1회(점수 유지)'))
+      : ('🔍 ' + s.after + '점 · 1차 통과');
+    return '<span class="badge ' + tone + '">' + esc(txt) + '</span>';
+  }
+
+  /* 100점 자가진단 표 — 카드 안에서 접었다 펼 수 있다 */
+  function scorePanelHtml(card) {
+    var s = card.score; if (!s) return '';
+    var viewingDraft = !!(card.draft && state.cardView[card.id] === 'draft');
+    var g = s.after >= DIAG_LINE ? 'good' : (s.after >= 70 ? 'mid' : 'bad');
+    var h = '<div class="diagbox">' +
+      '<div class="diagtop"><div class="dial ' + g + '"><b>' + s.after + '</b><span>/100</span></div>' +
+      '<div class="dmeta"><b>' + (s.tried ? ('자동 보완 1회 · ' + esc(s.by || '규칙') + (s.after > s.before ? '' : ' (점수 유지)')) : '1차 통과') + '</b>' +
+      '<span>' + esc(card.tplKey ? tplByKey(card.tplKey).icon + ' ' + tplByKey(card.tplKey).label + ' 양식' : '블로그 양식') + ' · 기준 ' + DIAG_LINE + '점' +
+      (s.tried ? ' · 초안 ' + s.before + '점 → 수정본 ' + s.after + '점' : '') + '</span></div>' +
+      (card.draft ? '<button type="button" class="btn sm" data-act="cardView" data-id="' + card.id + '" aria-pressed="' + viewingDraft + '">' +
+        (viewingDraft ? '✅ 수정본 보기' : '📄 초안(수정 전) 보기') + '</button>' : '') +
+      '</div>';
+    if (viewingDraft) h += '<div class="banner warn" style="margin:6px 0 2px">지금은 <b>수정 전 초안(' + card.score.before + '점)</b>을 보고 있습니다. 결재함 전송은 항상 최종 수정본으로 됩니다.</div>';
+    if (s.failed) h += '<div class="banner bad" style="margin:6px 0 2px">보완본이 점수를 올리지 못해 초안을 그대로 두었습니다 — 감점 항목을 직접 손봐 주세요.</div>';
+    h += '<div class="diagrows">' + (s.items || []).map(function (p) {
+      var pct = Math.max(0, Math.min(100, Math.round(p.got / p.max * 100)));
+      return '<div class="drow"><div class="drh"><b>' + esc(p.label) + '</b>' +
+        (p.l ? '<span class="lpill">' + esc(p.l) + '</span>' : '') +
+        '<span class="dv">' + p.got + ' / ' + p.max + '</span></div>' +
+        '<div class="dbar' + (pct < 50 ? ' low' : '') + '"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="dnote">' + esc(p.note) + '</div></div>';
+    }).join('') + '</div>';
+    var lost = (s.items || []).filter(function (p) { return p.got < p.max; });
+    var lf = ((card.verify || {}).checks || []).filter(function (c) { return !c.ok; });
+    if (lost.length || lf.length) {
+      h += '<details class="dclip" open><summary>🔎 감점 사유 ' + (lost.length + lf.length) + '항목</summary><ul class="sc-todo">' +
+        lost.map(function (p) { return '<li><b>' + esc(p.label) + '</b> −' + (p.max - p.got) + '점 · ' + esc(p.note) + '</li>'; }).join('') +
+        lf.map(function (c) { return '<li><b>' + esc(c.id) + ' ' + esc(c.label) + '</b> · ' + esc(c.detail || '') + '</li>'; }).join('') +
+        '</ul></details>';
+    } else {
+      h += '<div class="small okline">✅ 감점 항목이 없습니다.</div>';
+    }
+    if (s.fixes && s.fixes.length) {
+      h += '<details class="dclip"><summary>🛠 고친 항목 ' + s.fixes.length + '개</summary><ul class="sc-todo">' +
+        s.fixes.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></details>';
+    } else if (s.tried) {
+      h += '<div class="small muted">고친 항목이 기록되지 않았습니다(보완본이 초안보다 낮아 초안 유지).</div>';
+    }
+    return h + '</div>';
+  }
+
   function cardHtml(card, compact) {
     var d = DEPT_BY[card.dept] || { icon: '🗂', name: card.dept };
     var stTag = { '대기': 'info', '보관': 'gold', '발행완료': 'ok', '폐기': 'bad' }[card.status] || 'info';
-    var body = card.body ? '<div class="card-body">' + md(card.body) + '</div>' : '';
+    var viewDraft = !!(card.draft && state.cardView[card.id] === 'draft');
+    var bodySrc = viewDraft ? card.draft.body : card.body;
+    var titleSrc = viewDraft ? card.draft.title : card.title;
+    var body = bodySrc ? '<div class="card-body">' + (viewDraft ? '<div class="draftnote">📄 수정 전 초안 · ' + (card.score ? card.score.before : '') + '점</div>' : '') + md(bodySrc) + '</div>' : '';
     var items = '';
     if (card.items && card.items.length) {
       items = '<div class="card-body" style="padding-top:0"><div class="items">' + card.items.map(function (it, i) {
@@ -310,11 +458,11 @@
       '</div>';
     return '<article class="card' + (card.id === state.lastCardId ? ' new' : '') + '" id="card-' + card.id + '">' +
       '<div class="card-head"><span class="ic" aria-hidden="true">' + d.icon + '</span><div class="tt">' +
-      '<h3>' + esc(card.title || '결과') + '</h3>' +
+      '<h3>' + esc(titleSrc || '결과') + '</h3>' +
       '<div class="meta"><span>' + esc(d.name) + '</span><span>' + esc(card.subtitle || '') + '</span>' +
       '<span>' + esc(timeAgo(card.at)) + '</span>' +
       '<span class="badge ' + stTag + '">' + esc(card.status) + '</span>' + badgeOf(card) + '</div></div></div>' +
-      body + mediaHtml(card) + items + checks + srcs + acts + '</article>';
+      body + scorePanelHtml(card) + mediaHtml(card) + items + checks + srcs + acts + '</article>';
   }
 
   function cardsOf(dept) {
@@ -1013,27 +1161,46 @@
   }
 
   function viewContent() {
-    var d = state.data || {}, c = d.content || {}, v = d.verify || {};
+    var d = state.data || {}, c = d.content || {};
     var forms = Object.keys(FORMS).map(function (k) { return { k: k, label: FORMS[k].label, icon: FORMS[k].icon }; });
     var cur = sel('content', 'form', 'blog');
     var t = state.topic || {};
+    var pack = topicPack();
+    var tpl = tplCur(pack);
+    var catCur = sel('content', 'cat', 'auto');
+    var cats = [{ k: 'auto', label: '자동(주제 맞춤)', icon: '✨' }].concat(TPL_ORDER.map(function (k) {
+      return { k: k, label: BLOG_TPL[k].label, icon: BLOG_TPL[k].icon };
+    }));
     var panel = '<section class="panel instr">' +
-      '<div class="instr-head"><b>🧭 정형 지시</b><span class="hint">결과 형태를 1초에 고르고 실행 — 작성 뒤 품질검증팀이 검수합니다</span></div>' +
+      '<div class="instr-head"><b>🧭 정형 지시</b><span class="hint">결과 형태를 1초에 고르고 실행 — 작성 뒤 품질검증팀이 100점으로 채점합니다</span></div>' +
       chipRow('결과 형태', forms, cur, 'sel', ' data-dept="content" data-key="form"') +
+      chipRow('분야 양식', cats, catCur, 'sel', ' data-dept="content" data-key="cat"') +
+      '<details class="tplbox"' + (cur === 'blog' ? ' open' : '') + '><summary>' + tpl.icon + ' 「' + esc(tpl.label) + '」 블로그 양식 — ' + esc(tpl.short) + '</summary>' +
+      '<ol class="tplblocks">' + tpl.blocks.map(function (b, i) {
+        return '<li><b>' + (i + 1) + '. ' + esc(b.label) + '</b>' + (b.table ? ' <span class="pill">표 필수</span>' : '') + '</li>';
+      }).join('') + '</ol>' +
+      '<div class="small muted">이 순서를 초안 프롬프트·기본 템플릿에 그대로 넣고, 품질검증팀이 빠진 칸을 감점합니다. 100점 만점 · <b>85점 미만이거나 L규칙 위반이면 1회 자동 보완</b>.</div></details>' +
       '<div class="row small muted" style="padding-left:2px">주제: <b style="color:var(--ink)">' + esc(t.title || c.topic || '심층 분석에서 주제를 고르세요') + '</b>' +
       (t.keyword ? ' · 키워드 「' + esc(t.keyword) + '」' : '') + '</div>' +
       runFoot('content', c.generatedBy ? ('축적 초안: ' + c.generatedBy + ' · ' + timeAgo(c.generatedAt)) : '') +
       '</section>';
     var stored = '';
-    if (c.variants && c.variants[cur]) stored = previewHtml(c, cur);
+    if (c.variants && c.variants[cur]) stored = previewHtml(c, cur, tpl, pack);
     return panel + '<div class="sec-title">초안 미리보기 <span class="hint">▶ 실행을 누르면 결재함에 카드로 들어갑니다</span></div>' +
       '<div class="panel pad" id="previewBox">' + (stored || '<div class="empty"><span class="big">✍️</span>결과 형태를 고르고 [▶ 실행]을 누르면 초안 카드가 만들어집니다.</div>') + '</div>' +
       cardsHtml('content') + keyHint();
   }
 
-  function previewHtml(c, form) {
+  function previewHtml(c, form, tpl, pack) {
     var v = (c.variants || {})[form] || {};
     var badge = c.generatedBy === 'gemini' ? '<span class="badge info">Gemini</span>' : '<span class="badge gold">규칙엔진</span>';
+    var scoreTag = '';
+    if (form === 'blog' && v.body && pack) {
+      try {
+        var dg = diagBlog(v.title || '', toCardBody({ variants: { blog: v }, generatedBy: c.generatedBy || 'gemini' }, 'blog'), pack, tpl || tplCur(pack));
+        scoreTag = '<span class="badge ' + (dg.total >= DIAG_LINE ? 'ok' : 'warn') + '">🔍 ' + dg.total + '점</span>';
+      } catch (e) {}
+    }
     var body = '';
     if (form === 'blog') body = (v.title ? '<div class="row" style="margin-bottom:6px"><b>' + esc(v.title) + '</b></div>' : '') + md(v.body || '');
     else if (form === 'shorts') body = (v.title ? '<b>' + esc(v.title) + '</b> <span class="pill">' + esc(v.durationSec || '') + '초</span><br>' : '') +
@@ -1041,7 +1208,8 @@
     else if (form === 'plan') body = (v.title ? '<b>' + esc(v.title) + '</b>' : '') + (v.body ? '<p class="small muted">' + esc(v.body) + '</p>' : '') +
       (v.games || []).map(function (g, i) { return '<div class="item" style="margin-top:5px"><div class="idx">' + (i + 1) + '</div><div class="it"><b>' + esc(g.name) + '</b><div class="im">' + esc(g.play) + '</div><div class="im">배우는 것: ' + esc(g.learn) + ' · ' + esc(g.level || '') + '</div></div></div>'; }).join('');
     else body = (v.title ? '<b>' + esc(v.title) + '</b><ul>' : '<ul>') + (v.bullets || []).map(function (b) { return '<li>' + inline(b) + '</li>'; }).join('') + '</ul>';
-    return '<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="small muted">' + esc(FORMS[form].label) + '</span>' + badge + '</div>' + body;
+    return '<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="small muted">' + esc(FORMS[form].label) +
+      (form === 'blog' && tpl ? ' · ' + esc(tpl.icon + ' ' + tpl.label) : '') + '</span><span class="row" style="gap:4px">' + scoreTag + badge + '</span></div>' + body;
   }
 
   function contentTitle(form, v, pack, topicTitle) {
@@ -1057,40 +1225,53 @@
     var pack = topicPack();
     var t = state.topic || {};
     state.runBusy = true; state.runMsg = '미디어 기획팀 초안 작성 중…'; render();
-    var finish = function (body, title, badge, tone, verify, sources) {
-      state.runBusy = false; state.runMsg = ''; state.lastRun.content = { form: form };
-      mkCard({ dept: 'content', title: title, subtitle: FORMS[form].label + (t.keyword ? ' · 「' + t.keyword + '」' : ''), body: body, badge: badge, badgeTone: tone, verify: verify, sources: sources });
-    };
     if (!pack) {
       state.runBusy = false; state.runMsg = '⚠️ 주제 자료가 없습니다'; actDone('content'); render();
       toast('심층 분석팀에서 주제를 먼저 결재해 주세요.');
       return;
     }
+    var tpl = tplCur(pack);
     var isStored = c.variants && c.variants[form] && t && (c.topic === t.title || !t.title);
-    var storedHtml = isStored ? toCardBody(c, form) : null;
+    var blogCard = function (title, body, badge, tone, note) {
+      finalizeContent({
+        form: form, pack: pack, tpl: tpl, prefix: '✍️ ', title: String(title || '').trim() || (pkKw(pack) + ' 초안'),
+        draftBody: body, body: body, badge: badge, badgeTone: tone, sources: (isStored ? (c.sources || []) : packSources(pack)), note: note || ''
+      });
+    };
+    var otherCard = function (body, title, badge, tone, sources) {
+      finalizeContent({ form: form, pack: pack, tpl: tpl, prefix: '', title: title, body: body, badge: badge, badgeTone: tone, sources: sources });
+    };
     if (!localStorage.getItem(LS.key)) {
-      var rb = ruleContent(pack);
+      var rb = ruleContent(pack, tpl);
       var useStored = isStored && form === 'blog';
-      var bodyR = useStored ? storedHtml : toCardBody({ variants: rb, generatedBy: '규칙엔진' }, form);
-      var vf = verifyLocal(bodyR, pack, form);
-      finish(bodyR, contentTitle(form, rb && rb[form], pack, t.title),
-        useStored ? (c.generatedBy === 'gemini' ? 'Gemini' : '규칙엔진') : '규칙엔진', useStored ? 'info' : 'gold', vf,
-        (useStored ? (c.sources || []) : packSources(pack)));
-      if (!useStored) toast('Gemini 키가 없어 축적·재수집 실측으로 초안을 만들었습니다.');
+      if (form === 'blog') {
+        var bt = useStored ? ((c.variants.blog || {}).title || '') : rb.blog.title;
+        var bb = useStored ? toCardBody({ variants: { blog: c.variants.blog }, generatedBy: c.generatedBy || 'gemini' }, 'blog') : rb.blog.body;
+        blogCard(bt, bb, useStored ? (c.generatedBy === 'gemini' ? 'Gemini' : '규칙엔진') : '규칙엔진', useStored ? 'info' : 'gold',
+          useStored ? '' : 'Gemini 키가 없어 실측으로 「' + tpl.label + '」 양식 초안을 만들었습니다.');
+      } else {
+        otherCard(toCardBody({ variants: rb, generatedBy: '규칙엔진' }, form), contentTitle(form, rb && rb[form], pack, t.title), '규칙엔진', 'gold', packSources(pack));
+        toast('Gemini 키가 없어 축적·재수집 실측으로 초안을 만들었습니다.');
+      }
       return;
     }
     var prompt = contentPrompt(pack, form, t.keyword || pack.keyword);
     gemini(prompt).then(function (j) {
       var v2 = normalizeVariants(j);
-      var body2 = toCardBody({ variants: v2, generatedBy: 'gemini' }, form);
-      var vf2 = verifyLocal(body2, pack, form);
-      finish(body2, contentTitle(form, v2[form], pack, t.title), 'Gemini', 'info', vf2, packSources(pack));
+      if (form === 'blog') {
+        var bt = (v2.blog && v2.blog.title) || '';
+        blogCard(bt, toCardBody({ variants: v2, generatedBy: 'gemini' }, 'blog'), 'Gemini', 'info', '');
+      } else {
+        otherCard(toCardBody({ variants: v2, generatedBy: 'gemini' }, form), contentTitle(form, v2[form], pack, t.title), 'Gemini', 'info', packSources(pack));
+      }
     }).catch(function (e) {
-      var rb2 = ruleContent(pack);
-      var body3 = toCardBody({ variants: rb2, generatedBy: '규칙엔진' }, form);
-      var vf3 = verifyLocal(body3, pack, form);
-      finish(body3, contentTitle(form, rb2 && rb2[form], pack, t.title), '규칙엔진', 'gold', vf3, packSources(pack));
-      toast('Gemini 실패(' + shortErr(e) + ') — 축적 실측으로 대체했습니다.');
+      var rb2 = ruleContent(pack, tpl);
+      if (form === 'blog') {
+        blogCard(rb2.blog.title, rb2.blog.body, '규칙엔진', 'gold', 'Gemini 실패(' + shortErr(e) + ') — 실측 「' + tpl.label + '」 양식으로 대체했습니다.');
+      } else {
+        otherCard(toCardBody({ variants: rb2, generatedBy: '규칙엔진' }, form), contentTitle(form, rb2 && rb2[form], pack, t.title), '규칙엔진', 'gold', packSources(pack));
+        toast('Gemini 실패(' + shortErr(e) + ') — 축적 실측으로 대체했습니다.');
+      }
     });
   }
 
@@ -1113,18 +1294,22 @@
     return top + '\n\n' + body;
   }
 
-  /* 규칙 엔진(브라우저) — 키가 없어도 초안 4형태가 나온다 */
-  function ruleContent(pack) {
+  /* 규칙 엔진(브라우저) — 키가 없어도 초안 4형태가 나온다. 블로그는 분야별 양식으로 조립한다 */
+  function ruleContent(pack, tpl) {
+    tpl = tpl || tplByKey(tplAuto(pack));
     var news = pack.news || [], blogs = pack.blogs || [], kw = pack.keyword || '';
     var nL = news.map(function (x, i) { return '- ' + x.title + ' — ' + (x.publisher || '') + ' · ' + (x.publishedDate || '발행일 미상') + ' [S' + (i + 1) + ']'; }).join('\n');
     var bL = blogs.map(function (x, i) { return '- ' + x.title + ' — ' + (x.blogger || x.publisher || '') + ' · ' + (x.publishedDate || '작성일 미상') + ' [S' + (i + 1 + news.length) + ']'; }).join('\n');
     var ds = new Date(); var today = (ds.getMonth() + 1) + '/' + pad2(ds.getDate());
-    var body = '## 결론부터 — 「' + kw + '」 오늘 볼 것\n' + today + ' 기준 뉴스 ' + news.length + '건과 블로그 ' + blogs.length + '건을 모았습니다. 핵심은 "' + (pack.candidate.title || kw) + '"입니다. [S1]\n' +
+    var body = '## 결론부터 — 「' + kw + '」 ' + today + ' 기준으로 볼 것\n' + today + ' 기준 뉴스 ' + news.length + '건과 블로그 ' + blogs.length + '건을 모았습니다. 핵심은 "' + (pack.candidate.title || kw) + '"입니다. [S1]\n' +
       '왜 지금인가 — 최근 7일 안에 나온 자료가 ' + news.concat(blogs).filter(function (x) { return x.ageDays != null && x.ageDays <= 7; }).length + '건이라, 지난주와 달라진 부분만 비교하면 됩니다. [S1]\n\n' +
       '## 뉴스에서 확인된 것\n' + nL + '\n\n## 블로그에서 확인된 것\n' + bL + '\n\n' +
       '## 숫자로 보는 오늘\n' + ((pack.numbers || []).length ? pack.numbers.slice(0, 6).map(function (n) { return '- ' + n.value + ' — ' + n.source + ' (' + n.date + ')'; }).join('\n') : '- 자료에 숫자가 적혀 있지 않습니다.') +
       '\n\n| 구분 | 값 | 비고 |\n| --- | --- | --- |\n| 뉴스 | ' + news.length + '건 | 재수집 |\n| 블로그 | ' + blogs.length + '건 | 재수집 |\n| 중복 제외 | ' + (pack.counts.skipped || 0) + '건 | 7일 기록 |\n\n' +
       '## 그래서 무엇을 할까\n1) 원문 1~2개만 골라 직접 읽어 보세요 — 제목과 내용이 다를 수 있습니다. [S1]\n2) 숫자는 기준일과 함께 확인하세요. [S2]\n3) 7일 안에 다룬 주제는 다시 쓰지 않았습니다.\n';
+    /* 분야별 양식 초안 — 템플릿 칸을 그대로 채운다(없는 수치는 [확인 필요]) */
+    var blogBody = introPara(pack, tpl) + '\n\n' + tpl.blocks.map(function (b) { return blkMake(b.make, pack, tpl); }).filter(Boolean).join('\n\n');
+    blogBody = blogBody + '\n\n' + blkSources(pack) + '\n\n> 기준일 ' + todayStr() + ' · 자료에 없는 수치는 쓰지 않았습니다.';
     var scenes = [
       { t: '0-8초', sub: kw + ' · ' + today, narr: '오늘 뉴스룸이 ' + kw + '로 모은 자료입니다.' },
       { t: '8-16초', sub: '뉴스 ' + news.length + '건', narr: '뉴스 ' + news.length + '건을 먼저 봤습니다.' },
@@ -1139,7 +1324,7 @@
       { name: '순서 맞추기', play: '뉴스 제목 4개를 최신순으로 배열합니다.', learn: '시간 순서·읽기', level: '초등', howToAdd: '언어유치원 읽기 탭에 코너 추가' }
     ];
     return {
-      blog: { title: '「' + kw + '」 오늘의 실측 ' + (news.length + blogs.length) + '건', body: body },
+      blog: { title: fixTitle(tpl, '', kw, today), body: blogBody },
       shorts: { title: kw + ' · 오늘의 뉴스룸', durationSec: 48, scenes: scenes },
       plan: { title: '「' + kw + '」 학습 미니게임 3종', body: today + ' 기준 실측 자료(뉴스 ' + news.length + '건·블로그 ' + blogs.length + '건)를 아이들 학습 앱에 붙일 미니게임으로 바꿨습니다. [S1]', games: games },
       sum: { title: '「' + kw + '」 한눈에', bullets: [today + ' 기준 뉴스 ' + news.length + '건·블로그 ' + blogs.length + '건을 모았습니다. [S1]', '최근 7일 자료가 중심이라 지난주와 달라진 점만 비교하면 됩니다. [S1]', '숫자는 원문에 적힌 값만 옮겼습니다 — 기준일과 함께 보세요. [S2]'] }
@@ -1162,9 +1347,15 @@
   }
 
   function contentPrompt(pack, form, keyword) {
-    var mode = { blog: '블로그 초안 1200~2200자, 소제목 3개 이상(질문형), 표 1개', shorts: '쇼츠 대본 6컷(자막+나레이션, 45~70초)', plan: '아이들(초등 8세·유아 6세) 학습 앱 미니게임 기획안 3개', sum: '핵심 요약 3줄(첫 줄에 기준일을 넣는다)' }[form];
+    var tpl = tplCur(pack);
+    var mode = { blog: '분야별 블로그 초안 (' + tpl.label + ')', shorts: '쇼츠 대본 6컷(자막+나레이션, 45~70초)', plan: '아이들(초등 8세·유아 6세) 학습 앱 미니게임 기획안 3개', sum: '핵심 요약 3줄(첫 줄에 기준일을 넣는다)' }[form];
+    var modeSpec = form === 'blog'
+      ? '1,200~2,400자, 소제목(##) 3개 이상(하나는 질문형), 표 1개 이상, 첫 3줄 안에 결론+이유."' + tpl.label + '" 양식 순서: ' + tpl.short +
+        ' — 칸마다 소제목을 달고, 확인되지 않은 값은 [확인 필요]로 적는다.'
+      : '요청한 형태 그대로.';
     return '너는 폭스 뉴스룸 미디어 기획팀 기자(폭스기자)다. 아래 실측 자료만 근거로 ' + mode + '을 써라.\n' +
       '규칙: ① 모든 사실 뒤 [S1] 출처 번호 ② 자료에 없는 수치·사건 금지 ③ 단정·매수권유 금지, 부드러운 권고형 ④ 초보자 눈높이·결론 먼저·이유 1줄 ⑤ 한국어, 과장 금지.\n' +
+      '형식: ' + modeSpec + '\n' +
       manualBlock('content') +
       '\n주제: ' + (state.topic && state.topic.title ? state.topic.title : pack.candidate.title) + '\n키워드: ' + keyword + '\n\n[자료]\n' + srcBlock(pack.news.concat(pack.blogs)) +
       '\n\nJSON만 출력: {"title":"","body":"","scenes":[{"t":"","sub":"","narr":""}],"durationSec":0,"games":[{"name":"","play":"","learn":"","level":"","howToAdd":""}],"bullets":["","",""],' +
@@ -1222,6 +1413,527 @@
       summary: (checks.length - failed.length) + '/' + checks.length + ' 통과' + (failed.length ? ' · 확인: ' + failed.map(function (c) { return c.id; }).join(', ') : ''),
       at: new Date().toISOString()
     };
+  }
+
+  /* ══════════════════════ 🔍 품질검증팀 100점 자가진단 ══════════════════════
+     스튜디오 v2 자가진단(제목 후킹·첫 3줄 결론·소제목·표·금지어·분량)과
+     매뉴얼 L01~L07을 한 장의 100점 표로 채점한다. 항목마다 어느 L규칙을 보는지 붙였다. */
+  var DIAG_LINE = 85;   /* 85점 미만이거나 L규칙 위반이면 1회 자동 보완 */
+  var DIAG_BASIS = [
+    { id: 'T1', label: '제목 후킹력', max: 12, l: '', how: '30자 이하 4 · 숫자 3 · 질문·대비 3 · 키워드 앞배치 2' },
+    { id: 'T2', label: '첫 3줄 결론·이유', max: 14, l: 'L07', how: '결론 6 + 이유 5 + 기준일 3 (첫 3줄 안)' },
+    { id: 'T3', label: '소제목 구조', max: 13, l: 'L07', how: '소제목 3개↑ 6/2개 3 · 질문형 3 · 목록 3줄↑ 4' },
+    { id: 'T4', label: '비교표·근거 수치', max: 15, l: 'L01·L03', how: '표 5 · 수치 원문 대조 5 · [S] 출처 3회↑ 5' },
+    { id: 'T5', label: 'AI 투·금지어 배제', max: 14, l: 'L04', how: '금지어 0건 8 · 반복어 없음 3 · AI 상투어 없음 3' },
+    { id: 'T6', label: '분량 적정성', max: 11, l: 'L05', how: '1,200~2,400자 만점 · 600자 미만 1점' },
+    { id: 'T7', label: '기준일·키워드 배치', max: 10, l: 'L02', how: '기준일 6 · 첫 200자에 키워드 4' },
+    { id: 'T8', label: '분야 양식 준수', max: 11, l: 'L06', how: '분야 양식 칸 8 · 7일 내 중복 인용 없음 3' }
+  ];
+  var AI_TONE = ['결론적으로', '다양한 측면', '주목할 만합니다', '라고 할 수 있습니다', '시사하는 바가 큽니다',
+    '살펴보겠습니다', '알아보겠습니다', '라고 볼 수 있겠습니다', '매우 중요한 것은', '이처럼 '];
+  var BAN_SOFT = [
+    ['최고', '내 기준 1위'], ['최상', '상위권'], ['최강', '강한'], ['완벽', '빠짐없이'], ['유일', '거의 유일'],
+    ['100%', '대부분'], ['무조건', '대체로'], ['절대', '쉽게'], ['대박', '큰 폭'], ['역대급', '이례적'], ['파격', '큰 폭'],
+    ['전국 1위', '상위권'], ['특효', '도움'], ['만능', '두루 쓰는'], ['부작용 없음', '부작용은 확인되지 않음'],
+    ['충격', '눈에 띄는'], ['경악', '놀라운'], ['소름', '인상적인'], ['결국 터졌다', '결국 드러났다'],
+    ['수익 보장', '수익은 보장되지 않음'], ['원금 보장', '원금은 보장되지 않음']
+  ];
+  var RISK_STRONG = ['무조건', '반드시 오른', '100%', '풀매수', '수익 보장', '원금 보장', '리딩방'];
+  function krLen(s) { return Array.from(String(s == null ? '' : s).replace(/\s/g, '')).length; }
+  /* 이모지·장식만 걷어내고 대괄호 머리말([생생경제] 같은 언론사 표기)은 남긴다 */
+  function cleanTitle(t) { return String(t == null ? '' : t).replace(/^[\u2000-\u2BFF\uD800-\uDFFF\s]+/, '').trim(); }
+  function short(s, n) { s = String(s || ''); return Array.from(s).length > n ? Array.from(s).slice(0, n).join('') + '…' : s; }
+  function pkKw(pack) { return String((pack && pack.keyword) || ((pack.candidate || {}).keyword) || ''); }
+  function pkSrc(pack) { return ((pack || {}).news || []).concat((pack || {}).blogs || []); }
+  function todayMMDD() { var d = new Date(); return (d.getMonth() + 1) + '/' + pad2(d.getDate()); }
+
+  function diagPlain(body) {
+    return String(body || '')
+      .replace(/^>\s.*$/gm, ' ')
+      .replace(/^\s*\|.*$/gm, ' ')
+      .replace(/^#{1,6}\s+/gm, ' ')
+      .replace(/`[^`]*`/g, ' ')
+      .replace(/[*_>`#]/g, ' ')
+      .replace(/\[S\d+\]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function diagHeads(body) {
+    return (String(body || '').match(/^#{2,4}\s+.*$/gm) || []).map(function (s) { return s.replace(/^#{2,4}\s+/, '').trim(); });
+  }
+  function diagTables(body) { return (String(body || '').match(/^\s*\|[^\n]*\|[^\n]*$/gm) || []).length; }
+  function diagBullets(body) { return (String(body || '').match(/^\s*([-*]|\d+[.)])\s+/gm) || []).length; }
+  function diagFirst(body, n) {
+    return String(body || '').split(/\n+/).map(function (x) { return x.trim(); })
+      .filter(function (x) { return x && x.charAt(0) !== '>' && x.charAt(0) !== '|' && !/^#\s/.test(x); })
+      .slice(0, n || 3);
+  }
+  function banHits(body) {
+    var out = [];
+    /* 출처 인용줄(원문 제목)은 작성자가 쓴 문장이 아니므로 금지어 검사에서 뺀다 */
+    var text = String(body || '').split('\n').filter(function (ln) { return !/^\s*[-*]\s*\[S\d+\]/.test(ln) && !/^\s*↳/.test(ln); }).join('\n');
+    RISK_STRONG.concat(BAN_SOFT.map(function (x) { return x[0]; })).forEach(function (w) {
+      if (out.indexOf(w) >= 0) return;
+      var i = text.indexOf(w);
+      if (i < 0) return;
+      var a = Math.max(text.lastIndexOf('.', i), text.lastIndexOf('\n', i)) + 1;
+      var b = text.indexOf('.', i + w.length);
+      var sent = text.slice(a, b > 0 ? b : text.length);
+      var neg = ['없', '않', '금지', '말고', '마세요', '아니다', '보장되지'].some(function (k) { return sent.indexOf(k) >= 0; });
+      if (!((w === '무조건' || w === '100%' || /보장/.test(w)) && neg)) out.push(w);
+    });
+    return out;
+  }
+  function repeatHits(plain) {
+    var freq = {}, stop = { '그리고': 1, '하지만': 1, '그래서': 1, '때문에': 1, '합니다': 1, '있습니다': 1, '없습니다': 1, '정리': 1, '경우': 1, '정도': 1, '위해': 1, '대한': 1, '이번': 1, '오늘': 1, '기준': 1, '자료': 1 };
+    String(plain).replace(/[^가-힣A-Za-z0-9]/g, ' ').split(/\s+/).forEach(function (w) {
+      if (w.length >= 2 && !stop[w]) freq[w] = (freq[w] || 0) + 1;
+    });
+    var limit = Math.max(12, Math.round(krLen(plain) / 90));
+    return Object.keys(freq).filter(function (w) { return freq[w] >= limit; });
+  }
+  function dateIn(s) { return /(\d{4}-\d{2}-\d{2}|\d{1,2}\s*\/\s*\d{1,2}|\d{4}년\s*\d{1,2}월|\d{1,2}월\s*\d{1,2}일)/.test(String(s || '')); }
+
+  /* 100점 채점 — 항목마다 L규칙 연결 */
+  function diagBlog(title, body, pack, tpl) {
+    tpl = tpl || tplByKey(tplAuto(pack));
+    pack = pack || { news: [], blogs: [], counts: {} };
+    var T = cleanTitle(title);
+    var kw = pkKw(pack);
+    var bodyS = String(body || '');
+    var heads = diagHeads(bodyS), headsTxt = heads.join(' ');
+    var first3 = diagFirst(bodyS, 3).join(' ');
+    var plain = diagPlain(bodyS), len = krLen(plain);
+    var tables = diagTables(bodyS), bullets = diagBullets(bodyS);
+    var refs = (bodyS.match(/S\d+/g) || []).length;
+    var srcText = pkSrc(pack).map(function (x) { return (x.title || '') + ' ' + (x.summary || ''); }).join(' ');
+    var cleanNums = bodyS.replace(/\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}|\d{1,2}:\d{2}/g, ' ')
+      .replace(/\d{4}년\s*\d{1,2}월\s*\d{1,2}일|\d{1,2}월\s*\d{1,2}일/g, ' ')
+      .replace(/\d+\s*-\s*\d+\s*초/g, ' ').replace(/S\d+/g, ' ');
+    var numList = (cleanNums.match(/\d[\d,.]*/g) || []).filter(function (n) { return n.replace(/\D/g, '').length >= 2; });
+    var unbacked = numList.filter(function (n) { return srcText.indexOf(n) < 0; });
+    var lv = verifyLocal(bodyS, pack, 'blog');
+    var lById = {};
+    (lv.checks || []).forEach(function (c) { lById[c.id] = c; });
+    var lOk = function (id) { return !!(lById[id] && lById[id].ok); };
+    var items = [];
+
+    /* ① 제목 후킹력 (12) — 스튜디오 ② CTR */
+    var tl = krLen(T), s1 = 0, n1 = [];
+    if (tl > 0 && tl <= 30) s1 += 4; else if (tl > 0 && tl <= 34) s1 += 2;
+    var hasNum = /\d/.test(T);
+    var hasHook = /[?？]/.test(T) || /(까|나요|가요|죠)\s*$/.test(T) || /(vs\.?|VS|대신|반대로|차이|비교|아니라|왜|이유|방법|추천|가격|스펙|체크|정리|후기|장단점|달라질)/.test(T);
+    if (hasNum) s1 += 3;
+    if (hasHook) s1 += 3;
+    var kwPos = kw ? T.indexOf(kw) : -1;
+    if (kwPos >= 0 && kwPos <= 15) s1 += 2;
+    n1.push('길이 ' + tl + '자' + (tl > 30 ? '(30자 초과)' : ''), hasNum ? '숫자 O' : '숫자 X', hasHook ? '질문·대비 O' : '질문·대비 X', (kwPos >= 0 && kwPos <= 15) ? '키워드 앞배치 O' : '키워드 앞배치 X');
+    items.push({ id: 'T1', label: '제목 후킹력', max: 12, got: s1, note: n1.join(' · '), l: '' });
+
+    /* ② 첫 3줄 결론·이유 (14) */
+    var s2 = 0, n2 = [];
+    if (/결론|핵심|요약|한 줄|정리하면|답은|먼저 말하면/.test(first3)) s2 += 6;
+    if (/왜|이유|때문|배경|원인|근거/.test(first3)) s2 += 5;
+    if (dateIn(first3)) s2 += 3;
+    n2.push(/결론|핵심|요약|한 줄|정리하면|답은/.test(first3) ? '결론 O' : '결론 X', /왜|이유|때문|배경|원인|근거/.test(first3) ? '이유 O' : '이유 X', dateIn(first3) ? '기준일 O' : '기준일 X');
+    items.push({ id: 'T2', label: '첫 3줄 결론·이유', max: 14, got: s2, note: n2.join(' · '), l: 'L07' });
+
+    /* ③ 소제목 구조 (13) */
+    var s3 = 0, n3 = [];
+    s3 += heads.length >= 3 ? 6 : (heads.length === 2 ? 3 : (heads.length === 1 ? 1 : 0));
+    var qHead = heads.some(function (h) { return /[?？]/.test(h) || /(까|나요|가요|죠|왜|어떻게|무엇|얼마|어디|언제)/.test(h); });
+    if (qHead) s3 += 3;
+    if (bullets >= 3) s3 += 4; else if (bullets >= 1) s3 += 2;
+    n3.push('소제목 ' + heads.length + '개' + (qHead ? ' · 질문형 O' : ' · 질문형 X'), '목록 ' + bullets + '줄');
+    items.push({ id: 'T3', label: '소제목 구조', max: 13, got: s3, note: n3.join(' · '), l: 'L07' });
+
+    /* ④ 비교표·근거 수치 (15) — L01·L03 (표가 양식에 없는 분야는 근거 수치로 대신 센다) */
+    var s4 = 0, n4 = [];
+    var needTable = tpl.blocks.some(function (b) { return b.table; });
+    if (needTable) s4 += (tables >= 1 ? 5 : 0);
+    else s4 += (numList.length >= 2 || refs >= 3 ? 5 : 2);
+    if (lOk('L03')) s4 += 5; else if (unbacked.length <= 4) s4 += 2;
+    if (refs >= 3) s4 += 5; else if (refs >= 1) s4 += 3;
+    n4.push(needTable ? ('표 ' + (tables ? 'O' : 'X')) : '표 생략 양식(근거 수치로 갈음)', '수치 ' + (unbacked.length ? '자료 밖 ' + unbacked.slice(0, 3).join(',') : '원문 대조 O'), '출처 [S] ' + refs + '회');
+    items.push({ id: 'T4', label: '비교표·근거 수치', max: 15, got: s4, note: n4.join(' · '), l: 'L01·L03' });
+
+    /* ⑤ AI 투·금지어 배제 (14) — L04 */
+    var hits = banHits(bodyS), reps = repeatHits(diagPlain(String(bodyS).replace(/##\s*원문에서 확인한 것[\s\S]*$/, ' ')));
+    var aiHits = AI_TONE.filter(function (w) { return bodyS.indexOf(w) >= 0; });
+    var s5 = hits.length === 0 ? 8 : (hits.length === 1 ? 4 : 0);
+    if (!reps.length) s5 += 3;
+    s5 += aiHits.length === 0 ? 3 : (aiHits.length === 1 ? 1 : 0);
+    var n5 = [];
+    n5.push(hits.length ? '금지어: ' + hits.join(', ') : '금지어 0건', reps.length ? '반복어: ' + reps.slice(0, 3).join(', ') : '반복어 없음', aiHits.length ? 'AI 상투어: ' + aiHits.slice(0, 2).join(', ') : 'AI 상투어 없음');
+    items.push({ id: 'T5', label: 'AI 투·금지어 배제', max: 14, got: s5, note: n5.join(' · '), l: 'L04' });
+
+    /* ⑥ 분량 적정성 (11) — L05 */
+    var s6;
+    if (len >= 1200 && len <= 2400) s6 = 11; else if (len >= 1000 && len < 1200) s6 = 8; else if (len > 2400 && len <= 2800) s6 = 8;
+    else if (len >= 800 && len < 1000) s6 = 5; else if (len >= 600 && len < 800) s6 = 3; else s6 = 1;
+    items.push({ id: 'T6', label: '분량 적정성', max: 11, got: s6, note: len + '자 (목표 1,200~2,400자)', l: 'L05' });
+
+    /* ⑦ 기준일·키워드 배치 (10) — L02 */
+    var s7 = 0, n7 = [];
+    var hasDate = dateIn(bodyS);
+    if (hasDate) s7 += 6;
+    var kwFront = !!kw && plain.slice(0, 200).indexOf(kw) >= 0;
+    if (kwFront) s7 += 4;
+    n7.push(hasDate ? '기준일 O' : '기준일 X', kwFront ? '첫 200자에 키워드 O' : '첫 200자에 키워드 X');
+    items.push({ id: 'T7', label: '기준일·키워드 배치', max: 10, got: s7, note: n7.join(' · '), l: 'L02' });
+
+    /* ⑧ 분야 양식 준수 + 7일 중복 (11) — L06 */
+    var matched = tpl.blocks.filter(function (b) {
+      var hay = b.first ? (first3 + ' ' + headsTxt) : headsTxt;
+      var ok = b.re.test(hay);
+      if (ok && b.table && tables < 1) ok = false;
+      return ok;
+    });
+    var s8 = Math.round(matched.length / tpl.blocks.length * 8);
+    var dupCited = pkSrc(pack).filter(function (x) { return x.dup && plain.indexOf(String(x.title || '').slice(0, 16)) >= 0; }).length;
+    if (!dupCited) s8 += 3;
+    var missing = tpl.blocks.filter(function (b) { return matched.indexOf(b) < 0; }).map(function (b) { return b.label; });
+    items.push({ id: 'T8', label: '분야 양식 준수', max: 11, got: s8, note: tpl.label + ' — ' + (missing.length ? '빠진 칸: ' + missing.join(', ') : '칸 모두 있음') + (dupCited ? ' · 7일 내 중복 인용' : ''), l: 'L06' });
+
+    var total = items.reduce(function (a, x) { return a + x.got; }, 0);
+    var lFails = (lv.checks || []).filter(function (c) { return !c.ok; });
+    return {
+      total: total, items: items, lFails: lFails.map(function (c) { return c.id; }),
+      lChecks: lv.checks || [], len: len, kw: kw, tpl: tpl.key, tplLabel: tpl.label,
+      title: T, need: (total < DIAG_LINE || lFails.length > 0), at: new Date().toISOString()
+    };
+  }
+  function diagIssues(d) {
+    var out = [];
+    (d.items || []).forEach(function (p) {
+      if (p.got < p.max) out.push(p.label + ' ' + p.got + '/' + p.max + ' — ' + p.note);
+    });
+    (d.lFails || []).forEach(function (id) {
+      var c = (d.lChecks || []).filter(function (x) { return x.id === id; })[0];
+      if (c) out.push(id + ' ' + c.label + ' — ' + (c.detail || ''));
+    });
+    return out.slice(0, 12);
+  }
+
+  /* ── 규칙 기반 보완기 — 소제목·결론·금지어·표·출처를 보강한다 ── */
+  function sanitizeDraft(body, fixes) {
+    var t = String(body || '');
+    /* 긴 활용형을 먼저 바꿔 «대체로적인» 같은 어색한 치환을 막는다 */
+    var PAIRS = [
+      ['무조건적인', '일률적인'], ['무조건적', '일률적'], ['무조건', '대체로'],
+      ['완벽한', '빠짐없는'], ['완벽하게', '빠짐없이'], ['완벽', '빠짐없이'],
+      ['최고의', '손꼽히는'], ['최고', '내 기준 1위'], ['최상의', '상위권의'], ['최상', '상위권'],
+      ['절대적인', '강한'], ['절대적', '강한'], ['절대', '쉽게'],
+      ['유일한', '거의 유일한'], ['유일', '거의 유일'], ['100%', '대부분'],
+      ['대박', '큰 폭'], ['역대급', '이례적'], ['파격', '큰 폭'], ['전국 1위', '상위권'],
+      ['특효', '도움'], ['만능', '두루 쓰는'], ['부작용 없음', '부작용은 확인되지 않음'],
+      ['충격', '눈에 띄는'], ['경악', '놀라운'], ['소름', '인상적인'], ['결국 터졌다', '결국 드러났다'],
+      ['수익 보장', '수익은 보장되지 않음'], ['원금 보장', '원금은 보장되지 않음']
+    ];
+    PAIRS.forEach(function (p) {
+      if (t.indexOf(p[0]) >= 0) {
+        var before = t;
+        t = t.split(p[0]).join(p[1]);
+        if (before !== t) fixes.push('금지어 「' + p[0] + '」 → 「' + p[1] + '」');
+      }
+    });
+    [['결론적으로, ', ''], ['결론적으로 ', ''], ['살펴보겠습니다', '살펴봅니다'], ['알아보겠습니다', '확인합니다'],
+      ['라고 할 수 있습니다', '입니다'], ['라고 볼 수 있겠습니다', '입니다'], ['시사하는 바가 큽니다', '영향이 큽니다'],
+      ['주목할 만합니다', '눈여겨볼 만합니다'], ['다양한 측면에서 ', '여러 면에서 '], ['매우 중요한 것은 ', '중요한 것은 ']].forEach(function (p) {
+        if (t.indexOf(p[0]) >= 0) { var b0 = t; t = t.split(p[0]).join(p[1]); if (b0 !== t) fixes.push('AI 상투어 「' + p[0].trim() + '」 정리'); }
+      });
+    t = t.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    return t;
+  }
+  /* 받침에 맞는 조사 — '투자 원칙를' 같은 어색한 문장을 줄인다 */
+  function josa(w, withB, noB) {
+    var s = String(w || ''); if (!s) return noB;
+    var c = s.charCodeAt(s.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return noB;
+    return ((c - 0xAC00) % 28) ? withB : noB;
+  }
+  function mdTable(rows) {
+    if (!rows || rows.length < 2) return '';
+    var out = ['| ' + rows[0].join(' | ') + ' |', '| ' + rows[0].map(function () { return '---'; }).join(' | ') + ' |'];
+    rows.slice(1).forEach(function (r) { out.push('| ' + r.join(' | ') + ' |'); });
+    return out.join('\n');
+  }
+  function blkCountTable(pack, tpl) {
+    var c = pack.counts || {}, nums = (pack.numbers || []).slice(0, 4);
+    var head = tpl.key === 'deal' ? ['상품', '가격', '핵심 스펙'] : (tpl.key === 'life' ? ['항목', '일정·비용', '기준'] : ['항목', '값', '기준']);
+    var rows = [head];
+    if (tpl.key === 'deal') {
+      pkSrc(pack).slice(0, 3).forEach(function (x) { rows.push([short(x.title, 18), '확인 필요', x.publisher || x.blogger || '원문']); });
+    } else if (tpl.key === 'life') {
+      rows.push(['일정', '확인 필요', '원문 공지']);
+      rows.push(['비용', '확인 필요', '원문 공지']);
+      rows.push(['예약', '확인 필요', '원문 공지']);
+    } else {
+      rows.push(['뉴스', (pack.news || []).length + '건', '재수집']);
+      rows.push(['블로그', (pack.blogs || []).length + '건', '재수집']);
+      rows.push(['7일 중복 제외', (c.skipped || 0) + '건', '기록']);
+    }
+    nums.forEach(function (n) { rows.push([short(n.source || '원문', 14), String(n.value || ''), n.date || '']); });
+    return mdTable(rows);
+  }
+  function blkSources(pack) {
+    var src = pkSrc(pack).slice(0, 10);
+    if (!src.length) return '';
+    return '## 원문에서 확인한 것\n' + src.map(function (x, i) {
+      var base = '- [S' + (i + 1) + '] ' + (x.title || '') + ' — ' + (x.publisher || x.blogger || '') + (x.publishedDate ? ' · ' + mmdd(x.publishedDate) : '');
+      var sum = String(x.summary || '').replace(/\s+/g, ' ').trim();
+      if (sum && sum.indexOf(String(x.title || '').slice(0, 12)) !== 0 && sum.length > 20) base += '\n  ↳ 확인 포인트: ' + short(sum, 90);
+      return base;
+    }).join('\n');
+  }
+  function introPara(pack, tpl) {
+    var kw = pkKw(pack), c = pack.candidate || {};
+    var recent = pkSrc(pack).filter(function (x) { return x.ageDays != null && x.ageDays <= 7; }).length;
+    return todayMMDD() + ' 기준 「' + kw + '」 뉴스 ' + (pack.news || []).length + '건·블로그 ' + (pack.blogs || []).length + '건을 모았습니다. 핵심은 "' + short(c.title || kw, 70) + '"입니다 — 왜 지금 볼까요? 최근 7일 자료 ' + recent + '건만 비교하면 달라진 점이 보입니다. [S1]';
+  }
+  function blkMake(kind, pack, tpl) {
+    var kw = pkKw(pack), c = pack.candidate || {}, src = pkSrc(pack);
+    var B = {
+      conclusion: function () {
+        var recent = src.filter(function (x) { return x.ageDays != null && x.ageDays <= 7; }).length;
+        return '## 결론부터 — 「' + kw + '」, ' + todayMMDD() + ' 기준으로 볼 것\n' +
+          todayMMDD() + ' 기준 뉴스 ' + (pack.news || []).length + '건·블로그 ' + (pack.blogs || []).length + '건을 모았습니다. 핵심은 "' + (c.title || kw) + '"입니다. [S1]\n' +
+          '왜 지금 보나 — 최근 7일 안에 나온 자료가 ' + recent + '건이라, 지난주와 달라진 부분만 비교하면 됩니다. [S1]';
+      },
+      why: function () {
+        return '## 왜? — 지금 이 주제인 이유\n' + src.slice(0, 3).map(function (x, i) {
+          return '- ' + short(x.title || '', 70) + ' — ' + (x.publisher || x.blogger || '') + (x.publishedDate ? ' · ' + mmdd(x.publishedDate) : '') + ' [S' + (i + 1) + ']';
+        }).join('\n');
+      },
+      table: function () { return '## 비교표로 보는 수치\n' + blkCountTable(pack, tpl); },
+      apply: function () {
+        return '## 계좌·생활 적용 3가지\n1) 통장·대출: 이번 주 금리·한도 공지를 한 번 확인하고 내 대출 금리와 비교해 적어 둡니다. [S1]\n' +
+          '2) 생활비: 다음 달 고정지출(통신·보험·구독)을 3줄로 적어 줄일 항목을 하나 고릅니다.\n' +
+          '3) 연금·청약: 공고의 기준일과 신청 기간을 캘린더에 넣어 마감을 놓치지 않습니다.';
+      },
+      book3: function () {
+        return '## 책 핵심 3줄 요약\n' + src.slice(0, 3).map(function (x, i) {
+          return (i + 1) + ') ' + short(x.title || '', 80) + (x.summary ? ' — ' + short(x.summary, 60) : '') + ' [S' + (i + 1) + ']';
+        }).join('\n');
+      },
+      bookMine: function () {
+        return '## 내 상황에 대입하면 왜 다를까?\n- 직장인·가계 입장에서 읽으면 "' + (c.title || kw) + '"가 지금 내 판단과 어떻게 연결되는지가 핵심입니다. [S1]\n- 이번 주 확인할 것: 원문에 나온 사례 중 내 계좌·생활과 겹치는 부분 한 가지.';
+      },
+      bookLine: function () {
+        return '## 밑줄 문장·적용법\n- 원문 표현: "' + short((src[0] || {}).title || kw, 60) + '" [S1]\n- 적용법 1: 오늘 결정할 일 하나에 이 기준을 대 봅니다.\n- 적용법 2: 판단이 애매하면 하루 묵혀 두고 다시 봅니다.';
+      },
+      bookWho: function () {
+        return '## 추천 대상\n- 이런 분께: ' + kw + josa(kw, '을', '를') + ' 처음 접하고 기본 순서를 잡고 싶은 분\n- 이런 분은: 단기 매매 신호만 원하는 분께는 맞지 않습니다.';
+      },
+      dealTable: function () { return '## 한눈에 비교표\n' + blkCountTable(pack, tpl); },
+      dealPros: function () {
+        return '## 실사용 관점 장단점 — 어디서 갈릴까?\n- 장점: 원문에서 확인된 조건(' + short((src[0] || {}).title || kw, 40) + ') 안에서 비교할 수 있습니다. [S1]\n- 아쉬운 점: 가격·재고는 시점에 따라 달라지므로 결제 전에 다시 확인해야 합니다.';
+      },
+      dealWho: function () {
+        return '## 이런 분께 추천 / 비추천\n- 추천: ' + kw + josa(kw, '을', '를') + ' 이미 쓰고 있어 교체 시점인 분\n- 비추천: 추가 비용(배송·설치)까지 따져야 하는 분은 총액을 먼저 확인하세요.';
+      },
+      revuFirst: function () {
+        return '## 첫인상·선정 이유\n- 선정 이유: 원문에서 "' + short((src[0] || {}).title || kw, 60) + '" 조건을 확인했습니다. [S1]\n- 첫인상: 사진·설명만으로 판단하지 않고 실제 사용 조건을 먼저 적었습니다.';
+      },
+      revuPoints: function () {
+        return '## 핵심 포인트 3가지 — 뭐가 달랐나?\n1) 무엇에 쓰는지 한 줄로 정리했습니다. [S1]\n2) 좋았던 점: 원문에 나온 사용 조건에서 확인된 부분만 적었습니다. [S1]\n3) 다시 살지: 값과 사용 빈도를 함께 봤을 때 판단이 갈립니다.';
+      },
+      revuSorry: function () {
+        return '## 솔직한 아쉬운 점·꿀팁\n- 아쉬운 점: 확인되지 않은 값은 [확인 필요]로 남겼습니다.\n- 꿀팁: 첫 사용 전에 설명서의 주의 문구를 한 번 읽어 두면 시행착오가 줄어듭니다.';
+      },
+      revuTotal: function () { return '## 한 줄 총평\n' + kw + josa(kw, '은', '는') + ' 조건을 확인하고 사면 만족도가 갈리는 편입니다 — 내 사용 목적과 맞는지 먼저 보세요.'; },
+      lifeTable: function () { return '## 핵심 일정·비용 체크리스트\n' + blkCountTable(pack, tpl); },
+      lifeRoute: function () {
+        return '## 동선·준비물은 어떻게 챙길까?\n1) 오전에 출발하면 대기 시간을 줄일 수 있습니다.\n2) 준비물: 신분증·예약 내역·현금 소액·여분 마스크.\n3) 이동 전에 원문 공지의 운영 시간을 한 번 더 확인하세요. [S1]';
+      },
+      lifeCare: function () {
+        return '## 주의할 점\n- 기간·대상·금액은 공고마다 다릅니다 — 신청 전 기준일을 확인하세요. [S1]\n- 현장 상황(날씨·휴무)에 따라 운영이 바뀔 수 있습니다.';
+      },
+      techChange: function () {
+        return '## 핵심 변화 1줄\n' + todayMMDD() + ' 기준으로 "' + short((src[0] || {}).title || kw, 60) + '"가 눈에 띄는 변화입니다. [S1]';
+      },
+      techIdea: function () {
+        return '## 아이·실생활에 어떻게 쓸까?\n- 초등: 오늘 배운 내용을 3문장으로 설명해 보게 합니다.\n- 유아: 같은 개념을 그림 카드로 짝지어 놀이로 바꿉니다.\n- 실생활: 반복 작업 하나를 이 도구로 바꿔 10분을 아껴 봅니다. [S1]';
+      },
+      techTip: function () {
+        return '## 바로 써먹을 팁\n1) 오늘 한 번만 써 보고 걸린 시간을 적습니다.\n2) 잘 된 점 1개·아쉬운 점 1개를 메모합니다.\n3) 내일 같은 상황에서 그 메모를 먼저 봅니다.';
+      }
+    };
+    return (B[kind] || function () { return ''; })();
+  }
+
+  function splitDraft(body) {
+    var lines = String(body || '').replace(/^>\s.*$/gm, '').split(/\r?\n/);
+    var lead = [], secs = [], cur = null;
+    lines.forEach(function (ln) {
+      var h = /^#{2,4}\s+(.*)$/.exec(ln.trim());
+      if (h) { cur = { head: h[1], lines: [] }; secs.push(cur); return; }
+      if (cur) cur.lines.push(ln); else if (!/^#\s+/.test(ln.trim())) lead.push(ln);
+    });
+    return {
+      lead: lead.join('\n').trim(),
+      secs: secs.map(function (s) { return { head: s.head, text: s.lines.join('\n').trim() }; })
+    };
+  }
+  function fixTitle(tpl, T, kw, today) {
+    if (krLen(T) <= 30 && /\d/.test(T) && (/[?？]/.test(T) || /(왜|비교|정리|추천|차이|체크|후기)/.test(T))) return T;
+    var k = kw || short(T.replace(/[\[\]『』“”]/g, ''), 12) || '오늘의 주제';
+    var cands = tpl.key === 'book' ? [k + ' 핵심 3줄 · 읽기 전 체크 3가지', '『' + k + '』 3줄 요약 — 내 상황에 맞을까?']
+      : tpl.key === 'deal' ? [k + ' 비교표 · 살까 말까 3가지', k + ' 가격·스펙, 지금 살 때일까?']
+      : tpl.key === 'revu' ? [k + ' 솔직 후기 — 좋은 점 3, 아쉬운 점 1', k + ' 써보고 남은 3가지']
+      : tpl.key === 'life' ? [k + ' 준비물·비용 체크 3가지 (' + today + ')', k + ', 지금 가도 될까? 준비 3가지']
+      : tpl.key === 'tech' ? [k + ' 핵심 변화 3가지 — 아이에게 어떻게 쓸까?', k + ' 바로 써먹는 팁 3가지']
+      : [k + ', 왜 지금일까? ' + today + ' 기준 3가지', k + ' 3가지 — ' + today + ' 기준 정리'];
+    var pick = cands.filter(function (x) { return krLen(x) <= 30; })[0] || cands[0];
+    return short(pick, 30);
+  }
+  function headFor(b, pack) {
+    var kw = pkKw(pack), today = todayMMDD();
+    var M = {
+      conclusion: '결론부터 — 「' + kw + '」 ' + today + ' 기준', why: '왜? — 지금 이 주제인 이유',
+      table: '비교표로 보는 수치', apply: '계좌·생활 적용 3가지',
+      book3: '책 핵심 3줄 요약', bookMine: '내 상황에 대입하면 왜 다를까?', bookLine: '밑줄 문장·적용법', bookWho: '추천 대상',
+      dealTable: '한눈에 비교표', dealPros: '실사용 관점 장단점 — 어디서 갈릴까?', dealWho: '이런 분께 추천 / 비추천',
+      revuFirst: '첫인상·선정 이유', revuPoints: '핵심 포인트 3가지 — 뭐가 달랐나?', revuSorry: '솔직한 아쉬운 점·꿀팁', revuTotal: '한 줄 총평',
+      lifeTable: '핵심 일정·비용 체크리스트', lifeRoute: '동선·준비물은 어떻게 챙길까?', lifeCare: '주의할 점',
+      techChange: '핵심 변화 1줄', techIdea: '아이·실생활에 어떻게 쓸까?', techTip: '바로 써먹을 팁'
+    };
+    return M[b.make] || b.label;
+  }
+  function rebuildDraft(title, body, pack, tpl) {
+    var fixes = [];
+    var clean = sanitizeDraft(body, fixes);
+    var sp = splitDraft(clean);
+    var used = {}, out = [];
+    tpl.blocks.forEach(function (b) {
+      var found = null;
+      for (var i = 0; i < sp.secs.length; i++) {
+        if (used[i]) continue;
+        var s = sp.secs[i];
+        var hay = s.head;
+        if (b.re.test(hay)) { found = { i: i, s: s }; break; }
+      }
+      if (found) {
+        used[found.i] = 1;
+        var txt = found.s.text;
+        if (b.table && txt.indexOf('|') < 0 && diagTables(txt) < 1) {
+          txt = (txt ? txt + '\n\n' : '') + blkCountTable(pack, tpl);
+          fixes.push('「' + b.label + '」 표 보강');
+        }
+        var headOut = found.s.head;
+        if (b.first) {
+          var H = headFor(b, pack);
+          if (H && headOut.indexOf(H) < 0) {
+            headOut = H + (/[?？]\s*$/.test(headOut) ? ' — ' + headOut.replace(/[?？]+\s*$/, '') + '?' : '');
+            fixes.push('「' + b.label + '」 소제목을 양식 이름으로 정리');
+          }
+        }
+        out.push('## ' + headOut + '\n' + txt);
+      } else {
+        var mk = blkMake(b.make, pack, tpl);
+        if (mk) { out.push(mk); fixes.push('「' + b.label + '」 칸 신설'); }
+      }
+    });
+    var keep = [];
+    sp.secs.forEach(function (s, i) {
+      if (!used[i] && s.text && s.head) keep.push('## ' + s.head + '\n' + s.text);
+    });
+    if (sp.lead) out.splice(1, 0, sp.lead);
+    var txtAll = out.concat(keep).join('\n\n');
+    var f3 = diagFirst(txtAll, 3).join(' ');
+    if (!/결론|핵심|요약|한 줄|정리하면|답은/.test(f3) || !/왜|이유|때문|배경|원인|근거/.test(f3) || !dateIn(f3)) {
+      txtAll = introPara(pack, tpl) + '\n\n' + txtAll;
+      fixes.push('첫 3줄에 결론·이유 보강');
+    }
+    if (!dateIn(txtAll)) { txtAll += '\n\n> 기준일 ' + todayStr() + ' · 자료에 없는 수치는 쓰지 않았습니다.'; fixes.push('기준일 표기 추가'); }
+    var refs = (txtAll.match(/S\d+/g) || []).length;
+    if (refs < 3 || krLen(diagPlain(txtAll)) < 1200) {
+      var blk = blkSources(pack);
+      if (blk) { txtAll += '\n\n' + blk; fixes.push('출처 목록·분량 보강'); }
+    }
+    var baseT = cleanTitle(title);
+    var newTitle = fixTitle(tpl, baseT, pkKw(pack), todayMMDD());
+    if (newTitle !== baseT) fixes.push('제목 후킹 보강');
+    return { title: newTitle, body: txtAll.trim(), fixes: fixes };
+  }
+
+  /* ── Gemini 보완 요청 — 감점 항목만 고치게 한다 ── */
+  function repairPrompt(title, body, diag, pack, tpl) {
+    return '너는 폭스 뉴스룸 품질검증팀 편집자다. 아래 초안을 ' + tpl.label + ' 분야 양식으로 다시 써서 85점 이상으로 만들어라.\n' +
+      '양식(순서 고정): ' + tpl.short + '\n' +
+      '반드시: ① 첫 3줄 안에 결론+이유 ② 소제목(##) 3개 이상, 하나는 질문형 ③ 비교표 1개 ④ [S1] 같은 출처 3회 이상 ⑤ 기준일 표기 ⑥ 금지어(무조건·100%·완벽·최고·충격 등) 0건 ⑦ 1,200~2,400자\n' +
+      '사실·수치는 초안과 [자료]에 있는 것만 쓴다. 없는 수치·사건을 만들지 말고, 확인되지 않은 값은 [확인 필요]로 적는다.\n' +
+      '감점 항목: ' + diagIssues(diag).join(' / ') + '\n\n' +
+      '[초안 제목] ' + title + '\n[초안]\n' + body + '\n\n[자료]\n' + srcBlock(pkSrc(pack).slice(0, 10)) +
+      '\n\nJSON만 출력: {"title":"30자 이내 후킹 제목","body":"마크다운 본문"}';
+  }
+  function repairOnce(title, body, diag, pack, tpl, cb) {
+    var local = function (by, err) {
+      var rb = rebuildDraft(title, body, pack, tpl);
+      cb(rb.title, rb.body, rb.fixes, by, err || '');
+    };
+    if (!localStorage.getItem(LS.key)) { local('규칙', ''); return; }
+    gemini(repairPrompt(title, body, diag, pack, tpl)).then(function (j) {
+      var t2 = String((j && j.title) || '').trim();
+      var b2 = String((j && j.body) || '').trim();
+      if (!b2 || krLen(diagPlain(b2)) < Math.max(300, krLen(diagPlain(body)) * 0.5)) throw new Error('보완 본문이 짧습니다');
+      cb(t2 || title, b2, ['AI가 감점 항목만 보완'], 'Gemini', '');
+    }).catch(function (e) { local('규칙', shortErr(e)); });
+  }
+
+  /* ── 초안 → 채점 → (필요 시) 1회 보완 → 카드 ── */
+  function finalizeContent(o) {
+    var pack = o.pack, tpl = o.tpl, form = o.form;
+    var done = function (title, body, score, draft, by, note) {
+      var verify = verifyLocal(body, pack, form);
+      if (score) {
+        verify.score = score.after || score.total;
+        verify.scoreBefore = score.before;
+        verify.scoreItems = score.items;
+      }
+      state.runBusy = false; state.runMsg = '';
+      state.lastRun.content = { form: form, cat: tpl.key };
+      var sub = FORMS[form].label + ' · «' + pkKw(pack) + '»' +
+        (form === 'blog' ? ' · ' + tpl.icon + ' ' + tpl.label : '') +
+        (score ? (score.tried ? ' · 🔍 ' + score.before + '→' + score.after + '점 (자동 보완 1회)' : ' · 🔍 ' + score.after + '점 (1차 통과)') : '');
+      mkCard({
+        dept: 'content',
+        title: (o.prefix || '') + title,
+        subtitle: sub,
+        body: body,
+        badge: o.badge, badgeTone: o.badgeTone,
+        verify: verify,
+        sources: o.sources,
+        score: score, draft: draft, tplKey: tpl.key,
+        note: note || ''
+      });
+      if (note) toast(note, 4200);
+    };
+    if (form !== 'blog' || !o.draftBody) { done(o.title, o.body, null, null, '', o.note || ''); return; }
+    var d0 = diagBlog(o.title, o.draftBody, pack, tpl);
+    if (!d0.need) {
+      done(o.title, o.draftBody, { before: d0.total, after: d0.total, items: d0.items, lFails: d0.lFails, tried: 0, by: '', fixes: [] }, null, '', '');
+      return;
+    }
+    state.runMsg = '품질검증팀: ' + d0.total + '점 — 감점 항목 보완 중… (1회)'; render();
+    repairOnce(o.title, o.draftBody, d0, pack, tpl, function (t1, b1, fixes, by, err) {
+      var d1 = diagBlog(t1, b1, pack, tpl);
+      var pick = d1.total >= d0.total ? { t: t1, b: b1, d: d1, fixes: fixes, by: by } : null;
+      if (!pick && by === 'Gemini') {
+        var rb = rebuildDraft(o.title, o.draftBody, pack, tpl);
+        var d2 = diagBlog(rb.title, rb.body, pack, tpl);
+        if (d2.total >= d0.total) pick = { t: rb.title, b: rb.body, d: d2, fixes: rb.fixes, by: '규칙' };
+      }
+      if (!pick) {
+        done(o.title, o.draftBody, { before: d0.total, after: d0.total, items: d0.items, lFails: d0.lFails, tried: 1, by: by, fixes: [], failed: true }, null, '',
+          '보완본이 점수를 올리지 못해 초안을 그대로 두었습니다.');
+        return;
+      }
+      var note = pick.d.total >= DIAG_LINE ? '🔍 ' + d0.total + '점 → ' + pick.d.total + '점 — 수정본을 기본으로 올렸습니다.' : '🔍 ' + d0.total + '점 → ' + pick.d.total + '점 — 남은 항목은 직접 손봐 주세요.';
+      if (err) note += ' (AI 실패: ' + err + ' — 규칙 보완)';
+      done(pick.t, pick.b, {
+        before: d0.total, after: pick.d.total, items: pick.d.items, lFails: pick.d.lFails, tried: 1, by: pick.by, fixes: pick.fixes || []
+      }, { title: o.title, body: o.draftBody, total: d0.total, items: d0.items }, pick.by, note);
+    });
   }
 
   /* ────────────────────────── 결재함 ────────────────────────── */
@@ -1424,7 +2136,7 @@
     if (card.status === '대기') { card.status = '보관'; saveCards(); }
     var w = window.open('./preview-content-v2.html?handoff=1', '_blank');
     if (!w) { toast('팝업이 막혔습니다 — 새 탭에서 스튜디오를 열어 주세요.'); return; }
-    toast('스튜디오 v2로 보냈습니다 — 제목·본문·카테고리가 채워집니다.');
+    toast(card.score ? ('스튜디오 v2로 최종 수정본(' + card.score.after + '점)을 보냈습니다 — 제목·본문·카테고리가 채워집니다.') : '스튜디오 v2로 보냈습니다 — 제목·본문·카테고리가 채워집니다.');
     render();
   }
 
@@ -1473,8 +2185,8 @@
     if (card.dept === 'tech') return '인재개발';
     if (card.dept === 'secretary') return '비서·사주';
     if (card.dept === 'content') {
-      var m2 = /「([^」]+)」/.exec(t);
-      return m2 ? m2[1] : '콘텐츠 초안';
+      var m2 = /「([^」]+)」|«([^»]+)»/.exec(t + ' ' + String(card.subtitle || ''));
+      return m2 ? (m2[1] || m2[2]) : '콘텐츠 초안';
     }
     return '기타';
   }
@@ -2586,21 +3298,31 @@
   function viewVerify() {
     var d = state.data || {}, v = d.verify || {}, checks = v.checks || [];
     var pass = checks.filter(function (c) { return c.ok; }).length;
-    var cards = state.cards.filter(function (c) { return c.verify && c.status !== '폐기'; });
-    var head = '<section class="panel instr"><div class="instr-head"><b>🔍 품질검증팀</b><span class="hint">L01~L07 규칙으로 초안을 검수합니다 · ' + esc(v.at ? timeAgo(v.at) : '') + '</span></div>' +
+    var cards = state.cards.filter(function (c) { return c.score && c.status !== '폐기'; });
+    var avg = cards.length ? Math.round(cards.reduce(function (a, c) { return a + c.score.after; }, 0) / cards.length) : 0;
+    var good = cards.filter(function (c) { return c.score.after >= DIAG_LINE; }).length;
+    var fixed = cards.filter(function (c) { return c.score.tried; }).length;
+    var head = '<section class="panel instr"><div class="instr-head"><b>🔍 품질검증팀</b><span class="hint">분야별 양식 + L01~L07 + 스튜디오 자가진단을 합친 100점 채점 · ' + esc(v.at ? timeAgo(v.at) : '') + '</span></div>' +
       '<div class="kpis">' +
-      '<div class="kpi"><div class="k">오늘 검수</div><div class="v">' + (v.status === 'pass' ? '통과' : (v.status ? '확인 필요' : '없음')) + '</div><div class="s">' + esc(v.summary || '') + '</div></div>' +
-      '<div class="kpi"><div class="k">검사 항목</div><div class="v">' + pass + '/' + checks.length + '</div><div class="s">L01~L07</div></div>' +
-      '<div class="kpi"><div class="k">검수된 카드</div><div class="v">' + cards.length + '건</div><div class="s">이 브라우저</div></div>' +
+      '<div class="kpi"><div class="k">파이프라인 검수</div><div class="v">' + (v.status === 'pass' ? '통과' : (v.status ? '확인 필요' : '없음')) + '</div><div class="s">' + esc(v.summary || '') + '</div></div>' +
+      '<div class="kpi"><div class="k">평균 자가진단</div><div class="v">' + (cards.length ? avg + '점' : '—') + '</div><div class="s">이 브라우저 ' + cards.length + '건</div></div>' +
+      '<div class="kpi"><div class="k">85점 이상</div><div class="v">' + good + '/' + cards.length + '</div><div class="s">기준 85점</div></div>' +
+      '<div class="kpi"><div class="k">자동 보완</div><div class="v">' + fixed + '건</div><div class="s">최대 1회</div></div>' +
       '</div></section>';
-    var list = checks.length ? '<div class="sec-title">검사 항목</div><div class="cards">' + checks.map(function (c) {
+    var basis = '<div class="sec-title">채점 기준 100점 <span class="hint">L01~L07 + 스튜디오 v2 자가진단(제목·첫 3줄·소제목·표·금지어·분량)</span></div>' +
+      '<div class="cards">' + DIAG_BASIS.map(function (b) {
+        return '<div class="mrule"><div class="id">' + esc(b.id) + '</div><div class="tx"><b>' + esc(b.label) + '</b> <span class="pill">' + b.max + '점</span>' +
+          (b.l ? ' <span class="lpill">' + esc(b.l) + '</span>' : '') + '<div class="src">' + esc(b.how) + '</div></div></div>';
+      }).join('') + '</div>' +
+      '<div class="banner ' + (checks.length && pass === checks.length ? 'ok' : '') + '" style="margin-top:8px">85점 미만이거나 L01~L07 위반이면 품질검증팀이 <b>감점 항목만 1회 자동 보완</b>합니다(Gemini → 실패 시 규칙 보완). 무한 반복은 하지 않습니다.</div>';
+    var list = checks.length ? '<div class="sec-title">오늘 파이프라인 검사 항목 <span class="hint">' + pass + '/' + checks.length + ' 통과</span></div><div class="cards">' + checks.map(function (c) {
       return '<div class="mrule"><div class="id">' + (c.ok ? '✅' : '⚠️') + '</div><div class="tx"><b>' + esc(c.id) + '</b> ' + esc(c.label) +
         '<div class="src">' + esc(c.detail || '') + '</div></div></div>';
     }).join('') + '</div>' : '';
-    var hist = cards.length ? '<div class="sec-title">내가 만든 초안 검수 기록 <span class="hint">카드마다 검사 결과가 붙습니다</span></div><div class="cards">' +
-      cards.slice(0, 6).map(function (c) { return cardHtml(c); }).join('') + '</div>'
-      : '<div class="panel pad empty"><span class="big">🔍</span>아직 검수된 초안이 없습니다 — 미디어 기획팀에서 [▶ 실행]을 누르면 자동 검수됩니다.</div>';
-    return head + list + hist;
+    var hist = cards.length ? '<div class="sec-title">내 초안 채점·수정본 기록 <span class="hint">초안 ↔ 수정본을 카드에서 바로 비교합니다</span></div><div class="cards">' +
+      cards.slice(0, 8).map(function (c) { return cardHtml(c); }).join('') + '</div>'
+      : '<div class="panel pad empty"><span class="big">🔍</span>아직 채점된 초안이 없습니다 — 미디어 기획팀에서 [▶ 실행]을 누르면 초안이 100점으로 채점되고, 85점 미만이면 수정본이 함께 나옵니다.</div>';
+    return head + basis + list + hist;
   }
 
   /* ────────────────────────── 렌더 ────────────────────────── */
@@ -2670,6 +3392,11 @@
       }
       else if (act === 'studio') {
         var c2 = state.cards.filter(function (x) { return x.id === id; })[0]; if (c2) sendStudio(c2);
+      }
+      else if (act === 'cardView') {
+        state.cardView[id] = state.cardView[id] === 'draft' ? 'final' : 'draft';
+        render();
+        var el = document.getElementById('card-' + id); if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'center' }); } catch (e2) {} }
       }
       else if (act === 'like') {
         state.likes[id] = !state.likes[id];
@@ -2882,6 +3609,19 @@
     state: state, loadData: loadData, render: render, renderMap: renderMap, drawLinks: drawLinks,
     theme: function (v) { if (v) setTheme(v); return state.theme; },
     run: function (dept) { doRun(dept); },
+    content: function (form) { runContent(form || 'blog'); },
+    tpl: function () { var p = topicPack(); return { key: tplCur(p).key, label: tplCur(p).label, short: tplCur(p).short, auto: tplAuto(p) }; },
+    diag: function (title, body) {
+      var p = topicPack(); var t = tplCur(p);
+      return diagBlog(title == null ? '' : title, body == null ? '' : body, p, t);
+    },
+    fix: function (title, body) {
+      var p = topicPack(); var t = tplCur(p);
+      var d0 = diagBlog(title || '', body || '', p, t);
+      var rb = rebuildDraft(title || '', body || '', p, t);
+      var d1 = diagBlog(rb.title, rb.body, p, t);
+      return { before: d0.total, after: d1.total, title: rb.title, body: rb.body, fixes: rb.fixes, need: d0.need };
+    },
     saju: function () {
       var t = sajuToday();
       return { today: t, lines: sajuLines(t), cached: state.saju, hasCard: !!document.getElementById('sajuCard') };
@@ -2890,7 +3630,7 @@
     analytics: function () { return analytics(); },
     errors: function () { return { fails: state.fails, groups: retryGroups(), hot429: has429() }; },
     failTest: function (dept, kind) { state.curDept = dept || 'content'; failAdd({ message: kind || 'HTTP 429 quota' }); state.curDept = ''; return nodeInfo(dept || 'content'); },
-    version: '2026-12-05.3',
+    version: '2026-12-05.4',
     mind: function () {
       var m = mindStore();
       return { who: m.who, coach: (m.coach.msgs || []).length, saju: (m.saju.msgs || []).length,
