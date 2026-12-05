@@ -15,7 +15,7 @@
 (function () {
   'use strict';
 
-  var LIVE_BASE = 'https://stock-dashboard-live-bice.vercel.app';
+  var LIVE_BASE = 'https://fox-api.hwen21c.workers.dev';
   var TTL_MS = 60 * 1000;
 
   var state = {

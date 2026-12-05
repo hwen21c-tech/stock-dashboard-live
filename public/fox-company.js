@@ -15,7 +15,7 @@
   var API = (function () {
     var o = QS.get('api');
     if (o) return String(o).replace(/\/+$/, '');
-    return /(^|\.)github\.io$/i.test(HOST) ? 'https://stock-dashboard-live-bice.vercel.app' : location.origin;
+    return /(^|\.)github\.io$/i.test(HOST) ? 'https://fox-api.hwen21c.workers.dev' : location.origin;
   })();
   var ENDPOINT = API + '/api/company-task';
 
