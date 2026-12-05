@@ -12,6 +12,11 @@ PAGES = [
     ('fox-company', BASE + 'fox-company.html', 14000),
     ('fox-note', BASE + 'fox-note.html', 12000),
     ('checker', BASE + 'checker.html', 12000),
+    ('preview-bijoong', BASE + 'preview-bijoong.html', 9000),
+    ('preview-honginki', BASE + 'preview-honginki.html', 9000),
+    ('study-3d', BASE + 'study-3d.html', 9000),
+    ('deals', BASE + 'deals.html', 9000),
+    ('picks', BASE + 'picks.html', 9000),
 ]
 
 async def run():
@@ -30,6 +35,8 @@ async def run():
                 u = resp.url
                 if '/api/' in u or 'workers.dev' in u or 'vercel.app' in u:
                     kind = 'workers' if 'fox-api.hwen21c.workers.dev' in u else ('vercel' if 'vercel.app' in u else 'other')
+                    if 'hwen21c-tech.github.io/stock-dashboard/api/' in u:
+                        kind = 'pages_api_404'
                     try:
                         body = await resp.text()
                         ln = len(body)
@@ -43,12 +50,13 @@ async def run():
                 await page.goto(url, wait_until='domcontentloaded', timeout=45000)
                 await page.wait_for_timeout(wait_ms)
                 # 체커·관제탑은 스크롤/탭 상호작용 없이 초기 로드만 본다
-                shot = f'/workspace/cf_api/tmp/live_{name}.png'
+                shot = f'/workspace/sd_live/cf-worker/tmp/live_{name}.png'
                 await page.screenshot(path=shot, full_page=False)
             except Exception as e:
                 console.append('nav-error: ' + str(e)[:200])
                 shot = None
             vercel_hits = [a for a in api if a['kind'] == 'vercel']
+            pagesapi_hits = [a for a in api if a['kind'] == 'pages_api_404']
             workers_hits = [a for a in api if a['kind'] == 'workers']
             report[name] = {
                 'url': url,
@@ -57,6 +65,7 @@ async def run():
                 'workers_200': sum(1 for a in workers_hits if a['status'] == 200),
                 'workers_status': sorted({a['status'] for a in workers_hits}),
                 'vercel_requests': len(vercel_hits),
+                'pages_api_hits': [{'s': a['status'], 'u': a['url'][:120]} for a in pagesapi_hits[:6]],
                 'sample': [{'s': a['status'], 'u': a['url'].replace('https://fox-api.hwen21c.workers.dev', ''), 'len': a['len'], 'head': a['head']} for a in workers_hits[:8]],
                 'cors_or_api_errors': [c for c in console if ('CORS' in c or 'Failed to fetch' in c or 'net::ERR' in c or 'pageerror' in c)][:8],
                 'console_sample': console[:10],
