@@ -93,13 +93,13 @@ API 순간 지연 가드 (2026-12-02)
   python3 scripts/intraday_gemini_telegram.py --skip-if-done --dry-run   # 예약 중복 방지
 
 데이터 소스
-  · https://stock-dashboard-live-bice.vercel.app/api/tabs-live
+  · https://fox-api.hwen21c.workers.dev/api/tabs-live
       주도 테마·구성종목·300억↑ 대장주·선물(KIS·베이시스)·뉴스·상한가·수급 참고
       (애프터마켓.byValue · nxtLeaders.byPct/byValue · strategyLive 감시군 · closingPicks 단기과열)
       ※ 캐시 응답을 쓴다(?fresh=1 없음) — Vercel Fluid CPU 보호(2026-12-02)
   · public/data/opening-picks.json (08:50)
       07:05 장전 루틴이 갱신한 시초가 2트랙(📰 재료·수급 / 🔥 주도주) — 오늘 날짜가 아니면 경고를 적는다
-  · https://stock-dashboard-live-bice.vercel.app/api/dart-live
+  · https://fox-api.hwen21c.workers.dev/api/dart-live
       악재·주목 공시 스캔(?days=3) 및 종목별 공시 확인(?code=6자리) — 키는 Vercel 서버에만 있다
   · https://polling.finance.naver.com/api/realtime/domestic/stock/{codes}
       종목 시세·정규장/통합/시간외(NXT) 대금·시간외 체결가(애프터 핵심 압축 후보 판단)
@@ -107,7 +107,7 @@ API 순간 지연 가드 (2026-12-02)
       투자주의·경고·관리종목·거래정지 플래그 — 후보에서 제외
   · https://polling.finance.naver.com/api/realtime?query=SERVICE_INDEX:KOSPI,KOSDAQ
       코스피·코스닥 지수/등락/시고저/거래대금
-  · https://stock-dashboard-live-bice.vercel.app/api/live-briefing
+  · https://fox-api.hwen21c.workers.dev/api/live-briefing
       (네이버 폴링이 막힌 경우 지수 대체용)
   · https://m.stock.naver.com/api/index/{KOSPI,KOSDAQ}/integration
       전일 종가 · 상승/하락 종목수 · 프로그램 매매
@@ -122,7 +122,7 @@ API 순간 지연 가드 (2026-12-02)
   · public/data/supply-latest.json (있으면)
       외인·기관 순매수/순매도 상위 종목(확정 기준일) — 수급 해석 근거
   · public/data/flow_timeline_today.json (오늘 것 — 없거나 날짜가 다르면 배포본
-      https://stock-dashboard-live-bice.vercel.app/data/flow_timeline_today.json)
+      https://fox-api.hwen21c.workers.dev/data/flow_timeline_today.json)
       오늘 각 회차가 기록한 누적 지수·외인/기관 현물·외인 선물·주도 테마 -
       FACTS 의 [당일 시간대별 누적 흐름] 근거(직전 회차 대비 Δ·테마 이동 포함)
   · scripts/analysis_context.py (심화 분석 헬퍼 · 무료·키 불필요)
@@ -166,7 +166,7 @@ KST = timezone(timedelta(hours=9))
 WEEKDAY_KO = ["월", "화", "수", "목", "금", "토", "일"]
 
 TABS_LIVE_URL = os.environ.get(
-    "TABS_LIVE_URL", "https://stock-dashboard-live-bice.vercel.app/api/tabs-live"
+    "TABS_LIVE_URL", "https://fox-api.hwen21c.workers.dev/api/tabs-live"
 )
 NAVER_POLL_URL = "https://polling.finance.naver.com/api/realtime?query="
 NAVER_MOBILE = "https://m.stock.naver.com/api/index/"
@@ -177,7 +177,7 @@ NAVER_FX_URL = (
     "?category=exchange&reutersCode=FX_USDKRW"
 )
 LIVE_BRIEFING_URL = os.environ.get(
-    "LIVE_BRIEFING_URL", "https://stock-dashboard-live-bice.vercel.app/api/live-briefing"
+    "LIVE_BRIEFING_URL", "https://fox-api.hwen21c.workers.dev/api/live-briefing"
 )
 
 CHECKER_URL = "https://hwen21c-tech.github.io/foxsignal-checker/"
@@ -236,7 +236,7 @@ REQ_SECTIONS = [h for _, h in BLOCK_HEADERS]
 # --------------------------------------------------------------------------- #
 FOX_NOTE_URL = "https://hwen21c-tech.github.io/stock-dashboard/fox-note.html"
 DART_LIVE_URL = os.environ.get(
-    "DART_LIVE_URL", "https://stock-dashboard-live-bice.vercel.app/api/dart-live"
+    "DART_LIVE_URL", "https://fox-api.hwen21c.workers.dev/api/dart-live"
 )
 NAVER_ITEM_POLL = "https://polling.finance.naver.com/api/realtime/domestic/stock/"
 SENT_LEDGER_REL = os.path.join("public", "data", "gemini_telegram_sent.json")
@@ -247,14 +247,14 @@ KRX_WARN_PATH = os.path.join("public", "data", "krx-warn-latest.json")
 #   로컬(체크아웃) → 이 저장소의 배포본(Vercel) 순서로 읽고, 오늘 날짜가 아니면 쓰지 않는다.
 FLOW_TIMELINE_REL = os.path.join("public", "data", "flow_timeline_today.json")
 FLOW_TIMELINE_URL = os.environ.get(
-    "FLOW_TIMELINE_URL", "https://stock-dashboard-live-bice.vercel.app/data/flow_timeline_today.json"
+    "FLOW_TIMELINE_URL", "https://fox-api.hwen21c.workers.dev/data/flow_timeline_today.json"
 )
 
 # 🎬 낮 쇼츠 대본 자동 반영 대상 — 12:20 점심 · 16:05 정규마감
 CONTENT_AUTO_REL = os.path.join("public", "data", "content_auto_latest.json")
 SHORTS_MODES = ("lunch", "close")
 # 쇼츠 스튜디오(만들기 화면) — 대본이 도착하면 개인 텔레그램 알림에 이 링크를 붙인다.
-SHORTS_STUDIO_URL = "https://stock-dashboard-live-bice.vercel.app/shorts-studio-pro.html"
+SHORTS_STUDIO_URL = "https://hwen21c-tech.github.io/shorts-studio-pro/"
 # 개인 텔레그램 chat_id 를 넘겨받는 환경변수 이름 — personal_alerts.py 와 같은 값을 쓴다.
 PRIVATE_CHAT_ENVS = ("PA_CHAT_ID", "TELEGRAM_PRIVATE_CHAT_ID", "TELEGRAM_HOME_CHAT_ID")
 
@@ -5465,7 +5465,7 @@ def load_flow_timeline(script_dir, now=None):
 INFOGRAM_SLOTS_REL = os.path.join("public", "data", "infogram_slots_today.json")
 INFOGRAM_SLOTS_URL = os.environ.get(
     "INFOGRAM_SLOTS_URL",
-    "https://stock-dashboard-live-bice.vercel.app/data/infogram_slots_today.json",
+    "https://fox-api.hwen21c.workers.dev/data/infogram_slots_today.json",
 )
 INFOGRAM_SLOT_META = {
     "pre": {"type": "A", "label": "장전", "kicker": "PRE-MARKET", "expected": "07:05"},

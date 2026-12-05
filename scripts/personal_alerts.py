@@ -63,11 +63,14 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 KST = timezone(timedelta(hours=9))
-DASH = "https://stock-dashboard-live-bice.vercel.app/"
+# 2026-12-05: Vercel(402) 정지 → 실측 API 는 Cloudflare Workers(fox-api)가 받는다.
+#   메시지에 붙는 "관제탑 →" 링크는 GitHub Pages 관제탑으로 보낸다.
+API_BASE = "https://fox-api.hwen21c.workers.dev/"
+DASH = "https://hwen21c-tech.github.io/stock-dashboard/"
 CHANNEL_DEFAULT = os.environ.get("TELEGRAM_CHANNEL_ID") or "@fox_signal_stock"
-TABS_URL = DASH + "api/tabs-live"
-DART_URL = DASH + "api/dart-live"
-ECON_URL = DASH + "api/econ-calendar"
+TABS_URL = API_BASE + "api/tabs-live"
+DART_URL = API_BASE + "api/dart-live"
+ECON_URL = API_BASE + "api/econ-calendar"
 NAVER_INDEX = "https://polling.finance.naver.com/api/realtime?query=SERVICE_INDEX:KOSPI,KOSDAQ"
 NAVER_FUT = "https://m.stock.naver.com/api/index/FUT/trend"
 
@@ -169,7 +172,7 @@ IDX_DROP_MIN = -1.0        # 과대낙폭 최소 하락률(%)
 
 # ── 만쥬 4대 기준(개인 방 전용 표기)
 MJ_VALUE_EOK = 300.0       # 거래대금 300억
-STOCK_LIVE_URL = DASH + "api/stock-live"
+STOCK_LIVE_URL = API_BASE + "api/stock-live"
 WATCH_CODE = "stock_0623"  # 관제탑 ★ 관심종목과 같은 Supabase 네임스페이스
 
 # ── 임계치
