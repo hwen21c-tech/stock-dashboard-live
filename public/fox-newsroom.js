@@ -755,7 +755,7 @@
   }
 
   function runResearchTopic(key, days) {
-    var t = ((state.data || {}).research.topics || []).filter(function (x) { return x.key === key; })[0];
+    var t = (((state.data || {}).research || {}).topics || []).filter(function (x) { return x.key === key; })[0];
     var kw = kwInputOf('research'), mode = modeOf('research');
     var label = t ? t.label : key;
     state.runBusy = true; state.runMsg = label + (kw ? ' · ' + kw : '') + ' ' + modeCount(mode) + ' 찾는 중…'; render();
