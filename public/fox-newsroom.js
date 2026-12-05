@@ -445,6 +445,15 @@
     return h + '</div>';
   }
 
+  /* 검수 카드 — 무엇을 어떻게 고쳤는지 접지 않고 바로 보여준다 */
+  function fixBoxHtml(card) {
+    var s = card.score;
+    if (!s || s.stage !== 'verify' || !(s.fixes || []).length) return '';
+    return '<div class="fixbox"><b>🛠 무엇을 어떻게 고쳤나 — ' + s.fixes.length + '개</b>' +
+      '<ul class="sc-todo">' + s.fixes.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' +
+      '<div class="small muted">점수: ' + s.before + '점 → ' + s.after + '점 (' + (s.by || '규칙') + ' 보완)</div></div>';
+  }
+
   function cardHtml(card, compact) {
     var d = DEPT_BY[card.dept] || { icon: '🗂', name: card.dept };
     var stTag = { '대기': 'info', '보관': 'gold', '발행완료': 'ok', '폐기': 'bad' }[card.status] || 'info';
@@ -502,7 +511,7 @@
       '<div class="meta"><span>' + esc(d.name) + '</span><span>' + esc(card.subtitle || '') + '</span>' +
       '<span>' + esc(timeAgo(card.at)) + '</span>' +
       '<span class="badge ' + stTag + '">' + esc(card.status) + '</span>' + badgeOf(card) + '</div></div></div>' +
-      scorePanelHtml(card) + body + mediaHtml(card) + items + pickBarHtml(card) + checks + srcs + acts + '</article>';
+      scorePanelHtml(card) + fixBoxHtml(card) + body + mediaHtml(card) + items + pickBarHtml(card) + checks + srcs + acts + '</article>';
   }
 
   function scoreRecordHtml(card) {
@@ -4723,7 +4732,7 @@
     analytics: function () { return analytics(); },
     errors: function () { return { fails: state.fails, groups: retryGroups(), hot429: has429() }; },
     failTest: function (dept, kind) { state.curDept = dept || 'content'; failAdd({ message: kind || 'HTTP 429 quota' }); state.curDept = ''; return nodeInfo(dept || 'content'); },
-    version: '2026-12-05.10',
+    version: '2026-12-05.11',
     mind: function () {
       var m = mindStore();
       return { who: m.who, coach: (m.coach.msgs || []).length, saju: (m.saju.msgs || []).length,
