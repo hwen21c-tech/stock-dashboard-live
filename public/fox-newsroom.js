@@ -2013,14 +2013,18 @@
       out.push('사주는 정답을 맞히는 도구가 아니에요. 오늘 마음을 조금 가볍게 두는 참고로만 써 주세요.');
       return out.join('\n\n');
     }
+    /* 상대가 있는 이야기(상사·동료·발표·가족·실수)에만 '그대로 전하면 이렇게 들립니다'를 붙인다.
+       혼자 털어놓는 이야기(지침·결정·돈)에 붙이면 말이 이상해진다. */
+    var hasCounterpart = tags.some(function (k) { return ['boss', 'colleague', 'present', 'family', 'mistake'].indexOf(k) >= 0; });
     out.push(T.feel);
-    if (risky && risky.why) {
+    if (hasCounterpart && risky && risky.why) {
       var rq = String(risky.quote || '').replace(/^"|"$/g, '').slice(0, 60);
       out.push((rq ? '지금 하신 「' + rq + '」, 그대로 전하면 ' : '지금 하신 그 말, 그대로 전하면 ') + '상대에게는 이렇게 들릴 수 있어요 — ' + risky.why);
     }
-    if (better.length) out.push('이렇게 말해 보시면 어떨까요.\n' + better.map(function (x) { return '· ' + x; }).join('\n'));
+    if (better.length) out.push((hasCounterpart ? '이렇게 말해 보시면 어떨까요.' : '오늘 이렇게 말해 보시면 어떨까요.') + '\n' + better.map(function (x) { return '· ' + x; }).join('\n'));
+    if (!hasCounterpart && T.act) out.push('작은 행동 — ' + T.act);
     if (d.tip) out.push('코치 한마디 — ' + d.tip);
-    if (d.next && String(d.next).length <= 240) out.push('이어질 대화 예시\n' + d.next);
+    if (hasCounterpart && d.next && String(d.next).length <= 240) out.push('이어질 대화 예시\n' + d.next);
     return out.join('\n\n');
   }
   function mindGemini(text) {
