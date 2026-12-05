@@ -1908,6 +1908,7 @@
       state.lastRun.content = { form: form, cat: tpl.key };
       var sub = FORMS[form].label + ' · «' + pkKw(pack) + '»' +
         (form === 'blog' ? ' · ' + tpl.icon + ' ' + tpl.label : '') +
+        (o.badge ? ' · ' + o.badge : '') +
         (score ? (score.tried ? ' · 🔍 ' + score.before + '→' + score.after + '점 (자동 보완 1회)' : ' · 🔍 ' + score.after + '점 (1차 통과)') : '');
       mkCard({
         dept: 'content',
