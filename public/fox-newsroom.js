@@ -753,7 +753,7 @@
           '<div class="cm"><span>' + esc(c.icon || '') + ' ' + esc(c.topicLabel || '') + '</span><span>점수 ' + esc(c.score != null ? c.score : '-') + '</span>' +
           (c.ageDays != null ? '<span>' + (c.ageDays === 0 ? '오늘' : c.ageDays + '일 전') + '</span>' : '') + '</div>' +
           '<div class="ct">' + esc(c.title) + '</div>' +
-          '<div class="kw">키워드 「' + esc(c.keyword) + '」' + (pubSeen().kws[c.keyword] ? ' <span class="badge warn">7일 내 다룸</span>' : '') + '</div>' +
+          '<div class="kw">키워드 「' + esc(c.keyword) + '」' + ((pubSeen().kws[c.keyword] || c.done7d) ? ' <span class="badge warn">7일 내 다룸</span>' : '') + '</div>' +
           '<div class="cm"><span>' + esc(c.publisher || '') + '</span><span>' + esc(mmdd(c.publishedDate)) + '</span></div>' +
           '</button>';
       }).join('') + '</div>';

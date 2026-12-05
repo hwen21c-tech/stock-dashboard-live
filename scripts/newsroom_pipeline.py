@@ -394,7 +394,7 @@ def candidate_score(c: dict, topic_row: dict) -> float:
     return score
 
 
-def build_candidates(topics: list[dict]) -> list[dict]:
+def build_candidates(topics: list[dict], seen_keywords: set[str] | None = None) -> list[dict]:
     """각 카테고리 1번 뉴스 → 주제 후보. 6개 중 최신 5개를 화면에 올린다."""
     cands = []
     for t in topics:
@@ -412,6 +412,9 @@ def build_candidates(topics: list[dict]) -> list[dict]:
                  keyword=pick_keyword(t, top["title"], ),
                  newsCount=t["counts"]["news"], blogCount=t["counts"]["blogs"])
         c["score"] = round(candidate_score(c, t), 2)
+        if seen_keywords and c["keyword"] in seen_keywords:
+            c["score"] = round(c["score"] - 6.0, 2)      # 7일 안에 다룬 주제는 뒤로 → 시간마다 새 주제로 릴레이
+            c["done7d"] = True
         cands.append(c)
     cands.sort(key=lambda c: (-c["score"], c["published"] or ""))
     return cands[:5]
@@ -851,7 +854,8 @@ def main(argv=None) -> int:
 
     if not args.quiet:
         print("· 딥리서치 후보·심층 수집 중…")
-    cands = build_candidates([merged[k] for k in ORDER if k in merged])
+    seen_kw = {kw for (_k, kw) in topics_seen}
+    cands = build_candidates([merged[k] for k in ORDER if k in merged], seen_kw)
     packs = {}
     for c in cands:
         packs[c["id"]] = build_deep(c, urls_seen)
