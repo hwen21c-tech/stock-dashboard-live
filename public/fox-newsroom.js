@@ -1385,7 +1385,12 @@
       };
       lsJsonSet(LS.saju, state.saju);
       if (state.tab === 'secretary') render(); else renderMap();
-    }).catch(function () { /* 429·키 문제면 규칙 풀이 유지 */ });
+    }).catch(function (e) {
+      /* 429·키 문제면 규칙 풀이 유지 — 사유를 카드에 남긴다 */
+      state.saju = Object.assign({}, state.saju, { aiFail: shortErr(e) });
+      lsJsonSet(LS.saju, state.saju);
+      if (state.tab === 'secretary') render(); else renderMap();
+    });
   }
   function sajuCard() {
     var t = sajuToday(), local = sajuLines(t), c = sajuCache();
@@ -1401,7 +1406,7 @@
       '<div class="sline p3"><span class="sl">컨디션</span><p>' + esc(live.cond) + '</p></div>' +
       '</div>' +
       '<div class="sj-meta">천간 ' + esc(t.stemSip) + ' · 지지 ' + esc(t.jSip) + ' · 지지 관계 ' + esc(relTxt) + ' · 풀이 ' + esc(by) +
-      ' · 시주 미상(3주 기준)' + (by === '규칙' && localStorage.getItem(LS.key) ? ' · Gemini 준비 중' : '') + '</div>' +
+      ' · 시주 미상(3주 기준)' + (by === '규칙' && localStorage.getItem(LS.key) ? (c && c.aiFail ? ' · Gemini ' + c.aiFail + ' → 규칙 풀이' : ' · Gemini 준비 중') : '') + '</div>' +
       '<div class="sj-ask"><div class="chips">' +
       chips.map(function (q) { return '<button type="button" class="fchip" data-act="sajuQuick" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') +
       '</div><div class="sj-qrow"><input type="text" id="sajuQ" maxlength="120" placeholder="사주비서에게 물어보기 — 예) 이번 주 결재는 언제가 좋을까?" />' +
