@@ -1389,7 +1389,7 @@
     var selUrls = Object.keys(state.picks).filter(function (k) { return state.picks[k]; });
     var items = (state.pickItems || []).filter(function (it) { return selUrls.indexOf(it.url) >= 0; });
     if (!items.length) { toast('먼저 결과에서 3~5개를 체크해 주세요.'); return; }
-    if (items.length > 6) { toast('3~5개를 권합니다 — 지금 ' + items.length + '개입니다. 조금 줄여 주세요.'); return; }
+    if (items.length > 5) toast('3~5개를 권합니다 — 지금 ' + items.length + '개로 진행합니다.', 3000);
     state.deepInput = { keyword: state.pickKw || '', topicLabel: state.pickLabel || '', cat: state.pickCat || 'economy', items: items, at: new Date().toISOString(), fromCard: cardId };
     state.deepLive = null; state.deepBusy = true;
     state.tab = 'deep'; lsSet(LS.tab, 'deep'); render(); window.scrollTo({ top: 0 });
@@ -3968,11 +3968,11 @@
     var base = brand && offer.indexOf(brand) < 0 ? brand + ' ' + offer : offer;
     var out = [
       { k: 'A', label: '실생활 공감형', text: '안녕하세요! ' + cat + ' 쪽은 늘 관심 있게 보고 있어 ' + base + ' 소식을 보고 신청합니다. 거창한 비교보다는 우리 집에서 실제로 며칠 써 보며 좋았던 점과 아쉬웠던 점을 솔직하게 적겠습니다. ' + (c.missionSummary ? String(c.missionSummary).split('·')[0].trim() + '도 꼼꼼히 챙기겠습니다. ' : '') + '잘 부탁드립니다!' },
-      { k: 'B', label: '꼼꼼 테스트형', text: base + '을(를) 조건별로 나눠 테스트해 보려고 신청합니다. ① 첫인상·구성 ② 일상 사용 3일 ③ 아쉬운 점 순으로 정리하고, 가능하면 사진도 장면마다 나눠 담겠습니다. 숫자와 사용 조건을 함께 적어 읽는 분이 바로 판단할 수 있게 쓰겠습니다.' },
-      { k: 'C', label: '담백 진정성형', text: '과장 없이, 제가 직접 써 본 그대로를 적겠습니다. ' + base + '을(를) 쓰면서 좋았던 점은 이유와 함께, 아쉬운 점은 대안과 함께 남기겠습니다. 협찬 사실은 글 첫머리에 분명히 밝히겠습니다.' }
+      { k: 'B', label: '꼼꼼 테스트형', text: base + josa(base, '을', '를') + ' 조건별로 나눠 테스트해 보려고 신청합니다. ① 첫인상·구성 ② 일상 사용 3일 ③ 아쉬운 점 순으로 정리하고, 가능하면 사진도 장면마다 나눠 담겠습니다. 숫자와 사용 조건을 함께 적어 읽는 분이 바로 판단할 수 있게 쓰겠습니다.' },
+      { k: 'C', label: '담백 진정성형', text: '과장 없이, 제가 직접 써 본 그대로를 적겠습니다. ' + base + josa(base, '을', '를') + ' 쓰면서 좋았던 점은 이유와 함께, 아쉬운 점은 대안과 함께 남기겠습니다. 협찬 사실은 글 첫머리에 분명히 밝히겠습니다.' }
     ];
     if (custom && String(custom).trim()) {
-      out.push({ k: 'D', label: '🎯 내 주제: ' + short(String(custom).trim(), 24), text: '이번 리뷰는 「' + String(custom).trim() + '」 관점으로 쓰겠습니다. ' + base + '을(를) 그 기준에 맞춰 비교하고, 실제 사용 장면을 사진과 함께 남기겠습니다. 필요하면 미리 구성과 사용 순서도 정리해 두겠습니다.' });
+      out.push({ k: 'D', label: '🎯 내 주제: ' + short(String(custom).trim(), 24), text: '이번 리뷰는 「' + String(custom).trim() + '」 관점으로 쓰겠습니다. ' + base + josa(base, '을', '를') + ' 그 기준에 맞춰 비교하고, 실제 사용 장면을 사진과 함께 남기겠습니다. 필요하면 미리 구성과 사용 순서도 정리해 두겠습니다.' });
     }
     return out;
   }
@@ -4615,6 +4615,7 @@
         e.preventDefault(); setKw(e.target.getAttribute('data-kwdept'), e.target.value); doRun(e.target.getAttribute('data-kwdept'));
       }
       if (e.key === 'Enter' && e.target && e.target.id === 'sajuQ') { e.preventDefault(); sajuAsk(); }
+      if (e.key === 'Enter' && e.target && e.target.id === 'watchIn') { e.preventDefault(); var wb = document.querySelector('[data-act="watchAdd"]'); if (wb) wb.click(); }
       /* 💚 상담 입력: Enter 전송 · Shift+Enter 줄바꼄 */
       if (e.key === 'Enter' && !e.shiftKey && e.target && e.target.id === 'mindInput') { e.preventDefault(); mindSend(); }
     });
@@ -4732,7 +4733,7 @@
     analytics: function () { return analytics(); },
     errors: function () { return { fails: state.fails, groups: retryGroups(), hot429: has429() }; },
     failTest: function (dept, kind) { state.curDept = dept || 'content'; failAdd({ message: kind || 'HTTP 429 quota' }); state.curDept = ''; return nodeInfo(dept || 'content'); },
-    version: '2026-12-05.11',
+    version: '2026-12-05.12',
     mind: function () {
       var m = mindStore();
       return { who: m.who, coach: (m.coach.msgs || []).length, saju: (m.saju.msgs || []).length,
