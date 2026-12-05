@@ -207,7 +207,7 @@
       }
       closeTbl();
       if (!t) { closeList(); continue; }
-      var h = /^(#{2,4})\s+(.*)$/.exec(t);
+      var h = /^(#{1,4})\s+(.*)$/.exec(t);
       if (h) { closeList(); out.push('<h4>' + inline(h[2]) + '</h4>'); continue; }
       if (/^[-*]\s+/.test(t)) {
         if (!list) { list = 'ul'; out.push('<ul>'); }
@@ -391,13 +391,20 @@
     }).join('') + '</div>';
     var lost = (s.items || []).filter(function (p) { return p.got < p.max; });
     var lf = ((card.verify || {}).checks || []).filter(function (c) { return !c.ok; });
+    var beforeLost = (s.beforeItems || []).filter(function (p) { return p.got < p.max; });
+    if (s.tried && beforeLost.length) {
+      h += '<details class="dclip" open><summary>🔎 초안 감점 사유 ' + beforeLost.length + '항목 (보완 전 ' + s.before + '점)</summary><ul class="sc-todo">' +
+        beforeLost.map(function (p) { return '<li><b>' + esc(p.label) + '</b> −' + (p.max - p.got) + '점 · ' + esc(p.note) + '</li>'; }).join('') +
+        (s.beforeLFails || []).map(function (id) { return '<li><b>' + esc(id) + '</b> 규칙 위반</li>'; }).join('') +
+        '</ul></details>';
+    }
     if (lost.length || lf.length) {
-      h += '<details class="dclip" open><summary>🔎 감점 사유 ' + (lost.length + lf.length) + '항목</summary><ul class="sc-todo">' +
+      h += '<details class="dclip" open><summary>🔎 남은 감점 ' + (lost.length + lf.length) + '항목</summary><ul class="sc-todo">' +
         lost.map(function (p) { return '<li><b>' + esc(p.label) + '</b> −' + (p.max - p.got) + '점 · ' + esc(p.note) + '</li>'; }).join('') +
         lf.map(function (c) { return '<li><b>' + esc(c.id) + ' ' + esc(c.label) + '</b> · ' + esc(c.detail || '') + '</li>'; }).join('') +
         '</ul></details>';
     } else {
-      h += '<div class="small okline">✅ 감점 항목이 없습니다.</div>';
+      h += '<div class="small okline">✅ 수정본 기준 감점 항목이 없습니다.</div>';
     }
     if (s.fixes && s.fixes.length) {
       h += '<details class="dclip"><summary>🛠 고친 항목 ' + s.fixes.length + '개</summary><ul class="sc-todo">' +
@@ -1681,7 +1688,7 @@
     return '## 원문에서 확인한 것\n' + src.map(function (x, i) {
       var base = '- [S' + (i + 1) + '] ' + (x.title || '') + ' — ' + (x.publisher || x.blogger || '') + (x.publishedDate ? ' · ' + mmdd(x.publishedDate) : '');
       var sum = String(x.summary || '').replace(/\s+/g, ' ').trim();
-      if (sum && sum.indexOf(String(x.title || '').slice(0, 12)) !== 0 && sum.length > 20) base += '\n  ↳ 확인 포인트: ' + short(sum, 90);
+      if (sum && sum.indexOf(String(x.title || '').slice(0, 12)) !== 0 && sum.length > 20) base += ' · 확인: ' + short(sum, 80);
       return base;
     }).join('\n');
   }
@@ -1924,14 +1931,15 @@
         if (d2.total >= d0.total) pick = { t: rb.title, b: rb.body, d: d2, fixes: rb.fixes, by: '규칙' };
       }
       if (!pick) {
-        done(o.title, o.draftBody, { before: d0.total, after: d0.total, items: d0.items, lFails: d0.lFails, tried: 1, by: by, fixes: [], failed: true }, null, '',
+        done(o.title, o.draftBody, { before: d0.total, after: d0.total, items: d0.items, beforeItems: d0.items, lFails: d0.lFails, tried: 1, by: by, fixes: [], failed: true }, null, '',
           '보완본이 점수를 올리지 못해 초안을 그대로 두었습니다.');
         return;
       }
       var note = pick.d.total >= DIAG_LINE ? '🔍 ' + d0.total + '점 → ' + pick.d.total + '점 — 수정본을 기본으로 올렸습니다.' : '🔍 ' + d0.total + '점 → ' + pick.d.total + '점 — 남은 항목은 직접 손봐 주세요.';
       if (err) note += ' (AI 실패: ' + err + ' — 규칙 보완)';
       done(pick.t, pick.b, {
-        before: d0.total, after: pick.d.total, items: pick.d.items, lFails: pick.d.lFails, tried: 1, by: pick.by, fixes: pick.fixes || []
+        before: d0.total, after: pick.d.total, items: pick.d.items, beforeItems: d0.items, beforeLFails: d0.lFails,
+        lFails: pick.d.lFails, tried: 1, by: pick.by, fixes: pick.fixes || []
       }, { title: o.title, body: o.draftBody, total: d0.total, items: d0.items }, pick.by, note);
     });
   }
