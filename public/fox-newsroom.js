@@ -4723,7 +4723,7 @@
     analytics: function () { return analytics(); },
     errors: function () { return { fails: state.fails, groups: retryGroups(), hot429: has429() }; },
     failTest: function (dept, kind) { state.curDept = dept || 'content'; failAdd({ message: kind || 'HTTP 429 quota' }); state.curDept = ''; return nodeInfo(dept || 'content'); },
-    version: '2026-12-05.9',
+    version: '2026-12-05.10',
     mind: function () {
       var m = mindStore();
       return { who: m.who, coach: (m.coach.msgs || []).length, saju: (m.saju.msgs || []).length,
