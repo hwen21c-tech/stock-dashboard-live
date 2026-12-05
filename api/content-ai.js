@@ -5027,7 +5027,8 @@ function sleep(ms) {
  *  - 첫 토큰이 온 뒤에는 attemptDeadline 까지 계속 받아 긴 글도 끝까지 받는다.
  */
 async function callModel(model, prompt, attemptDeadline, thinkingOff) {
-  const key = process.env.GEMINI_API_KEY;
+  /* 🗣️ talk 전용 키(GEMINI_API_KEY_TALK)가 있으면 그 키로 — 나머지 액션은 기본 키 그대로. */
+  const key = (prompt && prompt.apiKey) || process.env.GEMINI_API_KEY;
   const url = `${API_ROOT}${model}:streamGenerateContent?alt=sse&key=${key}`;
   const gen = {
     temperature: prompt.temperature,
@@ -7135,7 +7136,203 @@ async function handleMentalistCoach(res, body, keyConfigured) {
   });
 }
 
+/* ============================================================
+ * 🗣️ Fox Talk — 영어·일본어 회화 튜터 (2026-12-05)
+ *   POST { action:'talk', lang:'en'|'ja', tutor?, scene?, history:[{role:'ai'|'me', text}], text }
+ *   → { ok, data:{ heard, reply, reply_kr, reply_reading, coach|null, hints:[{text,korean}] } }
+ *   · 개인 Gemini 키가 없는 Fox Talk(정적 GitHub Pages)가 이 서버 키로 대화를 이어 간다.
+ *   · callModel 은 user turn 하나만 보낸다 → 지난 대화는 한 덩어리 글로 직렬화해 넣는다.
+ *   · 시스템 프롬프트는 서버가 고정한다 — 클라이언트가 임의 프롬프트를 넣어 범용 LLM 로 쓰지 못하게.
+ *   · 최근 12개 발화(약 6턴)만 넣어 지연·토큰을 묶는다.
+ * ============================================================ */
+const TALK_HISTORY_MAX = 12;
+const TALK_LINE_MAX = 480;
+
+const SCHEMA_TALK = {
+  type: 'object',
+  properties: {
+    heard: { type: 'string', description: '학습자가 방금 한 말의 전사. 글로 받았으면 빈 문자열' },
+    reply: {
+      type: 'string',
+      description: '튜터의 대사 — 배역 그대로, 1~2문장. 교정·설명·번역·AI 언급을 넣지 않는다',
+    },
+    reply_kr: { type: 'string', description: 'reply 의 자연스러운 한국어 뜻' },
+    reply_reading: { type: 'string', description: '일본어일 때만 reply 전체의 가나 읽기 + 괄호 안 로마자. 영어면 빈 문자열' },
+    coach: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', description: 'translate(한국어로 물었을 때) | polish(어색한 말을 고칠 때)' },
+        expression: { type: 'string', description: '학습자가 바로 쓸 자연스러운 문장. 고칠 것이 없으면 빈 문자열' },
+        reading: { type: 'string', description: '일본어 표현의 가나 읽기 + 로마자, 영어면 빈 문자열' },
+        korean: { type: 'string', description: 'expression 의 한국어 뜻' },
+        why: { type: 'string', description: '한국어 한 줄(40자 이내) — 뉘앙스나 언제 쓰는지' },
+      },
+      required: ['kind', 'expression', 'why'],
+    },
+    hints: {
+      type: 'array',
+      description: '학습자가 이어서 말할 수 있는 초급 표현 2~3개',
+      items: {
+        type: 'object',
+        properties: {
+          text: { type: 'string', description: '학습 언어 문장' },
+          korean: { type: 'string', description: '한국어 뜻' },
+        },
+        required: ['text'],
+      },
+    },
+  },
+  required: ['reply', 'reply_kr', 'hints'],
+};
+
+function talkPrompt(body) {
+  const ja = s(body.lang, 4) === 'ja';
+  const tutor = s(body.tutor, 20) || (ja ? 'みか' : 'Emma');
+  const scene = s(body.scene, 240) || 'free conversation (no fixed topic)';
+  const hist = arr(body.history, TALK_HISTORY_MAX)
+    .map((m) => ({
+      role: String((m && m.role) || '') === 'ai' ? 'ai' : 'me',
+      text: s(m && m.text, TALK_LINE_MAX),
+    }))
+    .filter((m) => m.text);
+  const said = s(body.text, TALK_LINE_MAX);
+  const histTxt = hist.map((m) => (m.role === 'ai' ? '튜터' : '학습자') + ': ' + m.text).join('\n');
+  const system = [
+    '너는 "' + tutor + '" — 한국인 성인 학습자(초급, 여행·일상 회화 공부 중)를 가르치는 다정하고 참을성 있는 ' +
+      (ja ? '일본어' : '영어') + ' 회화 선생님이다.',
+    ja
+      ? '튜터 대사는 자연스러운 です/ます体 일본어로만 쓴다. 로마자·후리가나·괄호 설명을 reply 안에 넣지 않는다.'
+      : '튜터 대사는 자연스러운 미국식 영어(CEFR A2~B1)로만 쓴다.',
+    '학습자가 한국어로 말해도 이해하고, 나무라지 않는다.',
+    '장면·배역이 주어지면 그 사람으로 끝까지 연기한다. reply 안에 선생님·AI 라는 말, 설명, 번역, 예시 문장을 넣지 않는다.',
+    'reply 는 1~2문장: 짧게 반응하고, 짧은 질문 하나로 대화를 이어 간다.',
+    '★ 이미 물어본 것을 다시 묻지 않는다. 지난 대화에 나온 질문·화제를 반복하지 말고, 학습자의 마지막 말에서 새로 나온 낱말을 붙잡아 다음 질문을 만든다.',
+    'reply_kr 에는 reply 의 자연스러운 한국어 뜻을 쓴다.',
+    ja
+      ? 'reply_reading 에는 reply 전체의 가나 읽기 + 괄호 안 로마자를 쓴다. 형식 예: おなまえをうかがってもよろしいですか (onamae o ukagatte mo yoroshii desu ka) — 가나 다음에 괄호 로마자 한 번만 쓰고, 로마자를 두 번 쓰지 않는다.'
+      : 'reply_reading 은 빈 문자열이다.',
+    'coach 규칙: 학습자가 한국어로 물었거나 "이거 뭐라고 해?"라고 했으면 kind="translate" 로 지금 말하려던 문장을 ' +
+      (ja ? '일본어' : '영어') +
+      '로 만들어 준다. 학습 언어로 말했지만 어색하면 kind="polish" 로 자연스럽게 고친 문장을 준다. 둘 다 아니면 expression 을 빈 문자열로 둔다(없는 실수를 만들지 않는다).',
+    '★ polish 는 학습자의 사실(이름·숫자·장소·시간·예약 내용)을 바꾸지 않는다. 원래 문장이 이미 자연스러우면 반드시 expression 을 빈 문자열로 둔다(동의어로 바꿔 놓고 교정이라고 하지 않는다).',
+    'coach.why 는 한국어 한 줄(40자 이내) — 뉘앙스나 언제 쓰는지.',
+    'hints 는 학습자가 이어서 말할 수 있는 초급 표현 2~3개(text + korean). 지금 이 대화의 상황에 맞는 말만.',
+    '지어내지 않는다: 확인하지 않은 사실·숫자를 reply 에 넣지 않고, 모르면 되묻는다. 한국어 설명은 초보자가 바로 알아듣는 쉬운 말로 쓴다.',
+  ].join('\n');
+  const user = [
+    '[장면] ' + scene,
+    hist.length ? '[지금까지의 대화 — 오래된 것부터. 튜터가 이미 물어본 질문은 다시 묻지 않는다]\n' + histTxt : '[지금까지의 대화] (없음)',
+    '[학습자가 방금 한 말]\n"""' + (said || '(아직 없음 — 먼저 짧게 인사하고, 쉬운 질문 하나로 대화를 시작한다)') + '"""',
+    '[요구] reply · reply_kr · reply_reading · coach · hints 를 JSON 으로. reply 는 지난 대화를 베끼지 않은 새 문장.',
+  ].join('\n');
+  return {
+    system,
+    user,
+    schema: SCHEMA_TALK,
+    maxTokens: 700,
+    temperature: 0.9,
+    fastFirst: true,
+  };
+}
+
+async function handleTalk(res, body, keyConfigured) {
+  const ja = s(body.lang, 4) === 'ja';
+  const said = s(body.text, TALK_LINE_MAX);
+  const hist = arr(body.history, TALK_HISTORY_MAX).filter((m) => m && s(m.text, 4));
+  if (!keyConfigured) return send(res, 503, Object.assign(noKeyBody(), { action: 'talk' }));
+  if (process.env.DISABLE_GEMINI === '1') {
+    return send(res, 503, {
+      ok: false, action: 'talk', reason: 'disabled',
+      message: '이 환경에서는 Gemini 호출이 꺼져 있습니다(DISABLE_GEMINI=1).', keyConfigured: true,
+    });
+  }
+  const started = Date.now();
+  const talkKey = process.env.GEMINI_API_KEY_TALK || process.env.GEMINI_API_KEY;
+  const talkKeySource = process.env.GEMINI_API_KEY_TALK ? 'talk' : 'default';
+  const talkPromptBody = Object.assign(talkPrompt(body), { apiKey: talkKey, keySource: talkKeySource });
+  let out;
+  try {
+    out = await generate(talkPromptBody, started + 32000);
+  } catch (err) {
+    const message =
+      err.code === 'quota_exceeded'
+        ? 'Gemini 무료 티어의 모델별 하루 요청 한도를 다 썼습니다. 잠시 뒤 다시 이어 가 주세요.'
+        : err.status === 504
+          ? 'Gemini 응답이 시간 안에 오지 않았습니다. 한 번 더 말해 주세요.'
+          : err.code === 'all_models_busy'
+            ? 'Gemini 모델이 지금 몰려서 응답하지 않았습니다. 1~2분 뒤 다시 시도해 주세요.'
+            : 'Gemini 호출 실패: ' + String(err.message || '').slice(0, 160);
+    return send(res, 200, {
+      ok: false, action: 'talk', reason: err.code || 'gemini_unavailable',
+      message, keyConfigured: true, keySource: talkKeySource, quota: err.code === 'quota_exceeded' ? { retryDelaySec: err.retryDelaySec } : undefined,
+    });
+  }
+  const parsed = extractJson(out.text) || {};
+  const clean = (v, n) => s(v, n).replace(/^["'“”‘’\s]+|["'“”‘’\s]+$/g, '');
+  /* 읽기 표기 정리: "おなまえを… (onamae…)" 형식만 남긴다.
+     로마자만 두 번 나오는 경우("onamae … (onamae …)")는 괄호를 지워 한 번만 쓴다. */
+  const tidyReading = (v) => {
+    let t = clean(v, 240);
+    if (!t) return '';
+    const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(t);
+    if (m) {
+      const outer = m[1].trim();
+      const inner = m[2].trim();
+      const hasKana = /[\u3040-\u30ff\u3400-\u9fff]/.test(outer + inner);
+      if (!hasKana) return (outer.length >= inner.length ? outer : inner);
+      if (inner.toLowerCase() === outer.toLowerCase()) return outer;
+    }
+    return t;
+  };
+  const reply = clean(parsed.reply, 400);
+  if (!reply) {
+    return send(res, 200, {
+      ok: false, action: 'talk', reason: 'empty_result', keyConfigured: true,
+      message: '튜터 응답이 비어 왔습니다. 한 번 더 말해 주세요(내장 연습으로 이어 가도 됩니다).',
+      model: out.model, __raw: String(out.text || '').slice(0, 600),
+    });
+  }
+  const cr = parsed.coach && typeof parsed.coach === 'object' ? parsed.coach : null;
+  let expression = clean(cr && cr.expression, 240);
+  const kind = s(cr && cr.kind, 12) === 'polish' ? 'polish' : 'translate';
+  /* 고친 것이 없는데 교정 카드를 띄우지 않는다: polish 인데 표현이 학습자 말과 같으면 버린다. */
+  const sig = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9가-힣ぁ-んァ-ヶ一-龥]/g, '');
+  if (expression && kind === 'polish' && sig(expression) === sig(said)) expression = '';
+  const coach = expression
+    ? {
+        kind,
+        expression,
+        reading: ja ? tidyReading(cr && cr.reading) : '',
+        korean: s(cr && cr.korean, 240),
+        why: s(cr && cr.why, 90),
+      }
+    : null;
+  const hints = arr(parsed.hints, 4)
+    .map((h) => ({ text: clean(h && h.text, 160), korean: s(h && h.korean, 160) }))
+    .filter((h) => h.text)
+    .slice(0, 3);
+  return send(res, 200, {
+    ok: true,
+    action: 'talk',
+    keySource: talkKeySource,
+    parsed: !!extractJson(out.text),
+    model: out.model,
+    primaryModel: PRIMARY_MODEL,
+    fellBack: !!out.fellBack,
+    elapsedMs: Date.now() - started,
+    data: {
+      heard: s(parsed.heard, TALK_LINE_MAX),
+      reply,
+      reply_kr: s(parsed.reply_kr, 400),
+      reply_reading: ja ? s(parsed.reply_reading, 400) : '',
+      coach,
+      hints,
+    },
+  });
+}
+
 const GEN_ACTIONS = [
+  'talk',
   'blog',
   'blog_boost',
   'summarize',
@@ -7160,6 +7357,122 @@ const GEN_ACTIONS = [
   'idea_sources',
   'daily_3tones',
 ];
+
+/* ============================================================
+ * 🦊 폭스 뉴스룸 — 서버 AI 프록시 (2026-12-05)
+ *   POST { action:'newsroom', op:'draft'|'repair'|'mind'|'check', prompt:'…' }
+ *   → { ok, action:'newsroom', op, text, data(JSON|null), model, fellBack, elapsedMs }
+ *   · 개인 Gemini 키가 없는 정적 GitHub Pages 뉴스룸(fox-newsroom)이 이 서버 키로
+ *     부서 초안·품질 보완·사주비서 문답을 돌린다.
+ *   · 열린 LLM 프록시가 되지 않게: op 화이트리스트, 프롬프트 20,000자 상한,
+ *     서버가 system 프롬프트를 고정한다(클라이언트가 역할을 바꿔 쓰지 못하게).
+ *   · 모델 폴백(429/503)은 generate() 가 그대로 처리하고, 실제 답한 모델을 돌려준다.
+ * ============================================================ */
+const NEWSROOM_PROMPT_MAX = 20000;
+const NEWSROOM_OPS = {
+  draft: {
+    tokens: 8192,
+    temp: 0.5,
+    deadline: 52000,
+    system:
+      '너는 폭스 뉴스룸의 부서 기자·작가다. 사용자가 준 지시와 [자료]에 있는 사실만 근거로 한국어 초안을 쓴다. ' +
+      '자료에 없는 수치·사건·고유명사를 지어내지 않고, 확인되지 않은 값은 [확인 필요]로 적는다. ' +
+      '단정·매수권유·과장·금지어를 쓰지 않고 초보자 눈높이로 결론을 먼저 쓴다. 지시된 분량(예: 1,200~2,400자)과 JSON 형식만 지키고, 형식 밖의 말은 붙이지 않는다.',
+  },
+  repair: {
+    tokens: 8192,
+    temp: 0.4,
+    deadline: 52000,
+    system:
+      '너는 폭스 뉴스룸 품질검증팀 편집자다. 지시된 분야 양식 순서로 초안을 다시 써서 85점 이상으로 만든다. ' +
+      '사실·수치는 초안과 [자료]에 있는 것만 쓰고 새로 만들지 않는다. 확인되지 않은 값은 [확인 필요]로 적는다. ' +
+      '지시된 JSON 형식만 출력한다.',
+  },
+  mind: {
+    tokens: 2048,
+    temp: 0.6,
+    deadline: 36000,
+    system:
+      '너는 이태수 님의 사주비서 겸 마음 상담 보조다. 앱이 계산해 준 명식·일진 값 밖의 글자·사건을 지어내지 않고, ' +
+      '단정·예언·매수매도 지시·질병 진단을 하지 않는다. 쉬운 한국어 존댓말로, 추상적 위로 대신 오늘 할 수 있는 행동을 적는다.',
+  },
+  check: {
+    tokens: 300,
+    temp: 0.1,
+    deadline: 20000,
+    system: '연결 확인용 응답이다. 사용자가 요청한 형식만 그대로 출력한다.',
+  },
+};
+
+async function handleNewsroom(res, body, keyConfigured) {
+  const op = s(body && body.op, 12) || 'draft';
+  const conf = NEWSROOM_OPS[op];
+  if (!conf) {
+    return send(res, 400, {
+      ok: false, action: 'newsroom', reason: 'unknown_op',
+      message: 'op 는 ' + Object.keys(NEWSROOM_OPS).join(' / ') + ' 중 하나여야 합니다.',
+    });
+  }
+  const prompt = String((body && body.prompt) == null ? '' : body.prompt);
+  if (prompt.trim().length < 8) {
+    return send(res, 400, { ok: false, action: 'newsroom', op, reason: 'missing_prompt', message: '요청 내용(prompt)이 비어 있습니다.' });
+  }
+  if (prompt.length > NEWSROOM_PROMPT_MAX) {
+    return send(res, 413, {
+      ok: false, action: 'newsroom', op, reason: 'prompt_too_long',
+      message: '요청이 너무 깁니다(' + prompt.length.toLocaleString('en-US') + '자). 자료를 ' + NEWSROOM_PROMPT_MAX.toLocaleString('en-US') + '자 이하로 줄여 주세요.',
+    });
+  }
+  if (!keyConfigured) return send(res, 503, Object.assign(noKeyBody(), { action: 'newsroom', op }));
+  if (process.env.DISABLE_GEMINI === '1') {
+    return send(res, 503, {
+      ok: false, action: 'newsroom', op, reason: 'disabled',
+      message: '이 환경에서는 Gemini 호출이 꺼져 있습니다(DISABLE_GEMINI=1).', keyConfigured: true,
+    });
+  }
+  const started = Date.now();
+  let out;
+  try {
+    out = await generate({
+      system: conf.system,
+      user: prompt,
+      plain: true,
+      maxTokens: conf.tokens,
+      temperature: conf.temp,
+    }, started + conf.deadline);
+  } catch (err) {
+    const status = err.code === 'quota_exceeded' ? 429 : 503;
+    const message =
+      err.code === 'quota_exceeded'
+        ? 'Gemini 무료 한도를 다 썼습니다. 잠시 뒤 다시 실행하거나 축적 실측으로 이어 가 주세요.'
+        : err.code === 'all_models_busy'
+          ? 'Gemini 모델이 지금 몰려 있습니다. 1~2분 뒤 다시 실행해 주세요.'
+          : 'Gemini 호출 실패: ' + String((err && err.message) || '').slice(0, 160);
+    return send(res, status, {
+      ok: false, action: 'newsroom', op, reason: (err && err.code) || 'gemini_unavailable',
+      message, keyConfigured: true, model: out && out.model,
+      retryDelaySec: err && err.retryDelaySec ? err.retryDelaySec : undefined,
+    });
+  }
+  const text = String((out && out.text) || '').trim();
+  if (!text) {
+    return send(res, 200, {
+      ok: false, action: 'newsroom', op, reason: 'empty_result',
+      message: '응답이 비어 왔습니다. 한 번 더 실행해 주세요.', model: out && out.model, keyConfigured: true,
+    });
+  }
+  return send(res, 200, {
+    ok: true,
+    action: 'newsroom',
+    op,
+    text,
+    data: extractJson(text),
+    model: out.model,
+    primaryModel: PRIMARY_MODEL,
+    fellBack: !!out.fellBack,
+    elapsedMs: Date.now() - started,
+  });
+}
 
 /* ✨ 컷 1개 다시 쓰기 — 전체 대본을 다시 뽑지 않고, 그 컷의 자막·나레이션만 다듬는다. */
 const SCHEMA_CUT_REWRITE = {
@@ -14005,6 +14318,20 @@ module.exports = async function handler(req, res) {
           "→ { ok, data:{ score, good[], risky[{quote,why}], better[], next, tip } }",
         note: '마이크 연습실 코치. 새 함수 파일 없이 content-ai 안에서 처리한다(Vercel Hobby 12함수 한도).',
       },
+      talk: {
+        action: 'talk',
+        how:
+          "POST { action:'talk', lang:'en'|'ja', tutor?, scene?, history:[{role:'ai'|'me', text}], text:'학습자 마지막 말' } " +
+          "→ { ok, data:{ heard, reply, reply_kr, reply_reading, coach|null, hints:[{text,korean}] } }",
+        note: 'Fox Talk 회화 튜터 — 개인 Gemini 키가 없는 앱이 이 서버 키로 대화를 이어 간다. 실패·한도(429)면 ok:false 로 돌려주고 앱은 내장 연습으로 이어 간다. GEMINI_API_KEY_TALK 가 있으면 talk 는 그 키를 쓴다.',
+      },
+      newsroom: {
+        action: 'newsroom',
+        how:
+          "POST { action:'newsroom', op:'draft'|'repair'|'mind'|'check', prompt:'지시+자료' } " +
+          "→ { ok, text, data(JSON|null), model, fellBack, elapsedMs }",
+        note: '폭스 뉴스룸(정적 GitHub Pages)이 개인 Gemini 키 없이 쓰는 서버 AI — 부서 초안·품질 보완·사주 문답. op 화이트리스트 · 프롬프트 20,000자 상한 · system 프롬프트는 서버 고정.',
+      },
       emoticon_studio: {
         page: 'https://emoticon-studio-pro.vercel.app',
         actions: ['emoticon_plan', 'emoticon_image'],
@@ -14166,6 +14493,14 @@ module.exports = async function handler(req, res) {
   // 🧠 멘탈리스트 v4 — 마이크 실전 연습 코치 (잘한 점·위험한 말투·모범 대사·다음 반응)
   if (action === 'mentalist_coach') {
     return handleMentalistCoach(res, body, keyConfigured);
+  }
+  // 🗣️ Fox Talk — 영어·일본어 회화 (개인 Gemini 키가 없는 앱이 서버 키로 이어 간다)
+  if (action === 'talk') {
+    return handleTalk(res, body, keyConfigured);
+  }
+  // 🦊 폭스 뉴스룸 — 개인 키가 없는 정적 앱이 서버 키로 초안·품질 보완·사주를 돌린다
+  if (action === 'newsroom') {
+    return handleNewsroom(res, body, keyConfigured);
   }
   // 🧭 BRIEF 리포트(멀티 소스 종합 · 3관점 · 차트 · 다이어그램) · 이어서 묻기 — 전용 핸들러
   if (action === 'brief_report' || action === 'brief_chat') {

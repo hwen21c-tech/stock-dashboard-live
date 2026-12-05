@@ -1,8 +1,9 @@
 /* 🏭 폭스 뉴스룸 (FOX NEWSROOM) — 정형 4단계 파이프라인
    인사팀 · 금융분석팀 · 인재개발팀 · 트렌드 조사팀 · 심층 분석팀 · 미디어 기획팀(+품질검증팀) · 결재함 · 매뉴얼
    · 자료: ./data/newsroom_latest.json (1시간 순번 파이프라인이 만든 실측)
-   · 즉시 실행: ⚙️에 저장한 사용자 Gemini 키(localStorage['nr.gemini_key'])로 브라우저에서 직접 호출
-   · 키가 없어도 이미 축적된 실측으로 결재·보관·폐기·스튜디오 전송까지 100% 동작
+   · 즉시 실행: 개인 Gemini 키(⚙️ 저장 시)는 브라우저가 직접 호출 — 1순위
+   · 개인 키가 없으면 fox-api 서버 AI(content-ai newsroom)가 기본 — 2순위
+   · 서버 AI도 429·네트워크 오류면 축적 실측·규칙엔진으로 조용히 전환 — 3순위
 */
 (function () {
   'use strict';
@@ -15,6 +16,8 @@
   };
   /* 🔎 선택 키워드 실측 수집 프록시 — Cloudflare Worker (기사: Google 뉴스 RSS · 블로그: 네이버 검색) */
   var NR_API = 'https://fox-newsroom-search.hwen21c.workers.dev';
+  /* 🦊 서버 AI — 개인 Gemini 키가 없을 때 뉴스룸 전체 AI 호출을 맡는다(fox-api content-ai) */
+  var SRV_AI = 'https://fox-api.hwen21c.workers.dev/api/content-ai';
   var LIVE_CAT = { economy: 'economy', policy: 'policy', stockbooks: 'stockbooks', books: 'books', travel: 'travel', living: 'living', trend: 'tech_trend', idea: 'tech_idea', plan: 'tech_plan' };
   /* 업무 대시보드 v3 — 공개 읽기(publishable) 키. 개인 자료는 이 브라우저에서만 읽고 저장하지 않는다. */
   var SB = { url: 'https://hiruybkapzuhjrzjoyik.supabase.co', key: 'sb_publishable_e5JJbvCPDhY91uXaUEVNVA_8Byv_gI8', table: 'family_sync', code: 'work_dashboard_v3' };
@@ -560,7 +563,7 @@
 
   function keyHint() {
     if (localStorage.getItem(LS.key)) return '';
-    return '<div class="banner"><span aria-hidden="true">🔑</span><div>Gemini 키가 없습니다 — <b>축적된 실측 자료</b>로 실행합니다. 즉시 새로 쓰려면 <button type="button" class="btn sm" data-act="settings">⚙️ 설정</button>에서 키를 넣어 주세요.</div></div>';
+    return '<div class="banner ok"><span aria-hidden="true">🦊</span><div><b>서버 AI 기본 연결</b> — 개인 키가 없어도 fox-api 서버 AI로 초안·품질 보완·사주가 돌아갑니다. 개인 키를 넣으면 개인 키가 우선 적용됩니다. <button type="button" class="btn sm" data-act="settings">⚙️ 설정</button></div></div>';
   }
 
   /* ────────────────────────── 인사팀 ────────────────────────── */
@@ -604,7 +607,7 @@
           '> 근거: 일간 戊(양토) · 천간 ' + t.stemSip + ' · 지지 ' + t.jSip + ' · 지지 관계 ' +
           (t.rels.length ? t.rels.map(function (r) { return r.pos + '지 ' + r.j + r.rel; }).join(', ') : '없음') +
           ' · 시주 미상(3주 기준) · 풀이 ' + by + '\n> 사주 풀이는 참고용입니다 — 투자·계약의 최종 판단은 실측 자료로 하세요.',
-        badge: by === 'Gemini' ? 'Gemini' : '규칙 계산', badgeTone: by === 'Gemini' ? 'info' : 'gold',
+        badge: by === '규칙' ? '규칙 계산' : by, badgeTone: by === '규칙' ? 'gold' : 'info',
         sources: [{ title: '사주웹 saju.html (만세력·명리 규칙)', publisher: '내 사주웹', url: './saju.html' }]
       });
       return;
@@ -710,27 +713,26 @@
     var base = economyText(eco, cat);
     var title = { all: '증시 통합', market: '시황', theme: '주도테마', flow: '수급' }[cat] || '증시';
     var sources = (eco.sources || []).map(function (s) { return { title: s, publisher: '관제탑 실측', url: '' }; });
-    if (form === 'sum' || !localStorage.getItem(LS.key)) {
+    if (form === 'sum') {
       state.runBusy = false; state.runMsg = '';
       state.lastRun.economy = { cat: cat, form: form };
       mkCard({ dept: 'economy', title: '📈 ' + title + ' — 실측 정리', subtitle: eco.asOf || '', body: base, badge: '실측', badgeTone: 'ok', sources: sources });
-      if (form !== 'sum' && !localStorage.getItem(LS.key)) toast('Gemini 키가 없어 실측 정리로 실행했습니다 (⚙️에서 키를 넣으면 초안까지)');
       return;
     }
     var prompt = '너는 폭스 뉴스룸 금융분석팀 기자다. 아래 관제탑 실측만 근거로 ' + (form === 'blog' ? '블로그 초안(1200~2000자, 소제목 3개, 표 1개)' : '쇼츠 대본(6컷, 자막+나레이션, 45~70초)') + '을 써라.\n' +
       '규칙: 자료에 없는 수치·종목·사건 금지, 단정·매수권유 금지, 초보자 눈높이, 결론 먼저, 각 사실에 근거 표시.\n' +
       manualBlock('economy') +
       '\n[실측]\n' + base + '\n\nJSON만 출력: {"title":"","body":"","scenes":[{"t":"","sub":"","narr":""}]}';
-    gemini(prompt).then(function (j) {
+    gemini(prompt, 'draft').then(function (j) {
       state.runBusy = false; state.runMsg = ''; state.lastRun.economy = { cat: cat, form: form };
       var body = j.body || '';
       if (form === 'shorts' && j.scenes) body = (j.title ? '**' + j.title + '**\n\n' : '') + j.scenes.map(function (s) { return '- `' + (s.t || '') + '` **' + (s.sub || '') + '** — ' + (s.narr || ''); }).join('\n');
-      mkCard({ dept: 'economy', title: '📈 ' + title + ' — ' + (j.title || '초안'), subtitle: eco.asOf || '', body: body, badge: 'Gemini', badgeTone: 'info', sources: sources });
+      mkCard({ dept: 'economy', title: '📈 ' + title + ' — ' + (j.title || '초안'), subtitle: eco.asOf || '', body: body, badge: hasUserKey() ? 'Gemini' : '🦊 서버 AI', badgeTone: 'info', sources: sources });
     }).catch(function (e) {
-      state.runBusy = false; state.runMsg = '⚠️ Gemini 실패: ' + shortErr(e); render();
+      state.runBusy = false; state.runMsg = '⚠️ AI 실패: ' + shortErr(e); render();
       state.lastRun.economy = { cat: cat, form: form };
       mkCard({ dept: 'economy', title: '📈 ' + title + ' — 실측 정리', subtitle: eco.asOf || '', body: base, badge: '규칙엔진', badgeTone: 'gold', sources: sources });
-      toast('Gemini 호출이 안 되어 실측 정리로 대체했습니다 (' + shortErr(e) + ')');
+      toast('AI 호출이 안 되어 실측 정리로 대체했습니다 (' + shortErr(e) + ')');
     });
   }
 
@@ -799,21 +801,18 @@
         return '### 게임 ' + (i + 1) + '. ' + g.name + '\n- 놀이 방법: ' + g.play + '\n- 배우는 것: ' + g.learn + '\n- 난이도: ' + (g.level || '') +
           '\n- 기존 앱에 붙이기: ' + (g.howToAdd || '') + '\n- 화면: 문제 카드 + 점수 + 3분 타이머';
       }).join('\n\n');
-      if (!localStorage.getItem(LS.key)) {
-        return doIt('🧩 학습 앱 기획안 — ' + games.length + '종', '**아이들 학습 앱(포켓몬 언어유치원·기초산수)에 붙일 미니게임 기획안입니다.**' + (kw ? ' (주제: ' + kw + ')' : '') + '\n\n' + planBody + '\n\n> 이 기획안은 축적된 실측·아이디어 카드로 만들었습니다. Gemini 키를 넣으면 오늘 트렌드에 맞춰 다시 씁니다.', '규칙엔진', 'gold');
-      }
       var prompt = '너는 폭스 뉴스룸 인재개발팀이다. 아래 실측 자료만 근거로, 아이들(초등 8세·유아 6세) 학습 앱에 붙일 미니게임 기획안 3개를 써라.\n' +
         (kw ? '이번 주제(키워드): ' + kw + '\n' : '') +
         '기존 앱: 포켓몬 언어유치원(한글·영어·일본어 낱말), 포켓몬 기초산수(수 세기·비교·덧셈).\n' +
         '규칙: 자료에 없는 수치·연구 금지, 아이가 혼자 할 수 있는 3분 이내 게임, 부모 PIN·1인 5판 제한 고려, 부드러운 권고형.\n' + manualBlock('tech') +
         '\n[자료]\n' + srcBlock(news.concat(blogs)) + '\n\nJSON만 출력: {"title":"","body":"","games":[{"name":"","play":"","learn":"","level":"","howToAdd":""}]}';
-      gemini(prompt).then(function (j) {
+      gemini(prompt, 'draft').then(function (j) {
         var b3 = (j.body ? j.body + '\n\n' : '') + (j.games || []).map(function (g, i) {
           return '### 게임 ' + (i + 1) + '. ' + g.name + '\n- 놀이 방법: ' + g.play + '\n- 배우는 것: ' + g.learn + '\n- 난이도: ' + (g.level || '') + '\n- 기존 앱에 붙이기: ' + (g.howToAdd || '');
         }).join('\n\n');
-        doIt('🧩 학습 앱 기획안 — ' + (j.title || ''), b3, 'Gemini', 'info');
+        doIt('🧩 학습 앱 기획안 — ' + (j.title || ''), b3, hasUserKey() ? 'Gemini' : '🦊 서버 AI', 'info');
       }).catch(function (e) {
-        doIt('🧩 학습 앱 기획안 — ' + games.length + '종', '**축적된 자료로 만든 기획안입니다.**\n\n' + planBody + '\n\n> Gemini 실패(' + shortErr(e) + ') — 규칙엔진 결과로 대체했습니다.', '규칙엔진', 'gold');
+        doIt('🧩 학습 앱 기획안 — ' + games.length + '종', '**축적된 자료로 만든 기획안입니다.**\n\n' + planBody + '\n\n> AI 실패(' + shortErr(e) + ') — 규칙엔진 결과로 대체했습니다.', '규칙엔진', 'gold');
       });
     });
   }
@@ -1256,36 +1255,22 @@
     var otherCard = function (body, title, badge, tone, sources) {
       finalizeContent({ form: form, pack: pack, tpl: tpl, prefix: '', title: title, body: body, badge: badge, badgeTone: tone, sources: sources });
     };
-    if (!localStorage.getItem(LS.key)) {
-      var rb = ruleContent(pack, tpl);
-      var useStored = isStored && form === 'blog';
-      if (form === 'blog') {
-        var bt = useStored ? ((c.variants.blog || {}).title || '') : rb.blog.title;
-        var bb = useStored ? toCardBody({ variants: { blog: c.variants.blog }, generatedBy: c.generatedBy || 'gemini' }, 'blog') : rb.blog.body;
-        blogCard(bt, bb, useStored ? (c.generatedBy === 'gemini' ? 'Gemini' : '규칙엔진') : '규칙엔진', useStored ? 'info' : 'gold',
-          useStored ? '' : 'Gemini 키가 없어 실측으로 「' + tpl.label + '」 양식 초안을 만들었습니다.');
-      } else {
-        otherCard(toCardBody({ variants: rb, generatedBy: '규칙엔진' }, form), contentTitle(form, rb && rb[form], pack, t.title), '규칙엔진', 'gold', packSources(pack));
-        toast('Gemini 키가 없어 축적·재수집 실측으로 초안을 만들었습니다.');
-      }
-      return;
-    }
     var prompt = contentPrompt(pack, form, t.keyword || pack.keyword);
-    gemini(prompt).then(function (j) {
+    gemini(prompt, 'draft').then(function (j) {
       var v2 = normalizeVariants(j);
       if (form === 'blog') {
         var bt = (v2.blog && v2.blog.title) || '';
-        blogCard(bt, toCardBody({ variants: v2, generatedBy: 'gemini' }, 'blog'), 'Gemini', 'info', '');
+        blogCard(bt, toCardBody({ variants: v2, generatedBy: 'gemini' }, 'blog'), hasUserKey() ? 'Gemini' : '🦊 서버 AI', 'info', '');
       } else {
-        otherCard(toCardBody({ variants: v2, generatedBy: 'gemini' }, form), contentTitle(form, v2[form], pack, t.title), 'Gemini', 'info', packSources(pack));
+        otherCard(toCardBody({ variants: v2, generatedBy: 'gemini' }, form), contentTitle(form, v2[form], pack, t.title), hasUserKey() ? 'Gemini' : '🦊 서버 AI', 'info', packSources(pack));
       }
     }).catch(function (e) {
       var rb2 = ruleContent(pack, tpl);
       if (form === 'blog') {
-        blogCard(rb2.blog.title, rb2.blog.body, '규칙엔진', 'gold', 'Gemini 실패(' + shortErr(e) + ') — 실측 「' + tpl.label + '」 양식으로 대체했습니다.');
+        blogCard(rb2.blog.title, rb2.blog.body, '규칙엔진', 'gold', 'AI 실패(' + shortErr(e) + ') — 실측 「' + tpl.label + '」 양식으로 대체했습니다.');
       } else {
         otherCard(toCardBody({ variants: rb2, generatedBy: '규칙엔진' }, form), contentTitle(form, rb2 && rb2[form], pack, t.title), '규칙엔진', 'gold', packSources(pack));
-        toast('Gemini 실패(' + shortErr(e) + ') — 축적 실측으로 대체했습니다.');
+        toast('AI 실패(' + shortErr(e) + ') — 축적 실측으로 대체했습니다.');
       }
     });
   }
@@ -1886,12 +1871,11 @@
       var rb = rebuildDraft(title, body, pack, tpl);
       cb(rb.title, rb.body, rb.fixes, by, err || '');
     };
-    if (!localStorage.getItem(LS.key)) { local('규칙', ''); return; }
-    gemini(repairPrompt(title, body, diag, pack, tpl)).then(function (j) {
+    gemini(repairPrompt(title, body, diag, pack, tpl), 'repair').then(function (j) {
       var t2 = String((j && j.title) || '').trim();
       var b2 = String((j && j.body) || '').trim();
       if (!b2 || krLen(diagPlain(b2)) < Math.max(300, krLen(diagPlain(body)) * 0.5)) throw new Error('보완 본문이 짧습니다');
-      cb(t2 || title, b2, ['AI가 감점 항목만 보완'], 'Gemini', '');
+      cb(t2 || title, b2, ['AI가 감점 항목만 보완'], hasUserKey() ? 'Gemini' : '서버 AI', '');
     }).catch(function (e) { local('규칙', shortErr(e)); });
   }
 
@@ -1934,7 +1918,7 @@
     repairOnce(o.title, o.draftBody, d0, pack, tpl, function (t1, b1, fixes, by, err) {
       var d1 = diagBlog(t1, b1, pack, tpl);
       var pick = d1.total >= d0.total ? { t: t1, b: b1, d: d1, fixes: fixes, by: by } : null;
-      if (!pick && by === 'Gemini') {
+      if (!pick && by && by !== '규칙') {
         var rb = rebuildDraft(o.title, o.draftBody, pack, tpl);
         var d2 = diagBlog(rb.title, rb.body, pack, tpl);
         if (d2.total >= d0.total) pick = { t: rb.title, b: rb.body, d: d2, fixes: rb.fixes, by: '규칙' };
@@ -2028,18 +2012,18 @@
   function closeModal() { $('#modal').hidden = true; }
 
   function openSettings() {
-    var hasKey = !!localStorage.getItem(LS.key);
+    var hasKey = hasUserKey();
     openModal('<h2 id="sheetTitle">⚙️ 설정</h2>' +
-      '<div class="field"><span class="lab">Gemini API 키 (이 브라우저에만 저장)</span>' +
-      '<input type="password" id="keyInput" placeholder="' + (hasKey ? '저장되어 있습니다 — 바꾸려면 새 키를 붙여넣으세요' : 'AIza… 또는 새 형식 키') + '" autocomplete="off" data-autofocus />' +
-      '<div class="hint">localStorage <code>nr.gemini_key</code> 에만 저장하고, 화면·로그에 다시 표시하지 않습니다. 브라우저가 generativelanguage.googleapis.com 을 직접 호출합니다.</div></div>' +
-      '<div class="field"><span class="lab">모델</span><select id="modelSel">' +
+      '<div class="field"><span class="lab">Gemini API 키 (선택 — 이 브라우저에만 저장)</span>' +
+      '<input type="password" id="keyInput" placeholder="' + (hasKey ? '저장되어 있습니다 — 바꾸려면 새 키를 붙여넣으세요' : '비우면 🦊 서버 AI · AIza… (선택)') + '" autocomplete="off" data-autofocus />' +
+      '<div class="hint">localStorage <code>nr.gemini_key</code> 에만 저장하고, 화면·로그에 다시 표시하지 않습니다. 저장하면 브라우저가 generativelanguage.googleapis.com 을 직접 호출하고, 비우면 fox-api 서버 AI가 기본으로 쓰입니다(개인 키가 우선).</div></div>' +
+      '<div class="field"><span class="lab">모델 (개인 키 사용 시)</span><select id="modelSel">' +
       ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.1-flash-lite'].map(function (m) {
         return '<option value="' + m + '"' + (state.model === m ? ' selected' : '') + '>' + m + '</option>';
-      }).join('') + '</select><div class="hint">무료 한도가 있으면 429가 납니다 — 그때는 축적 실측으로 자동 대체됩니다.</div></div>' +
-      '<div class="banner ' + (hasKey ? 'ok' : '') + '">' + (hasKey ? '🔑 키가 저장되어 있습니다' : '🔑 키가 없습니다 — 지금은 축적된 실측으로 실행합니다') + '</div>' +
+      }).join('') + '</select><div class="hint">서버 AI는 모델을 서버가 정하고 한도·혼잡 시 자동으로 다음 모델로 넘어갑니다.</div></div>' +
+      '<div class="banner ok">' + (hasKey ? '🔑 개인 키가 저장되어 있습니다 — 개인 키가 우선 적용됩니다' : '🦊 서버 AI 기본 연결 중 (개인 키를 넣으면 개인 키가 우선 적용됩니다)') + '</div>' +
       '<div class="modal-foot">' +
-      (hasKey ? '<button type="button" class="btn bad" data-act="keyDel">키 삭제</button><button type="button" class="btn" data-act="keyTest">연결 확인</button>' : '<button type="button" class="btn" data-act="keyTest">연결 확인</button>') +
+      (hasKey ? '<button type="button" class="btn bad" data-act="keyDel">키 삭제</button><button type="button" class="btn" data-act="keyTest">연결 확인</button>' : '<button type="button" class="btn" data-act="keyTest">🦊 서버 AI 연결 확인</button>') +
       '<button type="button" class="btn" data-act="refresh">🔄 자료 새로고침</button>' +
       '<button type="button" class="btn primary" data-act="keySave">저장</button></div>' +
       '<div class="small muted" style="margin-top:10px">개인 일정·할 일은 공개 JSON에 저장하지 않습니다. 인사팀 카드는 열 때마다 Supabase에서 직접 읽습니다.</div>');
@@ -2053,9 +2037,49 @@
     return s.slice(0, 60);
   }
 
-  function gemini(prompt) {
+  /* 🦊 AI 연결 — 1순위 개인 키(브라우저 직접) · 2순위 fox-api 서버 AI · 3순위 호출부의 규칙/실측 폴백 */
+  function hasUserKey() { return !!localStorage.getItem(LS.key); }
+  function aiModeName() { return hasUserKey() ? 'Gemini(개인 키)' : '🦊 서버 AI'; }
+
+  function srvAI(prompt, op) {
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 70000);
+    return fetch(SRV_AI, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'newsroom', op: op || 'draft', prompt: String(prompt) }),
+      signal: ctrl && ctrl.signal
+    }).then(function (r) {
+      clearTimeout(timer);
+      return r.json().catch(function () { return null; }).then(function (j) {
+        if (!r.ok || !j || j.ok === false) {
+          var msg = (j && (j.reason === 'quota_exceeded' ? 'HTTP 429 서버 AI 한도' : (j.message || j.reason))) || ('HTTP ' + r.status);
+          throw new Error(msg);
+        }
+        return j;
+      });
+    }, function (e) {
+      clearTimeout(timer);
+      throw new Error(e && e.name === 'AbortError' ? '서버 AI 응답 시간 초과' : '서버 AI 연결 실패');
+    }).catch(function (e) { failAdd(e); throw e; });
+  }
+
+  function parseAIJson(j) {
+    var data = (j && j.data) || null;
+    if (data) return data;
+    var txt = String((j && j.text) || '').replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+    try { return JSON.parse(txt); } catch (e) { return null; }
+  }
+
+  function gemini(prompt, op) {
     var key = localStorage.getItem(LS.key);
-    if (!key) return Promise.reject(new Error('no-key'));
+    if (!key) {
+      return srvAI(prompt, op || 'draft').then(function (j) {
+        var data = parseAIJson(j);
+        if (!data || typeof data !== 'object') throw new Error('서버 AI 응답 형식 오류');
+        state.aiLast = { engine: 'server', model: (j && j.model) || '' };
+        return data;
+      });
+    }
     var model = state.model || 'gemini-3.5-flash';
     var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
     return fetch(url, {
@@ -2071,14 +2095,22 @@
       var txt = ((j.candidates || [])[0] || {}).content;
       txt = txt && txt.parts ? txt.parts.map(function (p) { return p.text || ''; }).join('') : '';
       txt = String(txt).replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+      state.aiLast = { engine: 'key', model: model };
       return JSON.parse(txt);
     }).catch(function (e) { failAdd(e); throw e; });
   }
 
   /* 사주비서·대화처럼 JSON이 아닌 평문 응답 */
-  function geminiText(prompt) {
+  function geminiText(prompt, op) {
     var key = localStorage.getItem(LS.key);
-    if (!key) return Promise.reject(new Error('no-key'));
+    if (!key) {
+      return srvAI(prompt, op || 'mind').then(function (j) {
+        var out = String((j && j.text) || '').trim();
+        if (!out) throw new Error('empty-response');
+        state.aiLast = { engine: 'server', model: (j && j.model) || '' };
+        return out;
+      });
+    }
     var model = state.model || 'gemini-3.5-flash';
     var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
     return fetch(url, {
@@ -2095,6 +2127,7 @@
       var parts = (c.content && c.content.parts) || [];
       var out = parts.map(function (p) { return p.text || ''; }).join('').trim();
       if (!out) throw new Error('empty-response');
+      state.aiLast = { engine: 'key', model: model };
       return out;
     }).catch(function (e) { failAdd(e); throw e; });
   }
@@ -2295,7 +2328,6 @@
     var local = sajuLines(t);
     state.saju = { date: t.date, lines: local, by: '규칙', at: new Date().toISOString() };
     lsJsonSet(LS.saju, state.saju);
-    if (!localStorage.getItem(LS.key)) return;
     var p = '너는 이태수 님의 사주비서다. 아래 [명식]·[오늘]은 앱이 60갑자·명리 규칙으로 계산한 값이다.\n' +
       '[명식] 1984-06-23 · 甲子년 庚午월 戊子일 (시주 미상) · 일간 戊(양토)\n' +
       '[오늘] ' + t.date + ' · 일진 ' + t.gz + ' · 천간 십성 ' + t.stemSip + ' · 지지 십성 ' + t.jSip +
@@ -2303,12 +2335,12 @@
       '규칙: 없는 글자·사건·날짜를 지어내지 마라. 단정·예언·매수매도 지시·질병 진단 금지. 쉬운 한국어 존댓말. 추상적 위로(\"흔들리지 마세요\") 금지.\n' +
       '세 줄을 써라 — 일(업무·결재), 재물(돈·지출), 컨디션(몸·잠). 각 줄 1~2문장, 근거가 되는 십성·지지 관계를 문장 안에 넣어라.\n' +
       'JSON만 출력: {"il":"","jae":"","cond":""}';
-    geminiText(p).then(function (txt) {
+    geminiText(p, 'mind').then(function (txt) {
       var j = null;
       try { j = JSON.parse(String(txt).replace(/^```(?:json)?/i, '').replace(/```$/, '').trim()); } catch (e) { j = null; }
       if (!j) return;
       state.saju = {
-        date: t.date, at: new Date().toISOString(), by: 'Gemini',
+        date: t.date, at: new Date().toISOString(), by: hasUserKey() ? 'Gemini' : '서버 AI',
         lines: { il: j.il || local.il, jae: j.jae || local.jae, cond: j.cond || local.cond }
       };
       lsJsonSet(LS.saju, state.saju);
@@ -2334,7 +2366,7 @@
       '<div class="sline p3"><span class="sl">컨디션</span><p>' + esc(live.cond) + '</p></div>' +
       '</div>' +
       '<div class="sj-meta">천간 ' + esc(t.stemSip) + ' · 지지 ' + esc(t.jSip) + ' · 지지 관계 ' + esc(relTxt) + ' · 풀이 ' + esc(by) +
-      ' · 시주 미상(3주 기준)' + (by === '규칙' && localStorage.getItem(LS.key) ? (c && c.aiFail ? ' · Gemini ' + c.aiFail + ' → 규칙 풀이' : ' · Gemini 준비 중') : '') + '</div>' +
+      ' · 시주 미상(3주 기준)' + (by !== '규칙' ? '' : (c && c.aiFail ? ' · AI ' + c.aiFail + ' → 규칙 풀이' : ' · AI 준비 중')) + '</div>' +
       '<div class="sj-ask"><div class="chips">' +
       chips.map(function (q) { return '<button type="button" class="fchip" data-act="sajuQuick" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') +
       '</div><div class="sj-qrow"><input type="text" id="sajuQ" maxlength="120" placeholder="사주비서에게 물어보기 — 예) 이번 주 결재는 언제가 좋을까?" />' +
@@ -2375,22 +2407,21 @@
       h.push({ at: new Date().toISOString(), q: q, a: txt, by: src });
       lsJsonSet(LS.sajuQ, h.slice(-6));
     };
-    if (!localStorage.getItem(LS.key)) { done(sajuAnswerLocal(q, t, L), '규칙 계산'); return; }
     var p = '너는 이태수 님의 사주비서다. [명식] 1984-06-23 · 甲子년 庚午월 戊子일(일간 戊) · 시주 미상.\n' +
       '[오늘] ' + t.date + ' · ' + t.gz + '일 · 천간 ' + t.stemSip + ' · 지지 ' + t.jSip +
       ' · 지지 관계 ' + (t.rels.length ? t.rels.map(function (r) { return r.pos + '지 ' + r.j + r.rel; }).join(', ') : '없음') + '\n' +
       '[규칙 풀이] 일: ' + L.il + ' / 재물: ' + L.jae + ' / 컨디션: ' + L.cond + '\n\n' +
       '[질문] ' + q + '\n\n' +
       '규칙: 계산값 밖의 글자·사건을 지어내지 말 것. 단정·예언·매수매도 지시 금지. 쉬운 존댓말, 3~5문장, 추상적 위로 금지. 첫 문장에 결론. 마지막에 오늘 할 행동 1~2개.';
-    geminiText(p).then(function (txt) {
-      if (txt) done(txt.trim(), 'Gemini'); else done(sajuAnswerLocal(q, t, L), '규칙 계산');
-    }).catch(function (e) { done(sajuAnswerLocal(q, t, L), '규칙 계산 · Gemini ' + shortErr(e)); });
+    geminiText(p, 'mind').then(function (txt) {
+      if (txt) done(txt.trim(), hasUserKey() ? 'Gemini' : '서버 AI'); else done(sajuAnswerLocal(q, t, L), '규칙 계산');
+    }).catch(function (e) { done(sajuAnswerLocal(q, t, L), '규칙 계산 · AI ' + shortErr(e)); });
   }
 
   /* ══════════════════════ 💚 마음건강센터 (1:1 대화 상담) ══════════════════════
      · 대화는 서버로 보내지 않는다 — 이 브라우저 localStorage['nr.v1.mind'] 에만 남긴다.
      · 상대 2명: 🧠 멘탈리스트 심리 코치 / 🔮 마음 상담 사주비서 (각자 대화 따로)
-     · AI: ⚙️에 저장한 Gemini 키가 있으면 그 키로 대화하고, 없거나 429·네트워크 오류면
+     · AI: 🦊 서버 AI(fox-api)가 기본 — 개인 Gemini 키를 넣었거나 429·네트워크 오류면
        실제 상담에 쓸 수 있는 규칙 응답으로 이어 간다(폴백은 부드럽게 표기).
   */
   var MIND_WHO = {
@@ -2614,7 +2645,7 @@
       'placeholder="' + esc(who === 'saju' ? '오늘 마음이 어떤지 한 줄 적어 주세요 (예: 요즘 회사 가는 게 무겁다)' : '편하게 적어 주세요 (예: 팀장님 앞에서 말할 때 자꾸 얼어요)') + '"></textarea>' +
       '<button type="button" class="btn primary" data-act="mindSend">보내기</button></div>' +
       '<div class="mh-foot"><span>Enter 전송 · Shift+Enter 줄바꿈</span><span>' +
-      (localStorage.getItem(LS.key) ? '🤖 AI 대화 연결됨' : '⚙️ 설정에서 Gemini 키를 넣으면 대화가 AI로 이어집니다') +
+      (hasUserKey() ? '🤖 개인 키로 AI 대화 연결됨' : '🦊 서버 AI 연결됨 · 개인 키를 넣으면 개인 키 우선') +
       '</span></div></section>';
   }
   function mindAfterRender() {
@@ -2762,8 +2793,7 @@
     return out.join('\n\n');
   }
   function mindGemini(text) {
-    if (!localStorage.getItem(LS.key)) return Promise.reject(new Error('no-key'));
-    return geminiText(mindPrompt(text)).then(function (t) {
+    return geminiText(mindPrompt(text), 'mind').then(function (t) {
       var s = String(t || '').trim().replace(/^```[a-z]*\s*/i, '').replace(/```$/, '').trim();
       if (s.length < 20) throw new Error('empty-response');
       return { text: s, src: 'AI' };
@@ -3096,7 +3126,7 @@
     if (rf) return { st: 'error', tx: '⚠️ ' + (rf.kind || '실패') + ' — 규칙엔진 대체', need: false };
     if (k === 'secretary') {
       var sc = sajuCache(), gz = ((d.secretary || {}).ilsin || {}).ganzi || sajuToday().gz;
-      return { st: 'done', tx: '사주 ' + gz + '일 · 3줄' + (sc && sc.by === 'Gemini' ? ' (AI)' : ''), need: false };
+      return { st: 'done', tx: '사주 ' + gz + '일 · 3줄' + (sc && sc.by && sc.by !== '규칙' ? ' (AI)' : ''), need: false };
     }
     if (k === 'economy') {
       var eco = d.economy || {};
@@ -3274,14 +3304,14 @@
     return Object.keys(g).map(function (t) { return { text: t, n: g[t] }; }).filter(function (x) { return x.n >= 2; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 4);
   }
   function errorsHtml() {
-    var f = failsIn(86400e3), hot = has429(), hasKey = !!localStorage.getItem(LS.key);
+    var f = failsIn(86400e3), hot = has429(), hasKey = hasUserKey();
     var rep = retryGroups();
     var stale = dataStamp();
     var issues = f.length + rep.length + (stale && stale.stale ? 1 : 0);
-    var head = '<div class="sec-title" style="margin:12px 0 6px">⚠️ 오류·한도 상태 <span class="hint">Gemini 429 · 최근 실패 · 반복 사유</span></div>';
+    var head = '<div class="sec-title" style="margin:12px 0 6px">⚠️ 오류·한도 상태 <span class="hint">AI 429 · 최근 실패 · 반복 사유</span></div>';
     var rows = '';
-    rows += '<div class="errrow"><span class="ei">' + (hasKey ? '🔑' : '⚪') + '</span><span class="et"><b>Gemini</b> ' +
-      (hasKey ? '키 있음 · 이 브라우저에서 직접 호출' : '키 없음 — 규칙엔진으로 실행 중 (⚙️에서 키 등록)') + '</span></div>';
+    rows += '<div class="errrow"><span class="ei">' + (hasKey ? '🔑' : '🦊') + '</span><span class="et"><b>AI 연결</b> ' +
+      (hasKey ? '개인 키 있음 · 이 브라우저에서 직접 호출' : '서버 AI(fox-api) 기본 · 개인 키 없음 (⚙️에서 넣으면 개인 키 우선)') + '</span></div>';
     rows += '<div class="errrow"><span class="ei">' + (hot ? '🔴' : (f.length ? '🟡' : '🟢')) + '</span><span class="et"><b>한도·실패</b> 최근 24시간 ' + f.length + '건' +
       (hot ? ' · <b>429 한도 초과(1시간 내)</b>' : '') + '</span></div>';
     if (f.length) {
@@ -3295,7 +3325,7 @@
         rep.map(function (r) { return '· ' + esc(r.text.slice(0, 70)) + ' <span class="em">×' + r.n + '</span>'; }).join('<br>') +
         '</span></div>';
     }
-    var body = issues || !hasKey ? '<div class="errlist">' + rows + '</div>' : '<div class="errlist">' + rows + '</div><div class="small muted" style="margin-top:6px">✅ 오류·한도 경고 없음</div>';
+    var body = '<div class="errlist">' + rows + '</div>' + (issues ? '' : '<div class="small muted" style="margin-top:6px">✅ 오류·한도 경고 없음</div>');
     return head + '<section class="panel pad">' + body + '</section>';
   }
   function openErrors() {
@@ -3480,20 +3510,31 @@
       else if (act === 'refresh') { closeModal(); toast('자료를 다시 읽습니다…', 1200); loadData(true).then(function (d) { if (d) toast('실측 ' + d.generatedAtKst + ' 기준으로 갱신했습니다.'); }); }
       else if (act === 'keySave') {
         var v2 = ($('#keyInput') || {}).value || '';
+        if (!v2.trim()) {
+          state.model = ($('#modelSel') || {}).value || state.model; lsSet(LS.model, state.model);
+          closeModal(); render(); toast('저장할 개인 키가 없습니다 — 🦊 서버 AI로 실행합니다.');
+          return;
+        }
         if (v2.trim().length < 10) { toast('키가 너무 짧습니다 — 다시 확인해 주세요.'); return; }
         lsSet(LS.key, v2.trim());
         state.model = ($('#modelSel') || {}).value || state.model; lsSet(LS.model, state.model);
-        closeModal(); render(); toast('키를 이 브라우저에만 저장했습니다.');
+        closeModal(); render(); toast('개인 키를 이 브라우저에만 저장했습니다 — 다음 호출부터 개인 키가 우선입니다.');
       }
-      else if (act === 'keyDel') { localStorage.removeItem(LS.key); closeModal(); render(); toast('키를 지웠습니다 — 이제 축적 실측으로 실행합니다.'); }
+      else if (act === 'keyDel') { localStorage.removeItem(LS.key); closeModal(); render(); toast('개인 키를 지웠습니다 — 이제 🦊 서버 AI로 실행합니다.'); }
       else if (act === 'keyTest') {
         var k = ($('#keyInput') || {}).value || localStorage.getItem(LS.key) || '';
-        if (k.trim().length < 10) { toast('키를 먼저 넣어 주세요.'); return; }
-        lsSet(LS.key, k.trim()); state.model = ($('#modelSel') || {}).value || state.model; lsSet(LS.model, state.model);
-        toast('연결 확인 중…', 1500);
-        gemini('한국어로 {"ok":"연결 확인"} 만 출력').then(function (j) {
-          toast('✅ 연결 확인됨 — ' + (j.ok || '응답 정상'));
-        }).catch(function (err) { toast('⚠️ ' + shortErr(err) + ' — 키·한도·모델을 확인해 주세요.', 4200); });
+        if (k.trim().length >= 10) {
+          lsSet(LS.key, k.trim()); state.model = ($('#modelSel') || {}).value || state.model; lsSet(LS.model, state.model);
+          toast('개인 키 연결 확인 중…', 1500);
+          gemini('한국어로 {"ok":"연결 확인"} 만 출력', 'check').then(function (j) {
+            toast('✅ 개인 키 연결 확인됨 — ' + (j.ok || '응답 정상'));
+          }).catch(function (err) { toast('⚠️ ' + shortErr(err) + ' — 키·한도·모델을 확인해 주세요.', 4200); });
+          return;
+        }
+        toast('🦊 서버 AI 연결 확인 중…', 1500);
+        srvAI('한국어로 {"ok":"연결 확인"} 만 출력', 'check').then(function (j) {
+          toast('✅ 🦊 서버 AI 연결됨 — ' + ((j && j.model) || 'Gemini') + ' (개인 키를 넣으면 개인 키 우선)', 4500);
+        }).catch(function (err) { toast('⚠️ 서버 AI 연결 실패 — ' + shortErr(err), 4500); });
       }
       else if (act === 'mEdit') { openEditRule(b.getAttribute('data-id'), b.getAttribute('data-scope'), b.getAttribute('data-dept')); }
       else if (act === 'mDel') {
@@ -3647,12 +3688,12 @@
     analytics: function () { return analytics(); },
     errors: function () { return { fails: state.fails, groups: retryGroups(), hot429: has429() }; },
     failTest: function (dept, kind) { state.curDept = dept || 'content'; failAdd({ message: kind || 'HTTP 429 quota' }); state.curDept = ''; return nodeInfo(dept || 'content'); },
-    version: '2026-12-05.4',
+    version: '2026-12-05.5',
     mind: function () {
       var m = mindStore();
       return { who: m.who, coach: (m.coach.msgs || []).length, saju: (m.saju.msgs || []).length,
         breath: { on: brState.on, round: brState.round, phase: brState.phase, left: brState.left },
-        hasKey: !!localStorage.getItem(LS.key) };
+        hasKey: hasUserKey() };
     },
     selfTest: function () { try { return JSON.stringify({ cards: state.cards.length, tab: state.tab, data: !!state.data, theme: state.theme, map: !!document.getElementById('mapBody') }); } catch (e) { return String(e); } }
   };

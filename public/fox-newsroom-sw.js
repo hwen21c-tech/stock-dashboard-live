@@ -1,10 +1,10 @@
-/* 📲 폭스 뉴스룸 — 단독 PWA 서비스 워커 (2026-12-05 · v2)
+/* 📲 폭스 뉴스룸 — 단독 PWA 서비스 워커 (2026-12-05 · v3)
    · 이 워커는 fox-newsroom.html 한 페이지만 맡는다. 관제탑·다른 앱 sw 와 분리.
    · 화면(HTML)·자료(data/*.json)는 절대 캐시에서 먼저 꺼내지 않는다 — 열 때마다 서버 직통.
      (1시간 순번 파이프라인이 갱신한 실측이 옛 값으로 굳지 않게)
    · 오프라인이면 마지막으로 받은 화면 + 안내 띠를 보여 준다.
    · 이 파일을 고치면 VERSION 을 올려 주세요. */
-var VERSION = 'v3';
+var VERSION = 'v4';
 var CACHE = 'fox-newsroom-' + VERSION;
 var OLD_PREFIX = 'fox-newsroom-';
 var OFFLINE_KEY = new URL('__fox-newsroom-offline-shell', self.location.href).href;
