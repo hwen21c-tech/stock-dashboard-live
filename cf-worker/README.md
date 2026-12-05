@@ -36,8 +36,9 @@ cf-worker/
 
 ## 호환 처리
 
-- **fs 없음** → `public/data/*.json` 은 빌드할 때 공개 저장소 raw 에서 최신본을 받아 번들에 넣는다(Vercel 빌드와 같은 시점 스냅샷).
-  빌드 때마다 새 스냅샷이 들어가므로, 데이터가 갱신되면 **재배포**해야 반영된다.
+- **fs 없음** → `public/data/*.json` 은 빌드할 때 공개 저장소 raw 에서 최신본을 받아 번들에 넣고,
+  런타임에는 15분마다 같은 raw 에서 다시 받아 **번들된 객체를 제자리 갱신**한다(`refreshDataSnapshots`, 응답 후 waitUntil).
+  그래서 데이터가 커밋되면 재배포 없이도 전략 탭이 따라간다(실패하면 빌드 스냅샷 유지).
 - **자기 호스트 fetch 차단(1042)** → 위 `fox-live` 프록시 + `installFetchBridge`.
 - **node:crypto 미구현** → `createCipheriv('aes-256-gcm')` 이 workerd 에 없다. KIS 토큰 공유캐시 암호화용으로
   HMAC-SHA256 스트림 암호 + HMAC 태그로 같은 인터페이스를 제공(`src/shims/crypto.mjs`). Vercel 이 쓴 옛 캐시는 복호 실패 → 토큰 재발급.
