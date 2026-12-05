@@ -739,7 +739,7 @@
   /* 실시간 수집 — 뉴스룸 수집 프록시(Cloudflare Worker)가 막히면 null 을 돌려주고 축적 실측으로 대체한다 */
   function liveSearch(cat, kw, mode) {
     var u = NR_API + '/?cat=' + encodeURIComponent(cat) + '&mode=' + encodeURIComponent(mode || 'both') + '&q=' + encodeURIComponent(kw || '');
-    return fetchJson(u, 24000).then(function (j) {
+    return fetchJson(u, 20000).then(function (j) {
       if (!j || (!(j.news || []).length && !(j.blogs || []).length)) throw new Error((j && (j.notes || [])[0]) || '빈 응답');
       return { news: (j.news || []).map(normNews), blogs: (j.blogs || []).map(normBlog), notes: j.notes || [], at: j.generatedAtKst || '', source: 'proxy' };
     }).catch(function (e) { failAdd(e); return null; });
@@ -765,6 +765,16 @@
         news = live.news; blogs = live.blogs;
         notes = (live.notes || []).slice();
         src = mode === 'news' ? 'Google 뉴스 RSS' : (mode === 'blog' ? '네이버 블로그 검색' : 'Google 뉴스 RSS · 네이버 블로그 검색');
+        /* 구글 뉴스가 잠시 막히면(503·지연) 축적 실측으로 모자란 자리를 채운다 — 빈 목록보다 낫고, 📦 로 구분한다 */
+        var need = mode === 'blog' ? 0 : (mode === 'news' ? 10 : 5);
+        if (t && news.length < need) {
+          var have = {};
+          news.forEach(function (x) { have[x.url] = 1; have[(x.title || '').slice(0, 30)] = 1; });
+          var fill = bookFilter(key, (t.news || []).filter(function (x) { return !have[x.url] && !have[(x.title || '').slice(0, 30)]; })).items;
+          var want = need - news.length;
+          fill.slice(0, want).forEach(function (x) { x._stored = 1; news.push(x); });
+          if (fill.length && want > 0) notes.push('구글 뉴스가 잠시 응답하지 않아 축적 실측 ' + Math.min(want, fill.length) + '건을 채웠습니다(📦).');
+        }
       } else if (t) {
         news = (t.news || []).slice(); blogs = (t.blogs || []).slice();
         src = '축적 실측(1시간 파이프라인)';
@@ -804,6 +814,7 @@
         (notes.length ? '\n- ' + notes.join('\n- ') : '') +
         (dup ? '\n- 이미 다룬 링크 ' + dup + '건은 흐리게 표시했습니다.' : '') +
         '\n\n기사·블로그 모두 「⭐ 결재」를 누르면 그 제목·주제로 딥리서치가 이어집니다.' +
+        (news.some(function (x) { return x._stored; }) ? '\n- 📦 표시는 축적 실측(1시간 파이프라인)에서 채운 기사입니다.' : '') +
         '\n\n> 왜 링크를 그대로 두나: 제목만 보고 고르면 원문 링크·언론사·발행일을 직접 확인할 수 있습니다.';
       mkCard({
         dept: 'research',
@@ -811,7 +822,7 @@
         subtitle: (liveOk ? '실측 ' + (live.at || '') : '축적 실측') + ' · ' + modeLabel(mode),
         body: body, badge: liveOk ? '실측' : '축적', badgeTone: liveOk ? 'ok' : 'gold',
         items: news.map(function (x) {
-          return { title: x.title, url: x.url, meta: ['📰', x.publisher, mmdd(x.publishedDate), ageText(x.ageDays), x.dup ? '7일 내 다룸' : ''].filter(Boolean),
+          return { title: x.title, url: x.url, meta: [x._stored ? '📦' : '📰', x.publisher, mmdd(x.publishedDate), ageText(x.ageDays), x.dup ? '7일 내 다룸' : ''].filter(Boolean),
             dup: x.dup, action: approveBtn(x, deepKw) };
         }).concat(blogs.map(function (x) {
           return { title: x.title, url: x.url, meta: ['🟢', x.blogger || x.publisher, mmdd(x.publishedDate), ageText(x.ageDays), x.dup ? '7일 내 다룸' : ''].filter(Boolean),
