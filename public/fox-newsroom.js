@@ -3807,28 +3807,36 @@
     state.tab = 'verify'; lsSet(LS.tab, 'verify'); render(); window.scrollTo({ top: 0 });
     repairOnce(card.raw.title, card.raw.body, d0, pack, tpl, function (t1, b1, fixes, by, err) {
       var d1 = diagBlog(t1, b1, pack, tpl);
-      var better = d1.total >= d0.total;
-      var finalT = better ? t1 : card.raw.title, finalB = better ? b1 : card.raw.body, dF = better ? d1 : d0;
-      var fixList = (better ? fixes : []).slice();
-      if (!better) fixList.push('보완본이 점수를 올리지 못해 초안을 유지했습니다');
-      if (err) fixList.push('AI 실패(' + err + ') — 규칙 보완');
-      var verify = verifyLocal(finalB, pack, 'blog');
-      verify.score = dF.total; verify.scoreItems = dF.items;
+      /* 규칙 보완본도 함께 만들어 더 높은 쪽을 쓴다 — AI가 살짝 고쳐 점수가 안 오르는 경우를 막는다 */
+      var rb = rebuildDraft(card.raw.title, card.raw.body, pack, tpl);
+      var d2 = diagBlog(rb.title, rb.body, pack, tpl);
+      var cands = [
+        { t: t1, b: b1, d: d1, fixes: (fixes || []).slice(), by: by || 'AI', src: 'ai' },
+        { t: rb.title, b: rb.body, d: d2, fixes: (rb.fixes || []).slice(), by: '규칙', src: 'rule' },
+        { t: card.raw.title, b: card.raw.body, d: d0, fixes: [], by: '초안', src: 'orig' }
+      ];
+      cands.sort(function (a, b) { return b.d.total - a.d.total; });
+      var pick = cands[0];
+      var fixList = (pick.fixes || []).slice();
+      if (pick.src === 'ai' && err) fixList.push('AI 실패(' + err + ') — 규칙 보완과 비교해 더 높은 쪽을 씀');
+      if (!fixList.length) fixList.push('초안이 이미 기준을 넘어 큰 수정 없이 유지');
+      var verify = verifyLocal(pick.b, pack, 'blog');
+      verify.score = pick.d.total; verify.scoreItems = pick.d.items;
       state.runBusy = false; state.runMsg = '';
       var vc = mkCard({
         dept: 'verify',
-        title: '2차 수정본 — ' + (String(finalT ||'').trim() || card.title),
-        subtitle: '검수 전 ' + d0.total + '점 → 검수 후 ' + dF.total + '점 · ' + (by || '규칙') + ' · 고친 항목 ' + fixList.length + '개',
-        body: finalB,
-        badge: dF.total >= DIAG_LINE ? '검수 통과' : '확인 필요', badgeTone: dF.total >= DIAG_LINE ? 'ok' : 'warn',
+        title: '2차 수정본 — ' + (String(pick.t || '').trim() || card.title),
+        subtitle: '검수 전 ' + d0.total + '점 → 검수 후 ' + pick.d.total + '점 · ' + pick.by + ' · 고친 항목 ' + fixList.length + '개',
+        body: pick.b,
+        badge: pick.d.total >= DIAG_LINE ? '검수 통과' : '확인 필요', badgeTone: pick.d.total >= DIAG_LINE ? 'ok' : 'warn',
         verify: verify,
         sources: card.sources || [],
-        score: { before: d0.total, after: dF.total, items: dF.items, beforeItems: d0.items, lFails: dF.lFails, beforeLFails: d0.lFails, tried: 1, fixes: fixList, by: by || '규칙', stage: 'verify' },
+        score: { before: d0.total, after: pick.d.total, items: pick.d.items, beforeItems: d0.items, lFails: pick.d.lFails, beforeLFails: d0.lFails, tried: 1, fixes: fixList, by: pick.by, stage: 'verify' },
         tplKey: tpl.key, stage: 'verify', fromCard: card.id,
-        raw: { title: finalT, body: finalB, keyword: pkKw(pack) }
+        raw: { title: pick.t, body: pick.b, keyword: pkKw(pack) }
       });
       card.jobSent = true; card.status = '보관'; card.verifyCardId = vc.id; saveCards();
-      toast('🔍 검수 완료 — ' + d0.total + '점 → ' + dF.total + '점. 결재함·스튜디오로 넘길 수 있습니다.', 4800);
+      toast('🔍 검수 완료 — ' + d0.total + '점 → ' + pick.d.total + '점. 결재함·스튜디오로 넘길 수 있습니다.', 4800);
       render();
     });
   }
