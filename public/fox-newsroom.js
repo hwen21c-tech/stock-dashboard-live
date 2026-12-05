@@ -203,7 +203,8 @@
     }
     for (var i = 0; i < lines.length; i++) {
       var ln = lines[i], t = ln.trim();
-      if (/^\|/.test(t)) {
+      /* 표 — 머리글에 | 를 쓴 줄은 앞 | 가 없어도(모델이 흔히 그렇게 쓴다) 표로 본다 */
+      if (/^\|/.test(t) || (t.match(/\|/g) || []).length >= 2) {
         var cells = t.replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (x) { return x.trim(); });
         if (cells.every(function (c) { return /^:?-{2,}:?$/.test(c); })) continue;
         closeList(); if (!tbl) tbl = { rows: [] }; tbl.rows.push(cells); continue;
@@ -3694,7 +3695,7 @@
     analytics: function () { return analytics(); },
     errors: function () { return { fails: state.fails, groups: retryGroups(), hot429: has429() }; },
     failTest: function (dept, kind) { state.curDept = dept || 'content'; failAdd({ message: kind || 'HTTP 429 quota' }); state.curDept = ''; return nodeInfo(dept || 'content'); },
-    version: '2026-12-05.7',
+    version: '2026-12-05.8',
     mind: function () {
       var m = mindStore();
       return { who: m.who, coach: (m.coach.msgs || []).length, saju: (m.saju.msgs || []).length,
