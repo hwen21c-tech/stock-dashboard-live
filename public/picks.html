@@ -190,8 +190,9 @@ main{max-width:1080px; margin:0 auto; padding:2px 14px 30px}
 .live-note{font-size:10.5px; color:var(--mut2); font-weight:800; line-height:1.45; margin-top:6px}
 .live-sort{border:1px solid var(--line); background:var(--card); color:var(--ink2); border-radius:8px; padding:4px 8px; font-size:10.5px; font-weight:800}
 .live-sort[aria-pressed="true"]{border-color:var(--accent); color:var(--accent)}
-.live-card .acts .best{background:var(--accent); border-color:var(--accent); color:#fff}
-.live-card .acts a.ghost{color:var(--ink2)}
+.live-card .live-buy{background:var(--accent); border-color:var(--accent); color:#fff; text-decoration:none; display:inline-flex; align-items:center; padding:6px 10px; font-size:11px; border-radius:9px}
+.live-card .live-mall{margin-top:5px}
+.live-card .live-mall a{border-radius:8px; padding:5px 8px; font-size:10.5px}
 .live-empty{font-size:11.5px; font-weight:800; color:var(--ink2); background:var(--card); border:1px dashed var(--line); border-radius:11px; padding:10px 11px; line-height:1.5; word-break:keep-all}
 .live-link{color:var(--accent); font-weight:900; text-decoration:underline; text-underline-offset:2px; cursor:pointer}
 
@@ -1235,13 +1236,13 @@ function liveRender(){
         '<div class="nm">' + esc(it.name) + (it.condi ? ' <span style="color:var(--mut2);font-weight:800">· ' + esc(it.condi) + '</span>' : '') + '</div>' +
         '<div class="pr">' + liveWon(it.price) + (it.listPrice && it.listPrice > it.price ? '<small>' + Number(it.listPrice).toLocaleString('ko-KR') + '원</small>' : '') + '</div>' +
         '<div class="mt">' + esc(meta.join(' · ')) + '</div>' +
-        '<div class="acts">' +
-          (buy ? '<a class="btn sm live-buy" href="' + esc(buy) + '" target="_blank" rel="noopener sponsored nofollow">🛒 최저가</a>' : '') +
-          '<a class="btn ghost sm" href="' + esc(mallUrl('coupang', q)) + '" target="_blank" rel="noopener sponsored nofollow">🚀 쿠팡</a>' +
-          '<a class="btn ghost sm" href="' + esc(mallUrl('naver', q)) + '" target="_blank" rel="noopener sponsored nofollow">🔎 네이버</a>' +
-          '<a class="btn ghost sm" href="' + esc(mallUrl('ali', q)) + '" target="_blank" rel="noopener sponsored nofollow">🌏 알리</a>' +
-          '<a class="btn ghost sm" href="' + esc(mallUrl('temu', q)) + '" target="_blank" rel="noopener sponsored nofollow">💸 테무</a>' +
-          (admin ? '<button class="btn ghost sm" type="button" data-livestudio="' + idx + '">✂️ 스튜디오</button>' : '') +
+        (buy ? '<div class="acts" style="margin-top:4px"><a class="btn sm live-buy" href="' + esc(buy) + '" target="_blank" rel="noopener sponsored nofollow">🛒 최저가 · ' + esc(it.seller || '판매처') + '에서 사기</a></div>' : '') +
+        '<div class="mallbar live-mall">' +
+          '<a href="' + esc(mallUrl('coupang', q)) + '" target="_blank" rel="noopener sponsored nofollow">🚀 쿠팡</a>' +
+          '<a href="' + esc(mallUrl('naver', q)) + '" target="_blank" rel="noopener sponsored nofollow">🔎 네이버</a>' +
+          '<a href="' + esc(mallUrl('ali', q)) + '" target="_blank" rel="noopener sponsored nofollow">🌏 알리</a>' +
+          '<a href="' + esc(mallUrl('temu', q)) + '" target="_blank" rel="noopener sponsored nofollow">💸 테무</a>' +
+          (admin ? '<button class="btn ghost sm" type="button" data-livestudio="' + idx + '" style="padding:5px 8px;font-size:10.5px;border-radius:8px">✂️ 스튜디오</button>' : '') +
         '</div>' +
       '</div>' +
     '</div>';
@@ -1560,8 +1561,8 @@ function renderGrid(){
   if (!list.length){
     empty.hidden = false;
     $('#emptyTitle').textContent = visibleItems().length ? '검색 결과가 없습니다' : '아직 등록된 상품이 없습니다';
-    $('#emptyBody').textContent = visibleItems().length
-      ? '번호를 다시 확인하거나 상품명 일부로 검색해 보세요.'
+    $('#emptyBody').innerHTML = visibleItems().length
+      ? '번호를 다시 확인하거나, 위 <b>🔍 실시간 최저가 검색</b>에 같은 물건 이름을 넣어 보세요.'
       : '관리자 모드에서 첫 상품을 추가하면 이 자리에 카드가 나타납니다.';
   } else empty.hidden = true;
   $('#itemCount') && ($('#itemCount').textContent = visibleItems().length + '개');
@@ -2635,8 +2636,16 @@ $('#chips').addEventListener('click', function(e){
 });
 $('#searchForm').addEventListener('submit', function(e){
   e.preventDefault();
-  state.qRaw = $('#q').value || '';
+  var q = $('#q').value || '';
+  state.qRaw = q;
   render();
+  /* 번호·이름으로 내 상품에 없으면, 같은 말로 실시간 최저가까지 이어서 찾아 준다 */
+  if (q.trim() && !/^#?\d+$/.test(q.trim()) && !filtered().length){
+    if ($('#liveQ')) $('#liveQ').value = q.trim();
+    liveSearch(q.trim());
+    $('#liveSec').scrollIntoView({ behavior:'smooth', block:'start' });
+    return;
+  }
   document.getElementById('grid').scrollIntoView({ behavior:'smooth', block:'start' });
 });
 
