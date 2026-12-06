@@ -1047,8 +1047,9 @@ body.book-mode #emptyNote{
   background:var(--paper2);box-shadow:var(--shadow);
 }
 @media(min-width:720px){body.book-mode #emptyNote{top:126px}}
-/* 책 모드에서는 쪽 안내 카드(#mpEmpty)가 같은 역할을 하므로 겹쳐 띄우지 않는다 */
-body.book-mode #emptyNote{display:none !important}
+/* 책 모드에서는 쪽 안내 카드(#mpEmpty)가 같은 역할을 하므로 겹쳐 띄우지 않는다
+   (표지는 쪽 안내 카드가 표지 아래로 밀리므로 예전처럼 고정 안내를 그대로 쓴다) */
+body.book-mode:not(.mp-cover) #emptyNote{display:none !important}
 
 /* 필터 결과가 없는 쪽 — 빈 화면 대신 안내 카드 (2026-12-06) */
 .mp-empty{display:none;margin:12px 0 4px;padding:20px 16px 18px;border:1px solid var(--line2);border-radius:14px;background:var(--paper2);text-align:center;box-shadow:var(--shadow)}
