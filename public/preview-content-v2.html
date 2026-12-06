@@ -41402,6 +41402,7 @@ var CSVoice = (function () {
     if (alsoBlog) shopDraft();
     var material = shopMaterial(idx);
     SHOP.busy = true;
+    SHOP.clip = null;
     SHOP.clipTopic = SHOP.q + ' 최저가 비교 — ' + idx.length + '종';
     var modal = $('#shopClipModal'); if (modal) modal.hidden = false;
     var st = $('#clipState'); if (st) st.innerHTML = '⏳ <b>' + esc(SHOP.clipTopic) + '</b> — 실측 자료로 25초 네이버 클립 대본을 쓰는 중… (10~30초)';
