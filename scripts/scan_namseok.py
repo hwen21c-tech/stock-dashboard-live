@@ -221,9 +221,14 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
         for u in uni:
             c = u.get("code")
             if c:
+                close = u.get("close") or names.get(c, {}).get("close")
+                vol = u.get("volume")
+                if not vol and close and u.get("value_eok"):
+                    vol = float(u["value_eok"]) * 1e8 / float(close)   # 억원 → 주식수
                 names[c] = {"name": u.get("name") or names.get(c, {}).get("name") or c,
                             "market": u.get("market") or names.get(c, {}).get("market"),
-                            "cap": u.get("cap") or names.get(c, {}).get("cap")}
+                            "cap": u.get("cap") or names.get(c, {}).get("cap"),
+                            "close": close, "volume": vol}
     themes = themes if themes is not None else load_themes()
     blocked = load_blocked()
     # 랭킹의 '현재 종가·거래량'으로 캐시의 미완성 당일 봉을 덮는다.
