@@ -336,6 +336,23 @@ html.fox .btn.primary{color:#FFF7EC;box-shadow:0 6px 16px rgba(123,36,51,.24)}
 .card-body code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:0 4px;font-size:12px}
 .card-body hr{border:0;border-top:1px dashed var(--line2);margin:10px 0}
 .card-foot{display:flex;flex-wrap:wrap;gap:6px;padding:9px 10px;border-top:1px solid var(--line);background:var(--panel2)}
+.card-foot .btn.sm.primary{flex:1 1 100%;justify-content:center}
+.card-foot-sub{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:6px 10px 9px;background:var(--panel2);border-top:1px dashed var(--line)}
+.card-foot-sub .cf-lab{font-size:10px;font-weight:800;letter-spacing:.04em;color:var(--muted)}
+.card-foot-sub .btn.sm{padding:3px 7px;font-size:10.5px;border-radius:7px;opacity:.88}
+.card-foot-sub .btn.sm:hover{opacity:1}
+/* 콘텐츠 4단계 진행 바 */
+.pipe{display:flex;align-items:center;gap:3px;flex-wrap:nowrap;overflow-x:auto;margin:8px 0 0;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);-webkit-overflow-scrolling:touch}
+.pipe-step{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;background:transparent;border:1px solid transparent;border-radius:9px;padding:5px 7px;font-size:11.5px;color:var(--ink2);white-space:nowrap}
+.pipe-step .pn{font-weight:900;color:var(--muted)}
+.pipe-step.done{color:var(--ink);background:color-mix(in srgb,var(--ok) 12%,transparent);border-color:color-mix(in srgb,var(--ok) 32%,transparent)}
+.pipe-step.done .pn{color:var(--ok)}
+.pipe-step.now{background:linear-gradient(180deg,var(--fox2),var(--fox));border-color:var(--fox);color:#fff;font-weight:800;box-shadow:0 4px 12px rgba(255,107,44,.22)}
+html.fox .pipe-step.now{color:#FFF7EC}
+.pipe-step.now .pn{color:#FFF7EC}
+.pipe-step.ext{text-decoration:none;border-color:var(--line2);color:var(--fox2);font-weight:800}
+.pipe-arw{flex:0 0 auto;color:var(--muted);font-size:10.5px}
+.pipe-now{display:inline-block;margin:6px 0 2px;padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--ink);background:var(--panel3);border:1px solid var(--line2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .badge{border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:800;border:1px solid transparent;white-space:nowrap}
 .badge.ok{background:var(--okSoft);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
 .badge.warn{background:var(--warnSoft);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
@@ -632,6 +649,10 @@ details>summary{cursor:pointer;font-size:11.5px;color:var(--info);padding:4px 0}
 .pickbar.plain{position:static;margin-top:10px;border-top:1px dashed var(--line2);border-radius:10px;background:var(--panel2)}
 .pickbar .pk-n{font-size:11.5px;color:var(--ink2)}
 .pickbar .pk-n b{font-size:15px;color:var(--fox2);font-variant-numeric:tabular-nums}
+.pickbar .pk-hint{font-size:11px;color:var(--muted);font-weight:700}
+.pickbar .pk-hint.ok{color:var(--ok)}
+.pickbar .pk-hint.warn{color:var(--warn)}
+.pickbar.ready{border-top-color:color-mix(in srgb,var(--ok) 45%,var(--line2))}
 /* 금융 */
 .finrow{display:flex;align-items:baseline;gap:6px;border-bottom:1px dashed var(--line);padding:4px 0;font-size:11.5px}
 .finrow .fl{color:var(--muted);min-width:64px}
@@ -739,7 +760,7 @@ td.down,.v.down{color:var(--info)}
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
 </div>
 
-<script src="./fox-newsroom.js?v=1206bat5"></script>
+<script src="./fox-newsroom.js?v=1206pipe1"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

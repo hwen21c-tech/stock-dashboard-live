@@ -531,6 +531,7 @@
     state.manuals = normalizeManuals(lsJson(LS.manuals, null));
     state.kw = lsJson(LS.kw, {}) || {};
     state.deepInput = lsJson(LS.deepInput, null) || null;   /* 내가 넘긴 심층 주제 — 새로고침해도 정적 후보에 갇히지 않게 */
+    state.picks = lsJson(LS.picks, {}) || {};               /* 체크한 항목 — 새로고침 뒤에도 선택 수가 그대로 보이게 */
     state.mind = null;   /* 💚 마음건강센터 대화는 처음 쓸 때 LS 에서 읽는다 */
   }
   function normalizeManuals(m) {
@@ -767,18 +768,25 @@
             ' <span class="muted">' + esc([s.publisher, s.publishedDate].filter(Boolean).join(' · ')) + '</span></li>';
         }).join('') + '</ol></div></div>';
     }
-    var acts = compact ? '' :
-      '<div class="card-foot">' +
-      ((card.dept === 'content' || card.dept === 'sales') && card.status === '대기' && !card.jobSent ? '<button type="button" class="btn sm primary" data-act="toVerify" data-id="' + card.id + '" title="이 초안을 품질검증팀이 고쳐 2차 수정본을 만듭니다">🔍 품질검증팀으로 검수·수정 넘기기</button>' : '') +
-      (card.dept === 'verify' ? '<button type="button" class="btn sm" data-act="studio" data-id="' + card.id + '" title="2차 수정본을 스튜디오 v2로">✍️ 최종본 스튜디오로</button>' : '') +
-      '<button type="button" class="btn sm" data-act="status" data-id="' + card.id + '" data-status="보관" title="결재함에 보관">⭐ 보관</button>' +
-      '<button type="button" class="btn sm" data-act="status" data-id="' + card.id + '" data-status="발행완료" title="발행까지 마쳤습니다">✅ 발행완료</button>' +
-      '<button type="button" class="btn sm bad" data-act="status" data-id="' + card.id + '" data-status="폐기" title="폐기">🗑 폐기</button>' +
-      '<button type="button" class="btn sm" data-act="studio" data-id="' + card.id + '" title="스튜디오 v2로 제목·본문·카테고리를 넘깁니다">✍️ 스튜디오 v2로 보내기</button>' +
-      '<span class="spacer"></span>' +
-      '<button type="button" class="btn sm ghost" data-act="like" data-id="' + card.id + '" aria-pressed="' + !!state.likes[card.id] + '">👍 좋아요' + (card.likes ? ' ' + card.likes : '') + '</button>' +
-      '<button type="button" class="btn sm ghost" data-act="retry" data-id="' + card.id + '">🔁 다시</button>' +
-      '</div>';
+    /* 카드 하단은 두 줄 — ① 지금 누를 대표 버튼 1개(primary) ② 보관·발행·폐기·좋아요·다시(보조) */
+    var acts = '';
+    if (!compact) {
+      var primaryBtn = ((card.dept === 'content' || card.dept === 'sales') && card.status === '대기' && !card.jobSent)
+        ? '<button type="button" class="btn sm primary" data-act="toVerify" data-id="' + card.id + '" title="이 초안을 품질검증팀이 고쳐 2차 수정본을 만듭니다">🔍 품질검증팀으로 검수·수정 넘기기</button>'
+        : (card.dept === 'verify'
+          ? '<button type="button" class="btn sm primary" data-act="studio" data-id="' + card.id + '" title="2차 수정본을 스튜디오 v2로">✍️ 최종본 스튜디오로</button>'
+          : '<button type="button" class="btn sm primary" data-act="studio" data-id="' + card.id + '" title="스튜디오 v2로 제목·본문·카테고리를 넘깁니다">✍️ 스튜디오 v2로 보내기</button>');
+      acts = '<div class="card-foot">' + primaryBtn + '</div>' +
+        '<div class="card-foot-sub">' +
+        '<span class="cf-lab">관리</span>' +
+        '<button type="button" class="btn sm ghost" data-act="status" data-id="' + card.id + '" data-status="보관" title="결재함에 보관">⭐ 보관</button>' +
+        '<button type="button" class="btn sm ghost" data-act="status" data-id="' + card.id + '" data-status="발행완료" title="발행까지 마쳤습니다">✅ 발행완료</button>' +
+        '<button type="button" class="btn sm ghost bad" data-act="status" data-id="' + card.id + '" data-status="폐기" title="폐기">🗑 폐기</button>' +
+        '<span class="spacer"></span>' +
+        '<button type="button" class="btn sm ghost" data-act="like" data-id="' + card.id + '" aria-pressed="' + !!state.likes[card.id] + '">👍 좋아요' + (card.likes ? ' ' + card.likes : '') + '</button>' +
+        '<button type="button" class="btn sm ghost" data-act="retry" data-id="' + card.id + '">🔁 다시</button>' +
+        '</div>';
+    }
     return '<article class="card' + (card.id === state.lastCardId ? ' new' : '') + '" id="card-' + card.id + '">' +
       '<div class="card-head"><span class="ic" aria-hidden="true">' + d.icon + '</span><div class="tt">' +
       '<h3>' + esc(titleSrc || '결과') + '</h3>' +
@@ -1671,11 +1679,52 @@
     if (!card || !card.pickbar) return '';
     var items = (card.items || []).filter(function (it) { return it.pickUrl; });
     var n = items.filter(function (it) { return state.picks[it.pickUrl]; }).length;
-    return '<div class="pickbar"><span class="pk-n"><b>' + n + '</b> / ' + items.length + ' 선택</span>' +
-      '<span class="small muted">3~5개를 체크하세요</span><span class="spacer"></span>' +
+    /* 고른 개수에 따라 지금 눌러도 되는지 초록/노랑으로 분명히 알려 준다 */
+    var hint = n === 0
+      ? '<span class="pk-hint">3~5개를 체크하세요</span>'
+      : (n >= 3 && n <= 5
+        ? '<span class="pk-hint ok">✅ 3~5개 선택 완료 — 바로 심층분석하세요</span>'
+        : (n < 3
+          ? '<span class="pk-hint warn">3~5개 권장 (지금도 진행 가능)</span>'
+          : '<span class="pk-hint warn">' + n + '개 — 3~5개를 권합니다 (지금도 진행 가능)</span>'));
+    return '<div class="pickbar' + (n >= 3 && n <= 5 ? ' ready' : '') + '"><span class="pk-n"><b>' + n + '</b> / ' + items.length + ' 선택</span>' +
+      hint + '<span class="spacer"></span>' +
       '<button type="button" class="btn sm" data-act="pickAll" data-id="' + card.id + '">전체</button>' +
       '<button type="button" class="btn sm" data-act="pickClear" data-id="' + card.id + '">해제</button>' +
       '<button type="button" class="btn sm primary" data-act="toDeepSelected" data-id="' + card.id + '"' + (n ? '' : ' disabled') + '>🔬 선택한 항목으로 심층분석</button></div>';
+  }
+
+  /* ① 조사 → ② 심층 → ③ 초안 → ④ 검수 → ⑤ 스튜디오 — 4탭 어디서나 지금 어느 단계인지 보이게 */
+  var PIPE = [
+    { k: 'research', no: '①', name: '조사' },
+    { k: 'deep', no: '②', name: '심층' },
+    { k: 'content', no: '③', name: '초안' },
+    { k: 'verify', no: '④', name: '검수' }
+  ];
+  var PIPE_TABS = { research: 1, deep: 1, content: 1, verify: 1 };
+  function pipeTopicText() {
+    var di = state.deepInput, tp = state.topic;
+    var title = (di && (di.keyword || di.topicLabel)) || (tp && (tp.keyword || tp.title)) || '';
+    var cnt = (di && di.items) ? di.items.length : 0;
+    if (!title && !cnt) return '';
+    return '📌 진행 중: ' + (title ? short(title, 28) : '주제 미지정') + (cnt ? ' · ' + cnt + '건' : '');
+  }
+  function pipelineHtml(tab) {
+    var idx = -1;
+    PIPE.forEach(function (p, i) { if (p.k === tab) idx = i; });
+    var h = '<div class="pipe" role="navigation" aria-label="콘텐츠 4단계 진행">';
+    PIPE.forEach(function (p, i) {
+      var done = i < idx, now = i === idx;
+      h += '<button type="button" class="pipe-step' + (done ? ' done' : '') + (now ? ' now' : '') + '" data-act="tab" data-tab="' + p.k + '"' +
+        (now ? ' aria-current="step"' : '') + ' title="' + esc(p.name) + ' 단계로 이동">' +
+        '<span class="pn">' + (done ? '✓' : p.no) + '</span><span class="pt">' + esc(p.name) + '</span></button>' +
+        '<span class="pipe-arw" aria-hidden="true">→</span>';
+    });
+    h += '<a class="pipe-step ext" href="./preview-content-v2.html" target="_blank" rel="noopener" title="스튜디오 v2 열기">' +
+      '<span class="pn">⑤</span><span class="pt">스튜디오</span></a></div>';
+    var t = pipeTopicText();
+    if (t) h += '<div class="pipe-now">' + esc(t) + '</div>';
+    return h;
   }
 
   function viewResearch() {
@@ -1839,6 +1888,7 @@
       state.lastRun.research = { cat: 't:' + key, days: days, kw: kw, mode: mode };
       /* 새 결과 카드 — 이전 선택은 비운다(카드가 바뀌면 체크도 새로) */
       state.picks = {}; state.pickItems = []; state.pickCard = ''; state.pickCat = key; state.pickKw = deepKw; state.pickLabel = label;
+      lsJsonSet(LS.picks, state.picks);
       var body = '**' + label + (kw ? ' · 「' + kw + '」' : '') + ' — 기사 ' + news.length + '건 · 블로그 ' + blogs.length + '건' + (web.length ? ' · 웹문서 ' + web.length + '건' : '') + '**' +
         '\n\n- 수집: ' + src + (liveOk && live.at ? ' · ' + live.at : '') + ' · ' + modeLabel(mode) + (liveOk ? '' : ' · 대체 수집') +
         (notes.length ? '\n- ' + notes.join('\n- ') : '') +
@@ -1848,6 +1898,8 @@
         '\n\n> 왜 링크를 그대로 두나: 제목만 보고 고르면 원문 링크·언론사·발행일을 직접 확인할 수 있습니다.';
       var rc = mkCard({
         dept: 'research',
+        /* 새로고침 뒤에도 이 카드에서 심층분석을 이어 갈 수 있게 주제·키워드·분류를 카드에 남긴다 */
+        topicLabel: label, keyword: kw || '', cat: key,
         title: '🔎 ' + label + (kw ? ' · ' + kw : '') + ' — 기사 ' + news.length + ' + 블로그 ' + blogs.length + (web.length ? ' + 웹 ' + web.length : ''),
         subtitle: (liveOk ? '실측 ' + (live.at || '') : '축적 실측') + ' · ' + modeLabel(mode),
         body: body, badge: liveOk ? '실측' : '축적', badgeTone: liveOk ? 'ok' : 'gold',
@@ -1869,12 +1921,35 @@
     });
   }
 
+  /* 카드에 남은 주제·키워드·분류 — 새로고침 뒤에도 이 카드에서 이어 갈 수 있게 되살린다 */
+  function catFromCard(card) {
+    if (!card) return '';
+    if (card.cat) return card.cat;
+    var t = [card.title, card.topicLabel, (card.body || '').slice(0, 120)].join(' ');
+    var hit = '';
+    /* '주식도서'가 '도서'보다 먼저 걸리도록 NR_SHORT 순서를 그대로 쓴다 */
+    Object.keys(NR_SHORT).forEach(function (k) { if (!hit && t.indexOf(NR_SHORT[k]) >= 0) hit = k; });
+    return hit;
+  }
   function toDeepSelected(cardId) {
+    var card = (state.cards || []).filter(function (c) { return c.id === cardId; })[0] || null;
     var selUrls = Object.keys(state.picks).filter(function (k) { return state.picks[k]; });
-    var items = (state.pickItems || []).filter(function (it) { return selUrls.indexOf(it.url) >= 0; });
+    /* 1순위 카드에 저장된 items(새로고침해도 남는다) → 폴백은 방금 실행한 메모리 목록 */
+    var src = (card && card.items && card.items.length) ? card.items : (state.pickItems || []);
+    var items = [];
+    selUrls.forEach(function (u) {
+      var hit = src.filter(function (it) { return (it.pickUrl || it.url) === u; })[0];
+      if (!hit) return;
+      items.push({ title: hit.title, url: hit.url, kind: hit.kind, meta: hit.meta });
+    });
     if (!items.length) { toast('먼저 결과에서 3~5개를 체크해 주세요.'); return; }
     if (items.length > 5) toast('3~5개를 권합니다 — 지금 ' + items.length + '개로 진행합니다.', 3000);
-    state.deepInput = { keyword: state.pickKw || '', topicLabel: state.pickLabel || '', cat: state.pickCat || 'economy', items: items, at: new Date().toISOString(), fromCard: cardId };
+    /* 주제·키워드·분류도 메모리 → 카드 저장값 순으로 되살린다 */
+    var kw = state.pickKw || (card && card.keyword) || '';
+    var lab = state.pickLabel || (card && card.topicLabel) || '';
+    var cat = state.pickCat || catFromCard(card) || 'economy';
+    state.pickKw = kw; state.pickLabel = lab; state.pickCat = cat; state.pickCard = cardId;
+    state.deepInput = { keyword: kw, topicLabel: lab, cat: cat, items: items, at: new Date().toISOString(), fromCard: cardId };
     lsJsonSet(LS.deepInput, state.deepInput);
     state.deepLive = null; state.deepBusy = true; state.deepPick = {}; state.deepSend = null; state.deepPack = null;
     state.tab = 'deep'; lsSet(LS.tab, 'deep'); render(); window.scrollTo({ top: 0 });
@@ -3067,7 +3142,12 @@
   function hasUserKey() { return !!localStorage.getItem(LS.key); }
   function aiModeName() { return hasUserKey() ? 'Gemini(개인 키)' : '🦊 서버 AI'; }
 
-  function srvAI(prompt, op) {
+  /* 일시적인 Google 리전 차단 — 같은 요청을 1초 뒤 다시 보내면 통하는 경우가 많다 */
+  function isLocBlocked(e) {
+    var s = String((e && e.message) || e || '');
+    return /user location is not supported|location is not supported for the api use/i.test(s);
+  }
+  function srvAIFetch(prompt, op) {
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 70000);
     return fetch(SRV_AI, {
@@ -3086,7 +3166,19 @@
     }, function (e) {
       clearTimeout(timer);
       throw new Error(e && e.name === 'AbortError' ? '서버 AI 응답 시간 초과' : '서버 AI 연결 실패');
-    }).catch(function (e) { failAdd(e); throw e; });
+    });
+  }
+  function srvAI(prompt, op, _try) {
+    _try = _try || 0;
+    /* 리전 차단은 1회만 자동 재시도 — 성공하면 failAdd 에 아무것도 남기지 않는다 */
+    return srvAIFetch(prompt, op).catch(function (e) {
+      if (_try < 1 && isLocBlocked(e)) {
+        toast('Google 리전이 잠깐 막혔습니다 — 1초 뒤 자동으로 다시 시도합니다.', 2600);
+        return new Promise(function (res) { setTimeout(res, 1200); }).then(function () { return srvAI(prompt, op, _try + 1); });
+      }
+      failAdd(e);
+      throw e;
+    });
   }
 
   function parseAIJson(j) {
@@ -3234,6 +3326,16 @@
   function failAdd(e) {
     var s = String((e && e.message) || e || '');
     if (/no-key/.test(s)) return;
+    /* 일시적 Google 리전 차단 — 원인을 한글로 분명히 남긴다(재시도 뒤에도 막혔을 때) */
+    if (isLocBlocked(e)) {
+      var la = lsJson(LS.fail, []) || [];
+      la.push({ at: new Date().toISOString(), kind: '일시적 Google 리전 차단', dept: state.curDept || '',
+                msg: '잠시 후 다시 눌러 주세요 · ' + s.slice(0, 120) });
+      la = la.filter(function (x) { return x && Date.parse(x.at) > Date.now() - 7 * 864e5; }).slice(-40);
+      lsJsonSet(LS.fail, la); state.fails = la;
+      try { renderHeader(); renderMap(); if (state.tab === 'inbox' && !state.loading) render(); } catch (err) {}
+      return;
+    }
     var kind = /429/.test(s) ? '429 한도' : (/401|403/.test(s) ? '키·권한' : (/HTTP 5\d\d/.test(s) ? '서버 오류' : shortErr(e)));
     var a = lsJson(LS.fail, []) || [];
     a.push({ at: new Date().toISOString(), kind: kind, dept: state.curDept || '', msg: s.slice(0, 140) });
@@ -5328,7 +5430,7 @@
     else if (state.tab === 'mind') v = viewMind();
     else if (state.tab === 'inbox') v = viewInbox();
     else if (state.tab === 'manual') v = viewManual();
-    main.innerHTML = v;
+    main.innerHTML = (PIPE_TABS[state.tab] ? pipelineHtml(state.tab) : '') + v;
     main.style.overflowX = 'hidden';
     if (state.tab === 'secretary') { sajuEnsure(); wdEnsure(false); }
     if (state.tab === 'mind') mindAfterRender();
@@ -5528,9 +5630,12 @@
       else if (act === 'battAskAI') { battAsk(true); }
       else if (act === 'pickAll') {
         (state.pickItems || []).forEach(function (it) { state.picks[it.url] = true; });
+        var ca = (state.cards || []).filter(function (c) { return c.id === state.pickCard; })[0];
+        if (ca) (ca.items || []).forEach(function (it) { if (it.pickUrl) state.picks[it.pickUrl] = true; });
+        lsJsonSet(LS.picks, state.picks);
         var y0 = window.scrollY; render(); window.scrollTo(0, y0);
       }
-      else if (act === 'pickClear') { state.picks = {}; var y1 = window.scrollY; render(); window.scrollTo(0, y1); }
+      else if (act === 'pickClear') { state.picks = {}; lsJsonSet(LS.picks, state.picks); var y1 = window.scrollY; render(); window.scrollTo(0, y1); }
       else if (act === 'toDeepSelected') { toDeepSelected(id); }
       else if (act === 'deepRecollect') { state.deepPick = {}; state.deepSend = null; deepCollect(); }
       else if (act === 'deepPickToggle') {
@@ -5630,6 +5735,7 @@
       state.pickCard = cid;
       if (switching) state.picks = {};
       state.picks[u] = !!el.checked;
+      lsJsonSet(LS.picks, state.picks);
       var card = state.cards.filter(function (c) { return c.id === cid; })[0];
       if (switching) { render(); return; }
       var bar = document.querySelector('#card-' + cid + ' .pickbar');

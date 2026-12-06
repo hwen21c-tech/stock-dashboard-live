@@ -42355,6 +42355,13 @@ var CSVoice = (function () {
       parts.push('## ' + head + '\n' + bl);
     });
     var extra = [];
+    /* 새 폭스 컴퍼니 카드가 들고 온 출처·수집 링크도 참고 자료로 함께 넘긴다 */
+    (o.sources || []).slice(0, 12).forEach(function (s) {
+      if (!s) return;
+      var t = String(s.title || '').trim();
+      if (!t) return;
+      extra.push('- 출처: ' + t + (s.publisher ? ' / ' + s.publisher : '') + (s.publishedDate ? ' / ' + s.publishedDate : '') + (s.url ? ' / ' + s.url : ''));
+    });
     (o.products || []).slice(0, 3).forEach(function (p) {
       if (!p) return;
       extra.push('- 상품: ' + String(p.name || '') + (p.priceText ? ' / ' + p.priceText : '') + (p.seller ? ' / ' + p.seller : ''));
@@ -42432,6 +42439,59 @@ var CSVoice = (function () {
 
   /* ── 📥 폭스 컴퍼니 산출물 불러오기 (✍️ 생활·수익 상단) ── */
   var FC = { items: [], at: 0, busy: false };
+  /* 🏭 새 폭스 컴퍼니(fox-newsroom.js) 카드함 — 같은 도메인이라 localStorage 를 바로 읽는다 */
+  var NR_CARDS_KEY = 'nr.v1.cards';
+  var NR_DEPT_NAME = { secretary: '인사팀', economy: '금융분석팀', tech: '인재개발팀', sales: '영업부', research: '트렌드 조사팀',
+                       deep: '심층 분석팀', content: '미디어 기획팀', verify: '품질검증팀', mind: '마음건강센터' };
+  function nrCards(){
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(NR_CARDS_KEY) || '[]'); } catch (e) { raw = null; }
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(function (c) {
+      if (!c || typeof c !== 'object') return false;
+      if (String(c.status || '') === '폐기') return false;
+      if (!(String(c.body || '').trim() || String(c.title || '').trim())) return false;
+      if (isStockDraft(c)) return false;            /* 금융분석팀(증시) 몫은 🦊 탭 */
+      return true;
+    }).sort(function (a, b) { return (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0); });
+  }
+  /* 새 폭스 컴퍼니 카드 분류 → ✍️ 카테고리 (cat 이 없던 카드는 제목·본문으로 추정) */
+  var NR_CAT = { economy: 'econ', policy: 'econ', stockbooks: 'econ', books: 'book', travel: 'travel',
+                 living: 'life', revu: 'revu', shopping: 'shopping', deals: 'travel',
+                 trend: 'life', idea: 'life', plan: 'life' };
+  function nrCatOf(c){
+    var k = String((c && c.cat) || '').toLowerCase();
+    if (NR_CAT[k]) return NR_CAT[k];
+    if (CAT_MAP[k]) return CAT_MAP[k];
+    var s = [c && c.title, c && c.subtitle, c && c.topicLabel, c && c.keyword, String((c && c.body) || '').slice(0, 600)].join(' ');
+    if (/체험단|리뷰|후기|내돈내산/.test(s)) return 'revu';
+    if (/도서|책|베스트셀러|서평|신간/.test(s)) return 'book';
+    if (/여행|호캉스|캠핑|특가|호텔/.test(s)) return 'travel';
+    if (/쇼핑|핫템|상품|가격|구매|언박싱|육아템/.test(s)) return 'shopping';
+    if (/증시|코스피|코스닥|수급|시황|주도테마|주식/.test(s)) return 'econ';
+    return 'life';
+  }
+  /* 제목 앞 이모지(🔎 · ⏰ · ✍️)만 걷어낸다 — [초안]·[17:00] 같은 꼬리표는 남긴다 */
+  function nrTitle(t){
+    t = String(t || '');
+    /* \p{...} 는 만능이 아니라 정규식 객체로 만든다 — 파싱이 안 되는 환경에서도 스크립트 전체가 죽지 않게 */
+    try { t = t.replace(new RegExp('^[^\\p{L}\\p{N}\\[]+', 'u'), ''); }
+    catch (e) { t = t.replace(/^[^0-9A-Za-z가-힣\[]+/, ''); }
+    return t.trim();
+  }
+  /* 목록에 들어갈 형태로 정리 — title/at 은 보기용, cat 은 applyDraft 매핑용 */
+  function fcFromNrCard(c){
+    var srcs = (c.sources || []).slice(0, 12);
+    if (!srcs.length && Array.isArray(c.items)) {
+      srcs = c.items.filter(function (it) { return it && (it.title || it.url); }).slice(0, 12).map(function (it) {
+        var meta = (it.meta || []).filter(function (m) { return m && !/^(📰|🟢|🌐|📦)$/.test(m); });
+        return { title: it.title || it.url, url: it.url, publisher: meta[0] || '' };
+      });
+    }
+    return { _nr: 1, title: c.title || '', subtitle: c.subtitle || '', body: c.body || '',
+             dept: c.dept || '', cat: nrCatOf(c), at: c.at || '',
+             topicLabel: c.topicLabel || '', keyword: c.keyword || '', sources: srcs };
+  }
   function fcState(txt){ var el = q('#fcArtState'); if (el) el.textContent = txt; }
   function fcRender(){
     var sel = q('#fcArtSel');
@@ -42459,7 +42519,25 @@ var CSVoice = (function () {
     FC.busy = true;
     var btn = q('#fcArtBtn');
     if (btn){ btn.disabled = true; btn.textContent = '⏳ 부서 산출물 읽는 중…'; }
+    var done = function () {
+      FC.busy = false;
+      if (btn){ btn.disabled = false; btn.textContent = '📥 폭스 컴퍼니 산출물 불러오기'; }
+    };
     fcState('부서 산출물을 읽는 중…');
+    /* 1순위 — 새 폭스 컴퍼니(fox-newsroom.js) 카드함. 같은 도메인이라 즉시 읽힌다. */
+    var local = [];
+    try {
+      local = nrCards().map(fcFromNrCard).filter(function (a) { return String(a.title || '').trim(); }).slice(0, 20);
+    } catch (e0) { local = []; }
+    if (local.length){
+      FC.items = local; FC.at = Date.now();
+      fcRender();
+      fcState('✍️ 고를 수 있는 산출물 ' + local.length + '개 (새 폭스 컴퍼니) — 고르면 주제·본문·참고 자료가 채워집니다');
+      say('새 폭스 컴퍼니 산출물 ' + local.length + '개를 읽었습니다 — 목록에서 고르세요.', 3200);
+      done();
+      return;
+    }
+    /* 2순위 — 새 컴퍼니에 아직 쓸 만한 카드가 없을 때만 옛 산출물함을 보조로 시도 */
     var url = apiBase() + '/api/company-task';
     fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
                  body: JSON.stringify({ action: 'artifacts' }) })
@@ -42472,8 +42550,8 @@ var CSVoice = (function () {
         try { localStorage.setItem(LS_CACHE, JSON.stringify({ at: FC.at, items: FC.items })); } catch (e) {}
         fcRender();
         if (!FC.items.length){
-          fcState('부서 산출물이 아직 없습니다' + (stock.length ? ' (증시 ' + stock.length + '건은 🦊 탭 몫)' : ''));
-          say('폭스 컴퍼니에 생활·쇼핑 산출물이 없습니다 — 부서에 지시를 먼저 내려 주세요.');
+          fcState('🦊 새 폭스 컴퍼니에서 먼저 산출물을 만들어 주세요' + (stock.length ? ' (증시 ' + stock.length + '건은 🦊 탭 몫)' : ''));
+          say('새 폭스 컴퍼니에서 먼저 산출물을 만들어 주세요.', 3600);
           return;
         }
         fcState('✍️ 고를 수 있는 산출물 ' + FC.items.length + '개' + (stock.length ? ' · 증시 ' + stock.length + '건은 제외' : '') + ' — 고르면 주제·참고 자료가 채워집니다');
@@ -42490,20 +42568,25 @@ var CSVoice = (function () {
           say('산출물함에 연결하지 못해 기억해 둔 목록을 띄웠습니다.', 3600);
           return;
         }
-        fcState('⚠️ 산출물을 읽지 못했습니다 — 폭스 컴퍼니에서 먼저 산출물을 만들어 주세요');
-        say('부서 산출물을 읽지 못했습니다(' + String((e && e.message) || e) + ').', 4000);
+        fcState('🦊 새 폭스 컴퍼니에서 먼저 산출물을 만들어 주세요');
+        say('새 폭스 컴퍼니에서 먼저 산출물을 만들어 주세요.', 4000);
       })
-      .then(function () {
-        FC.busy = false;
-        if (btn){ btn.disabled = false; btn.textContent = '📥 폭스 컴퍼니 산출물 불러오기'; }
-      });
+      .then(done, done);
   }
   function fcPick(idx){
     var a = FC.items[idx];
     if (!a) return;
-    var r = applyDraft(a, { from: 'artifacts' });
+    /* 새 폭스 컴퍼니 카드는 applyDraft 가 아는 형식으로 옮겨 담는다 — 주제·본문·참고 자료·카테고리 */
+    var o = a._nr ? {
+      /* 제목 앞 이모지(🔎 · ✍️)는 주제로 넘기지 않는다 */
+      title: nrTitle(a.title), headline: a.subtitle, body: a.body, cat: a.cat,
+      catLabel: NR_DEPT_NAME[a.dept] || '', kind: 'newsroom', from: 'newsroom', at: a.at,
+      report: { sections: [] }, products: [], books: [],
+      sources: a.sources || []
+    } : a;
+    var r = applyDraft(o, { from: 'artifacts' });
     var nm = { shopping: '🛍️ 쇼핑 커넥트', revu: '🎁 리뷰', book: '📚 도서', econ: '💰 경제·재테크', life: '📰 폭스 생활정보', travel: '✈️ 여행·라이프', daily: '☕ 일상·에세이' }[r.cat] || r.cat || '—';
-    fcState('✅ 「' + String(a.title || '산출물').slice(0, 30) + '」 → ' + nm + ' · 참고 자료 ' + r.chars + '자 · [🤖 AI 본문 생성]만 누르면 됩니다');
+    fcState('✅ 「' + String((a._nr ? o.title : a.title) || '산출물').slice(0, 30) + '」 → ' + nm + ' · 참고 자료 ' + r.chars + '자 · [🤖 AI 본문 생성]만 누르면 됩니다');
     say('산출물을 ' + nm + '로 넘겼습니다 — [🤖 AI 본문 생성]을 누르세요.', 3600);
   }
   function fcInit(){
