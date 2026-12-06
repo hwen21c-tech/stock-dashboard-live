@@ -3786,23 +3786,32 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
     if (t >= 0) go(t); else refreshBookState();
   }
 
+  function hasFavCard() {
+    return !!document.querySelector('.sit[data-fav="1"]:not(.hide), .script[data-fav="1"]:not(.hide), .card[data-fav="1"]:not(.hide)');
+  }
+
   /* 빈 쪽 안내 카드 */
   function updateEmpty() {
     if (!emptyBox) return;
+    var favChip = levelbar ? levelbar.querySelector("[data-favchip]") : null;
+    var favOn = !!(favChip && favChip.getAttribute("aria-pressed") === "true");
+    var noFav = favOn && !hasFavCard();
     var noResult = isFiltering() && !firstUnit();
-    var show = !!on && (!pageHasVisible(cur) || noResult);
+    var show = !!on && (!pageHasVisible(cur) || noResult || noFav);
     emptyBox.classList.toggle("show", show);
     if (!show) return;
-    var t = noResult ? -1 : nextResultPage(cur, 1);
-    if (!noResult && t < 0) t = nextResultPage(cur, -1);
+    var t = (noResult || noFav) ? -1 : nextResultPage(cur, 1);
+    if (!noResult && !noFav && t < 0) t = nextResultPage(cur, -1);
     if (emptyGo) {
       emptyGo.disabled = t < 0;
       emptyGo.setAttribute("data-to", t >= 0 ? String(t) : "");
     }
     if (emptySub) {
-      emptySub.textContent = t < 0
-        ? "지금 조건에 맞는 카드가 책 전체에 없습니다. ‘전체 보기로 풀기’를 누르면 원래 책으로 돌아갑니다."
-        : "이 쪽은 지금 조건에서 비어 있습니다. 결과가 있는 " + (t + 1) + "쪽으로 바로 넘어갈 수 있습니다.";
+      emptySub.textContent = noFav
+        ? "아직 즐겨찾기한 카드가 없습니다. 카드 오른쪽 ☆를 눌러 담거나, ‘전체 보기로 풀기’로 돌아가세요."
+        : (t < 0
+          ? "지금 조건에 맞는 카드가 책 전체에 없습니다. ‘전체 보기로 풀기’를 누르면 원래 책으로 돌아갑니다."
+          : "이 쪽은 지금 조건에서 비어 있습니다. 결과가 있는 " + (t + 1) + "쪽으로 바로 넘어갈 수 있습니다.");
     }
   }
 
