@@ -375,7 +375,8 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
         patterns = []
         near5 = days >= 1 and (abs(dist5) <= NEAR_MA5 or low <= ma5 * 1.005)
         second_touch = bool(near5 and not first_touch)
-        if near5 and first_touch:
+        # 1차 눌림은 '5일선 위/±2.5%'까지만 — 5일선을 -3% 넘게 깬 종목은 눌림이 아니라 이탈이다.
+        if near5 and first_touch and price >= ma5 * 0.97:
             patterns.append("ma5")
         if n_ok:
             patterns.append("n")
@@ -400,8 +401,10 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
             continue
 
         entry = ma5 if state == "ma5" else (ma10 if state == "n" else ma10)
-        stop3 = tick(entry * 0.97)
-        stop5 = tick(entry * 0.95)
+        # 손절은 '타점과 현재가 중 낮은 쪽' 기준 — 현재가가 이미 타점 아래면 손절가가 위로 뜨지 않게.
+        stop_base = min(entry, price)
+        stop3 = tick(stop_base * 0.97)
+        stop5 = tick(stop_base * 0.95)
 
         # 섹터 동반 상승 — 장대양봉 당일 같은 테마에서 +5% 이상 종목 수
         pm = pct_on(bars[j]["date"])
