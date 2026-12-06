@@ -7429,7 +7429,7 @@ function talkExamTranscribePrompt() {
       '무음·잡음뿐이거나 사람 말소리가 없으면 speech_detected=false, heard="" 로 답한다. 질문에 맞는 답을 대신 만들지 않는다.',
       '출력은 JSON 하나뿐이다.',
     ].join('\n'),
-    user: '[녹음] 학습자의 답변 녹음이다. 실제로 들린 말만 받아쓰고, 사람 말소리가 있었는지 판정해 JSON 으로만 답한다.',
+    user: '[오디오]',
     schema: SCHEMA_TALK_TRANSCRIBE,
     maxTokens: 500,
     temperature: 0,
@@ -7572,6 +7572,8 @@ async function handleTalkExam(res, body, keyConfigured) {
     const p = extractJson(sttOut.text) || {};
     sttModel = sttOut.model || '';
     heardText = clean(p.heard, 600);
+    /* 🎙️ 무음에서 모델이 '지시문을 그대로 받아쓰기'로 되돌려 주는 사례가 실측됐다(2026-12-06) → 걸러낸다 */
+    if (heardText && (/학습자의 답변|들린 말만|JSON 으로|speech_detected|받아쓰기 하세요|판정해/.test(heardText) || /^\[?오디오\]?$/.test(heardText.trim()))) heardText = '';
     if (p.speech_detected === false || !heardText) {
       const message = p.speech_detected === false
         ? '녹음에서 사람 말소리가 거의 들리지 않았어요(무음·잡음). 마이크 가까이에서 한 번 더 또렷하게 말해 주세요.'
