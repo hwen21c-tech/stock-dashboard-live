@@ -91,6 +91,7 @@ const targets = [
   ['krx-warn-latest.json', 'krx-warn-latest.json'],
   ['kkangto-latest.json', 'kkangto-latest.json'],
   ['jongbe-latest.json', 'jongbe-latest.json'],
+  ['namseok-latest.json', 'namseok-latest.json'],
   ['honginki-latest.json', 'honginki-latest.json'],
   ['bijoong-latest.json', 'bijoong-latest.json'],
   ['hamburger_base_cache.json', 'hamburger_base_cache.json'],
