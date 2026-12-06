@@ -1,6 +1,6 @@
 {
  "schema": "fox-newsroom-history/v1",
- "updatedAt": "2026-12-05T11:10:29+09:00",
+ "updatedAt": "2026-12-06T13:54:51+09:00",
  "entries": [
   {
    "at": "2026-12-05T11:03:33+09:00",
@@ -40,6 +40,86 @@
     "https://blog.naver.com/aipap/224504886472",
     "https://blog.naver.com/kicpa_jeong/224504886705",
     "https://blog.naver.com/donghangro/224504885536"
+   ]
+  },
+  {
+   "at": "2026-12-05T16:27:51+09:00",
+   "date": "2026-12-05",
+   "kind": "deep",
+   "topicKey": "books",
+   "keyword": "베스트셀러",
+   "title": "전한길 『탄핵실록』, 교보문고 정치·사회 분야 주간 베스트셀러 1위",
+   "urls": [
+    "https://news.google.com/rss/articles/CBMioAJBVV95cUxPbnhnSUJlMVBJbnFWLVprTVNjU3o4dGQ3VXk3NURjYmV6aVFSTktZbXpyN1B5bG96WDB2U3dqcmtleVJBMVNEbkM3bHI4aDFNMjlxZm9WUHNFQnc5NThDaXA1MlE0UDlueHRIeWxzTEVwUVJBTWwxZ2JNN3VudTR1Sm85Zk9NMjd5WlFRc1FTMUR2VWZIYi1Fc2NwSjFDYlhobGttTnFUZVU1NmRsZ2xzc0Fhd3lwUGROa0FrVkpOUEstT2Fvc2dWZzc3MVJKMzdfbEx5Z2JvWFR3TWNjZG9VanJRT3gtVjBIS2VRcXZxMjM3c3R1bGR3RXRmbHE0MXVNbkozMnZVZDV3dFVsaGhwMUFONnFnR3otemRZWXBzcEQ?oc=5",
+    "https://news.google.com/rss/articles/CBMibEFVX3lxTE1abDR0RHVxbjhNd2RFaWVQV01UeUk1TzkyNjA4QXhVT3dmSEowbzNCb0pCc1lqOXJGNVN6ZFlRSEpLOU9uTEFCWkRlTWdmdW9rTW1keUR2aGVxbkd5a2NLS3AzVWdHNDRYbnNHQQ?oc=5",
+    "https://news.google.com/rss/articles/CBMiU0FVX3lxTFBVUkRnbUxhUWdnb3FINlV1c0FleWphdGk5dV9fNVBuZjd6UmNTZ1NoUThDOUtXODE3eHVxMnFhaElmX2F4VGEzMWc0YnMxdXZRRFdN0gFTQVVfeXFMUFVSRGdtTGFRZ2dvcUg2VXVzQWV5amF0aTl1X181UG5mN3pSY1NnU2hROEM5S1c4MTd4dXEycWFoSWZfYXhUYTMxZzRiczF1dlFEV00?oc=5",
+    "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5NZFBDZGJIUmxkMmtJRlJtcTNGb2s2eGFZNHZyZ2pvaXVoY2c4emZUS3lfSHpPd3Q5TzI4V0JvbGl4dDUzVDhyNFpTQ1RweUtLNzVMWjVfMTlnejVMSFQ5SjhsSThTdw?oc=5",
+    "https://news.google.com/rss/articles/CBMiVEFVX3lxTE1FbVhKUENhTlJtbVh2bE82WWN5NTBwcnZnbEpvaDFBUF9ISG1XRzg0YUlmZlRqQkVvcS00TWszSU5jT2c2djk3LW9BVWdEUHZjRlNoag?oc=5",
+    "https://blog.naver.com/cgit_26/224505162893",
+    "https://blog.naver.com/engnia/224505154338",
+    "https://blog.naver.com/ameli1101/224505160045",
+    "https://blog.naver.com/hotelyday/224505157744",
+    "https://blog.naver.com/78dlals/224505157632"
+   ]
+  },
+  {
+   "at": "2026-12-06T13:53:52+09:00",
+   "date": "2026-12-06",
+   "kind": "deep",
+   "topicKey": "economy",
+   "keyword": "금리",
+   "title": "유로존 물가 4.0%→3.7%로 꺾였는데… ECB 12월 금리 인상론은 그대로",
+   "urls": [
+    "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9yT1o4bUhIeVUzbmdsR0pNN3hkc2VWVDJkVk52aE9uYlVyVmJFYVE5TGZYcGExZHZmR21pM1lJMnBXLVFFUkNYRFZaWGFGa3JaZ2NxQ3k2YmJrUQ?oc=5",
+    "https://news.google.com/rss/articles/CBMia0FVX3lxTE5pZWVST0VzNDZKTEVjcVlzajZmYmpJbURHVjhkT3dZaU5OUTVQR2hsdzRoc3BpTTBtb2l0aE9JMTNraTI3RXdZcmtWY2JhUjZmWGR3RDFMQTlzYnZGalhUX0hpcDF6a1dNNmlJ0gFwQVVfeXFMTU4yZVFZcFJuakZYbldLNHVZeUM2VndRTTI1Vlp0M3F2X0J0cm5CeXFrVTAwMUdTck9scVdYa1JnNUxtTmZkQW50OXQ1MVBYeGp4aG5RMGNJY0N0Z2ZqdEg0Uk8yaTRpYk12cHd1SEZtcQ?oc=5",
+    "https://news.google.com/rss/articles/CBMia0FVX3lxTE5Nay1yZGUyTEVQWjBOZnotaENCc2czV05wYTB6ZExWX2tVZG85WDFUSTBsbW03dVFFVzZ0T29hWkRHTmVZelZSa09hdzdGLXpzZHhqdDBzYkwtT19TcVV0S3BSYjkwN1gzc0w0?oc=5",
+    "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBNTTNMaUVSeVpjMmZoSUE0d0F5R3BjOGhlUndSUnN2YU9Sa0VLZjJBX0l6RE95SzFhMHZOdC1iQUI1NGlnbVY4RmdkY1RqTDNITTNFRVg1eHlRaEnSAWBBVV95cUxPOUdxTmRWVmNLQXRZVHJFNE5Ed2VLTi03VTBUbGhTYTg5dTlPSjlieEVaRnJYNFlzWW5HOW9hbkpLOXFBcGtDOWl5Y2plSlZEaXlNdkJrNjAzR0tUWHZyaWo?oc=5",
+    "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE4waENET1JjcEZLajVjTmRyN1lZc19Qdzd2V3VYVXpMdjZIdVhnay1nWVlLdHF1bU9pcWtTNjZLWWhlVzd5RllqRHBqZkRtdUlmU09zZWhXaDFZRGtTV1hPVmdCeG5EQmc?oc=5",
+    "https://blog.naver.com/qockstn2001/224505984290",
+    "https://blog.naver.com/candybz/224505984264",
+    "https://blog.naver.com/minsj010430/224505983862",
+    "https://blog.naver.com/khkbhd/224505983773",
+    "https://blog.naver.com/bitter4860/224505983639"
+   ]
+  },
+  {
+   "at": "2026-12-06T13:54:25+09:00",
+   "date": "2026-12-06",
+   "kind": "deep",
+   "topicKey": "living",
+   "keyword": "연말정산",
+   "title": "[이광수 칼럼] 2027년 화물 플랫폼, 요금·계약정보 공개 책임 커진다",
+   "urls": [
+    "https://news.google.com/rss/articles/CBMibEFVX3lxTFBtbDQ1MTVQRVJfM1A0NlBoNEIzRDgyM1lOdEFTcGxWNUpwbVlpb2FmQXI0em5FbU53LWd0cnozQnkwQWl0SFM2Q0xtQlFiZjJCNGlnRHg0VmhxQkkxbFE4X29GZ2dqSkQzSDhsbg?oc=5",
+    "https://news.google.com/rss/articles/CBMiakFVX3lxTE1fdjRRWmFBNW9IblVXSTl5bDlQMk42dDFIVDNfY2YxNHVOWlZ0eDVwZjVUUjBteVVhWGJMaGludEVMaWhvRThPbTcya1pLVHB3cHNHV1ROY3prYk9NVFJfSng3b3RkUnYwekE?oc=5",
+    "https://news.google.com/rss/articles/CBMic0FVX3lxTFAxNmNZNnBIOWNvWVpNNUNDSnpRbWlldXZiMHF3a3NEY3RIVmZqc050Y1czSHVmQi1BbGhVaFBIYlBmZEpyaVRvYUZtakQ0YTM0OXF6OUUxSmgtWHpQUFg2SXhWbzRSb05ZYndZOE92dGUxU3M?oc=5",
+    "https://news.google.com/rss/articles/CBMib0FVX3lxTE9rbWFvOUo5OWZtbXctSXlFMUVhUUVsSktRejgweDlGVmtORmtlbC1GRjV6SlZMb0ZJTjdDN3FxMThwTi00Yk9lT0tpZk5sQXdGaUhReDRwWW5QRkROZ1c1RGZFa3B5blN5OW14ejBsUdIBc0FVX3lxTE03Q2FaM2czVUI3MC1QVENCZTRzOG1NdzZIRVp1YnVNWmlFMllXckxoSHNrYXNJajhZWm5jMEsyMng5bkRKUUtHS29ZVU5rQmp4RlJsdE05N3Q5cngwejMzRDJJZ2FNTVE3VWlLRXVoT2VKYUU?oc=5",
+    "https://news.google.com/rss/articles/CBMia0FVX3lxTE9YeVJ5NFFUM2dIdFRleFFvcVJDbjQyMEVBWThTbEM2SDR0cm9la25HYmpSbVplZ1FzY01qOGp3dVZ1aWZiNmIwSzJxdE13UlBfLUlreEtLemFOUHVrQUVpTUE5U0s2emlrd0Rv0gFwQVVfeXFMUGNqaFhKdlA3Vlo1dF9RcnJRandmalZYa3lEOHV2cWpTbXYtS1NXYk1BdUcyeTYteFd0dFJPVElrajZiVmxrTlRzcmM0MHBsXzNFcElCTXpzaHlKWHJxenYtOTJWbDlKUkZGZm9IaFJ2eQ?oc=5",
+    "https://blog.naver.com/joe_teacher/224505810635",
+    "https://blog.naver.com/mickeylife/224505716413",
+    "https://blog.naver.com/jeongyuna1996/224505532095",
+    "https://blog.naver.com/hjsgus3/224505450370",
+    "https://blog.naver.com/every_haeyo/224504653544"
+   ]
+  },
+  {
+   "at": "2026-12-06T13:54:51+09:00",
+   "date": "2026-12-06",
+   "kind": "deep",
+   "topicKey": "living",
+   "keyword": "취업 지원",
+   "title": "고양시, 청년부터 중장년까지 맞춤형 취업 지원",
+   "urls": [
+    "https://news.google.com/rss/articles/CBMicEFVX3lxTE5tYzlBVUhyQ1g3ZTE0R2R4VktmaTVqWUVnTjFCandwMnkyVk5uTy0wLXFmZ1NQNVJ0Y20yemRjd1FtRU9HczR1V2xGWFZYTjkzY0ZPYWR2bS1icEpDNERXZXFtTGtFVmg0MEN0TDk1UzM?oc=5",
+    "https://news.google.com/rss/articles/CBMiakFVX3lxTE1neHlvZW5xQ2VSakMya0RhTFcwaFB2aWlqN0RVQVhRT3o1VHlWQjgwaklzZHVZMG5TSzNwLWZEZVVIcDBxeDljMUdYQkxZZmFob2dOdnZHaGVfZjJxc2FHSmM3WTJYQk12Qnc?oc=5",
+    "https://news.google.com/rss/articles/CBMiVEFVX3lxTE5FR2NaNEprN3VDMG1jVUpyNGtKakNVWnQ5ODBpYzIxU1VMbEwzaUhpNlZvNlBUd2xjcTh0cnFIZDEtZi1Td19MRzVqbFFrblRNYU5BXw?oc=5",
+    "https://news.google.com/rss/articles/CBMiakFVX3lxTE54NnY2T2dfZDh1WTZENEdyVDJ6U0RRLWFPYVZjTDdaU2x3UkstSFhfVnY1RnNXeS00TG9RNDhQVEFDV3haVm5Vci1OMXlsNngtQ3I4N0RQZ2VoQXM3d3I2XzV3QXBkZlI2RWc?oc=5",
+    "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9XelY2elBEazU3RXN6dGpqUmRPdDFjS1RXaVV5cU5xQmgxalh1NEZ4ZzRhTFZacExZZFI4NDBvNU8xS2diMjdnM2JoZU5zNkx3STluRHVxb1liUQ?oc=5",
+    "https://blog.naver.com/easystorybokji/224505656729",
+    "https://blog.naver.com/alldayhouse01/224505973882",
+    "https://blog.naver.com/htt12253/224503799613",
+    "https://blog.naver.com/eunzzing17/224505985008",
+    "https://blog.naver.com/semisemi9191/224505702210"
    ]
   }
  ]

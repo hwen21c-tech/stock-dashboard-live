@@ -45,11 +45,11 @@ TOPICS = [
     dict(key="economy", label="경제·재테크", icon="💰",
          news="경제 전망 금리 환율 물가",
          blog="재테크",
-         deep=["금리", "환율", "물가", "반도체 수출", "재테크", "코스피"]),
+         deep=["금리", "환율", "물가", "반도체 수출", "재테크", "코스피", "유가", "집값", "대출"]),
     dict(key="policy", label="정부정책", icon="🏛️",
          news="정부 정책 지원금 발표",
          blog="정부 지원금 신청",
-         deep=["지원금", "청년정책", "세제", "규제", "예산", "복지"]),
+         deep=["지원금", "청년정책", "국고", "공모", "세제", "규제", "예산", "복지"]),
     dict(key="stockbooks", label="도서(주식·투자기법)", icon="📈",
          news="주식 투자 기법",
          newsAlt=["투자 책 베스트셀러", "주식 공부 책 추천"],
@@ -72,9 +72,12 @@ TOPICS = [
          clean=True,
          require=["연금", "최저임금", "공제", "혜택", "지원", "요금", "건강", "보험", "환급", "절약", "복지", "생활"],
          blog="생활 꿀팁",
-         deep=["연말정산", "건강 관리", "요리 레시피", "청소", "전기요금", "생활비"]),
+         deep=["건강검진", "구강검진", "암검진", "연말정산", "건강 관리", "생활민원", "취업 지원", "전기요금", "생활비"]),
 ]
 BY_KEY = {t["key"]: t for t in TOPICS}
+
+# 도서(주식·투자기법) 후보는 '책·기법' 기사에서 고른다 — 공매도·시황 기사가 도서 후보로 올라오지 않게
+BOOK_TITLE_RE = re.compile(r"(책|도서|서적|매매법|투자법|투자서|베스트셀러|서평|독후감|출간|저자|신간|기법|원칙|버핏|공부)")
 ORDER = [t["key"] for t in TOPICS]
 
 DEPT_OF_TOPIC = {"economy": "economy", "policy": "research", "stockbooks": "research",
@@ -395,7 +398,13 @@ def candidate_score(c: dict, topic_row: dict) -> float:
 
 
 def build_candidates(topics: list[dict], seen_keywords: set[str] | None = None) -> list[dict]:
-    """각 카테고리 1번 뉴스 → 주제 후보. 6개 중 최신 5개를 화면에 올린다."""
+    """각 카테고리 1번 뉴스 → 주제 후보. 6개 분야를 하나씩 올린다(같은 분야 중복 없음).
+
+    예전에는 점수만 보고 잘라서 도서(주식·투자기법)·도서(일반)이 나란히 올라오고 생활정보가
+    통째로 빠지는 일이 있었다(사용자 지적: "심층 분석에 책 5개만 계속"). 이제는
+      · 한 카테고리에서 후보 1개(이미 1개씩) → 카테고리 단위로 5개를 고른다
+      · 5개를 넘으면 점수가 가장 낮은 카테고리를 떨어뜨리되, 도서가 둘 다 올라왔으면 도서(일반)을 먼저 뺀다
+    """
     cands = []
     for t in topics:
         news = [x for x in t["news"] if x.get("title")]
@@ -404,6 +413,10 @@ def build_candidates(topics: list[dict], seen_keywords: set[str] | None = None) 
         deep = (BY_KEY.get(t["key"], {}) or {}).get("deep") or []
         # 제목에 사전 키워드가 실제로 들어 있는 기사를 우선 후보로 삼는다(주제가 선명한 기사)
         top = next((x for x in news if any(kw in x["title"] for kw in deep)), news[0])
+        if t["key"] == "stockbooks":
+            bookish = next((x for x in news if BOOK_TITLE_RE.search(x["title"])), None)
+            if bookish:
+                top = bookish
         c = dict(id=f'{t["key"]}:{abs(hash(top["url"])) % 100000}',
                  topicKey=t["key"], topicLabel=t["label"], icon=t["icon"],
                  title=top["title"], publisher=top.get("publisher"),
@@ -417,7 +430,30 @@ def build_candidates(topics: list[dict], seen_keywords: set[str] | None = None) 
             c["done7d"] = True
         cands.append(c)
     cands.sort(key=lambda c: (-c["score"], c["published"] or ""))
-    return cands[:5]
+    # 카테고리 하나당 1개씩 — 6개 분야가 모두 후보로 올라간다(도서만 5개가 차던 문제).
+    limit = 6
+    seen_keys, kept = set(), []
+    for c in cands:
+        if c["topicKey"] in seen_keys:
+            continue
+        seen_keys.add(c["topicKey"])
+        kept.append(c)
+    while len(kept) > limit:                 # 7개 이상이면 점수 낮은 순으로, 도서(일반)을 먼저
+        low = min(kept, key=lambda c: (c["score"] + (1.5 if c["topicKey"] == "books" else 0), c["published"] or ""))
+        kept.remove(low)
+    kept.sort(key=lambda c: (-c["score"], c["published"] or ""))
+    return kept
+
+
+def pick_selected(cands: list[dict]) -> dict | None:
+    """기본으로 열 심층 후보 — 도서 편중을 피해 점수 1위 비도서 후보를 먼저 쓴다."""
+    if not cands:
+        return None
+    news_books = {"books", "stockbooks"}
+    for c in cands:
+        if c["topicKey"] not in news_books:
+            return c
+    return cands[0]
 
 
 def build_deep(cand: dict, seen_urls: set[str]) -> dict:
@@ -478,6 +514,8 @@ def build_tech() -> dict:
 # Gemini (키가 있을 때만) — 초안·기획안
 # ══════════════════════════════════════════════════════════════════════════
 def gemini_key() -> str:
+    if os.environ.get("NEWSROOM_NO_GEMINI") == "1":
+        return ""
     k = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if k:
         return k.strip()
@@ -700,6 +738,9 @@ def verify_content(content: dict, deep: dict, srcs: list[dict]) -> dict:
     body_clean = re.sub(r"\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}|\d{1,2}:\d{2}", " ", body)
     body_clean = re.sub(r"\d{4}년\s*\d{1,2}월\s*\d{1,2}일|\d{1,2}월\s*\d{1,2}일|\d{4}\.\d{1,2}\.\d{1,2}", " ", body_clean)
     body_clean = re.sub(r"\[S\d+\]", " ", body_clean)
+    # 블로거 아이디(alldayhouse01·htt12253)·URL 은 수치가 아니다 — 숫자 대조 전에 걷어낸다
+    body_clean = re.sub(r"https?://\S+", " ", body_clean)
+    body_clean = re.sub(r"\b[a-z][a-z0-9_]*\d[a-z0-9_]*\b", " ", body_clean)
     for x in re.findall(r"\d[\d,.]*", body_clean):
         if len(re.sub(r"\D", "", x)) >= 2:
             nums.add(x)
@@ -794,7 +835,7 @@ def slot_for_hour(hour: int) -> dict:
     nt = TOPICS[(hour + 1) % len(TOPICS)]
     return dict(hourKst=hour, key=t["key"], label=t["label"], icon=t["icon"],
                 order=ORDER, nextKey=nt["key"], nextLabel=nt["label"],
-                nextAt=f"{(hour+1) % 24:02d}:00 KST")
+                nextAt=f"{(hour+1) % 24:02d}:05 KST")   # GitHub Actions 는 매시 05분에 돈다
 
 
 def main(argv=None) -> int:
@@ -826,6 +867,11 @@ def main(argv=None) -> int:
         print("검수 갱신:", prev["verify"]["badge"], prev["verify"]["summary"])
         return 0
     prev_topics = {t["key"]: t for t in ((prev.get("research") or {}).get("topics") or []) if t.get("key")}
+    if args.no_gemini:
+        # 시험·절약 실행 — 초안 생성도 Gemini 를 부르지 않는다(규칙엔진으로)
+        for _k in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+            os.environ.pop(_k, None)
+        os.environ["NEWSROOM_NO_GEMINI"] = "1"
 
     mode = args.slot or "auto"
     if args.topic:
@@ -859,7 +905,7 @@ def main(argv=None) -> int:
     packs = {}
     for c in cands:
         packs[c["id"]] = build_deep(c, urls_seen)
-    selected = cands[0] if cands else None
+    selected = pick_selected(cands)
     deep = packs.get(selected["id"]) if selected else None
 
     if not args.quiet:

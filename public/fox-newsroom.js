@@ -13,7 +13,8 @@
     tab: 'nr.v1.tab', key: 'nr.gemini_key', model: 'nr.v1.model', sel: 'nr.v1.sel',
     deepSel: 'nr.v1.deepsel', topic: 'nr.v1.topic', form: 'nr.v1.form',
     fail: 'nr.v1.fail', saju: 'nr.v1.saju', sajuQ: 'nr.v1.sajuq', kw: 'nr.v1.kw', mind: 'nr.v1.mind',
-    routine: 'nr.v2.routine', picks: 'nr.v2.picks', watch: 'nr.v2.watch', battQ: 'nr.v2.battq'
+    routine: 'nr.v2.routine', picks: 'nr.v2.picks', watch: 'nr.v2.watch', battQ: 'nr.v2.battq',
+    deepInput: 'nr.v2.deepinput', blogger: 'nr.v2.blogger'
   };
   /* ⏰ 루틴 시간표 — 이 브라우저 + Supabase family_sync(newsroom_routine_0623) 공유 */
   var ROUTINE = { url: 'https://hiruybkapzuhjrzjoyik.supabase.co', key: 'sb_publishable_e5JJbvCPDhY91uXaUEVNVA_8Byv_gI8', table: 'family_sync', code: 'newsroom_routine_0623' };
@@ -24,6 +25,38 @@
     { k: 'revu', label: '체험단', icon: '🎁' }, { k: 'deals', label: '특가', icon: '🏷️' },
     { k: 'stock', label: '증시', icon: '📊' }
   ];
+  /* ⏰ '다음 순번' 은 지금 시각 기준으로 계산한다.
+     정적 자료(data/newsroom_latest.json)의 nextAt 은 마지막 실행 시점 값이라 그대로 쓰면
+     과거 시각(예: 12:00)이 화면에 박힌다. 순서는 ① 루틴 시간표의 조사 칸 → ② 1시간 순번
+     파이프라인(GitHub Actions · 매시 05분) ③ 자료가 오래됐으면 '실시간 대기'로 알린다. */
+  var NR_SHORT = { economy: '경제', policy: '정책', stockbooks: '주식도서', books: '도서', travel: '여행', living: '생활' };
+  var NR_RESEARCH_CATS = { economy: 1, policy: 1, stockbooks: 1, books: 1, travel: 1, living: 1 };
+  function slotMin(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? (+m[1]) * 60 + (+m[2]) : -1; }
+  function nextResearchSlot() {
+    var now = new Date(), cur = now.getHours() * 60 + now.getMinutes();
+    /* 기본값(저장 전) 시간표는 '내 일정'이 아니므로 쓰지 않는다 — 저장한 시간표가 있을 때만 루틴을 따른다 */
+    var savedSlots = state.routineSavedAt ? ((state.routine || {}).slots || []) : [];
+    var slots = savedSlots.filter(function (s) { return NR_RESEARCH_CATS[s.cat]; })
+      .slice().sort(function (a, b) { return slotMin(a.t) - slotMin(b.t); });
+    if (slots.length) {
+      for (var i = 0; i < slots.length; i++) {
+        var m = slotMin(slots[i].t);
+        if (m > cur) return { t: slots[i].t, cat: slots[i].cat, label: NR_SHORT[slots[i].cat] || slots[i].cat, inMin: m - cur, tomorrow: 0 };
+      }
+      var m0 = slotMin(slots[0].t);
+      return { t: slots[0].t, cat: slots[0].cat, label: NR_SHORT[slots[0].cat] || slots[0].cat, inMin: 1440 - cur + m0, tomorrow: 1 };
+    }
+    var rot = ((state.data || {}).research || {}).rotation || {};
+    var order = (rot.order && rot.order.length) ? rot.order : ['economy', 'policy', 'stockbooks', 'books', 'travel', 'living'];
+    var key = order[(now.getHours() + 1) % order.length] || 'economy';
+    var nh = (now.getHours() + 1) % 24;
+    return { t: pad2(nh) + ':05', cat: key, label: NR_SHORT[key] || key, inMin: (60 - now.getMinutes()) + 5, tomorrow: nh === 0 };
+  }
+  function nextResearchText() {
+    var n = nextResearchSlot(), st = dataStamp();
+    return (st && st.stale ? '실시간 대기 · 다음 ' : '다음 순번 ') + n.label + ' ' + n.t + (n.tomorrow ? ' · 내일' : '');
+  }
+
   /* 🔎 선택 키워드 실측 수집 프록시 — Cloudflare Worker (기사: Google 뉴스 RSS · 블로그: 네이버 검색) */
   var NR_API = 'https://fox-newsroom-search.hwen21c.workers.dev';
   /* 🦊 서버 AI — 개인 Gemini 키가 없을 때 뉴스룸 전체 AI 호출을 맡는다(fox-api content-ai) */
@@ -127,6 +160,238 @@
     }
   };
   var TPL_ORDER = ['econ', 'book', 'deal', 'revu', 'life', 'tech'];
+
+  /* ── 블로거 양식 선택 — 분야 양식 → 프리셋 묶음. 도서는 주식·투자 도서면 stockbook 묶음을 쓴다 ── */
+  function bloggerGroupKey(tplKey, pack) {
+    var c = (pack && pack.candidate) || {};
+    var probe = [c.topicKey || '', c.topicLabel || '', c.title || '', (pack && pack.keyword) || ''].join(' ');
+    if (tplKey === 'book') return /stockbooks|주식|투자기법|매매법|차트|수급/.test(probe) ? 'stockbook' : 'book';
+    if (tplKey === 'life') return /travel|여행|숙소|호텔|항공|캠핑|호캉스|리조트/.test(probe) ? 'travel' : 'living';
+    if (tplKey === 'tech') return 'parenting';
+    return tplKey;
+  }
+  function bloggerByGroup(gk, no) {
+    var grp = BLOGGER_PRESETS[gk];
+    if (!grp) return null;
+    var p = grp.items.filter(function (x) { return String(x.no) === String(no); })[0];
+    return p ? Object.assign({ group: gk, groupLabel: grp.label }, p) : null;
+  }
+  /* 고른 블로거 양식 — '0'이면 쓰지 않음(분야 양식만 적용) */
+  function bloggerPick(tplKey, pack) {
+    var gk = bloggerGroupKey(tplKey, pack);
+    var grp = BLOGGER_PRESETS[gk];
+    if (!grp) return null;
+    var no = String(sel('content', 'bg_' + gk, '1'));
+    if (no === '0') return null;
+    return bloggerByGroup(gk, no) || bloggerByGroup(gk, '1');
+  }
+  function bloggerChipsHtml(tplKey, pack) {
+    var gk = bloggerGroupKey(tplKey, pack), grp = BLOGGER_PRESETS[gk];
+    if (!grp) return '';
+    var cur = String(sel('content', 'bg_' + gk, '1'));
+    var items = [{ k: '0', label: '쓰지 않음', icon: '🚫' }].concat(grp.items.map(function (p) {
+      return { k: String(p.no), label: p.no + '번 · ' + p.name, icon: '🏆' };
+    }));
+    var pick = bloggerPick(tplKey, pack);
+    return '<div class="bgpick">' +
+      chipRow('🏆 인기 블로거 양식 (' + grp.label + ')', items, cur, 'sel', ' data-dept="content" data-key="bg_' + gk + '"') +
+      (pick
+        ? '<div class="bgprev"><div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><b>🏆 ' + pick.no + '번 · ' + esc(pick.name) + '</b>' +
+          '<span class="badge fox">' + esc(grp.label) + ' · 구성 ' + pick.structure.length + '단계</span></div>' +
+          '<div class="small muted" style="margin:3px 0 5px">' + esc(pick.who) + '</div>' +
+          '<ol class="tplblocks">' + pick.structure.map(function (x, i) { return '<li><b>' + (i + 1) + '. ' + esc(x) + '</b></li>'; }).join('') + '</ol>' +
+          '<div class="small muted">🫧 호흡: ' + esc(pick.rhythm) + '</div>' +
+          '<div class="small muted">🔣 기호: ' + esc(pick.symbols.join(' · ')) + '</div>' +
+          '<div class="small muted">🗣 말투: ' + esc(pick.voice) + '</div>' +
+          '<div class="small muted">⚠️ 주의: ' + esc(pick.rules.join(' · ')) + '</div></div>'
+        : '<div class="small muted" style="margin:5px 0 2px">블로거 양식을 쓰지 않습니다 — 분야 양식 순서만 적용합니다.</div>') +
+      '</div>';
+  }
+  /* 블로거 양식 구성 단계가 본문에 살아 있는지 — 소제목·첫 3줄·본문에서 핵심 낱말로 센다 */
+  function bgCoverage(body, bg) {
+    var heads = diagHeads(body).join(' ');
+    var first3 = diagFirst(body, 3).join(' ');
+    var plain = diagPlain(body);
+    var hay = heads + ' ' + first3 + ' ' + plain;
+    var hits = [], miss = [];
+    (bg.structure || []).forEach(function (step) {
+      var toks = String(step).replace(/[^가-힣A-Za-z0-9]+/g, ' ').split(/\s+/)
+        .filter(function (w) { return krLen(w) >= 2; });
+      var long = toks.filter(function (w) { return krLen(w) >= 3; });
+      var short = toks.filter(function (w) { return krLen(w) === 2; });
+      var ok = long.some(function (w) { return hay.indexOf(w) >= 0; }) ||
+        short.filter(function (w) { return hay.indexOf(w) >= 0; }).length >= 2;
+      if (ok) hits.push(step); else miss.push(step);
+    });
+    return { hits: hits, miss: miss, ratio: bg.structure.length ? hits.length / bg.structure.length : 1 };
+  }
+
+  /* ══════════════════════ 🏆 인기 블로거 양식 (1·2·3번) ══════════════════════
+     스튜디오 v2(preview-content-v2.html)의 STYLE_PRESETS 에서 1·2·3번 프리셋의
+     구성 뼈대·문단 호흡·기호·말투 DNA 만 그대로 옮겼다(타인 문장 복제 없음).
+     분야 양식 아래 칩에서 1·2·3번을 골라 쓰고, 고른 양식이 초안 프롬프트·100점 자가진단·수정본에 들어간다. */
+  var BLOGGER_PRESETS = {
+    econ: { label: '경제·재테크·정책', items: [
+      { no: 1, name: '하우스마켓', who: '무슨 일이 있었고 내 통장이 어떻게 흔들리는지를 먼저 풀고, 지금 확인할 것 3가지로 닫는 구성',
+        structure: ['한 줄 결론 — 지금 내 지갑에 무슨 일이 생겼나', '무슨 일이 있었나 — 확인된 사실·수치·발표 시점', '그래서 내 통장·대출·연금·생활비가 어떻게 흔들리나', '내 경우엔 이렇게 계산된다 — 조건을 넣은 예시 한 줄', '지금 확인하거나 바꿔 볼 것 3가지', '헷갈리기 쉬운 예외 — 대상에서 빠지는 경우'],
+        rhythm: '2~3문장 단락. 숫자는 조건(날짜·대상·한도)과 한 문장 안에 같이 쓴다. 소제목 첫 문장이 결론, 뒤에 근거.',
+        symbols: ['> 한 줄 결론은 인용구로', '| 항목 | 지금 | 바뀌면 | 내 경우 | 표', '📌 지금 확인할 것 3가지', '✔ 대상 / ✖ 제외'],
+        voice: '"~입니다" 담백한 설명체. 단정할 수 없는 것은 조건으로 쓴다(“총급여 5,500만원 이하면”처럼).',
+        rules: ['수치는 출처·시점(발표일·기준일) 없이 쓰지 않는다', '제도·한도는 확인된 값만 쓰고 바뀐 내용은 [확인 필요]로 둔다', '내 소득·대출 조건을 지어내지 않는다(예시는 가정이라고 밝힌다)'] },
+      { no: 2, name: '킴찹', who: '일정 타임라인을 먼저 주고 단계별로 무엇을 언제 하면 되는지 훑게 하는 브리핑형',
+        structure: ['한 줄 요약 — 오늘 기준 어디까지 왔나', '일정 타임라인 — 무엇이 언제 열리고 언제 마감되나', '단계별로 지금 할 일', '작년 기준과 달라진 점', '표로 한 번에 — 날짜·대상·방법', '아쉬운 점 한 줄과 다음에 볼 것'],
+        rhythm: '한 항목 1~2문장. 날짜·기간은 표와 불릿으로 끊고 같은 형식을 반복한다.',
+        symbols: ['> 오늘 기준 요약', '📅 일정 표(날짜 | 무엇이 | 대상)', '1️⃣ 2️⃣ 3️⃣ 단계', '✔ 아쉬운 점 한 줄'],
+        voice: '"~예정입니다", "~하시면 됩니다" 안내체. 날짜는 연·월·일까지, 기간은 시작~마감으로.',
+        rules: ['일정은 공지·보도로 확인된 것만 쓰고 확인 못 한 날짜는 [확인 필요]로 둔다', '작년 일정과 올해 일정을 섞지 않는다', '마감이 지난 항목은 지났다고 밝힌다'] },
+      { no: 3, name: '꿈그림', who: '한도·공제율을 숫자로 비교하고 절세·환테크 전략을 목록으로 쌓아 바로 실행하게 하는 구성',
+        structure: ['한 줄 결론 — 얼마까지, 무엇이 유리한가', '알아야 할 개념 3줄', '숫자 비교표 — 한도·공제율·실수령 차이', '전략 목록 4~6가지(무엇을 → 조건 → 얼마)', '내 경우 계산 예시 한 줄', '함정과 체크리스트'],
+        rhythm: '개념은 짧게, 표 다음엔 해석 2~3문장. 전략은 같은 형식으로 반복한다.',
+        symbols: ['> 한 줄 결론', '| 구분 | 한도 | 공제·이자 | 내 경우 | 표', '📌 체크리스트', '💸 숫자는 단위·기준연도 병기'],
+        voice: '"~씩 돌려받습니다", "~가 유리합니다" 계산해 주는 설명체. 과장 없이 금액으로 말한다.',
+        rules: ['공제율·한도에는 기준연도를 붙인다', '세법·금융 조건은 바뀔 수 있음을 밝히고 확인처를 적는다', '이자·수익률을 보장하지 않는다'] }
+    ] },
+    book: { label: '도서(일반)', items: [
+      { no: 1, name: '별하늘', who: '저자 이력과 내 판단을 교차해 신뢰와 기준을 같이 주는 구성',
+        structure: ['책 한 줄 소개(저자·주제)', '핵심 논리 3단', '근거 데이터·사례', '내 판단 — 동의/반대', '한계와 반론'],
+        rhythm: '논리 1개 = 문단 1개(3~4문장). 소제목마다 첫 문장이 주장, 뒤에 근거.',
+        symbols: ['📌 핵심 논리 3줄 요약', '| 항목 | 책의 주장 | 내 판단 | 표', '💸 숫자·비율은 출처와 시점 병기'],
+        voice: '전문 분석형. "~로 판단된다", "조건을 보면". 단정 대신 근거를 먼저 둔다.',
+        rules: ['수치는 출처·시점 없이 쓰지 않는다', '저자 주장과 내 해석을 섞지 않는다'] },
+      { no: 2, name: '지유', who: '책 정보·추천 독자를 먼저 보여 주고 내 감상과 마무리 인용으로 닫는 정보형 서평',
+        structure: ['책이 답하는 질문 한 줄', '책 기본 정보 — 제목·저자·출판사·발매', '이 책을 추천하는 독자 목록(5~7개)', '핵심 내용 3단 요약', '내가 읽고 든 생각 2~3문장', '> 마무리 인용 한 줄'],
+        rhythm: '짧은 문장을 줄바꿈으로 끊어 리듬을 만든다. 정보 블록 다음에는 반드시 내 감상 2~3문장.',
+        symbols: ['> 도서소개 (출판사 문구)', '- 추천 독자 불릿 5~7개', '표지·목차 사진 자리', '> 마무리 인용구'],
+        voice: '"~라고 말한다", "~라고 생각했다" 담담한 서평체. 광고 문구는 인용으로만 두고 내 판단과 섞지 않는다.',
+        rules: ['출판사 소개와 내 감상을 표기로 구분한다', '가격·페이지 수는 확인한 값만 쓴다'] },
+      { no: 3, name: '수북', who: '저자 일화와 책의 논리를 번호 소제목으로 풀고 마지막에 내 판단을 붙이는 해설형 리뷰',
+        structure: ['【 책 제목 _ 저자 】 한 줄 소개', '> 대표 문장 인용', '1. 이 책을 소개하자면(저자 일화)', '2. 내용 리뷰(인물·사건·논리)', '3. 이 책에서 가져갈 것 3가지', '내 판단 — 동의 / 유보'],
+        rhythm: '번호 소제목마다 4~6문장. 한 문장을 한 줄로 끊고, 인용은 인용구로 분리해 호흡을 만든다.',
+        symbols: ['> 1. / > 2. / > 3. 번호 인용구 소제목', '【 책 제목 _ 저자 】', '* 소제목 강조 *', '-추천사 중- 처럼 출처 표기'],
+        voice: '"~라고 합니다", "~조언합니다" 전달체. 저자 말은 인용으로, 내 판단은 "~로 본다"로 구분.',
+        rules: ['저자 주장과 내 해석을 문단으로 분리한다', '인용에는 출처(추천사·본문)를 붙인다'] }
+    ] },
+    stockbook: { label: '도서(주식·투자기법)', items: [
+      { no: 1, name: '기법 해설', who: '책·대가의 주장을 진입 기준·손절·비중 규칙으로 번역해 독자가 자기 계좌에 대입하게 만드는 실전 해설',
+        structure: ['책·대가의 핵심 주장 한 줄', '실전 기법과 진입 기준 — 조건·수치', '손절·익절·리스크 관리 원칙', '비중 조절과 실전 예시', '초보가 흔히 틀리는 지점과 자료의 한계', '📌 도서·출처 기본 정보'],
+        rhythm: '주장 1문장 → 근거 2~3문장 → "그래서 기준은 이 숫자" 1문장으로 끊는다. 수치를 쓴 문장 다음에는 그 수치가 왜 기준인지 한 줄 붙인다.',
+        symbols: ['==핵심 기준 문장== 형광펜 3~5곳', '| 구분 | 기준 | 확인할 값 | 표', '> 책·자료 인용(출처 표기)', '📌 도서·출처 기본 정보'],
+        voice: '"저자는 ~라고 말한다 / 이 기준을 그대로 쓰면 ~다" 해설체. 단정 대신 조건으로 쓴다.',
+        rules: ['책·자료에 없는 수치·종목·수익률을 만들지 않는다 — 모르면 [확인 필요]', '매수·매도 권유·수익 보장·리딩방 유도 금지', '"직장인은 주기를 길게" 같은 대상 독자 일반론으로 분량을 채우지 않는다', '자료 속 사례는 시간 순서로만 재구성한다(없으면 "자료 없음")'] },
+      { no: 2, name: '도서 심층 분석', who: '책의 논리를 먼저 세우고, 그 논리가 실제 매매 규칙(진입·청산·비중)으로 바뀌는 지점을 따라가는 심층 분석',
+        structure: ['이 책이 답하는 질문', '핵심 논리 3단 — 주장·근거·전제', '논리가 매매 규칙이 되는 지점(진입·청산)', '리스크 관리와 비중', '반론과 자료의 한계', '📌 도서·출처 기본 정보'],
+        rhythm: '논리 1개 = 문단 1개(3~4문장). 소제목 첫 문장이 주장이고 뒤에 근거·조건을 붙인다. 인용은 인용구로 분리한다.',
+        symbols: ['> 대표 문장 인용(출처 표기)', '| 논리 | 근거 | 내 판단 | 표', '==핵심 기준 문장== 형광펜 3~5곳', '📌 도서·출처 기본 정보'],
+        voice: '"~라고 주장한다", "조건을 보면 ~다" 분석체. 저자 주장과 내 해석을 문단으로 나눈다.',
+        rules: ['책에 없는 문장을 인용하지 않는다(쪽수는 [확인 필요])', '수치는 출처·시점 없이 쓰지 않는다', '매수·매도 권유·수익 보장 금지', '감상 위주 서평으로 흐르지 않는다 — 기법·기준이 중심이다'] },
+      { no: 3, name: '대가 비교', who: '두세 대가·책의 기준을 같은 표에 놓고 무엇이 같고 무엇이 다른지 가려내는 비교형',
+        structure: ['비교 대상과 비교 기준', '대가별 진입 기준 비교표', '손절·익절·비중의 차이', '내 계좌에 맞는 조합', '이 비교의 한계와 확인할 것', '📌 도서·출처 기본 정보'],
+        rhythm: '대상마다 같은 항목 순서로 2~3문장. 비교표 다음에는 "그래서 무엇이 다른가" 1문단을 반드시 붙인다.',
+        symbols: ['| 구분 | A 대가 | B 대가 | 표', '✔ 같은 점 / ✔ 다른 점', '==내 기준으로 고른 한 줄== 형광펜 3곳', '📌 도서·출처 기본 정보'],
+        voice: '"A 는 ~, B 는 ~로 갈린다" 비교체. 우열을 단정하지 않고 조건 차이로 설명한다.',
+        rules: ['비교 대상의 주장을 섞지 않는다 — 누구 말인지 문장마다 밝힌다', '자료에 없는 대가·책을 끌어오지 않는다', '어느 쪽이 낫다고 단정하지 않는다(조건이 다르다고 쓴다)', '표의 값은 자료에 있는 것만'] }
+    ] },
+    deal: { label: '특가·쇼핑 커넥트', items: [
+      { no: 1, name: '쇼핑 커넥트', who: '독자 고민에서 시작해 고르기 전 체크 → 제품별 실제 후기 인용과 가격 → 상황별 추천 → Q&A로 닫는 구매 가이드',
+        structure: ['도입 — 독자가 겪는 고민에 공감하는 2~3줄 + 오늘 볼 제품을 한 줄로', '✔ 고르기 전 체크할 것 — 선택 기준 3~4줄(각 기준마다 왜 중요한지 한 줄)', '제품별 설명 — 핵심 포인트 2~3줄 + 실제 후기 인용(장점 후기 1줄 · 아쉬운 점/단점 후기 1줄) + ✔ 가격/할인/평점·스펙(미확인은 [확인 필요]) + 👉 [구매 링크 자리]', '✔ 상황별 추천 정리 — 이 조건이면 이 제품(3~4줄) + 글쓴이의 한 줄 생각', 'Q&A 2개 + 가격·행사 기준일 안내 한 줄'],
+        rhythm: '문단은 2~3문장으로 짧게. 제품마다 같은 순서(포인트 → 후기 → 가격 → 링크)를 반복해 비교가 눈에 들어오게 한다. 표는 제품 비교 1개.',
+        symbols: ['✔ 고르기 전 체크할 것', '| 제품 | 가격 | 평점·스펙 | 이런 사람에게 | 표', '“후기 인용” — 출처(판매처·블로그)', '👉 [구매 링크 자리]', 'Q. …? / A. …'],
+        voice: '객관 비교 큐레이션. ~입니다체로 담백하게. 취향과 조건을 나눠 말하고, 안 써본 제품을 써본 것처럼 쓰지 않는다.',
+        rules: ['가격·할인·평점·스펙은 확인 시점을 붙이고, 확인 안 된 값은 [확인 필요]로 둔다', '실제 후기 인용은 [참고 자료]에 있는 문장만 쓰고 출처(판매처·블로그)를 밝힌다', '안 써본 제품을 1인칭 사용 후기(써봤다·내돈내산)로 쓰지 않는다', '구매 링크는 [구매 링크 자리]로만 두고 없는 URL을 만들지 않는다', '광고·제휴가 포함될 수 있음을 도입 또는 마무리에 한 줄로 밝힌다'] },
+      { no: 2, name: '가격 먼저', who: '같은 기준의 가격·스펙 표를 먼저 놓고, 싼 이유와 비싼 이유를 짚어 고르게 하는 비교형',
+        structure: ['한 줄 결론 — 예산별로 무엇이 유리한가', '같은 기준 비교표 — 가격·용량/사이즈·소모품비·배송·평점', '싼 제품의 이유 / 비싼 제품의 값어치', '실제 후기에서 갈리는 지점(장점·아쉬운 점 각 1줄, 출처 표기)', '상황별 추천 + 구매 전 확인(배송·반품·인증)', '가격 확인 기준일 한 줄'],
+        rhythm: '표 → 해석 2문장 → 다음 항목. 숫자는 단위와 조건을 함께 쓴다.',
+        symbols: ['> 한 줄 결론', '| 제품 | 가격 | 용량 | 배송 | 평점 | 표', '✔ 이 가격이면 이걸', '📌 구매 전 확인'],
+        voice: '계산해 주는 설명체. “이 조건이면 ~가 유리합니다”로 쓴다.',
+        rules: ['표시가와 실제 결제 총액을 구분한다', '가격·평점은 확인 시점을 붙인다', '안 써본 제품을 후기형으로 쓰지 않는다'] },
+      { no: 3, name: '상황별 추천', who: '독자 상황을 3~4가지로 나눠 각 상황에 맞는 제품만 골라 주는 선택 가이드',
+        structure: ['독자 상황 3~4가지로 나누기(예산·공간·사용 목적)', '상황마다 추천 제품 1개 — 이유 2줄 + 가격·스펙', '실제 후기 인용(장점·아쉬운 점 각 1줄, 출처 표기)', '공통으로 확인할 것(배송·반품·인증·소모품)', 'Q&A 2개 + 가격·행사 기준일'],
+        rhythm: '상황 소제목마다 같은 형식(추천 → 이유 → 가격 → 후기)으로 짧게 반복한다.',
+        symbols: ['✔ 이런 상황이면', '👉 [구매 링크 자리]', '| 상황 | 추천 | 가격 | 이유 | 표', 'Q. …? / A. …'],
+        voice: '옆에서 골라 주는 안내체. 단정보다 조건으로 말한다.',
+        rules: ['확인 안 된 가격·평점은 [확인 필요]로 둔다', '상황에 맞지 않는 제품을 억지로 추천하지 않는다', '안 써본 제품을 1인칭 후기로 쓰지 않는다'] }
+    ] },
+    revu: { label: '리뷰·체험단', items: [
+      { no: 1, name: '콩콩이', who: '몇 개월 써 본 뒤 장점을 항목별로 쌓고 아쉬운 점·총평으로 닫는 실사용 후기',
+        structure: ['한 줄 결론 — 얼마나 써 보고, 살 만한가', '왜 샀나 — 구매 계기와 기대', '구성·스펙 — 확인된 것만', '장점 항목별 3~5개(손잡이·세척·소음 등, 각 2~3문장)', '아쉬운 점 — 실제로 겪은 것', '이런 사람에게 / 이런 사람에겐 아쉬움'],
+        rhythm: '사진 → 설명 → 다음 항목. 항목마다 짧은 소제목, 문단은 2~3문장.',
+        symbols: ['> 한 줄 결론', '✔ 장점 항목 소제목', '⚠️ 아쉬운 점', '📌 구매 전 확인'],
+        voice: '"~더라고요", "저는 ~했어요" 1인칭 후기체. 장점도 단점도 같은 온도로.',
+        rules: ['내가 실제로 써 본 것만 1인칭으로 쓴다', '가격·스펙은 확인한 값·시점을 붙인다', '협찬·체험단이면 첫머리에 그 사실을 밝힌다'] },
+      { no: 2, name: '또또맘', who: '어디서 얼마에 샀는지부터 언박싱·장점·단점 목록까지 한 편에 담는 구매 기록형',
+        structure: ['구매 정보 — 어디서·얼마에·언제 도착', '스펙·사이즈 표', '언박싱 첫인상', '장점 목록 5~6개(번호로, 한 줄씩)', '단점 목록 3~4개(번호로, 한 줄씩)', '결론 — 그래도 쓸 만한가'],
+        rhythm: '짧은 문장 위주. 목록은 같은 길이로 끊고 사이에 사진 자리.',
+        symbols: ['> 구매 정보 박스(판매처·가격·도착일)', '| 사이즈 | 용량 | 무게 | 표', '장점 1. 2. 3.', '단점 1. 2. 3.', '☑️ 결론'],
+        voice: '"~임", "~더라" 가벼운 후기체. 금액·날짜만은 정확하게.',
+        rules: ['구매처·가격은 실제 결제 기준으로 쓴다', '안 사본 제품을 써본 것처럼 쓰지 않는다', '단점을 빼지 않는다'] },
+      { no: 3, name: '소현', who: '내가 보는 기준을 먼저 말하고, 직접 시험해 본 장면과 추천 대상으로 닫는 구성',
+        structure: ['내가 이 물건을 고를 때 보는 기준 3가지', '이번에 이걸 고른 이유', '구성과 첫인상', '직접 시험해 본 것 — 새는지·세척은 어떤지', '오래 쓴 뒤 달라진 점', '이런 사람에게 권한다'],
+        rhythm: '한 문장 한 줄로 끊는 호흡. 감탄은 글당 두 번까지, 사진 자리로 문단을 나눈다.',
+        symbols: ['> 내 기준 3가지', '🔎 직접 시험한 것', '✔ 추천 / ✔ 비추천', '📌 오래 쓰려면'],
+        voice: '"~였음", "~하는 편" 가벼운 1인칭. 판단은 취향과 성능을 나눠 말한다.',
+        rules: ['취향 차이와 성능 차이를 구분한다', '가격·스펙은 확인 시점을 붙인다', '체험단·협찬 여부를 밝힌다'] }
+    ] },
+    travel: { label: '여행·라이프', items: [
+      { no: 1, name: '냥이유', who: '숙소를 구관/신관으로 나눠 비교하고, OTA별 실가격 표로 끝내는 구성',
+        structure: ['한 줄 결론 — 누구에게·얼마에 맞는 숙소인지', '위치·이동(차로 몇 분·주차)', '객실 비교 — 구관 vs 신관, 사진 자리 먼저', '실가격 비교표(같은 날짜·같은 인원)', '아이·가족 동선 체크', '솔직한 아쉬운 점 2가지와 재방문 의사'],
+        rhythm: '짧은 문단 2~3문장. 사진 → 설명 → 표 순서로 끊고, 표 앞에서 결론을 한 줄 먼저 말한다.',
+        symbols: ['첫 문단은 결론 한 줄을 인용구(>)로', '📌 예약 전 확인 — 불릿 2~3개', '| 구분 | OTA A | OTA B | 직접 예약 | 실가격 표', '✔ 좋았던 점 / ✔ 아쉬운 점'],
+        voice: '"~더라고요", "솔직히", "이 정도면" 같은 구어체. 감탄사는 글당 두 번까지. 금액은 조건(날짜·인원)과 항상 같이 쓴다.',
+        rules: ['가격은 날짜·인원 조건 없이 쓰지 않는다', '직접 가지 않은 곳을 후기형 1인칭으로 쓰지 않는다'] },
+      { no: 2, name: 'Erin쌤', who: '할인·쿠폰 조건을 확인한 날짜와 함께 먼저 풀고, 숙소별 체감 할인액을 계산해 주는 구성',
+        structure: ['오늘 기준 확인된 결론 — 지금 어디서 받을 수 있나', '쿠폰 조건 3가지 체크(1인 1매·해당 플랫폼만·결제 기한)', '한 숙소 2박 vs 나눠 예약 — 계산 예시', '가격대별 추천 숙소 2~3곳(내가 묵은 곳 우선)', '표시 최저가와 실제 총액의 차이 경고', '내 일정이면 이렇게 — 마무리'],
+        rhythm: '2~3문장 단락으로 문제 → 계산 → 결론. 소제목마다 번호(1. 2. 3.)를 인용구로 달고 사진을 먼저 둔다.',
+        symbols: ['> 1. 소제목(번호 인용구)', '사진 자리 먼저 → 설명은 그 아래', '📌 쿠폰 조건 체크 3개', '| 숙소 | 표시 최저가 | 2박 총액 | 쿠폰 적용가 | 표', '🙌 마무리 한 줄'],
+        voice: '"~였어요", "직접 확인해 보니", "체감이 커요" 담백한 안내체. 할인율 자랑보다 내 경우 얼마인지를 먼저.',
+        rules: ['쿠폰·할인 조건에는 확인한 날짜를 붙인다', '묵지 않은 숙소를 후기형 1인칭으로 쓰지 않는다'] },
+      { no: 3, name: '멜리', who: '이동수단을 시간·가격으로 비교하고 옵션별 티켓을 표로 끊어 바로 예약하게 만드는 실무형',
+        structure: ['한 줄 결론 — 무엇이 가장 빠른가(소요 시간)', '다른 수단과 비교(버스·일반 전철)', '옵션별 가격·이용 조건', '타는 법 순서(어디서 타고 어디서 내리는지)', '주의할 점 — 날짜·좌석 옵션', '예약 링크 자리와 마무리'],
+        rhythm: '한 문장을 한 줄로 끊는 호흡. 문단은 2~4줄. 사진 → 한 줄 설명 → 다음 사진으로 리듬을 유지한다.',
+        symbols: ['> 옵션별 티켓 가격', '1️⃣ 2️⃣ 3️⃣ 번호 단계', '| 옵션 | 가격 | 이용 조건 | 표', '💚 짧은 감탄 한 줄(글당 두 번까지)'],
+        voice: '"~이에요", "~하시는 게 좋아요", "~거든요" 친절한 존댓말. 가격은 "○원부터"로 시작점을 밝힌다.',
+        rules: ['소요 시간·가격은 확인한 값만 쓴다', '광고·제휴 링크를 넣으면 광고임을 밝힌다'] }
+    ] },
+    living: { label: '생활정보', items: [
+      { no: 1, name: '또블리', who: '후보를 같은 기준으로 나란히 놓고 체크리스트로 걸러 조건별 추천으로 닫는 스펙 비교 큐레이션형',
+        structure: ['한 줄 결론 — 누구에게 맞는 선택인지', '고르기 전 체크리스트 5개(항목마다 한 줄 이유)', '후보 3~5개 스펙·가격 비교표(같은 기준)', '상황별 추천 — 이 조건이면 이걸', '가격·조건 확인 시점과 주의'],
+        rhythm: '짧은 문단 2~3문장. 표 앞에서 결론을 한 줄 먼저 말하고, 표 뒤에 해석 2문장을 붙인다.',
+        symbols: ['> 한 줄 결론 인용구', '✔ 체크리스트 5개', '| 항목 | A | B | C | 표', '📌 이 조건이면 이걸'],
+        voice: '"~입니다", "~가 유리합니다" 담백한 안내체. 취향과 조건을 나눠 말한다.',
+        rules: ['가격·스펙은 확인 시점을 붙인다', '안 써본 제품을 1인칭 사용 후기로 쓰지 않는다', '확인되지 않은 수치·인증을 만들지 않는다'] },
+      { no: 2, name: '경제그린', who: '대상·기간·금액·방법을 조건표로 먼저 주고 내 경우에 대입해 지금 할 일로 닫는 지원금·일정형',
+        structure: ['한 줄 결론 — 무엇이 언제까지인지', '조건표(대상 | 기간 | 금액 | 방법)', '내 경우엔 — 조건 대입한 한 문단', '지금 할 일 1·2·3', '놓치기 쉬운 예외와 문의처'],
+        rhythm: '표 → 해석 2문장 → 불릿. 날짜는 연·월·일까지, 금액은 단위와 함께 쓴다.',
+        symbols: ['> 한 줄 결론', '| 대상 | 기간 | 금액 | 방법 | 표', '✅ 해당 / ❌ 제외', '📅 마감일 강조'],
+        voice: '"~하시면 됩니다" 안내체. 조건을 단정하지 않고 “이 조건이면”으로 쓴다.',
+        rules: ['마감이 지난 일정은 지났다고 밝힌다', '확인 못 한 금액·날짜는 [확인 필요]로 둔다', '작년 제도와 올해 제도를 섞지 않는다'] },
+      { no: 3, name: '도치맘', who: '준비물 → 1·2·3단계 → 자주 하는 실수로 이어지는 실용 꿀팁 3단계형',
+        structure: ['한 줄 결론 — 무엇이 얼마나 편해지나', '준비물(집에 있는 것 우선)', '1·2·3단계 — 한 단계에 한 동작', '자주 하는 실수와 주의', '하기 전 / 하고 난 뒤 비교'],
+        rhythm: '한 단계는 두 문장 이내. 단계마다 “왜 이렇게 하는지” 한 줄을 붙인다.',
+        symbols: ['> 결론 한 줄', '1️⃣ 2️⃣ 3️⃣ 단계', '📌 준비물', '✔ 전 / ✔ 후'],
+        voice: '"~하면 돼요", "저는 이렇게 해요" 말하듯 한 호흡. 과장 없이.',
+        rules: ['효과·소요 시간은 확인된 범위에서만 쓴다', '없는 제품명·가격을 만들지 않는다', '안전 주의(재질·화상·어린이)를 빼지 않는다'] }
+    ] },
+    parenting: { label: '인재개발(기술·AI·교육·게임)', items: [
+      { no: 1, name: '라후맘이일린', who: '부모 입장과 아이 입장을 나눠 쓰고 위치·시간·요금 표로 마무리하는 구성',
+        structure: ['한 줄 요약 — 누구에게 맞는 곳인지 + 아이 나이', '✔ 부모 입장 — 주차·비용·대기', '✔ 아이 입장 — 재미·안전·집중 시간', '🚗 위치 · ⏰ 이용시간 · 💸 요금 표', '아쉬운 점과 준비물 팁'],
+        rhythm: '부모/아이 시점을 나눠 각 3줄 이내. 마지막은 표로 정리한다.',
+        symbols: ['✔ 부모 입장', '✔ 아이 입장', '| 구분 | 내용 | 표', '📌 준비물(간식·여벌옷·물티슈)'],
+        voice: '"우리 애 기준으로는", "이건 꼭 챙기세요" 엄마 후기 말투. 아이 나이를 먼저 밝힌다.',
+        rules: ['아이 나이 기준을 반드시 적는다', '안전·요금은 확인된 것만 쓴다'] },
+      { no: 2, name: '째토리', who: '아이 나이를 먼저 밝히고 입장료·할인 → 체험 → 카페 순서로 후기를 쌓는 동행 후기',
+        structure: ['아이 나이 + 방문 날짜·상황', '위치·운영시간·전화 정보 박스', '입장료와 예약 할인 팁', '무엇을 했나(체험 순서)', '아이 반응과 부모 관점', '아쉬운 점·준비물'],
+        rhythm: '한 문장을 한 줄로. 감탄·이모지를 문장 끝에 붙이고 사진 자리로 끊는다.',
+        symbols: ['> 장소 정보 박스(주소·시간·전화)', '💡 할인 꿀팁', '> 가격 인용구', '📌 준비물'],
+        voice: '"~했어요", "~더라고요" 엄마 후기체. 아이 나이와 반응을 먼저 배치한다.',
+        rules: ['아이 나이 기준을 반드시 적는다', '요금·운영시간은 확인한 날짜와 함께'] },
+      { no: 3, name: '로로네테이블', who: '월령별 발달을 먼저 정리하고 추천 장난감과 집에서 하는 놀이를 목록으로 주는 정보형',
+        structure: ['한 줄 요약 — 이 시기에 무엇이 바뀌나', '> 한눈에 보는 핵심정리', '월령별 발달 특징', '추천 장난감 4~5개(이름 + 이유)', '집에서 하는 놀이 3가지', '주의할 점'],
+        rhythm: '짧은 문장 위주, 목록은 같은 형식으로. 인용구로 요약을 먼저 주고 본문으로 내려간다.',
+        symbols: ['> 💡 한눈에 보는 핵심정리 ✅', '1️⃣ 2️⃣ 3️⃣ 놀이 단계', '- 장난감 이름 + 이유', '📌 주의'],
+        voice: '"~하죠", "~정리해 볼게요" 안내체. 단정 대신 "아이마다 달라요"를 붙인다.',
+        rules: ['발달 시기는 개인차를 밝힌다', '안전 주의를 함께 적는다'] }
+    ] },
+  };
   function tplByKey(k) { return BLOG_TPL[k] || BLOG_TPL.econ; }
   /* 주제 팩의 topicKey·키워드로 분야를 고른다. 사용자가 [분야 양식] 칩으로 바꾸면 그 값이 우선. */
   function tplAuto(pack) {
@@ -162,7 +427,7 @@
     deepInput: null, deepLive: null, deepBusy: false,
     batt: null, battQ: '', battHits: null, battPapers: null, battAsk: null, battBusy: false, battErr: '',
     routine: null, routineSavedAt: 0, routineMsg: '', routineBusy: false,
-    salesTab: 'campaign', revu: null, revuErr: '', revuAt: 0, revuPick: '', revuDraft: {}, revuQ2: ''
+    salesTab: 'campaign', revu: null, revuErr: '', revuAt: 0, revuPick: '', revuDraft: {}, revuQ2: '', revuBusy: false
   };
 
   /* ────────────────────────── 유틸 ────────────────────────── */
@@ -263,6 +528,7 @@
     state.topic = lsJson(LS.topic, null);
     state.manuals = normalizeManuals(lsJson(LS.manuals, null));
     state.kw = lsJson(LS.kw, {}) || {};
+    state.deepInput = lsJson(LS.deepInput, null) || null;   /* 내가 넘긴 심층 주제 — 새로고침해도 정적 후보에 갇히지 않게 */
     state.mind = null;   /* 💚 마음건강센터 대화는 처음 쓸 때 LS 에서 읽는다 */
   }
   function normalizeManuals(m) {
@@ -288,7 +554,12 @@
       .then(function (j) {
         if (!j || j.schema !== 'fox-newsroom/v1') throw new Error('스키마 불일치');
         state.data = j; state.loading = false;
-        if (!state.deepSel && j.deep && j.deep.selected) state.deepSel = j.deep.selected.id;
+        if (!state.deepSel && j.deep) {
+          /* 정적 deep.selected 는 도서 후보일 때가 많다 — 분야가 고른 후보(도서 제외)를 먼저 연다 */
+          var cs = (j.research || {}).candidates || [];
+          var pref = cs.filter(function (c) { return c.topicKey !== 'books' && c.topicKey !== 'stockbooks'; })[0] || cs[0];
+          state.deepSel = (pref || {}).id || (j.deep.selected || {}).id;
+        }
         if (!state.topic && j.content && j.content.topic) state.topic = { keyword: j.content.keyword, title: j.content.topic, candidateId: (j.deep.selected || {}).id };
         render(); return j;
       })
@@ -688,7 +959,7 @@
     var body2 = '**' + (d.weekdayKst || '') + ' ' + (d.dateKst || '') + ' 기준 통합 브리핑입니다.**\n\n' +
       '### 1) 증시 (마지막 실측)\n' + (eco.briefTitle || eco.asOf || '자료 없음') + '\n' + (idx ? '- ' + idx : '') + '\n' + (eco.summaryLine ? '- ' + eco.summaryLine : '') + '\n' +
       (eco.themes && eco.themes.length ? '\n### 2) 주도테마\n- ' + eco.themes.join(' · ') : '') + '\n' +
-      '\n### 3) 오늘의 리서치\n- 이번 순번: ' + ((d.cycle || {}).label || '') + ' · 다음: ' + ((d.cycle || {}).nextLabel || '') + ' / ' + ((d.cycle || {}).nextAt || '') + '\n' +
+      '\n### 3) 오늘의 리서치\n- 이번 순번: ' + ((d.cycle || {}).label || '') + ' · ' + nextResearchText() + '\n' +
       '- 수집: 뉴스 ' + ((d.counts || {}).news || 0) + '건 · 블로그 ' + ((d.counts || {}).blogs || 0) + '건 (7일 중복 제외 ' + ((d.counts || {}).skipped || 0) + '건)\n' +
       '\n### 4) 일진\n- ' + (il2.ganzi || '') + '日 — ' + (il2.note || '') + '\n' +
       '\n> 증시 값은 장 마감 뒤 저장된 관제탑 실측이고, 오늘 일정·할 일은 업무 대시보드에서 따로 읽습니다.';
@@ -1212,7 +1483,7 @@
         : kwRow('research') +
           chipRow('수집 대상', MODES, modeOf('research'), 'sel', ' data-dept="research" data-key="mode"') +
           chipRow('기간', cond, sel('research', 'days', '3'), 'sel', ' data-dept="research" data-key="days"')) +
-      runFoot('research', '이번 순번: ' + ((r.rotation || {}).label || '') + ' · 다음 ' + ((r.rotation || {}).nextAt || '')) +
+      runFoot('research', '이번 순번: ' + ((r.rotation || {}).label || '') + ' · ' + nextResearchText()) +
       '</section>';
     return panel + cardsHtml('research') + keyHint();
   }
@@ -1391,6 +1662,7 @@
     if (!items.length) { toast('먼저 결과에서 3~5개를 체크해 주세요.'); return; }
     if (items.length > 5) toast('3~5개를 권합니다 — 지금 ' + items.length + '개로 진행합니다.', 3000);
     state.deepInput = { keyword: state.pickKw || '', topicLabel: state.pickLabel || '', cat: state.pickCat || 'economy', items: items, at: new Date().toISOString(), fromCard: cardId };
+    lsJsonSet(LS.deepInput, state.deepInput);
     state.deepLive = null; state.deepBusy = true;
     state.tab = 'deep'; lsSet(LS.tab, 'deep'); render(); window.scrollTo({ top: 0 });
     deepCollect();
@@ -1518,7 +1790,7 @@
     var others = pick.filter(function (x, i) { return (di.items[i] || {}).kind === 'blog' || (di.items[i] || {}).kind === 'web'; });
     var liveNews = (live.news || []).slice(0, 5), liveBlogs = (live.blogs || []).slice(0, 5);
     return {
-      candidate: { title: (di.items[0] || {}).title || di.keyword, keyword: di.keyword, topicLabel: di.topicLabel },
+      candidate: { title: (di.items[0] || {}).title || di.keyword, keyword: di.keyword, topicLabel: di.topicLabel, topicKey: di.cat || '' },
       keyword: di.keyword,
       news: news.concat(liveNews),
       blogs: others.concat(liveBlogs),
@@ -1560,28 +1832,39 @@
       '</section>';
   }
 
+  function deepCandHtml(c) {
+    return '<button type="button" class="cand" data-act="deepPick" data-id="' + esc(c.id) + '" aria-pressed="' + (state.deepSel === c.id) + '">' +
+      '<div class="cm"><span>' + esc(c.icon || '') + ' ' + esc(c.topicLabel || '') + '</span><span>점수 ' + esc(c.score != null ? c.score : '-') + '</span>' +
+      (c.ageDays != null ? '<span>' + (c.ageDays === 0 ? '오늘' : c.ageDays + '일 전') + '</span>' : '') + '</div>' +
+      '<div class="ct">' + esc(c.title) + '</div>' +
+      '<div class="kw">키워드 「' + esc(c.keyword) + '」' + ((pubSeen().kws[c.keyword] || c.done7d) ? ' <span class="badge warn">7일 내 다룸</span>' : '') + '</div>' +
+      '<div class="cm"><span>' + esc(c.publisher || '') + '</span><span>' + esc(mmdd(c.publishedDate)) + '</span></div>' +
+      '</button>';
+  }
+  function deepCandsBlock(cands) {
+    var keys = {};
+    cands.forEach(function (c) { keys[c.topicKey] = 1; });
+    return '<div class="sec-title">오늘의 후보 ' + cands.length + '주제 <span class="hint">분야 ' + Object.keys(keys).length + '곳에서 골랐습니다 · 하나를 고르면 그 주제로 심층 수집합니다</span></div>' +
+      '<div class="cands">' + cands.map(deepCandHtml).join('') + '</div>';
+  }
+
   function viewDeep() {
     var d = state.data || {}, dp = d.deep || {}, cands = ((d.research || {}).candidates) || [];
     if (state.deepInput) {
       state.deepPack = deepPackFromInput();
-      return '<section class="panel instr"><div class="instr-head"><b>🔬 심층 분석팀</b><span class="hint">트렌드 조사에서 고른 항목을 받아 근거 팩을 만들었습니다</span></div>' +
-        '<div class="row"><span class="small muted">받은 주제: 「' + esc(state.deepInput.keyword || state.deepInput.topicLabel) + '」 · ' + state.deepInput.items.length + '건</span><span class="spacer"></span>' +
-        '<button type="button" class="btn sm" data-act="deepClear">↩ 후보 5주제로</button></div></section>' +
-        deepSelectedHtml() + cardsHtml('deep') + keyHint();
+      var di = state.deepInput;
+      return '<section class="panel instr"><div class="instr-head"><b>🔬 심층 분석팀</b><span class="hint">내가 넘긴 주제가 맨 위 — 정기 후보는 아래에 접어 둡니다</span></div>' +
+        '<div class="row" style="flex-wrap:wrap;gap:6px"><span class="small muted">받은 주제: 「' + esc(di.keyword || di.topicLabel) + '」 · ' + (di.items || []).length + '건' +
+        (di.at ? ' · ' + timeAgo(di.at) : '') + (di.cat ? ' · ' + esc(NR_SHORT[di.cat] || di.cat) : '') + '</span><span class="spacer"></span>' +
+        '<button type="button" class="btn sm" data-act="deepClear">↩ 정기 후보 보기</button>' +
+        '<button type="button" class="btn sm bad" data-act="deepClear" title="내가 넘긴 주제를 비우고 정기 후보로 돌아갑니다">🗑 내 선택 비우기</button></div></section>' +
+        deepSelectedHtml() + cardsHtml('deep') + keyHint() +
+        (cands.length ? '<details class="tplbox" style="margin-top:12px"><summary>🗓 오늘의 후보 ' + cands.length + '주제 — 정기 파이프라인 (펼쳐서 다른 주제 고르기)</summary>' + deepCandsBlock(cands) + '</details>' : '');
     }
     if (!cands.length) return '<div class="panel pad empty"><span class="big">🔬</span>심층 분석 후보가 아직 없습니다 — 트렌드 조사팀에서 결과 10개 중 3~5개를 골라 넘기면 바로 시작합니다.</div>';
-    if (!state.deepSel) state.deepSel = cands[0].id;
+    if (!state.deepSel || !candOf(state.deepSel)) state.deepSel = cands[0].id;
     var pack = packOf(state.deepSel), cand = candOf(state.deepSel);
-    var grid = '<div class="sec-title">오늘의 후보 5주제 <span class="hint">하나를 골라(결재) 그 주제로 심층 수집합니다</span></div>' +
-      '<div class="cands">' + cands.map(function (c, i) {
-        return '<button type="button" class="cand" data-act="deepPick" data-id="' + esc(c.id) + '" aria-pressed="' + (state.deepSel === c.id) + '">' +
-          '<div class="cm"><span>' + esc(c.icon || '') + ' ' + esc(c.topicLabel || '') + '</span><span>점수 ' + esc(c.score != null ? c.score : '-') + '</span>' +
-          (c.ageDays != null ? '<span>' + (c.ageDays === 0 ? '오늘' : c.ageDays + '일 전') + '</span>' : '') + '</div>' +
-          '<div class="ct">' + esc(c.title) + '</div>' +
-          '<div class="kw">키워드 「' + esc(c.keyword) + '」' + ((pubSeen().kws[c.keyword] || c.done7d) ? ' <span class="badge warn">7일 내 다룸</span>' : '') + '</div>' +
-          '<div class="cm"><span>' + esc(c.publisher || '') + '</span><span>' + esc(mmdd(c.publishedDate)) + '</span></div>' +
-          '</button>';
-      }).join('') + '</div>';
+    var grid = deepCandsBlock(cands);
 
     var detail = '';
     if (!pack) {
@@ -1650,6 +1933,7 @@
       '<div class="instr-head"><b>✍️ 미디어 기획팀</b><span class="hint">1차 초안과 자가진단 점수·감점 문제점까지만 냅니다 — 수정은 품질검증팀에서</span></div>' +
       chipRow('결과 형태', forms, cur, 'sel', ' data-dept="content" data-key="form"') +
       chipRow('분야 양식', cats, catCur, 'sel', ' data-dept="content" data-key="cat"') +
+      (cur === 'blog' ? bloggerChipsHtml(tpl.key, pack) : '') +
       '<details class="tplbox"' + (cur === 'blog' ? ' open' : '') + '><summary>' + tpl.icon + ' 「' + esc(tpl.label) + '」 블로그 양식 — ' + esc(tpl.short) + '</summary>' +
       '<ol class="tplblocks">' + tpl.blocks.map(function (b, i) {
         return '<li><b>' + (i + 1) + '. ' + esc(b.label) + '</b>' + (b.table ? ' <span class="pill">표 필수</span>' : '') + '</li>';
@@ -1811,14 +2095,23 @@
 
   function contentPrompt(pack, form, keyword) {
     var tpl = tplCur(pack);
+    var bg = form === 'blog' ? bloggerPick(tpl.key, pack) : null;
     var mode = { blog: '분야별 블로그 초안 (' + tpl.label + ')', shorts: '쇼츠 대본 6컷(자막+나레이션, 45~70초)', plan: '아이들(초등 8세·유아 6세) 학습 앱 미니게임 기획안 3개', sum: '핵심 요약 3줄(첫 줄에 기준일을 넣는다)' }[form];
     var modeSpec = form === 'blog'
       ? '1,200~2,400자, 소제목(##) 3개 이상(하나는 질문형), 표 1개 이상, 첫 3줄 안에 결론+이유."' + tpl.label + '" 양식 순서: ' + tpl.short +
         ' — 칸마다 소제목을 달고, 확인되지 않은 값은 [확인 필요]로 적는다.'
       : '요청한 형태 그대로.';
+    var bgSpec = bg
+      ? '🏆 인기 블로거 양식 ' + bg.no + '번 「' + bg.name + '」 — ' + bg.who + '\n' +
+        '· 구성(이 순서를 소제목으로): ' + bg.structure.join(' → ') + '\n' +
+        '· 문단 호흡: ' + bg.rhythm + '\n' +
+        '· 기호·표기: ' + bg.symbols.join(' / ') + '\n' +
+        '· 말투: ' + bg.voice + '\n' +
+        '· 지킬 것: ' + bg.rules.join(' / ') + '\n'
+      : '';
     return '너는 폭스 뉴스룸 미디어 기획팀 기자(폭스기자)다. 아래 실측 자료만 근거로 ' + mode + '을 써라.\n' +
       '규칙: ① 모든 사실 뒤 [S1] 출처 번호 ② 자료에 없는 수치·사건 금지 ③ 단정·매수권유 금지, 부드러운 권고형 ④ 초보자 눈높이·결론 먼저·이유 1줄 ⑤ 한국어, 과장 금지.\n' +
-      '형식: ' + modeSpec + '\n' +
+      '형식: ' + modeSpec + '\n' + bgSpec +
       manualBlock('content') +
       '\n주제: ' + (state.topic && state.topic.title ? state.topic.title : pack.candidate.title) + '\n키워드: ' + keyword + '\n\n[자료]\n' + srcBlock(pack.news.concat(pack.blogs)) +
       '\n\nJSON만 출력: {"title":"","body":"","scenes":[{"t":"","sub":"","narr":""}],"durationSec":0,"games":[{"name":"","play":"","learn":"","level":"","howToAdd":""}],"bullets":["","",""],' +
@@ -1845,7 +2138,9 @@
     var clean = body.replace(/\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}|\d{1,2}:\d{2}/g, ' ')
       .replace(/\d{4}년\s*\d{1,2}월\s*\d{1,2}일|\d{1,2}월\s*\d{1,2}일|\d{4}\.\d{1,2}\.\d{1,2}/g, ' ')
       .replace(/\d+\s*-\s*\d+\s*초/g, ' ').replace(/\(\s*\d+\s*초\s*\)/g, ' ')
-      .replace(/S\d+/g, ' ');
+      .replace(/S\d+/g, ' ')
+      .replace(/https?:\/\/\S+/g, ' ')
+      .replace(/\b[a-z][a-z0-9_]*\d[a-z0-9_]*\b/g, ' ');
     var nums = (clean.match(/\d[\d,.]*/g) || []).filter(function (n) { return n.replace(/\D/g, '').length >= 2; });
     var unbacked = nums.filter(function (n) { return srcText.indexOf(n) < 0; });
     checks.push({ id: 'L03', label: '수치 원문 대조', ok: unbacked.length <= 2, detail: unbacked.length ? '자료에 없는 수치 ' + unbacked.slice(0, 4).join(', ') : '본문 수치가 자료 안에 있습니다' });
@@ -1957,8 +2252,9 @@
   function dateIn(s) { return /(\d{4}-\d{2}-\d{2}|\d{1,2}\s*\/\s*\d{1,2}|\d{4}년\s*\d{1,2}월|\d{1,2}월\s*\d{1,2}일)/.test(String(s || '')); }
 
   /* 100점 채점 — 항목마다 L규칙 연결 */
-  function diagBlog(title, body, pack, tpl) {
+  function diagBlog(title, body, pack, tpl, bgOpt) {
     tpl = tpl || tplByKey(tplAuto(pack));
+    var bg = (arguments.length >= 5) ? bgOpt : bloggerPick(tpl.key, pack);
     pack = pack || { news: [], blogs: [], counts: {} };
     var T = cleanTitle(title);
     var kw = pkKw(pack);
@@ -1971,7 +2267,9 @@
     var srcText = pkSrc(pack).map(function (x) { return (x.title || '') + ' ' + (x.summary || ''); }).join(' ');
     var cleanNums = bodyS.replace(/\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}|\d{1,2}:\d{2}/g, ' ')
       .replace(/\d{4}년\s*\d{1,2}월\s*\d{1,2}일|\d{1,2}월\s*\d{1,2}일/g, ' ')
-      .replace(/\d+\s*-\s*\d+\s*초/g, ' ').replace(/S\d+/g, ' ');
+      .replace(/\d+\s*-\s*\d+\s*초/g, ' ').replace(/S\d+/g, ' ')
+      .replace(/https?:\/\/\S+/g, ' ')
+      .replace(/\b[a-z][a-z0-9_]*\d[a-z0-9_]*\b/g, ' ');
     var numList = (cleanNums.match(/\d[\d,.]*/g) || []).filter(function (n) { return n.replace(/\D/g, '').length >= 2; });
     var unbacked = numList.filter(function (n) { return srcText.indexOf(n) < 0; });
     var lv = verifyLocal(bodyS, pack, 'blog');
@@ -2051,17 +2349,21 @@
       if (ok && b.table && tables < 1) ok = false;
       return ok;
     });
-    var s8 = Math.round(matched.length / tpl.blocks.length * 8);
+    var tplRatio = tpl.blocks.length ? matched.length / tpl.blocks.length : 1;
+    var bgc = bg ? bgCoverage(bodyS, bg) : null;
+    var s8 = bg ? Math.round((tplRatio * 0.5 + bgc.ratio * 0.5) * 8) : Math.round(tplRatio * 8);
     var dupCited = pkSrc(pack).filter(function (x) { return x.dup && plain.indexOf(String(x.title || '').slice(0, 16)) >= 0; }).length;
     if (!dupCited) s8 += 3;
     var missing = tpl.blocks.filter(function (b) { return matched.indexOf(b) < 0; }).map(function (b) { return b.label; });
-    items.push({ id: 'T8', label: '분야 양식 준수', max: 11, got: s8, note: tpl.label + ' — ' + (missing.length ? '빠진 칸: ' + missing.join(', ') : '칸 모두 있음') + (dupCited ? ' · 7일 내 중복 인용' : ''), l: 'L06' });
+    var bgNote = bg ? (' · 🏆 ' + bg.name + ' ' + bgc.hits.length + '/' + bg.structure.length + '단계' + (bgc.miss.length ? ' (빠짐: ' + bgc.miss.slice(0, 2).map(function (x) { return short(x, 16); }).join(', ') + ')' : '')) : '';
+    items.push({ id: 'T8', label: '분야 양식 준수', max: 11, got: s8, note: tpl.label + ' — ' + (missing.length ? '빠진 칸: ' + missing.join(', ') : '칸 모두 있음') + bgNote + (dupCited ? ' · 7일 내 중복 인용' : ''), l: 'L06' });
 
     var total = items.reduce(function (a, x) { return a + x.got; }, 0);
     var lFails = (lv.checks || []).filter(function (c) { return !c.ok; });
     return {
       total: total, items: items, lFails: lFails.map(function (c) { return c.id; }),
       lChecks: lv.checks || [], len: len, kw: kw, tpl: tpl.key, tplLabel: tpl.label,
+      bg: bg ? { group: bg.group, groupLabel: bg.groupLabel, no: bg.no, name: bg.name } : null,
       title: T, need: (total < DIAG_LINE || lFails.length > 0), at: new Date().toISOString()
     };
   }
@@ -2321,8 +2623,14 @@
 
   /* ── Gemini 보완 요청 — 감점 항목만 고치게 한다 ── */
   function repairPrompt(title, body, diag, pack, tpl) {
+    var bg = (diag && diag.bg) || null;
+    var bgSpec = bg
+      ? '🏆 인기 블로거 양식 ' + bg.no + '번 「' + bg.name + '」 구성(이 순서 고정): ' + bg.structure.join(' → ') + '\n' +
+        '문단 호흡: ' + bg.rhythm + ' · 기호: ' + bg.symbols.join(' / ') + ' · 말투: ' + bg.voice + '\n' +
+        '지킬 것: ' + bg.rules.join(' / ') + '\n'
+      : '';
     return '너는 폭스 뉴스룸 품질검증팀 편집자다. 아래 초안을 ' + tpl.label + ' 분야 양식으로 다시 써서 85점 이상으로 만들어라.\n' +
-      '양식(순서 고정): ' + tpl.short + '\n' +
+      '양식(순서 고정): ' + tpl.short + '\n' + bgSpec +
       '반드시: ① 첫 3줄 안에 결론+이유 ② 소제목(##) 3개 이상, 하나는 질문형 ③ 비교표 1개 ④ [S1] 같은 출처 3회 이상 ⑤ 기준일 표기 ⑥ 금지어(무조건·100%·완벽·최고·충격 등) 0건 ⑦ 1,200~2,400자\n' +
       '사실·수치는 초안과 [자료]에 있는 것만 쓴다. 없는 수치·사건을 만들지 말고, 확인되지 않은 값은 [확인 필요]로 적는다.\n' +
       '감점 항목: ' + diagIssues(diag).join(' / ') + '\n\n' +
@@ -2356,8 +2664,10 @@
     }
     state.runBusy = false; state.runMsg = '';
     state.lastRun.content = { form: form, cat: tpl.key };
+    var bgNow = form === 'blog' ? bloggerPick(tpl.key, pack) : null;
     var sub = FORMS[form].label + ' · «' + pkKw(pack) + '»' +
       (form === 'blog' ? ' · ' + tpl.icon + ' ' + tpl.label : '') +
+      (bgNow ? ' · 🏆 ' + bgNow.no + '번 ' + bgNow.name : '') +
       (o.badge ? ' · ' + o.badge : '') +
       (score ? ' · 🔍 ' + score.after + '점 · 감점 ' + deduct.length + '항목' : '');
     mkCard({
@@ -2368,7 +2678,7 @@
       badge: o.badge, badgeTone: o.badgeTone,
       verify: verify,
       sources: o.sources,
-      score: score, tplKey: tpl.key, stage: 'media', jobSent: false,
+      score: score, tplKey: tpl.key, bgGroup: bgNow ? bgNow.group : '', bgNo: bgNow ? bgNow.no : 0, stage: 'media', jobSent: false,
       raw: { title: o.title, body: o.draftBody || body, keyword: pkKw(pack) },
       note: o.note || ''
     });
@@ -3588,12 +3898,12 @@
       return { st: cn ? 'done' : 'idle', tx: cn ? ('지원함 ' + cn + '건 · 발표 D-day') : '체험단 · 리뷰 분리 운영', need: false };
     }
     if (k === 'research') {
-      var r = (d.research || {}).rotation || {};
-      return { st: ((d.research || {}).topics || []).length ? 'done' : 'idle', tx: '다음 순번 ' + (r.nextLabel || '-') + ' ' + String(r.nextAt || '').replace(' KST', ''), need: false };
+      return { st: ((d.research || {}).topics || []).length ? 'done' : 'idle', tx: nextResearchText(), need: false };
     }
     if (k === 'deep') {
       var packs = Object.keys(((d.deep || {}).packs) || {}).length;
       var cands = (((d.research || {}).candidates) || []).length;
+      if (state.deepInput) return { st: 'done', tx: '내 주제 「' + short(state.deepInput.keyword || state.deepInput.topicLabel, 12) + '」 · 팩 ' + packs + '개', need: false };
       return { st: packs ? 'done' : 'idle', tx: '심층 팩 ' + packs + '/' + cands + ' 준비', need: false };
     }
     if (k === 'content') {
@@ -3623,8 +3933,7 @@
     if (wk) return { st: 'working', tx: '🔄 ' + deptName(wk) + ' 작업 중', hs: (DEPT_BY[wk] || {}).icon + ' ' + state.activity[wk] };
     if (pendingN()) return { st: 'need', tx: '⏳ 결재 ' + pendingN() + '건 대기', hs: '보관·발행 판단만 남았습니다' };
     if (has429()) return { st: 'need', tx: '⚠️ Gemini 한도(429)', hs: '규칙엔진으로 대체 실행 중' };
-    var r = (d.research || {}).rotation || {};
-    return { st: 'done', tx: '✅ 유휴 — 정상', hs: '다음 순번 ' + (r.nextLabel || '-') + ' ' + String(r.nextAt || '').replace(' KST', '') };
+    return { st: 'done', tx: '✅ 유휴 — 정상', hs: nextResearchText() };
   }
   function nodeHtml(n) {
     var i = nodeInfo(n.k);
@@ -3811,14 +4120,15 @@
     if (!card || !card.raw) { toast('넘길 초안 정보가 없습니다 — 미디어 기획팀에서 초안을 다시 만들어 주세요.'); return; }
     var pack = cardPackFor(card);
     var tpl = tplByKey(card.tplKey || 'econ');
-    var d0 = diagBlog(card.raw.title, card.raw.body, pack, tpl);
+    var bgKeep = card.bgNo ? bloggerByGroup(card.bgGroup || bloggerGroupKey(tpl.key, pack), card.bgNo) : null;
+    var d0 = diagBlog(card.raw.title, card.raw.body, pack, tpl, bgKeep);
     state.runBusy = true; state.runMsg = '품질검증팀: ' + d0.total + '점 — 감점 항목만 고치는 중… (1회)';
     state.tab = 'verify'; lsSet(LS.tab, 'verify'); render(); window.scrollTo({ top: 0 });
     repairOnce(card.raw.title, card.raw.body, d0, pack, tpl, function (t1, b1, fixes, by, err) {
-      var d1 = diagBlog(t1, b1, pack, tpl);
+      var d1 = diagBlog(t1, b1, pack, tpl, bgKeep);
       /* 규칙 보완본도 함께 만들어 더 높은 쪽을 쓴다 — AI가 살짝 고쳐 점수가 안 오르는 경우를 막는다 */
       var rb = rebuildDraft(card.raw.title, card.raw.body, pack, tpl);
-      var d2 = diagBlog(rb.title, rb.body, pack, tpl);
+      var d2 = diagBlog(rb.title, rb.body, pack, tpl, bgKeep);
       var cands = [
         { t: t1, b: b1, d: d1, fixes: (fixes || []).slice(), by: by || 'AI', src: 'ai' },
         { t: rb.title, b: rb.body, d: d2, fixes: (rb.fixes || []).slice(), by: '규칙', src: 'rule' },
@@ -3841,7 +4151,7 @@
         verify: verify,
         sources: card.sources || [],
         score: { before: d0.total, after: pick.d.total, items: pick.d.items, beforeItems: d0.items, lFails: pick.d.lFails, beforeLFails: d0.lFails, tried: 1, fixes: fixList, by: pick.by, stage: 'verify' },
-        tplKey: tpl.key, stage: 'verify', fromCard: card.id,
+        tplKey: tpl.key, bgGroup: bgKeep ? bgKeep.group : '', bgNo: bgKeep ? bgKeep.no : 0, stage: 'verify', fromCard: card.id,
         raw: { title: pick.t, body: pick.b, keyword: pkKw(pack) }
       });
       card.jobSent = true; card.status = '보관'; card.verifyCardId = vc.id; saveCards();
@@ -3960,6 +4270,105 @@
       .then(function () { state.revuSyncLoading = false; if (state.tab === 'sales') render(); });
   }
 
+  /* ── 🗑 지원함 정리 — localStorage · Supabase(family_sync revu_studio_0623) 에서 함께 지운다 ──
+     revu-studio 와 같은 행을 쓰므로, 지우기 전에 서버 최신 값을 먼저 읽어 지운 id 만 빼고
+     나머지 필드(concepts·checks·msgs·presets …)는 그대로 되돌려 저장한다(다른 필드 손상 금지). */
+  function revuRowUrl() {
+    return SB.url + '/rest/v1/' + SB.table + '?code=eq.' + encodeURIComponent(REVU_SYNC.code) + '&select=code,data,updated_at';
+  }
+  function revuApplyDelete(data, ids) {
+    var out = {};
+    Object.keys(data || {}).forEach(function (k) { out[k] = data[k]; });
+    var drop = {};
+    (ids || []).forEach(function (id) { drop[String(id)] = 1; });
+    out.cart = (out.cart || []).filter(function (id) { return !drop[String(id)]; });
+    ['status', 'concepts', 'checks'].forEach(function (k) {
+      if (!out[k] || typeof out[k] !== 'object') return;
+      var o = {};
+      Object.keys(out[k]).forEach(function (key) { if (!drop[String(key)]) o[key] = out[k][key]; });
+      out[k] = o;
+    });
+    out.savedAt = Date.now();
+    if (!out.v) out.v = 1;
+    return out;
+  }
+  function revuSaveData(data, cb) {
+    fetch(SB.url + '/rest/v1/' + SB.table + '?on_conflict=code', {
+      method: 'POST',
+      headers: { apikey: SB.key, Authorization: 'Bearer ' + SB.key, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify([{ code: REVU_SYNC.code, data: data, updated_at: new Date().toISOString() }]),
+      cache: 'no-store'
+    }).then(function (r) { cb(r.ok ? '' : ('HTTP ' + r.status)); }).catch(function (e) { cb(shortErr(e)); });
+  }
+  /* 같은 브라우저의 revu-studio 저장본(revu_studio_v1)도 같이 맞춰 둔다 — 열려 있던 탭이 옛 목록을 되살리지 않게 */
+  function revuLocalDelete(ids) {
+    try {
+      var k = 'revu_studio_v1', raw = localStorage.getItem(k);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return;
+      localStorage.setItem(k, JSON.stringify(revuApplyDelete(o, ids)));
+    } catch (e) {}
+  }
+  function revuDelete(ids, label, cb) {
+    ids = (ids || []).filter(Boolean);
+    if (!ids.length) { toast('지울 항목이 없습니다.'); return; }
+    state.revuBusy = true; render();
+    fetch(revuRowUrl(), { headers: { apikey: SB.key, Authorization: 'Bearer ' + SB.key }, cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('Supabase HTTP ' + r.status); return r.json(); })
+      .then(function (rows) {
+        var row = rows && rows[0];
+        if (!row) throw new Error('지원함 행을 찾지 못했습니다');
+        var next = revuApplyDelete(row.data || {}, ids);
+        revuSaveData(next, function (err) {
+          state.revuBusy = false;
+          if (err) { render(); toast('지우지 못했습니다(' + err + ') — 지원함은 그대로입니다.', 5200); if (cb) cb(err); return; }
+          revuLocalDelete(ids);
+          if (state.revuSync) {
+            state.revuSync.cart = next.cart;
+            state.revuSync.status = next.status;
+            state.revuSync.savedAt = next.savedAt;
+            state.revuSync.updatedAt = new Date().toISOString();
+          }
+          render();
+          toast('🗑 ' + label + ' ' + ids.length + '건을 지원함에서 지웠습니다 — revu-studio 와 같은 저장소에 반영했습니다.', 5200);
+          if (cb) cb('');
+        });
+      })
+      .catch(function (e) {
+        state.revuBusy = false; render();
+        toast('지원함을 읽지 못해 지우지 않았습니다: ' + shortErr(e), 5200);
+        if (cb) cb(shortErr(e));
+      });
+  }
+  /* 만료·미선정 일괄 — 당첨·리뷰완료는 남긴다 */
+  function revuPurgeIds() {
+    var sy = state.revuSync; if (!sy) return [];
+    return (sy.cart || []).filter(function (id) {
+      var st = (sy.status || {})[id] || '';
+      if (st === 'selected' || st === 'reviewed') return false;
+      if (st === 'dropped') return true;
+      var c = revuById(id);
+      if (c && c.archived) return true;
+      var an = c ? ddayOf(c.announce) : null, rb = c ? ddayOf(c.registerBy) : null;
+      return (an != null && an < -3) || (rb != null && rb < -7);
+    });
+  }
+  function openRevuDelete(ids, label) {
+    ids = (ids || []).filter(Boolean);
+    if (!ids.length) { toast('지울 항목이 없습니다 — 지원함이 이미 깨끗합니다.'); return; }
+    var names = ids.slice(0, 8).map(function (id) {
+      var c = revuById(id); return '<li>' + esc(c ? short(c.title, 40) : id) + '</li>';
+    }).join('');
+    openModal('<h2 id="sheetTitle">🗑 지원함에서 지우기</h2>' +
+      '<div class="banner warn"><span aria-hidden="true">⚠️</span><div><b>' + ids.length + '건</b>을 내 지원함에서 지웁니다. ' +
+      'revu-studio 와 같은 저장소(family_sync · ' + esc(REVU_SYNC.code) + ')에서도 함께 빠지고, 되돌리기는 없습니다.</div></div>' +
+      '<ul class="small" style="margin:6px 0 0;padding-left:18px">' + names + (ids.length > 8 ? '<li>외 ' + (ids.length - 8) + '건</li>' : '') + '</ul>' +
+      (label === '만료·미선정' ? '<div class="small muted" style="margin-top:6px">기준: 미선정(dropped) · 원문 상세 만료 · 발표일이 3일 이상 지난 건. 당첨·리뷰완료는 남깁니다.</div>' : '') +
+      '<div class="modal-foot"><button type="button" class="btn" data-act="modalClose">취소</button>' +
+      '<button type="button" class="btn bad" data-act="revuDelGo" data-ids="' + esc(ids.join(',')) + '" data-label="' + esc(label || '지원함') + '">🗑 ' + ids.length + '건 지우기</button></div>');
+  }
+
   /* ── 지원 한마디 — 3콘셉트 + 내 주제(4번째) ── */
   function supportConcepts(c, custom) {
     var brand = c.brand || String(c.title || '').replace(/^\[[^\]]*\]\s*/, '').split(' ')[0];
@@ -4063,6 +4472,11 @@
     var L = '<div class="kpis" style="margin-bottom:8px"><div class="kpi"><div class="k">지원함</div><div class="v">' + rows.length + '건</div><div class="s">revu-studio</div></div>' +
       '<div class="kpi"><div class="k">발표 대기</div><div class="v">' + rows.filter(function (r) { return r.st === 'applied'; }).length + '건</div><div class="s">발표일 D-day</div></div>' +
       '<div class="kpi"><div class="k">당첨·작성</div><div class="v">' + won.length + '건</div><div class="s">리뷰 초안 만들기</div></div></div>';
+    var purge = revuPurgeIds();
+    L += '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
+      '<button type="button" class="btn sm bad" data-act="revuPurge"' + (purge.length && !state.revuBusy ? '' : ' disabled') + '>🧹 만료·미선정 일괄 정리' + (purge.length ? ' (' + purge.length + '건)' : '') + '</button>' +
+      '<span class="small muted">지우기 전에 확인 창이 뜹니다 · 당첨·리뷰완료는 남깁니다</span>' +
+      (state.revuBusy ? '<span class="badge info">⏳ 저장 중…</span>' : '') + '</div>';
     L += '<div class="items">' + rows.map(function (r) {
       var c = r.c, an = ddayOf(c.announce), rb = ddayOf(c.registerBy);
       var stTxt = { applied: '신청완료', selected: '🎉 선정됨', reviewed: '✍️ 리뷰완료', dropped: '😢 미선정' }[r.st] || r.st;
@@ -4070,7 +4484,8 @@
         '<div class="im"><span class="badge ' + (r.st === 'selected' || r.st === 'reviewed' ? 'ok' : (r.st === 'applied' ? 'info' : '')) + '">' + esc(stTxt) + '</span><span>' + esc(c.platformName || c.platform || '') + '</span>' +
         (c.announce ? '<span>발표 ' + esc(c.announce) + '</span>' : '') + (c.registerBy ? '<span>등록마감 ' + esc(c.registerBy) + '</span>' : '') + (c.archived && !c.offer ? '<span class="muted">상세 만료 — 번호 링크</span>' : '') + '</div></div>' +
         '<div class="sales-act">' + ddayBadge(an, '발표') + ddayBadge(rb, '등록') +
-        '<button type="button" class="btn sm ' + (won.indexOf(r) >= 0 ? 'primary' : '') + '" data-act="revuDraft" data-id="' + esc(c.id) + '">✍️ 리뷰 초안</button></div></div>';
+        '<button type="button" class="btn sm ' + (won.indexOf(r) >= 0 ? 'primary' : '') + '" data-act="revuDraft" data-id="' + esc(c.id) + '">✍️ 리뷰 초안</button>' +
+        '<button type="button" class="btn sm bad" data-act="revuDel" data-id="' + esc(c.id) + '" title="이 캠페인을 내 지원함에서 지웁니다">🗑 삭제</button></div></div>';
     }).join('') + '</div>';
     L += '<div class="row" style="margin-top:10px"><span class="small muted">당첨되지 않아도 제품명을 직접 넣어 초안을 만들 수 있습니다.</span>' +
       '<button type="button" class="btn sm" data-act="revuDraft" data-id="">✍️ 직접 입력</button></div>';
@@ -4237,6 +4652,7 @@
           state.routine = remote; state.routineSavedAt = remote.savedAt || 0;
           lsJsonSet(LS.routine, remote);
           state.routineMsg = '☁️ 다른 기기의 시간표를 불러왔습니다 (' + timeAgo(new Date(remote.savedAt).toISOString()) + ')';
+          try { renderMap(); } catch (e) {}
           if (state.tab === 'secretary') render();
         }
       }).catch(function () {});
@@ -4413,16 +4829,34 @@
         toast(state.likes[id] ? '👍 좋아요 — 이 방향을 기억합니다.' : '좋아요를 취소했습니다.');
       }
       else if (act === 'retry') { openRetry(id); }
-      else if (act === 'deepPick') { state.deepSel = id; lsSet(LS.deepSel, id); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      else if (act === 'deepPick') {
+        state.deepSel = id; lsSet(LS.deepSel, id);
+        if (state.deepInput) { state.deepInput = null; state.deepPack = null; state.deepLive = null; lsJsonSet(LS.deepInput, null); }
+        render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       else if (act === 'approve') {
         var url = b.getAttribute('data-url'), kw = b.getAttribute('data-kw'), title = b.getAttribute('data-title');
         var cand = (((state.data || {}).research || {}).candidates || []).filter(function (x) { return x.url === url; })[0];
-        state.topic = { title: title, keyword: cand ? cand.keyword : kw, candidateId: cand ? cand.id : null };
+        state.topic = { title: title, keyword: cand ? cand.keyword : (kw || state.pickKw || ''), candidateId: cand ? cand.id : null };
         lsJsonSet(LS.topic, state.topic);
-        pubAdd({ keyword: cand ? cand.keyword : kw, title: title, urls: [url] });
-        if (cand) { state.deepSel = cand.id; lsSet(LS.deepSel, cand.id); }
+        pubAdd({ keyword: state.topic.keyword, title: title, urls: [url] });
+        if (cand) {
+          /* 정기 후보에 있는 주제 — 그 팩을 연다 */
+          state.deepSel = cand.id; lsSet(LS.deepSel, cand.id);
+          state.deepInput = null; state.deepPack = null; state.deepLive = null; lsJsonSet(LS.deepInput, null);
+        } else {
+          /* 검색 결과에서 바로 결재한 주제 — 정적 후보(도서 5개) 대신 이 항목으로 심층 팩을 만든다 */
+          var it = (state.pickItems || []).filter(function (x) { return x.url === url; })[0] ||
+            { title: title, url: url, kind: 'news', meta: [] };
+          state.deepInput = {
+            keyword: kw || state.pickKw || '', topicLabel: state.pickLabel || '', cat: state.pickCat || 'economy',
+            items: [it], at: new Date().toISOString(), fromCard: state.pickCard || ''
+          };
+          lsJsonSet(LS.deepInput, state.deepInput);
+          state.deepLive = null; state.deepBusy = true; deepCollect();
+        }
         state.tab = 'deep'; lsSet(LS.tab, 'deep'); render(); window.scrollTo({ top: 0 });
-        toast('⭐ 결재 — 이 주제의 심층 결과를 폅니다.');
+        toast('⭐ 결재 — 이 주제로 심층 결과를 폅니다.');
       }
       else if (act === 'toContent') {
         var cand2 = candOf(id); var p = packOf(id);
@@ -4534,7 +4968,11 @@
       else if (act === 'pickClear') { state.picks = {}; var y1 = window.scrollY; render(); window.scrollTo(0, y1); }
       else if (act === 'toDeepSelected') { toDeepSelected(id); }
       else if (act === 'deepRecollect') { deepCollect(); }
-      else if (act === 'deepClear') { state.deepInput = null; state.deepPack = null; state.deepLive = null; render(); }
+      else if (act === 'deepClear') {
+        var hadInput = !!state.deepInput;
+        state.deepInput = null; state.deepPack = null; state.deepLive = null; lsJsonSet(LS.deepInput, null);
+        render(); toast(hadInput ? '내가 넘긴 주제를 비웠습니다 — 정기 후보로 돌아왔습니다.' : '정기 후보로 돌아왔습니다.');
+      }
       else if (act === 'deepToContent') {
         if (!state.deepPack) state.deepPack = deepPackFromInput();
         var di0 = state.deepInput || { items: [] };
@@ -4562,6 +5000,14 @@
       else if (act === 'revuDraftGo') { revuDraftGo(b.getAttribute('data-id')); }
       else if (act === 'revuReload') { revuLoadIndex(true); toast('체험단 목록을 다시 읽습니다…', 1200); }
       else if (act === 'revuSyncReload') { revuSyncLoad(true); toast('지원함을 다시 읽습니다…', 1000); }
+      else if (act === 'revuDel') { openRevuDelete([id], '선택'); }
+      else if (act === 'revuPurge') { openRevuDelete(revuPurgeIds(), '만료·미선정'); }
+      else if (act === 'revuDelGo') {
+        var delIds = String(b.getAttribute('data-ids') || '').split(',').filter(Boolean);
+        var delLabel = b.getAttribute('data-label') || '지원함';
+        b.disabled = true;
+        revuDelete(delIds, delLabel, function (err) { if (!err) closeModal(); });
+      }
       else if (act === 'routineEdit') { openRoutine(); }
       else if (act === 'routineAdd') {
         routineCollectModal();
@@ -4713,6 +5159,7 @@
     theme: function (v) { if (v) setTheme(v); return state.theme; },
     run: function (dept) { doRun(dept); },
     content: function (form) { runContent(form || 'blog'); },
+    prompt: function (form) { return contentPrompt(topicPack(), form || 'blog', ''); },
     tpl: function () { var p = topicPack(); return { key: tplCur(p).key, label: tplCur(p).label, short: tplCur(p).short, auto: tplAuto(p) }; },
     diag: function (title, body) {
       var p = topicPack(); var t = tplCur(p);
@@ -4733,7 +5180,14 @@
     analytics: function () { return analytics(); },
     errors: function () { return { fails: state.fails, groups: retryGroups(), hot429: has429() }; },
     failTest: function (dept, kind) { state.curDept = dept || 'content'; failAdd({ message: kind || 'HTTP 429 quota' }); state.curDept = ''; return nodeInfo(dept || 'content'); },
-    version: '2026-12-05.13',
+    revuDeleteDryRun: function (ids, data) { return revuApplyDelete(data || (state.revuSync || {}), ids || []); },
+    revuPurgeIds: function () { return revuPurgeIds(); },
+    blogger: function () {
+      var p = topicPack(), t = tplCur(p), bg = bloggerPick(t.key, p);
+      return { tpl: t.key, group: bloggerGroupKey(t.key, p), no: bg ? bg.no : 0, name: bg ? bg.name : '', pick: bg };
+    },
+    nextSlot: nextResearchText,
+    version: '2026-12-06.1',
     mind: function () {
       var m = mindStore();
       return { who: m.who, coach: (m.coach.msgs || []).length, saju: (m.saju.msgs || []).length,
