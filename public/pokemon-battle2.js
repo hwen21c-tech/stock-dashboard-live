@@ -832,19 +832,32 @@
     }
   };
 
+  /* 🎫 소환권 버튼 — 게스트면 숨기고 첫째·둘째면 만들어 보인다.
+     (예전에는 init() 에서 게스트였을 때 버튼을 아예 만들지 않아,
+      프로필을 첫째로 바꿔도 다시 나타나지 않았다. 또 게스트로 바꾸면
+      남아 있던 버튼이 그대로 보였다 — 그래서 '보였다 안 보였다' 했다.)
+     → 프로필 전환·클라우드 동기화 뒤에도 이 함수를 다시 불러 상태를 맞춘다. */
   UI.ticketBtn = function () {
-    if (Tickets.isGuest()) return;
     const menu = q('#menu');
-    if (!menu || q('#pb2TicketBtn')) return;
-    const b = document.createElement('button');
-    b.className = 'mbtn';
-    b.id = 'pb2TicketBtn';
-    b.innerHTML = '<span class="ico">🎫</span><span class="txt">소환권</span><span class="badge" id="pb2TicketBadge">0</span>';
-    menu.appendChild(b);
-    b.addEventListener('click', () => {
-      try { Sound.ensure(); Sound.click(); } catch (_) { /* */ }
-      UI.summonModal();
-    });
+    if (!menu) return;
+    let b = q('#pb2TicketBtn');
+    if (Tickets.isGuest()) {
+      if (b) { b.hidden = true; b.style.display = 'none'; }
+      return;
+    }
+    if (!b) {
+      b = document.createElement('button');
+      b.className = 'mbtn';
+      b.id = 'pb2TicketBtn';
+      b.innerHTML = '<span class="ico">🎫</span><span class="txt">소환권</span><span class="badge" id="pb2TicketBadge">0</span>';
+      menu.appendChild(b);
+      b.addEventListener('click', () => {
+        try { Sound.ensure(); Sound.click(); } catch (_) { /* */ }
+        UI.summonModal();
+      });
+    }
+    b.hidden = false;
+    b.style.display = '';
     UI.tickets();
   };
 
@@ -3501,6 +3514,7 @@
     rankStage();
     UI.balls();
     UI.missionBtn();
+    try { Tickets.load(); } catch (e) { /* */ }
     UI.ticketBtn();
     UI.modals();
     UI.timerGrid();
@@ -3543,7 +3557,13 @@
           initRankSeen();
           bossChip();
           try { WeakServe.reset(); } catch (e) { /* */ }
-          try { Tickets.sync(true); } catch (e) { warn('ticket switch', e); }
+          /* 🎫 프로필이 바뀌면 그 친구의 소환권 장수·버튼 표시를 다시 맞춘다 */
+          try {
+            Tickets.load();
+            Tickets.sync(true);
+            UI.tickets();
+            UI.ticketBtn();
+          } catch (e) { warn('ticket switch', e); }
           try { QuotaLock.check(); } catch (e) { warn('quota switch', e); }
         } catch (e) { warn('applyProfile', e); }
         return out;
@@ -3562,6 +3582,15 @@
     try {
       const prof = (typeof Profiles !== 'undefined' && Profiles.active) ? Profiles.active() : null;
       if (prof && Profiles.loadDex) S.dex = Profiles.loadDex(prof.id);
+    } catch (e) { /* */ }
+    /* 🎫 클라우드에서 내려온 소환권 장수(pkm.ticket.v1.*)를 즉시 반영한다.
+       다른 기기/아빠 선물에서 준 장수가 새로고침 없이 바로 보이고,
+       프로필에 맞춰 버튼도 다시 그린다. */
+    try {
+      Tickets.load();
+      Tickets.sync(true);
+      UI.tickets();
+      UI.ticketBtn();
     } catch (e) { /* */ }
     try { renderDexBadge(); } catch (e) { /* */ }
     try { if (!q('#dexModal').hidden) renderDex(false); } catch (e) { /* */ }

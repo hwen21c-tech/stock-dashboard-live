@@ -5,8 +5,8 @@
    · 캐시 이름에 pkm-world- 접두사를 붙여, 관제탑 워커의 캐시 정리와 섞이지 않게 한다.
    ============================================================ */
 const PREFIX = 'pkm-world-';
-const VERSION = PREFIX + 'v20';  /* 2026-11-18 v20: 🪙 코인 지갑(pokemon-coins.js) — 학습 1판당 +10코인 · 카드팩 앱과 같은 지갑(0623 클라우드)
-                                    (v19: 🏃 「도망간다」= 야생·HP·진행 유지 / v18: 🐛 지안 도감 분리 / v17: ☁️ 이전 백업 / v16: 🏡 3D 아지트 / v15: 🛡️ 삭제 방어) */
+const VERSION = PREFIX + 'v21';  /* 2026-12-06 v21: 🎫 소환권 버튼 표시/숨김·장수 동기화 수리(pokemon-battle2.js)
+                                   (v20: 🪙 코인 지갑 — 학습 1판당 +10코인 · 카드팩 앱과 같은 지갑(0623 클라우드)) */
 const SHELL = [
   '/pokemon/manifest.json',
   '/pokemon-battle.html',
