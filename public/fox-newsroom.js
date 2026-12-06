@@ -426,7 +426,7 @@
     fin: null, finAt: 0, finErr: '', finOpen: null,
     picks: {}, pickCard: '',
     deepInput: null, deepLive: null, deepBusy: false, deepPick: {}, deepSend: null,
-    batt: null, battQ: '', battHits: null, battPapers: null, battAsk: null, battBusy: false, battErr: '',
+    batt: null, battQ: '', battHits: null, battPapers: null, battWeb: null, battAsk: null, battBusy: false, battErr: '',
     routine: null, routineSavedAt: 0, routineMsg: '', routineBusy: false,
     salesTab: 'campaign', revu: null, revuErr: '', revuAt: 0, revuPick: '', revuDraft: {}, revuQ2: '', revuBusy: false,
     wd: null, wdSending: false, secForm: { kind: 'todo', title: '', date: '', time: '' }
@@ -1437,10 +1437,12 @@
 
   /* ────────────────────────── 인재개발팀 ────────────────────────── */
   /* ══════════════════════ 🧪 인재개발팀 v3 — 이차전지 KB + 실무 대백과 + 논문 + AI 종합 답변 ══════════════════════
-     · 교과서 6권 + 실무 대백과 61항목을 data/battery_kb_public.json(정적) 한 파일로 받아
+     · 교과서 7권(마스터 교육자료 v5.1 포함) + 실무 대백과 61항목을 data/battery_kb_public.json(정적) 한 파일로 받아
        브라우저에서 즉시(수십 ms) 검색한다. 서버 왕복 없음.
      · 논문은 fox-newsroom-search 워커의 ?action=papers (arXiv · Semantic Scholar)로 찾는다.
-     · 질문 하나로 교과서 근거 + 논문 + AI 종합 답변을 한 화면에 모은다. */
+     · 일반 웹 자료(네이버 웹문서)는 트렌드 조사팀과 같은 워커의 mode=web 으로 함께 찾는다 — 교재·논문에 없는
+       최신 용어·일반 기술 설명을 보완한다(웹검색이 막혀도 교과서·논문은 그대로 보인다).
+     · 질문 하나로 교과서 근거 + 논문 + 웹 자료 + AI 종합 답변을 한 화면에 모은다. */
   var KB_URL = './data/battery_kb_public.json';
   var BATT_QUICK = ['dQ/dV가 뭐야?', '실리콘 음극 스웰링 논문 찾아줘', 'ORI·LLI·LAM 차이', 'SEI 형성 원리', 'N/P ratio 설계 기준', '가스 발생 원인'];
 
@@ -1511,35 +1513,69 @@
     });
   }
 
+  /* 🌐 일반 웹 검색 — 트렌드 조사팀과 같은 워커(mode=web, 네이버 웹문서)를 쓴다.
+     질문 전체를 키워드로 넘기고, 10건 중 앞 8건을 화면에, 그중 5건을 AI 발췌에 쓴다. */
+  function webFind(q) {
+    var u = NR_API + '/?cat=tech_trend&mode=web&q=' + encodeURIComponent(q || '');
+    state.battWebBusy = true;
+    return fetchJson(u, 22000).then(function (j) {
+      var items = (j && j.web) || [];
+      items = items.map(normWeb).filter(function (x) { return x.title && x.url; }).slice(0, 8);
+      state.battWebBusy = false;
+      state.battWeb = { items: items, notes: (j && j.notes) || [], at: Date.now(), q: q };
+      if (state.tab === 'tech') render();
+      return state.battWeb;
+    }).catch(function (e) {
+      state.battWebBusy = false;
+      state.battWeb = { items: [], error: shortErr(e), at: Date.now(), q: q };
+      if (state.tab === 'tech') render();
+      return state.battWeb;
+    });
+  }
+
   function battAsk(aiToo) {
     var q = String(state.battQ || '').trim();
     if (!q) { toast('질문을 넣어 주세요 — 예) dQ/dV가 뭐야?'); return; }
     state.battBusy = true; state.battErr = ''; state.battAsk = null;
+    state.battWeb = null; state.battWebBusy = true;
     if (state.tab === 'tech') render();
-    kbLoad().then(function (kb) {
-      if (!kb) { state.battBusy = false; render(); return null; }
+    /* 교과서(KB)·논문·일반 웹을 병렬로 — 하나가 늦거나 막혀도 나머지는 그대로 보인다 */
+    var pKb = kbLoad().then(function (kb) {
+      if (!kb) return null;
       state.battHits = kbSearch(q, 8);
-      return papersFind(q);
-    }).then(function (pp) {
-      var hits = state.battHits || [], papers = (pp && pp.items) || [];
+      return kb;
+    });
+    Promise.all([pKb, papersFind(q), webFind(q)]).then(function (res) {
+      var kb = res[0], pp = res[1], ww = res[2];
+      var hits = state.battHits || [], papers = (pp && pp.items) || [], web = (ww && ww.items) || [];
       state.battBusy = false;
       if (state.tab === 'tech') render();
+      if (!kb) { state.battErr = state.battErr || 'KB를 읽지 못했습니다'; return; }
       if (!aiToo) return;
-      if (!hits.length && !papers.length) { state.battAsk = { text: '질문과 맞는 교과서·논문을 찾지 못했습니다. 용어를 바꿔 보세요 (예: ORI, SEI, 스웰링, N/P).', by: '검색' }; render(); return; }
+      if (!hits.length && !papers.length && !web.length) {
+        state.battAsk = { text: '질문과 맞는 교과서·논문·웹 자료를 찾지 못했습니다. 용어를 바꿔 보세요 (예: ORI, SEI, 스웰링, N/P).', by: '검색' };
+        render(); return;
+      }
       var excerpts = hits.slice(0, 6).map(function (h, i) {
         return '[교과서' + (i + 1) + '] ' + (h.book || '') + ' · ' + (h.title || '') + '\n' + short(h.text || '', 700);
       }).join('\n\n');
       var pblock = papers.slice(0, 4).map(function (p, i) {
         return '[논문' + (i + 1) + '] ' + (p.title || '') + ' — ' + (p.authors || '') + ' (' + (p.year || '') + ', ' + (p.venue || p.source || '') + ')\n' + short(p.abstract || '', 500);
       }).join('\n\n');
-      var prompt = '너는 폭스 컴퍼니 인재개발팀의 이차전지 기술 리서처다. 아래 [교과서]와 [논문] 발췌만 근거로 질문에 답한다.\n' +
-        '규칙: ① 모든 문장 끝에 근거 번호 [교과서1]·[논문1] 중 실제로 있는 것만 붙인다 ② 발췌에 없는 수치·사실은 쓰지 않는다(모르면 "발췌에 없음") ③ 초보자도 이해할 비유 1개를 첫 문단에 ④ 마지막에 "실무에서 확인할 것 2가지" ⑤ 600~1200자, 한국어.\n\n' +
-        '[질문] ' + q + '\n\n[교과서]\n' + (excerpts || '(없음)') + '\n\n[논문]\n' + (pblock || '(없음)');
+      var wblock = web.slice(0, 5).map(function (w, i) {
+        return '[웹' + (i + 1) + '] ' + (w.title || '') + ' — ' + (w.publisher || '') + '\n' + short(w.summary || '', 400);
+      }).join('\n\n');
+      var prompt = '너는 폭스 컴퍼니 인재개발팀의 이차전지 기술 리서처다. 아래 [교과서]·[논문]·[웹] 발췌만 근거로 질문에 답한다.\n' +
+        '규칙: ① 모든 문장 끝에 근거 번호 [교과서1]·[논문1]·[웹1] 중 실제로 있는 것만 붙인다 ② 발췌에 없는 수치·사실은 쓰지 않는다(모르면 "발췌에 없음") ③ 초보자도 이해할 비유 1개를 첫 문단에 ④ 마지막에 "실무에서 확인할 것 2가지" ⑤ 600~1200자, 한국어.\n' +
+        '⑥ 교과서·논문에 없는 최신 용어·제품명·일반 기술 설명은 [웹] 발췌로 보완하되, 웹과 교과서가 어긋나면 교과서를 우선하고 그 차이를 한 줄로 밝힌다.\n' +
+        '⑦ 웹 발췌는 요약문이라 근거가 약할 수 있으니, 웹만 근거인 문장은 "웹 자료 기준"이라고 앞에 붙인다.\n' +
+        '⑧ 인사말·자기소개·직함 소개·다른 역할(사주비서 등) 언급 없이 곧바로 첫 문단 비유로 시작한다.\n\n' +
+        '[질문] ' + q + '\n\n[교과서]\n' + (excerpts || '(없음)') + '\n\n[논문]\n' + (pblock || '(없음)') + '\n\n[웹]\n' + (wblock || '(없음)');
       geminiText(prompt, 'mind').then(function (txt) {
         state.battAsk = { text: txt, by: hasUserKey() ? 'Gemini' : '🦊 서버 AI', at: Date.now() };
         render();
       }).catch(function (e) {
-        state.battAsk = { text: 'AI 종합 답변을 만들지 못했습니다(' + shortErr(e) + '). 위 교과서·논문 발췌를 직접 읽어 주세요.', by: 'AI 실패' };
+        state.battAsk = { text: 'AI 종합 답변을 만들지 못했습니다(' + shortErr(e) + '). 위 교과서·논문·웹 발췌를 직접 읽어 주세요.', by: 'AI 실패' };
         render();
       });
     });
@@ -1547,7 +1583,7 @@
 
   function battHitsHtml() {
     var hits = state.battHits;
-    if (!hits) return '<div class="empty"><span class="big">🧪</span>질문을 넣으면 <b>교과서 6권 · 실무 대백과</b>에서 근거를 먼저 찾고, 이어서 논문을 찾습니다.<br><span class="small">예) dQ/dV가 뭐야? · 실리콘 음극 스웰링 논문 찾아줘</span></div>';
+    if (!hits) return '<div class="empty"><span class="big">🧪</span>질문을 넣으면 <b>교과서 7권(마스터 v5.1 포함) · 실무 대백과</b>에서 근거를 먼저 찾고, 이어서 <b>논문 · 일반 웹 자료</b>를 함께 찾습니다.<br><span class="small">예) dQ/dV가 뭐야? · 전고체 배터리 황화물계 · 실리콘 음극 스웰링 논문 찾아줘</span></div>';
     if (!hits.length) return '<div class="banner warn"><span aria-hidden="true">🔍</span><div>교과서·대백과에서 맞는 대목을 찾지 못했습니다 — 영어 약어(ORI, SEI, dQ/dV)나 다른 표현으로 다시 시도해 보세요.</div></div>';
     return '<div class="sec-title" style="margin:4px 0 6px">📚 교과서·대백과 근거 ' + hits.length + '건 <span class="hint">위에서부터 관련도 순</span></div>' +
       '<div class="items">' + hits.map(function (h, i) {
@@ -1575,27 +1611,52 @@
       }).join('') + '</div>' + ((p.notes || []).length ? '<div class="small muted" style="margin-top:5px">' + esc(p.notes.join(' · ')) + '</div>' : '');
   }
 
+  function battWebHtml() {
+    var w = state.battWeb;
+    if (!w) {
+      return state.battWebBusy ? '<div class="sec-title" style="margin:12px 0 6px">🌐 일반 웹 자료 검색 중…</div>' : '';
+    }
+    if (state.battWebBusy && !(w.items || []).length) return '<div class="sec-title" style="margin:12px 0 6px">🌐 일반 웹 자료 검색 중…</div>';
+    if (w.error) return '<div class="banner warn" style="margin-top:10px"><span aria-hidden="true">🌐</span><div>일반 웹 검색이 막혔습니다 (' + esc(w.error) + ') — 교과서·논문 근거는 위에 있습니다.</div></div>';
+    var items = w.items || [];
+    if (!items.length) return '<div class="small muted" style="margin-top:10px">🌐 웹 「' + esc(w.q || '') + '」 결과가 없습니다. 키워드를 짧게(황화물계 전해질 등) 다시 시도해 보세요.</div>';
+    return '<div class="sec-title" style="margin:12px 0 6px">🌐 웹 자료 ' + items.length + '건 <span class="hint">네이버 웹문서 · 제목·요약 발췌 — 교재에 없는 최신 용어 보완</span></div>' +
+      '<div class="items">' + items.map(function (x, i) {
+        var u = safeUrl(x.url);
+        return '<div class="item"><div class="idx">웹' + (i + 1) + '</div><div class="it">' +
+          (u ? '<a class="batt-t" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(x.title || u) + '</a>' : '<b class="batt-t">' + esc(x.title || '') + '</b>') +
+          '<div class="im"><span class="badge gold">🌐 웹</span><span>' + esc(short(x.publisher || '웹문서', 40)) + '</span></div>' +
+          (x.summary ? '<div class="batt-s">' + esc(short(x.summary, 200)) + '</div>' : '') +
+          '</div></div>';
+      }).join('') + '</div>' + ((w.notes || []).length ? '<div class="small muted" style="margin-top:5px">' + esc(w.notes.join(' · ')) + '</div>' : '');
+  }
+
   function viewTech() {
     kbLoad();
     var kb = state.batt || {};
     var books = kb.books || [];
+    var bookCnt = books.filter(function (b) { return String(b).indexOf('대백과') < 0; }).length || 7;
     var panel = '<section class="panel instr">' +
-      '<div class="instr-head"><b>🧪 인재개발팀(원)</b><span class="hint">이차전지 교과서 6권 · 실무 대백과 61항목 · 논문 · AI 종합 답변</span></div>' +
+      '<div class="instr-head"><b>🧪 인재개발팀(원)</b><span class="hint">이차전지 교과서 ' + bookCnt + '권(마스터 v5.1 포함) · 실무 대백과 61항목 · 논문 · 일반 웹 자료 · AI 종합 답변</span></div>' +
+      '<div class="row" style="gap:6px;margin:2px 0 4px;flex-wrap:wrap">' +
+      '<a class="btn primary" href="./battery-master.html" target="_blank" rel="noopener">📘 마스터 교육자료 v5.1 열기</a>' +
+      '<a class="btn" href="./battery-bible.html" target="_blank" rel="noopener">📕 실무 대백과</a>' +
+      '</div>' +
       '<div class="row" style="gap:6px"><input type="text" id="battQ" data-battq="1" placeholder="예) dQ/dV가 뭐야? · 실리콘 음극 스웰링 논문 찾아줘" value="' + esc(state.battQ || '') + '" style="flex:1;min-width:180px;background:var(--panel3);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;color:var(--ink);font-size:13px" />' +
       '<button type="button" class="btn primary" data-act="battAsk">🔍 찾기</button>' +
       '<button type="button" class="btn" data-act="battAskAI">🤖 AI 종합 답변</button></div>' +
       '<div class="chips" style="margin-top:6px">' + BATT_QUICK.map(function (q) {
         return '<button type="button" class="fchip" data-act="battQuick" data-v="' + esc(q) + '">' + esc(q) + '</button>';
       }).join('') + '</div>' +
-      '<div class="small muted" style="margin-top:4px">' + (kb.count ? 'KB ' + kb.count + '개 항목 · ' + (books.length || 6) + '권 · ' + esc(String(kb.builtAt || '').slice(0, 10)) + ' 구축' : (state.battErr ? '⚠️ KB를 읽지 못했습니다: ' + esc(state.battErr) : 'KB 불러오는 중…')) + ' · 검색은 브라우저에서 즉시(0.1초) 처리됩니다.</div>' +
+      '<div class="small muted" style="margin-top:4px">' + (kb.count ? 'KB ' + kb.count + '개 항목 · 교과서 ' + bookCnt + '권 · ' + esc(String(kb.builtAt || '').slice(0, 10)) + ' 구축' : (state.battErr ? '⚠️ KB를 읽지 못했습니다: ' + esc(state.battErr) : 'KB 불러오는 중…')) + ' · 검색은 브라우저에서 즉시(0.1초) 처리됩니다.</div>' +
       '</section>';
     var ans = '';
     if (state.battAsk) {
       ans = '<div class="panel pad" style="margin-top:10px"><div class="row" style="justify-content:space-between"><b>🤖 AI 종합 답변</b><span class="badge ' + (state.battAsk.by === 'AI 실패' ? 'warn' : 'info') + '">' + esc(state.battAsk.by) + '</span></div>' +
-        '<div class="batt-ans">' + md(state.battAsk.text) + '</div><div class="small muted">근거 번호는 위 교과서·논문 목록의 번호입니다 — 원문 대목을 함께 확인하세요.</div></div>';
+        '<div class="batt-ans">' + md(state.battAsk.text) + '</div><div class="small muted">근거 번호는 위 교과서·논문·웹 자료 목록의 번호입니다([교과서1]·[논문1]·[웹1]) — 원문 대목을 함께 확인하세요.</div></div>';
     }
     return panel + '<div class="panel pad" style="margin-top:10px">' +
-      (state.battBusy ? '<div class="row"><span class="sk" style="width:40%"></span><span class="sk" style="width:30%"></span></div>' : (battHitsHtml() + battPapersHtml())) +
+      (state.battBusy ? '<div class="row"><span class="sk" style="width:40%"></span><span class="sk" style="width:30%"></span></div>' : (battHitsHtml() + battPapersHtml() + battWebHtml())) +
       '</div>' + ans + cardsHtml('tech') + keyHint();
   }
 
@@ -4269,7 +4330,7 @@
     }
     if (k === 'tech') {
       var kb = state.batt || {};
-      return { st: kb.count ? 'done' : 'idle', tx: kb.count ? ('교과서 ' + ((kb.books || []).length || 7) + '권 KB ' + kb.count + '항목 · 논문') : '이차전지 KB·논문 검색', need: false };
+      return { st: kb.count ? 'done' : 'idle', tx: kb.count ? ('교과서 ' + (((kb.books || []).filter(function (b) { return String(b).indexOf('대백과') < 0; })).length || 7) + '권 KB ' + kb.count + '항목 · 논문·웹') : '이차전지 KB·논문·웹 검색', need: false };
     }
     if (k === 'sales') {
       var sy = state.revuSync;
