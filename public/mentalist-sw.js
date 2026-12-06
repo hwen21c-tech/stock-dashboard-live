@@ -1,4 +1,4 @@
-/* 📲 멘탈리스트 교과서 — 단독 PWA 설치용 서비스 워커 (2026-12-04 · v1)
+/* 📲 멘탈리스트 교과서 — 단독 PWA 설치용 서비스 워커 (2026-12-04 · v2 · 2026-12-06 책 모드)
    · 관제탑(sw.js · scope '/')·폭스 컴퍼니·AI 스튜디오와 분리: 이 워커는 mentalist.html 한 페이지만 맡는다.
    · 등록 범위(scope)를 mentalist.html 로 좁혀 두어 다른 앱의 요청은 아예 건드리지 않는다.
    · GitHub Pages 하위 경로(/stock-dashboard/)와 Vercel(루트) 양쪽에서 같은 파일이 동작하도록 모든 경로가 상대경로다.
@@ -6,7 +6,7 @@
      그때도 화면 위에 오프라인 띠를 붙인다.
    · /api/* · /data/* 는 가로채지 않는다 — AI 코치 응답·자료가 옛 값으로 굳지 않게.
    · 이 파일을 고치면 VERSION 을 올려 주세요. */
-var VERSION = 'v1';
+var VERSION = 'v2';
 var CACHE = 'mentalist-textbook-' + VERSION;
 var OLD_PREFIX = 'mentalist-textbook-';
 var OFFLINE_KEY = new URL('__mentalist-offline-shell', self.location.href).href;
