@@ -2664,7 +2664,11 @@ def main():
     for path, obj in ((os.path.join(DATA_DIR, "rnzone-latest.json"),
                        {"generatedAt": payload["generatedAt"], "basisDate": rn_basis,
                         "basisLabel": dlong(rn_basis),
-                        "counts": rn_counts, "stocks": rn_stocks}),
+                        "counts": rn_counts, "stocks": rn_stocks,
+                        # 🎯 남석관 요약 — API(strategyLive)가 같은 파일에서 읽는다(별도 require 없이).
+                        "namseok": ({"basisDate": nam["basisDate"], "basisLabel": nam["basisLabel"],
+                                     "generatedAt": nam["generatedAt"], "counts": nam["counts"],
+                                     "total": nam["counts"]["total"]} if nam else None)}),
                       (os.path.join(DATA_DIR, "jongbe-latest.json"),
                        {"generatedAt": payload["generatedAt"], "basisDate": jb_basis,
                         "basisLabel": dlong(jb_basis),

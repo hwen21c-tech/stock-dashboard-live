@@ -107,7 +107,6 @@ try {
 let KKANGTO_DATA = null;
 let JONGBE_DATA = null;
 let RNZONE_DATA = null;
-let NAMSEOK_DATA = null;
 try {
   KKANGTO_DATA = require('../public/data/kkangto-latest.json');
 } catch (e) {
@@ -123,12 +122,7 @@ try {
 } catch (e) {
   RNZONE_DATA = null;
 }
-/* 🎯 남석관(5일선·N형) — scan_namseok.py 가 쓰는 작은 요약(기준일·건수). 카드 목록은 탭이 직접 읽는다. */
-try {
-  NAMSEOK_DATA = require('../public/data/namseok-summary.json');
-} catch (e) {
-  NAMSEOK_DATA = null;
-}
+
 
 /* 직전 거래일 장마감 기준 강세 Top 8 테마 스냅샷(scripts/save_last_dynamic_themes.py 가 정규장 마감 뒤 저장).
  *  프리마켓(08:00~08:50)에는 네이버 테마 랭킹이 전 종목 0.00%(PREOPEN)로 내려오므로,
@@ -4867,14 +4861,16 @@ async function buildStrategyLive(map, phase, ctx) {
     zero: 'D+0(기준일 당일)',
     nth: (n) => `D+${n}`,
   });
-  /* 🎯 남석관 — 카드 판정은 탭(live-namseok.js)이 직접 하지만, 기준일·후보 수는 API 에 싣는다. */
-  const namseok = NAMSEOK_DATA ? {
-    basisDate: NAMSEOK_DATA.basisDate || null,
-    basisLabel: NAMSEOK_DATA.basisLabel || null,
-    dayNo: dayNoOf(NAMSEOK_DATA),
-    counts: NAMSEOK_DATA.counts || null,
-    total: NAMSEOK_DATA.total || 0,
-    generatedAt: NAMSEOK_DATA.generatedAt || null,
+  /* 🎯 남석관 — 재스캔이 rnzone-latest.json 안에 함께 남기는 요약(기준일·건수).
+     별도 require 를 늘리지 않아 워커 번들에서도 안전하다(2026-12-07). */
+  const nsRaw = (RNZONE_DATA && RNZONE_DATA.namseok) || null;
+  const namseok = nsRaw ? {
+    basisDate: nsRaw.basisDate || null,
+    basisLabel: nsRaw.basisLabel || null,
+    dayNo: dayNoOf(nsRaw),
+    counts: nsRaw.counts || null,
+    total: nsRaw.total || 0,
+    generatedAt: nsRaw.generatedAt || null,
   } : null;
   /* 🗓️ 기준일 신선도 요약 — 화면이 '기준일 12/02 · 오늘(12/03) 반영 대기'를 바로 보여 준다 */
   const staleNames = [];
