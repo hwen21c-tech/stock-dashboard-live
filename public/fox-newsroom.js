@@ -4057,17 +4057,19 @@
        그림을 갈아 끼우면 ROOM 좌표를 새 그림에 맞춰 다시 잰다.
      · 방 상태(작업/결재/완료)는 nodeInfo() 를 그대로 쓰고, 말풍선은 OF.tick() 이 3개 이하로 돌린다. */
   var OF = (function () {
-    var BG = 'images/fox-office-bg.webp?v=1206px2';
-    /* 그림 속 방 사각형 — %, 왼쪽 위 기준 (좌열 4.9~42.4% · 복도 42.5~51.5% · 우열 51.7~94.8%) */
+    var BG = 'images/fox-office-bg.webp?v=1206px3';
+    var BGW = 1672, BGH = 941; /* 16:9 와이드 단면도 — 좌 4방 · 가운데 세로 복도 · 우 4방 */
+    /* 그림 속 방 사각형 — %, 왼쪽 위 기준 (좌열 0.9~43.3% · 복도 44.2~56.0% · 우열 57.2~99.3%)
+       각 방의 top 은 위충과의 경계선(벽) 한가운데라서, 명찰을 top:0 에 얹으면 경계선 위에 놓인다. */
     var ROOM = {
-      secretary: { l: 5.0, t: 14.8, w: 37.2, h: 15.6 },   /* 좌1 인사팀 — 회의 테이블·서류함 */
-      tech: { l: 5.0, t: 32.1, w: 37.2, h: 15.4 },        /* 좌2 인재개발팀 — 교육용 책상·화이트보드 */
-      research: { l: 5.0, t: 49.7, w: 37.2, h: 16.7 },    /* 좌3 트렌드 조사팀 — 스크랩 보드·차트 */
-      content: { l: 5.0, t: 68.2, w: 37.2, h: 11.9 },     /* 좌4 미디어 기획팀 — 스토리보드·메모 */
-      economy: { l: 51.8, t: 14.8, w: 42.8, h: 15.6 },    /* 우1 금융분석팀 — 차트 벽·모니터 */
-      sales: { l: 51.8, t: 32.1, w: 42.8, h: 15.4 },      /* 우2 영업부 — 응접 카운터·상담 */
-      deep: { l: 51.8, t: 49.7, w: 42.8, h: 16.7 },       /* 우3 심층 분석팀 — 서가·현미경 */
-      verify: { l: 51.8, t: 68.2, w: 42.8, h: 11.9 }      /* 우4 품질검증팀 — 점검표·도장 */
+      secretary: { l: 0.9, t: 0.6, w: 42.4, h: 27.6, nt: 1 },  /* 좌1 인사팀 — 회의 테이블·서류함 */
+      tech: { l: 0.9, t: 28.2, w: 42.4, h: 22.7 },             /* 좌2 인재개발팀 — 교육용 PC·화이트보드 */
+      research: { l: 0.9, t: 50.9, w: 42.4, h: 21.5 },         /* 좌3 트렌드 조사팀 — 스크랩 보드·돋보기·차트 */
+      content: { l: 0.9, t: 72.4, w: 42.4, h: 26.4 },          /* 좌4 미디어 기획팀 — 스토리보드·촬영·편집 */
+      economy: { l: 57.2, t: 0.6, w: 42.1, h: 27.6, nt: 1 },   /* 우1 금융분석팀 — 캔들차트 벽·모니터 */
+      sales: { l: 57.2, t: 28.2, w: 42.1, h: 22.7 },           /* 우2 영업부 — 응접·커피·휴게 코너 */
+      deep: { l: 57.2, t: 50.9, w: 42.1, h: 21.5 },            /* 우3 심층 분석팀 — 서가·현미경·서류 더미 */
+      verify: { l: 57.2, t: 72.4, w: 42.1, h: 26.4 }           /* 우4 품질검증팀 — 체크리스트 보드·도장 */
     };
     var R = {
       secretary: { name: '인사팀', icon: '📋' },
@@ -4127,7 +4129,7 @@
         ' style="left:' + g.l + '%;top:' + g.t + '%;width:' + g.w + '%;height:' + g.h + '%"' +
         ' aria-label="' + esc(r0.name) + ' 방 — 누르면 ' + esc(r0.name) + ' 탭으로 이동"' +
         ' title="' + esc(r0.name) + ' · ' + esc(s.tx || '대기') + '">' +
-        '<span class="oname"><i>' + r0.icon + '</i>' + esc(r0.name) + '<b class="odot"></b></span>' +
+        '<span class="oname' + (g.nt ? ' ntop' : '') + '"><i>' + r0.icon + '</i>' + esc(r0.name) + '<b class="odot"></b></span>' +
         '<span class="obub" data-bub="' + k + '"></span>' +
         '</button>';
     }
@@ -4137,7 +4139,7 @@
       var pend = 0; try { pend = OFENV.pending() || 0; } catch (e) { pend = 0; }
       return '<div class="ofwrap" id="foxOffice">' +
         '<div class="ofstage">' +
-        '<img class="ofbg" src="' + BG + '" width="1254" height="1254" decoding="async" draggable="false"' +
+        '<img class="ofbg" src="' + BG + '" width="' + BGW + '" height="' + BGH + '" decoding="async" draggable="false"' +
         ' alt="폭스 컴퍼니 16비트 픽셀 오피스 단면도 — 좌우 4층 여덟 개 부서 방과 가운데 복도" />' +
         '<div class="ofsign"><span>🦊 FOX COMPANY · 24시간 AI 오피스</span></div>' +
         left.map(roomHtml).join('') + right.map(roomHtml).join('') +
@@ -4179,10 +4181,30 @@
       if (tmr) return;
       tmr = setInterval(function () { if (document.hidden) return; tick(); }, 3600);
       setTimeout(tick, 900);
+      setTimeout(fit, 60);
     }
     function stop() { clearInterval(tmr); tmr = null; }
 
-    return { html: html, tick: tick, start: start, stop: stop, R: R, ROOM: ROOM };
+    /* ── 큰 화면 잘림 방지 ─────────────────────────────────────
+       16:9 그림이 위아래로 잘리지 않도록, 그림 위쪽 여백과 아래 바 높이를 빼고
+       화면 높이에 맞는 폭을 계산해 ofwrap 의 max-width 로 준다. (폰은 CSS 100% 그대로) */
+    function fit() {
+      var wrap = document.getElementById('foxOffice'); if (!wrap) return;
+      var stage = wrap.querySelector('.ofstage'); if (!stage) return;
+      var bar = wrap.querySelector('.ofbar');
+      var vw = window.innerWidth || document.documentElement.clientWidth;
+      if (vw <= 560) { wrap.style.maxWidth = ''; return; }
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var topDoc = stage.getBoundingClientRect().top + (window.pageYOffset || 0);
+      var reserve = (bar ? bar.offsetHeight : 40) + 26;
+      var avail = vh - topDoc - reserve;
+      if (!(avail > 0)) return;
+      var w = Math.round(avail * BGW / BGH);
+      w = Math.max(320, Math.min(980, w));
+      wrap.style.maxWidth = w + 'px';
+    }
+
+    return { html: html, tick: tick, start: start, stop: stop, fit: fit, R: R, ROOM: ROOM };
   })();
 
   /* ══════════════════════ 🗺️ 파이프라인 맵 ══════════════════════ */
@@ -4338,7 +4360,7 @@
       '<span class="chip ' + (hub.st === 'need' ? 'stale' : (hub.st === 'working' ? 'live' : '')) + '">' + esc(hub.tx) + '</span></div>';
     if (mode === 'office') {
       host.innerHTML = head + OF.html();
-      OF.start(); OF.tick(); syncMapSeg();
+      OF.start(); OF.tick(); OF.fit(); syncMapSeg();
       return;
     }
     OF.stop();
@@ -5556,7 +5578,7 @@
     var br = $('#btnRoutine'); if (br) br.addEventListener('click', openRoutine);
     $('#btnManual').addEventListener('click', function () { state.tab = 'manual'; lsSet(LS.tab, 'manual'); render(); window.scrollTo({ top: 0 }); });
     var rz = null;
-    window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(drawLinks, 160); });
+    window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { drawLinks(); try { OF.fit(); } catch (e) {} }, 160); });
     var modal = $('#modal');
     modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
     document.addEventListener('keydown', function (e) {
