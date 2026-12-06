@@ -4565,15 +4565,19 @@
         line(0, 51, 400, 51, '#CEDCC0', .7) + line(0, 59, 400, 59, '#CEDCC0', .6) +
         '<rect y="44" width="400" height="2.4" fill="#E3D3B4"/>' +
         windowBox(268, 7, 54, 23) +
-        poster(18, 9, 22, 14, 'lines', '#A8D5B5') + clock(52, 12) +
+        poster(18, 9, 20, 14, 'lines', '#A8D5B5') + clock(52, 12) +
+        rr(62, 10, 30, 18, 1.2, C.metalD) + r(63.4, 11.4, 27.2, 15.2, '#FFFDF6') +
+        '<text x="77" y="21" font-size="4.6" text-anchor="middle" fill="#4A7A5C" font-family="system-ui" font-weight="700">마음 상담</text>' +
+        line(66, 24, 88, 24, '#B9C2CC', .8) + line(66, 26.6, 84, 26.6, '#B9C2CC', .8) +
         whiteboard(338, 8, 46, 22, 'lines') +
-        rug(114, 46, 96, 19, '#EADCC0') +
+        rug(104, 46, 104, 19, '#EADCC0') +
         shelf(8, 42, 26, 16) + plant(44, 62, 1) +
-        sofa(104, 62, 44) + armchair(168, 62, false) + armchair(196, 62, true) +
-        table(176, 62, 22) + '<g transform="translate(186,62)">' + rr(-3.4, -15.4, 6.8, 3.4, .5, C.paper) + '</g>' +
-        P({ x: 244, y: 62, pose: 'talk', skin: C.skin[1], hair: C.hair[2], hairS: 'long', shirt: C.shirt[2], bot: C.bot[0], skirt: true, item: 'coffee' }) +
-        plant(300, 62, 1.1) + plant(388, 62, 1) +
+        sofa(104, 62, 44) + armchair(170, 62, false) + armchair(200, 62, true) +
+        table(178, 62, 24) + '<g transform="translate(188,62)">' + rr(-3.4, -15.4, 6.8, 3.4, .5, C.paper) + rr(-1, -17, 2.4, 1.8, .4, '#FFFDF8') + '</g>' +
+        P({ x: 232, y: 62, pose: 'talk', skin: C.skin[1], hair: C.hair[2], hairS: 'long', shirt: C.shirt[2], bot: C.bot[0], skirt: true, item: 'coffee', flip: true }) +
         '<g transform="translate(318,62)">' + rr(-8, -14, 16, 14, 1, C.metal) + rr(-6, -12, 12, 5, .6, '#EAF2F6') + rr(-6, -5, 12, 4, .6, '#EAF2F6') + '</g>' +
+        cooler(300, 62) + plant(388, 62, 1) +
+        plant(352, 62, .85) +
         '</svg>';
     }
 
