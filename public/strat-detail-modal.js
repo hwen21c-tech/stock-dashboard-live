@@ -673,7 +673,7 @@
     if (!entry) return null;
     return {
       entry: entry, entryLabel: s.entryLabel || '5일선',
-      ma5: num(s.ma5), ma10: num(s.ma10), ma20: num(s.ma20),
+      ma5: num(s.ma5), ma10: num(s.ma10), ma20: num(s.ma20), ma120: num(s.ma120),
       stop3: num(s.stop3) || Math.round(entry * 0.97),
       stop5: num(s.stop5) || Math.round(entry * 0.95)
     };
@@ -685,6 +685,7 @@
       lv(p.ma5, '5일선 (1차 타점)', 'MA5', '#22c55e', { line: false }),
       lv(p.ma10, '10일선 (N형 지지)', 'MA10', '#38bdf8', { line: false }),
       lv(p.ma20, '20일선', 'MA20', '#a78bfa', { line: false, alpha: 0.85 }),
+      lv(p.ma120, '120일선 (부근·돌파)', 'MA120', '#fb923c', { dash: [7, 4], alpha: 0.9 }),
       /* 타점이 5일선/10일선과 같은 값이면 같은 자리에 선을 겹쳐 그리지 않는다 */
       (p.entry !== p.ma5 && p.entry !== p.ma10)
         ? lv(p.entry, '매수 타점(' + p.entryLabel + ')', '타점', '#facc15', { dash: [5, 3] }) : null,
@@ -766,7 +767,7 @@
     var p = namPlan(s);
     var price = num(s.price);
     var state = ({
-      ma5: '🟢 5일선 1차 눌림 (진입 타점)', n: '🔵 N형 — 10·20일선 지지',
+      ma5: '🟢 5일선 1차 눌림 (진입 타점)', n: '🔵 N형 — 5·10일선 지지',
       yyy: '🟡 양음양 — 양봉·음봉·양봉', wait: '⏸ 눌림 대기 — 추격 금지',
       far: '⚪ 눌림 미충족 — 관찰', broken: '⛔ 10·20일선 이탈'
     })[s.state] || '—';
@@ -782,6 +783,16 @@
     f += row('5일선', '<b style="color:#22c55e;">' + won(s.ma5) + '</b> <span style="color:#94a3b8;">현재가 ' + pct(s.distMa5) + '</span>');
     f += row('10일선', '<b style="color:#38bdf8;">' + won(s.ma10) + '</b> <span style="color:#94a3b8;">현재가 ' + pct(s.distMa10) + '</span>');
     f += row('20일선', '<b style="color:#a78bfa;">' + won(s.ma20) + '</b> <span style="color:#94a3b8;">현재가 ' + pct(s.distMa20) + '</span>');
+    if (num(s.ma120)) f += row('120일선', '<b style="color:#fb923c;">' + won(s.ma120) + '</b> <span style="color:#94a3b8;">현재가 ' + pct(s.distMa120) + '</span>');
+    if (s.break120 || s.near120) {
+      f += row('120일선 조건', s.break120
+        ? '<b style="color:#4ade80;">장대양봉 당일 120일선 상향 돌파</b>'
+        : '<b style="color:#4ade80;">120일선 부근 횡보</b> <span style="color:#94a3b8;">장대양봉 당일 ' + pct(s.distMa120) + '</span>');
+    }
+    if (num(s.volRatio)) {
+      f += row('3~6개월 최대 거래량', '<b style="color:#4ade80;">×' + Number(s.volRatio).toFixed(2) + '</b>' +
+        (num(s.volMaxEok) ? ' <span style="color:#94a3b8;">직전 최대 ' + eok(s.volMaxEok) + ' → 당일 ' + eok(s.explodeValueEok) + '</span>' : ''));
+    }
     if (p) f += row('매수 타점 (' + esc(p.entryLabel) + ')', '<b style="color:#facc15;">' + won(p.entry) + '</b> <span style="color:#94a3b8;">1차 눌림만</span>');
     f += row('당일 거래대금', (num(s.valueEok) ? eok(s.valueEok) : '—'));
     if (num(s.marketCapEok)) f += row('시가총액', eok(s.marketCapEok));
@@ -800,15 +811,18 @@
       t += row('타임컷', '<b style="color:#fda4af;">3~4일</b> <span style="color:#94a3b8;">5일선 위 지지부진 시</span>');
     }
     var r = '<div class="sdm-t">' +
-      '① <b>추격 매수 금지</b> — 첫 장대양봉(+15%↑·300억↑) 뒤 <b style="color:#4ade80;">5일선에 처음 닿는 1차 눌림</b>만 진입합니다.<br>' +
-      '② 재료가 살아있고 2~3일 쉬며 <b style="color:#7dd3fc;">10일선·20일선을 지지</b>하면 N형 종가 매수, 5·10일선 위 양봉→음봉→양봉은 양음양입니다.<br>' +
-      '③ 오후장 매수 금지 — 직장인은 전날 밤 5일선 가격에 자동매수로 걸어 둡니다.<br>' +
-      '④ 다음날 <b style="color:#c4b5fd;">갭상승 시초가에 50% 익절</b>, 3~4일 지지부진하면 타임컷, <b style="color:#ef4444;">10일선 이탈 또는 −3~5%</b>면 손절입니다.' +
+      '① 종목 선별 — <b style="color:#4ade80;">120일선 부근 횡보·돌파</b> + <b style="color:#4ade80;">3~6개월(60~120거래일) 대비 최대 거래량</b> + 첫 장대양봉(+15%↑·300억↑)만 봅니다.<br>' +
+      '② <b>추격 매수 금지</b> — 첫 장대양봉 뒤 <b style="color:#4ade80;">5일선에 처음 닿는 1차 눌림</b>만 진입합니다.<br>' +
+      '③ <b style="color:#7dd3fc;">N형</b> — 장기 횡보 중 <b>+20% 이상 상승</b>이 나온 뒤 <b>3~7거래일 하락</b>하며 이격을 줄이고 <b style="color:#7dd3fc;">5일선 또는 10일선에서 지지</b>할 때 매수입니다. ' +
+      '5·10일선 위 양봉→음봉→양봉은 양음양입니다.<br>' +
+      '④ 오후장 매수 금지 — 직장인은 전날 밤 5일선 가격에 자동매수로 걸어 둡니다.<br>' +
+      '⑤ 다음날 <b style="color:#c4b5fd;">갭상승 시초가에 50% 익절</b>, 3~4일 지지부진하면 타임컷, <b style="color:#ef4444;">10일선 이탈 또는 −3~5%</b>면 손절입니다.' +
       '</div>' +
-      '<div class="sdm-t" style="margin-top:6px;color:#64748b;font-size:9.8px;">※ 5·10·20일선과 장대양봉·패턴은 직전 확정 일봉으로 계산하며(장중에는 오늘 봉 제외), ' +
-      '현재가·등락률·거래대금만 20초 실시간입니다. 손절 −3%/−5%는 매수 타점 기준입니다. ' +
+      '<div class="sdm-t" style="margin-top:6px;color:#64748b;font-size:9.8px;">※ 5·10·20·120일선과 장대양봉·패턴은 직전 확정 일봉으로 계산하며(장중에는 오늘 봉 제외), ' +
+      '현재가·등락률·거래대금만 20초 실시간입니다. 120일선·최대 거래량은 장대양봉 당일 기준이고, 비교 구간(60~120거래일)이 모자란 종목은 후보에서 뺍니다. ' +
+      '손절 −3%/−5%는 매수 타점 기준입니다. ' +
       '재료의 지속성·유증·적자 같은 개별 악재는 이 화면이 판정하지 않으니 DART 레이더로 확인하세요.</div>';
-    els.rule.innerHTML = sec('④', '추가 상세 — 남석관 타점·손절 가격표', t + r, '부자회사원 × 남석관 원전');
+    els.rule.innerHTML = sec('④', '추가 상세 — 남석관 타점·손절 가격표', t + r, '남석관 매매법 요약표 기준');
 
     var foot = els.foot;
     foot.innerHTML = '<button type="button" class="sdm-btn pri" id="sdmFootClose">닫기</button>' +
@@ -833,7 +847,7 @@
       title: '📊 실시간 캔들 & 추세선 차트',
       sub: kind === 'rn' ? '(RN존 타점선 · 21선 기준)'
         : (kind === 'env' ? '(MA20 · 엔벨로프 하단 −20% · 1·2·3차)'
-          : (kind === 'nam' ? '(5·10·20일선 · 5일선 1차 눌림 · 손절 −3/−5%)' : '(5/20/60선 · 엔벨로프 ±10%)')),
+          : (kind === 'nam' ? '(5·10·20·120일선 · 5일선 1차 눌림 · 손절 −3/−5%)' : '(5/20/60선 · 엔벨로프 ±10%)')),
       height: 300,
       def: 120,
       mas: kind === 'rn' ? [20] : (kind === 'env' ? [20] : (kind === 'nam' ? [5, 10, 20] : [5, 20, 60])),   /* RN존·엔벨로프는 20선만 */

@@ -4,8 +4,10 @@
    사용자 요청: "남석관탭 만들어서 적용해줘, 원칙 적용·차트 등 형식은 다른 탭과 동일한 구조로"
    원전: 부자회사원 × 남석관 6편 — 횡보 후 첫 장대양봉 → 5일선/10일선 1차 눌림(직장인 자동매수)
 
-   · 후보   : 최근 5거래일 안 첫 장대양봉(+15%↑ · 거래대금 300억↑), 직전 60일 급등 반복 고점주 제외
-   · 패턴   : `5일선 1차 눌림` · `N형(10·20일선)` · `양음양`  (scripts/scan_namseok.py 실측 일봉)
+   · 후보   : 120일선 부근 횡보/돌파 + 3~6개월(60~120거래일) 대비 최대 거래량 + 최근 5거래일 첫
+              장대양봉(+15%↑ · 거래대금 300억↑), 직전 60일 급등 반복 고점주 제외
+   · 패턴   : `5일선 1차 눌림` · `N형(5·10일선 지지)` · `양음양`  (scripts/scan_namseok.py 실측 일봉)
+              N형 = +20% 이상 상승 후 3~7거래일 조정(이격 축소) → 5일선 또는 10일선 부근 지지
    · 카드   : 현재가·등락률·대금 · 5일선 · 10일선 · 손절 −3% / −5%(타점 기준)
    · 데이터 : data/namseok-latest.json  + /api/stock-live?codes=… 20초
               + /api/stock-chart 일봉 500봉(차트) · 카드 클릭 = StratDetail(kind='nam') 모달
@@ -29,6 +31,7 @@
     ma5: '#22c55e',
     ma10: '#38bdf8',
     ma20: '#a78bfa',
+    ma120: '#fb923c',
     stop: '#ef4444',
     stop5: '#b91c1c',
     buy: '#facc15',
@@ -263,6 +266,7 @@
       var d5 = (isNum(price) && isNum(r.ma5) && r.ma5 > 0) ? (price / r.ma5 - 1) * 100 : r.distMa5;
       var d10 = (isNum(price) && isNum(r.ma10) && r.ma10 > 0) ? (price / r.ma10 - 1) * 100 : r.distMa10;
       var d20 = (isNum(price) && isNum(r.ma20) && r.ma20 > 0) ? (price / r.ma20 - 1) * 100 : r.distMa20;
+      var d120 = (isNum(price) && isNum(r.ma120) && r.ma120 > 0) ? (price / r.ma120 - 1) * 100 : r.distMa120;
       var state = r.state;
       /* 실시간 가격이 5일선에서 +5% 넘게 벌어지면 '추격 금지(대기)'로만 내린다.
          5일선 ±2.5% 안이라고 새로 '눌림'으로 올리지 않는다 — 스캔의 '첫 터치' 판정을 덮지 않기 위해서다. */
@@ -271,6 +275,9 @@
         code: r.code, name: r.name, market: r.market,
         price: price, changePct: pctv, valueEok: value,
         ma5: r.ma5, ma10: r.ma10, ma20: r.ma20,
+        ma120: r.ma120, distMa120: d120, break120: !!r.break120, near120: !!r.near120,
+        distMa120Prev: r.distMa120Prev, ma120BandDays: r.ma120BandDays, ma120BandTotal: r.ma120BandTotal,
+        volRatio: r.volRatio, volMaxEok: r.volMaxEok,
         distMa5: d5, distMa10: d10, distMa20: d20,
         entry: r.entry, entryLabel: r.entryLabel, stop3: r.stop3, stop5: r.stop5,
         explodeDate: r.explodeDate, explodePct: r.explodePct, explodeValueEok: r.explodeValueEok,
@@ -300,8 +307,8 @@
     if (!entry) return null;
     return {
       code: r.code, name: r.name, price: r.price, changePct: r.changePct, valueEok: r.valueEok,
-      ma5: r.ma5, ma10: r.ma10, ma20: r.ma20,
-      distMa5: r.distMa5, distMa10: r.distMa10, distMa20: r.distMa20,
+      ma5: r.ma5, ma10: r.ma10, ma20: r.ma20, ma120: r.ma120,
+      distMa5: r.distMa5, distMa10: r.distMa10, distMa20: r.distMa20, distMa120: r.distMa120,
       entry: entry, entryLabel: r.entryLabel || '5일선',
       stop3: num(r.stop3) || Math.round(entry * 0.97),
       stop5: num(r.stop5) || Math.round(entry * 0.95),
@@ -312,9 +319,11 @@
   /* ------------------------------------------------------------- HTML */
   function ruleChips() {
     return [
+      '<span class="nam-rule-chip">📈 <b>120일선</b> 부근·돌파</span>',
+      '<span class="nam-rule-chip">💥 <b>3~6개월</b> 대비 최대 거래량</span>',
       '<span class="nam-rule-chip no">🚫 <b>추격 매수 금지</b></span>',
       '<span class="nam-rule-chip">✅ <b>5일선</b> 1차 눌림</span>',
-      '<span class="nam-rule-chip">✅ <b>10일선</b> 지지(N형)</span>',
+      '<span class="nam-rule-chip">✅ <b>N형</b> +20%↑ 후 <b>3~7일</b> 조정 · 5·10일선 지지</span>',
       '<span class="nam-rule-chip no">🚫 <b>오후장</b> 매수 금지</span>',
       '<span class="nam-rule-chip">💰 시초 <b>갭상승 50%</b> 익절</span>',
       '<span class="nam-rule-chip no">⏱ 3~4일 지지부진 <b>타임컷</b></span>',
@@ -325,18 +334,18 @@
   function shellHtml() {
     return [
       '<div class="nam-rule">',
-      '  <div class="nam-rule-h"><span>🎯 남석관 원칙 — 직장인 자동매수는 이 6줄만 지킨다</span>',
-      '    <span class="tag">부자회사원 × 남석관 6편 원전</span></div>',
+      '  <div class="nam-rule-h"><span>🎯 남석관 원칙 — 직장인 자동매수는 이 9줄만 지킨다</span>',
+      '    <span class="tag">남석관 매매법 요약표(120일선·3~6개월 최대 거래량·N형 3~7일) 반영</span></div>',
       '  <div class="nam-rule-chips">' + ruleChips() + '</div>',
       '</div>',
       '<div class="nam-hero">',
       '  <div class="nam-h1"><span>🎯 남석관 (5일선 · N형) 전략</span>',
-      '    <span class="nam-tag">횡보 후 첫 장대양봉 → 5일선/10일선 1차 눌림만</span></div>',
+      '    <span class="nam-tag">120일선 부근·돌파 + 3~6개월 최대 거래량 + 첫 장대양봉 → 5일선/10일선 1차 눌림</span></div>',
       '  <div class="nam-sub" id="namBasisLine">기준일 스캔 대기 — scripts/scan_namseok.py 가 실측 일봉으로 갱신합니다.</div>',
       '  <div class="nam-kpis">',
       '    <div class="nam-kpi"><div class="l">후보</div><div class="v" id="namKpiTotal">—</div><div class="s" id="namKpiTotalS">전 종목 스캔</div></div>',
       '    <div class="nam-kpi"><div class="l">5일선 1차 눌림</div><div class="v" id="namKpiMa5" style="color:#4ade80">—</div><div class="s">핵심 타점</div></div>',
-      '    <div class="nam-kpi"><div class="l">N형·양음양</div><div class="v" id="namKpiN" style="color:#7dd3fc">—</div><div class="s">10일선 지지</div></div>',
+      '    <div class="nam-kpi"><div class="l">N형·양음양</div><div class="v" id="namKpiN" style="color:#7dd3fc">—</div><div class="s">5·10일선 지지</div></div>',
       '    <div class="nam-kpi"><div class="l">눌림 대기</div><div class="v" id="namKpiWait" style="color:#fda4af">—</div><div class="s">추격 금지</div></div>',
       '  </div>',
       '  <div class="nam-bar"><span id="namLiveStat">⚡ 실시간 연결 대기</span>',
@@ -361,6 +370,7 @@
       '      <span class="it" style="color:' + COL.ma5 + '">■ 5일선(1차 타점)</span>',
       '      <span class="it" style="color:' + COL.ma10 + '">■ 10일선(N형 지지)</span>',
       '      <span class="it" style="color:' + COL.ma20 + '">■ 20일선</span>',
+      '      <span class="it" style="color:' + COL.ma120 + '"><span class="dash"></span>120일선</span>',
       '      <span class="it" style="color:' + COL.buy + '"><span class="dash"></span>매수 타점</span>',
       '      <span class="it" style="color:' + COL.stop + '"><span class="dash"></span>손절 −3%</span>',
       '      <span class="it" style="color:' + COL.stop5 + '"><span class="dash"></span>손절 −5%</span>',
@@ -378,27 +388,29 @@
       '      <button type="button" class="cat-tab-btn" data-f="wait">👀 눌림 대기</button>',
       '      <button type="button" class="cat-tab-btn" data-f="far">⚪ 미충족</button>',
       '    </div>',
-      '    <div class="nam-note" id="namListNote">최근 5거래일 첫 장대양봉(+15%↑·300억↑) · 고점주 제외 · 5일선 ±2.5% / 10·20일선 지지</div>',
+      '    <div class="nam-note" id="namListNote">120일선 부근·돌파 · 3~6개월 최대 거래량 · 첫 장대양봉(+15%↑·300억↑) · 고점주 제외 · 5일선 ±2.5% / 5·10일선 지지</div>',
       '    <div class="nam-empty" id="namEmpty" hidden></div>',
       '    <div class="stock-list-grid" id="namListGrid"></div>',
       '  </div>',
       '</div>',
       '<div class="principles-box">',
-      '  <div class="nam-fold-h" data-namfold="rule"><span>📋 남석관 실전 원칙 · 3대 기준 · 3타점 · 청산 · 이 화면의 한계</span><span class="hint">기본 접힘 · 눌러서 펼치기</span></div>',
+      '  <div class="nam-fold-h" data-namfold="rule"><span>📋 남석관 실전 원칙 · 120일선·최대거래량·N형(3~7일) · 3타점 · 청산 · 이 화면의 한계</span><span class="hint">기본 접힘 · 눌러서 펼치기</span></div>',
       '  <div class="nam-fold-b" id="namRuleBody" hidden>',
       '    <div class="principles-grid">',
-      '      <div class="principle-item"><div class="principle-tag">1️⃣ 종목 선별 ① 테마 단체 상승</div><div class="principle-desc">단독 급등이 아니라 <span class="highlight">같은 섹터가 여럿 같이 뜬</span> 시장 중심주만. 카드의 <b>테마 동반 N종목↑</b>가 그 표시입니다.</div></div>',
-      '      <div class="principle-item"><div class="principle-tag">2️⃣ 선별 ② 횡보 후 첫 장대양봉</div><div class="principle-desc">이미 2~3번 시세 낸 고점주 제외 · <span class="highlight">긴 횡보 뒤 첫 급등(+15~30%·대금 폭발)</span>만. 직전 60일 +12% 급등 2회 이상은 자동 제외합니다.</div></div>',
-      '      <div class="principle-item"><div class="principle-tag">3️⃣ 선별 ③ 지속 재료</div><div class="principle-desc">한 번 쓰고 끝나는 재료 제외 · <span class="highlight">200일선 위·실적 우량</span>일수록 1순위. 이 화면은 재료를 판정하지 않으니 DART 레이더로 함께 확인하세요.</div></div>',
-      '      <div class="principle-item"><div class="principle-tag">4️⃣ 타점 ① 5일선 첫 터치 (핵심)</div><div class="principle-desc">첫 장대양봉 뒤 <span class="highlight">3~5일 내 5일선에 처음 닿을 때</span>만 진입. 1차 눌림만, 오후장 매수 금지 — 직장인은 전날 밤 5일선 가격에 자동매수.</div></div>',
-      '      <div class="principle-item"><div class="principle-tag">5️⃣ 타점 ② N형</div><div class="principle-desc">재료가 살아있고 <span class="highlight">2~3일 쉬며 10일선·20일선 지지</span>하면 종가 매수.</div></div>',
-      '      <div class="principle-item"><div class="principle-tag">6️⃣ 타점 ③ 양음양</div><div class="principle-desc">5·10일선 위에서 <span class="highlight">양봉 → 음봉(매수) → 양봉(매도)</span> 흐름.</div></div>',
-      '      <div class="principle-item"><div class="principle-tag">7️⃣ 청산 · 익절</div><div class="principle-desc">다음날 <span class="highlight">갭상승 시 시초가 50% 익절</span> · 이격이 크게 벌어지면 전량 매도.</div></div>',
-      '      <div class="principle-item"><div class="principle-tag">8️⃣ 청산 · 손절·타임컷</div><div class="principle-desc">5일선 위에서 <span class="highlight">3~4일 지지부진하면 타임컷</span> · 이탈 기준은 <span class="highlight">10일선 이탈 또는 −3~−5%</span>.</div></div>',
+      '      <div class="principle-item"><div class="principle-tag">1️⃣ 종목 선별 ① 120일선 부근·돌파</div><div class="principle-desc">주가가 <span class="highlight">120일선 부근에서 횡보하다 120일선을 돌파</span>하는 자리만. 장대양봉 당일 종가가 120일선을 상향 돌파했거나 당일·직전 20일 종가가 120일선 ±15% 안에 있어야 합니다(상장 120일 미만은 제외).</div></div>',
+      '      <div class="principle-item"><div class="principle-tag">2️⃣ 선별 ② 3~6개월 대비 최대 거래량</div><div class="principle-desc">장대양봉 당일 거래량이 <span class="highlight">직전 60~120거래일 중 최대</span>여야 합니다. 그 구간 고점 거래량을 넘는 물량이 붙어야 진짜 수급입니다.</div></div>',
+      '      <div class="principle-item"><div class="principle-tag">3️⃣ 선별 ③ 횡보 후 첫 장대양봉</div><div class="principle-desc">이미 2~3번 시세 낸 고점주 제외 · <span class="highlight">긴 횡보 뒤 첫 급등(+15~30%·대금 300억↑)</span>만. 직전 60일 +12% 급등 2회 이상은 자동 제외합니다.</div></div>',
+      '      <div class="principle-item"><div class="principle-tag">4️⃣ 선별 ④ 테마 단체 상승</div><div class="principle-desc">단독 급등이 아니라 <span class="highlight">같은 섹터가 여럿 같이 뜬</span> 시장 중심주만. 카드의 <b>테마 동반 N종목↑</b>가 그 표시입니다.</div></div>',
+      '      <div class="principle-item"><div class="principle-tag">5️⃣ 타점 ① 5일선 첫 터치 (핵심)</div><div class="principle-desc">첫 장대양봉 뒤 <span class="highlight">3~5일 내 5일선에 처음 닿을 때</span>만 진입. 1차 눌림만, 오후장 매수 금지 — 직장인은 전날 밤 5일선 가격에 자동매수.</div></div>',
+      '      <div class="principle-item"><div class="principle-tag">6️⃣ 타점 ② N형 (3~7거래일)</div><div class="principle-desc"><span class="highlight">장기 횡보 중 +20% 이상 상승</span>이 나온 뒤 <span class="highlight">3~7거래일 하락하며 이격을 줄이고 5일선 또는 10일선에서 지지</span>할 때 매수. 10일선을 이탈하면 N형이 아닙니다.</div></div>',
+      '      <div class="principle-item"><div class="principle-tag">7️⃣ 타점 ③ 양음양</div><div class="principle-desc">5·10일선 위에서 <span class="highlight">양봉 → 음봉(매수) → 양봉(매도)</span> 흐름.</div></div>',
+      '      <div class="principle-item"><div class="principle-tag">8️⃣ 청산 · 익절</div><div class="principle-desc">다음날 <span class="highlight">갭상승 시 시초가 50% 익절</span> · 이격이 크게 벌어지면 전량 매도.</div></div>',
+      '      <div class="principle-item"><div class="principle-tag">9️⃣ 청산 · 손절·타임컷</div><div class="principle-desc">5일선 위에서 <span class="highlight">3~4일 지지부진하면 타임컷</span> · 이탈 기준은 <span class="highlight">10일선 이탈 또는 −3~−5%</span>.</div></div>',
       '    </div>',
       '    <table class="nam-tier-table" id="namTierTable"></table>',
       '    <div style="font-size:10px;color:#94a3b8;line-height:1.6;margin-top:7px">',
       '      <b style="color:#fbbf24">한계(정직하게)</b>: 후보·패턴은 <b>직전 확정 일봉</b>으로 계산하고(장중에는 오늘 봉 제외), 현재가·등락률·거래대금만 20초 실시간입니다. ',
+      '      120일선·최대 거래량은 장대양봉 당일 기준이며, 비교 구간(60~120거래일)·120봉이 모자란 종목은 후보에서 뺍니다. ',
       '      손절 −3%/−5%는 <b>매수 타점(5·10일선) 기준</b>입니다. 조건에 맞는 종목이 없으면 <b>없다고 표시</b>하며 가짜 종목을 만들지 않습니다. ',
       '      테마 동반 상승은 네이버 테마 구성종목의 급등일 등락률로만 판정합니다.',
       '    </div>',
@@ -523,7 +535,7 @@
 
   function stateBadge(st) {
     if (st === 'ma5') return '<span class="badge-nam badge-ma5">🟢 5일선 1차 눌림</span>';
-    if (st === 'n') return '<span class="badge-nam badge-n">🔵 N형(10·20일선)</span>';
+    if (st === 'n') return '<span class="badge-nam badge-n">🔵 N형(5·10일선 지지)</span>';
     if (st === 'yyy') return '<span class="badge-nam badge-yyy">🟡 양음양</span>';
     if (st === 'wait') return '<span class="badge-nam badge-wait">⏸ 눌림 대기 · 추격 금지</span>';
     return '<span class="badge-nam badge-far">⚪ 눌림 미충족</span>';
@@ -544,6 +556,7 @@
       return;
     }
     var r = byCode(S.sel) || {};
+    var d120Txt = pct(p.distMa120);
     var nameEl = $('namSelName'), codeEl = $('namSelCode'), priceEl = $('namSelPrice'), badgeEl = $('namSelBadge');
     if (nameEl) nameEl.textContent = p.name;
     if (codeEl) codeEl.textContent = p.code;
@@ -557,6 +570,8 @@
       statusChip('5일선', nf(p.ma5) + '원', COL.ma5, 'rgba(34,197,94,0.10)'),
       statusChip('10일선', nf(p.ma10) + '원', COL.ma10),
       statusChip('20일선', nf(p.ma20) + '원', COL.ma20),
+      statusChip('120일선', nf(p.ma120) + '원', COL.ma120),
+      statusChip('현재가 vs 120일선', d120Txt, num(p.distMa120) >= 0 ? '#4ade80' : '#cbd5e1'),
       statusChip('5일선 대비', pct(p.distMa5), num(p.distMa5) <= 2.5 && num(p.distMa5) >= -2.5 ? '#4ade80' : '#cbd5e1'),
       statusChip('매수 타점(' + esc(p.entryLabel) + ')', nf(p.entry) + '원', COL.buy, 'rgba(250,204,21,0.10)'),
       statusChip('손절 −3%', nf(p.stop3) + '원', COL.stop),
@@ -577,6 +592,9 @@
       tags.push('<span class="c-tag" title="장대양봉 당일 같은 테마에서 +5% 이상">🧩 ' + esc(r.theme.name) + ' 동반 ' + r.theme.up + '↑</span>');
     }
     if (r.firstBox) tags.push('<span class="c-tag">📦 횡보 후 첫 분출</span>');
+    if (r.break120) tags.push('<span class="c-tag" title="장대양봉 당일 120일선을 상향 돌파">📈 120일선 돌파</span>');
+    else if (r.near120) tags.push('<span class="c-tag" title="' + esc('장대양봉 직전 120일선 ' + pct(r.distMa120Prev) + (num(r.ma120BandTotal) ? ' · 직전 ' + r.ma120BandTotal + '일 중 ' + r.ma120BandDays + '일이 ±15% 안' : '')) + '">📈 120일선 부근 횡보</span>');
+    if (num(r.volRatio) !== null) tags.push('<span class="c-tag" title="직전 60~120거래일 최대 거래량 대비 배수">💥 3~6개월 최대 거래량 ×' + Number(r.volRatio).toFixed(1) + '</span>');
     if (r.secondTouch) tags.push('<span class="c-tag" title="첫 장대양봉 뒤 이미 5일선에 한 번 닿았던 종목 — 원칙상 1차 눌림만 매수">🔁 5일선 재접근(원칙 제외)</span>');
     if (r.state === 'ma5' && num(r.distMa5) !== null && Math.abs(num(r.distMa5)) > 2.5) {
       tags.push('<span class="c-tag" title="장중 저가가 5일선에 닿은 뒤 종가/현재가가 위로 올라온 상태">🕯 장중 5일선 터치 후 반등</span>');
@@ -595,6 +613,7 @@
       '    <div class="metric-row"><span class="metric-lbl">5일선</span><span class="metric-val" style="color:' + COL.ma5 + '">' + nf(r.ma5) + '</span></div>',
       '    <div class="metric-row"><span class="metric-lbl">10일선</span><span class="metric-val" style="color:' + COL.ma10 + '">' + nf(r.ma10) + '</span></div>',
       '    <div class="metric-row"><span class="metric-lbl">5일선 대비</span><span class="metric-val" style="color:' + (d5c == null ? '#94a3b8' : (Math.abs(d5c) <= 2.5 ? '#4ade80' : (d5c > 0 ? '#f87171' : '#7dd3fc'))) + '">' + pct(d5c) + '</span></div>',
+      '    <div class="metric-row"><span class="metric-lbl">120일선</span><span class="metric-val" style="color:' + COL.ma120 + '">' + nf(r.ma120) + '</span></div>',
       '  </div>',
       p ? ('  <div class="card-guide">손절 <b style="color:' + COL.stop + '">' + nf(p.stop3) + '(−3%)</b> · <b style="color:' + COL.stop5 + '">' + nf(p.stop5) + '(−5%)</b>' +
         (r.explodeDays === 0 ? '<br>오늘 장대양봉 — <b>추격 금지</b>, 5일선 눌림을 기다립니다' : '') + '</div>') : '',
@@ -630,8 +649,8 @@
         ' · 양음양 ' + listOf('yyy').length + ' · 대기 ' + listOf('wait').length + ' · 미충족 ' + listOf('far').length;
     }
     if (note) {
-      note.innerHTML = '최근 5거래일 <b style="color:#e2e8f0">첫 장대양봉(+15%↑·300억↑)</b> · 고점주 제외 · ' +
-        '5일선 <b style="color:#4ade80">±2.5%</b> / 10·20일선 지지 · 손절은 <b style="color:#f87171">타점 −3~5%</b>';
+      note.innerHTML = '120일선 부근·돌파 · <b style="color:#e2e8f0">3~6개월 대비 최대 거래량</b> · 첫 장대양봉(+15%↑·300억↑) · 고점주 제외 · ' +
+        '5일선 <b style="color:#4ade80">±2.5%</b> / N형 <b style="color:#7dd3fc">5·10일선 지지</b> · 손절은 <b style="color:#f87171">타점 −3~5%</b>';
     }
     grid.innerHTML = show.map(cardHtml).join('');
 
@@ -692,6 +711,7 @@
     add(p.ma5, '5일선 (1차 타점)', 'MA5', COL.ma5, { line: false });
     add(p.ma10, '10일선 (N형 지지)', 'MA10', COL.ma10, { line: false });
     add(p.ma20, '20일선', 'MA20', COL.ma20, { line: false, alpha: 0.85 });
+    add(p.ma120, '120일선 (부근·돌파 기준)', 'MA120', COL.ma120, { dash: [7, 4], alpha: 0.9 });
     /* 타점이 5일선/10일선과 같은 값이면 같은 자리에 선을 겹쳐 그리지 않는다 */
     if (p.entry !== p.ma5 && p.entry !== p.ma10) add(p.entry, '매수 타점(' + p.entryLabel + ')', '타점', COL.buy, { dash: [5, 3] });
     add(p.stop3, '손절 −3%', '−3%', COL.stop, { dash: [3, 2] });
@@ -807,6 +827,7 @@
         var ma5 = closes.slice(-5).reduce(function (a, b) { return a + b; }, 0) / 5;
         var ma10 = closes.slice(-10).reduce(function (a, b) { return a + b; }, 0) / 10;
         var ma20 = closes.slice(-20).reduce(function (a, b) { return a + b; }, 0) / 20;
+        var ma120 = n >= 120 ? closes.slice(-120).reduce(function (a, b) { return a + b; }, 0) / 120 : null;
         var price = j.current && isNum(j.current.price) ? j.current.price : closes[n - 1];
         var dist5 = (price / ma5 - 1) * 100, dist10 = (price / ma10 - 1) * 100, dist20 = (price / ma20 - 1) * 100;
         var state = Math.abs(dist5) <= 2.5 ? 'ma5' : (Math.abs(dist10) <= 3 ? 'n' : (dist5 > 5 ? 'wait' : 'far'));
@@ -816,6 +837,8 @@
           changePct: j.current && isNum(j.current.changePct) ? j.current.changePct : null,
           valueEok: null, marketCapEok: null,
           ma5: Math.round(ma5), ma10: Math.round(ma10), ma20: Math.round(ma20),
+          ma120: ma120 ? Math.round(ma120) : null,
+          distMa120: ma120 ? Math.round((price / ma120 - 1) * 10000) / 100 : null,
           distMa5: Math.round(dist5 * 100) / 100, distMa10: Math.round(dist10 * 100) / 100, distMa20: Math.round(dist20 * 100) / 100,
           entry: Math.round(state === 'n' ? ma10 : ma5), entryLabel: state === 'n' ? '10일선' : '5일선',
           stop3: Math.round((state === 'n' ? ma10 : ma5) * 0.97), stop5: Math.round((state === 'n' ? ma10 : ma5) * 0.95),

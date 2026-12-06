@@ -4,13 +4,17 @@
 
   부자회사원 × 남석관 6편 원전 기준만 구현한다(추론 금지 · 실측 일봉만 사용).
 
-  ① 후보 추출
+  ① 후보 추출 (사용자 요약표 「남석관 매매법」 종목 선정 기준 — 2026-12-07 반영)
      · 최근 5거래일 안에 **첫 장대양봉** — 하루 +15% 이상 && 거래대금 300억 이상
+     · **120일선 부근 횡보 또는 120일선 돌파** — 장대양봉 당일 종가가 120일선을 상향 돌파했거나,
+       당일·직전 20일 종가가 120일선 ±15% 안(부근 횡보)에 있어야 한다. 120봉 미만(상장 120일 미만)은 제외.
+     · **3~6개월 대비 최대 거래량** — 장대양봉 당일 거래량이 직전 60~120거래일 중 최대여야 한다.
      · 그 장대양봉 직전 20거래일이 횡보/박스권(range 작음)이면 우대
      · 직전 60거래일 안에 +12% 이상 급등이 2번 이상이면 '고점주'로 제외
   ② 패턴 태그(실측 일봉)
      · `5일선 1차 눌림` : 첫 장대양봉 뒤 1~5일, 종가가 5일선 ±2.5% 이내이며 그 사이 첫 근접
-     · `N형(10·20일선)` : 장대양봉 뒤 2~3일 쉬고(±8% 이내) 종가가 10일선/20일선 ±3% 지지
+     · `N형(5·10일선 지지)` : +20% 이상 상승 발생 후 3~7거래일 조정(이격 축소)하며
+                             5일선 또는 10일선 부근에서 지지(이탈 없음)
      · `양음양`         : 5·10일선 위에서 양봉 → 음봉 → 양봉
   ③ 카드 수치(직장인 자동매수 참고)
      · 현재가 · 등락률 · 거래대금 · 5일선 · 10일선 · 손절 −3% / −5%(타점 기준)
@@ -55,11 +59,20 @@ UA = {"User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/1
 EXPLODE_PCT = 15.0        # 첫 장대양봉: 하루 +15% 이상
 EXPLODE_VALUE_EOK = 300   # 그날 거래대금 300억 이상
 LOOKBACK = 5              # 최근 5거래일 안의 장대양봉
+N_LOOKBACK = 7            # N형 전용 — 대량거래 뒤 3~7거래일 조정을 보려면 장대양봉이 7거래일 전까지일 수 있다
 PRIOR_BIG_PCT = 12.0      # 직전 60거래일 '+12% 이상' 급등 횟수
 PRIOR_BIG_MAX = 1         # 2회 이상이면 고점주로 제외
 NEAR_MA5 = 2.5            # 5일선 ±2.5%
 NEAR_MA10 = 3.0
 NEAR_MA20 = 3.0
+MA120_TOL = 15.0          # 120일선 '부근' — 당일/직전 20일 종가가 120일선 ±15% 안
+MA120_BAND_SHARE = 0.6    # 직전 20일 중 이 밴드 안에 머문 비율(횡보 판정)
+VOL_WIN_MIN = 60          # 최대 거래량 비교 최소 3개월(60거래일)
+VOL_WIN_MAX = 120         # 최대 거래량 비교 최대 6개월(120거래일)
+N_MIN_PCT = 20.0          # N형: 장대양봉 +20% 이상 상승
+N_DAYS_MIN = 3            # N형: 대량거래 뒤 3~7거래일 조정
+N_DAYS_MAX = 7
+N_NEAR = 3.0              # N형: 5일선·10일선 부근 ±3% 지지
 WATCH_MAX = 40            # 프런트 /api/stock-live 감시 종목 수(최대 40)
 
 ETF_PAT = re.compile(r"(KODEX|TIGER|ARIRANG|KBSTAR|HANARO|ACE |RISE |PLUS |TIMEFOLIO|KTOP|FOCUS|SOL |ETN|레버리지|인버스|스팩)")
@@ -317,14 +330,23 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
 
         # ① 최근 5거래일 안 첫 장대양봉
         cand = None
-        hits = 0
         for j in range(max(1, n - LOOKBACK), n):
             p = pct(closes[j], closes[j - 1])
             v = bars[j]["v"] * closes[j] / 1e8
             if p >= EXPLODE_PCT and v >= EXPLODE_VALUE_EOK:
-                hits += 1
-                if cand is None:
+                cand = (j, p, v)
+                break
+        # N형 보조 통과 — 장대양봉이 6~7거래일 전이어도 3~7거래일 조정 뒤
+        #   5·10일선 지지가 성립하면 N형 후보로만 올린다(기본 후보 목록은 늘리지 않는다).
+        n_only = False
+        if not cand:
+            for j in range(max(1, n - N_LOOKBACK), n):
+                p = pct(closes[j], closes[j - 1])
+                v = bars[j]["v"] * closes[j] / 1e8
+                if p >= EXPLODE_PCT and v >= EXPLODE_VALUE_EOK:
                     cand = (j, p, v)
+                    n_only = True
+                    break
         if not cand:
             continue
         j, pj, vj = cand
@@ -332,7 +354,43 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
         prior = [pct(closes[k], closes[k - 1]) for k in range(max(1, j - 60), j)]
         prior_big = sum(1 for x in prior if x >= PRIOR_BIG_PCT)
         if prior_big > PRIOR_BIG_MAX:
-            excl("고점주(급등 반복)")
+            if not n_only:
+                excl("고점주(급등 반복)")
+            continue
+
+        # ①-1 120일선 — 장대양봉 당일 기준.
+        #   · 돌파: 직전일 종가 < 120일선 <= 당일 종가
+        #   · 부근: 당일/직전일 종가가 ±15% 안, 또는 직전 20일 종가의 60% 이상이 밴드 안(횡보)
+        if j + 1 < 120:
+            excl("120일선 미달(상장 120일 미만)")
+            continue
+        ma120_j = sma(closes[:j + 1], 120)
+        if not ma120_j or ma120_j <= 0:
+            excl("120일선 미달(상장 120일 미만)")
+            continue
+        dist120_j = pct(closes[j], ma120_j)          # 당일 종가 vs 120일선
+        dist120_prev = pct(closes[j - 1], ma120_j)   # 직전일 종가 vs 120일선
+        break120 = closes[j - 1] < ma120_j <= closes[j]
+        near120 = min(abs(dist120_j), abs(dist120_prev)) <= MA120_TOL
+        win20p = closes[max(0, j - 20):j]
+        inband = sum(1 for c in win20p if abs(pct(c, ma120_j)) <= MA120_TOL) if win20p else 0
+        if not near120 and win20p:
+            near120 = inband >= max(1, int(round(len(win20p) * MA120_BAND_SHARE)))
+        if not (break120 or near120):
+            if not n_only:
+                excl("120일선 부근·돌파 아님")
+            continue
+
+        # ①-2 3~6개월(60~120거래일) 대비 최대 거래량 — 장대양봉 당일이 그 구간 최대여야 한다
+        vwin = bars[max(0, j - VOL_WIN_MAX):j]
+        if len(vwin) < VOL_WIN_MIN:
+            excl("거래량 비교 구간 부족")
+            continue
+        vmax = max((b.get("v") or 0) for b in vwin)
+        vj_raw = bars[j].get("v") or 0
+        if vmax <= 0 or vj_raw < vmax:
+            if not n_only:
+                excl("3~6개월 최대 거래량 아님")
             continue
 
         ma5, ma10, ma20 = sma(closes, 5), sma(closes, 10), sma(closes, 20)
@@ -364,13 +422,19 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
             yyy = (b1["c"] > b1["o"] and b2["c"] < b2["o"] and b3["c"] > b3["o"]
                    and closes[-2] > ma5 and closes[-2] > ma10 and price > ma5 and price > ma10)
 
-        # N형 — 2~3일 쉼(±8%) 뒤 10·20일선 지지
-        rest = [pct(closes[k], closes[k - 1]) for k in range(j + 1, n)]
-        rest_days = sum(1 for x in rest if abs(x) <= 8.0)
-        # 10일선/20일선 '지지' — 장중 저가가 10·20일선에 닿고 종가는 20일선 위
-        n_ok = (2 <= days <= 6 and rest_days >= 2
-                and (low <= ma10 * 1.005 or low <= ma20 * 1.005 or abs(dist10) <= NEAR_MA10)
-                and price >= ma20 * 0.97)
+        # N형 — 요약표 원전: "장기간 횡보 중 +20% 이상 상승 발생 후, 대량 거래 이후
+        #        3~7거래일간 하락(이격 축소) → 5일선 또는 10일선 지지 시 매수"
+        #   · +20% 이상 상승(pj) · 3~7거래일 경과(days) · 장대양봉 종가보다 아래로 이격 축소
+        #   · 5일선 또는 10일선 ±3% 부근에서 지지(그 선을 깨지 않음)
+        sup5 = abs(dist5) <= N_NEAR and price >= ma5 * 0.97
+        sup10 = abs(dist10) <= N_NEAR and price >= ma10 * 0.97
+        n_ok = (pj >= N_MIN_PCT
+                and N_DAYS_MIN <= days <= N_DAYS_MAX
+                and price < closes[j]
+                and (sup5 or sup10))
+        # 6~7거래일 전 장대양봉은 N형이 성립할 때만 카드로 올린다.
+        if n_only and not n_ok:
+            continue
 
         patterns = []
         near5 = days >= 1 and (abs(dist5) <= NEAR_MA5 or low <= ma5 * 1.005)
@@ -427,13 +491,23 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
         if "ma5" in patterns:
             tags.append("5일선 1차 눌림")
         if "n" in patterns:
-            tags.append("N형(10·20일선)")
+            tags.append("N형(5·10일선 지지)")
         if "yyy" in patterns:
             tags.append("양음양")
         if not tags:
             tags.append("5일선 재접근(첫 터치 아님)" if second_touch else
                         ("장대양봉 후 눌림 대기" if state == "wait" else "눌림 미충족"))
+        vol_ratio = (vj_raw / vmax) if vmax else None
+        if break120:
+            r120 = "120일선 돌파"
+        elif min(abs(dist120_j), abs(dist120_prev)) <= MA120_TOL:
+            # 당일·직전일 종가가 120일선 부근 — 실제 이격을 그대로 적는다
+            r120 = f"120일선 부근 횡보({dist120_prev if abs(dist120_prev) < abs(dist120_j) else dist120_j:+.1f}%)"
+        else:
+            r120 = f"120일선 부근 횡보(직전 20일 중 {inband}일 ±{MA120_TOL:.0f}% 안)"
         reason = (f"{dlong(bars[j]['date'])} 첫 장대양봉 +{pj:.1f}% · 대금 {vj:,.0f}억"
+                  + f" · {r120}"
+                  + (f" · 3~6개월 최대 거래량 ×{vol_ratio:.1f}" if vol_ratio else "")
                   + (f" · 직전 20일 박스 {box_range:.1f}%" if box_range is not None else "")
                   + (f" · {theme['name']} 동반 {theme['up']}종목↑" if theme and theme["up"] >= 2 else ""))
 
@@ -444,6 +518,12 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
             "valueEok": round(bars[-1]["v"] * price / 1e8, 1),
             "marketCapEok": info.get("cap") or None,
             "ma5": round(ma5, 2), "ma10": round(ma10, 2), "ma20": round(ma20, 2),
+            "ma120": round(ma120_j, 2), "distMa120": round(dist120_j, 2),
+            "distMa120Prev": round(dist120_prev, 2),
+            "ma120BandDays": inband, "ma120BandTotal": len(win20p),
+            "break120": bool(break120), "near120": bool(near120),
+            "volMaxEok": round(vmax * closes[j] / 1e8, 1), "volRatio": round(vol_ratio, 2) if vol_ratio else None,
+            "volWinDays": len(vwin),
             "distMa5": round(dist5, 2), "distMa10": round(dist10, 2), "distMa20": round(dist20, 2),
             "entry": int(entry), "entryLabel": "5일선" if state == "ma5" else "10일선",
             "stop3": stop3, "stop5": stop5,
@@ -475,12 +555,17 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
                               .replace("Sat", "토").replace("Sun", "일"),
         "basisDate": basis,
         "basisLabel": dlong(basis),
-        "source": "남석관 × 부자회사원 6편 원전 — 횡보 후 첫 장대양봉 → 5일선/10일선 1차 눌림",
+        "source": "남석관 매매법 요약표 — 120일선 부근·돌파 + 3~6개월 최대 거래량 + 첫 장대양봉 → 5일선/10일선 1차 눌림",
+        "sourceRef": "사용자 제공 「남석관 매매법」 요약표(종목선정 ①, N형 ③) — 거래대금 300억 기준은 사용자 기존 기준 유지",
+        "ruleSummary": "① 120일선 부근 횡보 또는 120일선 돌파 · 3~6개월 대비 최대 거래량 · 첫 장대양봉(+15%↑·300억↑) → ② 5일선 1차 눌림 / N형(+20%↑ 후 3~7거래일 조정·5·10일선 지지) / 양음양",
         "rule": {
             "explodePct": EXPLODE_PCT, "explodeValueEok": EXPLODE_VALUE_EOK,
             "lookback": LOOKBACK, "nearMa5": NEAR_MA5, "nearMa10": NEAR_MA10,
             "nearMa20": NEAR_MA20, "priorBigPct": PRIOR_BIG_PCT, "priorBigMax": PRIOR_BIG_MAX,
-            "boxPct": 25.0
+            "boxPct": 25.0,
+            "ma120Tol": MA120_TOL, "ma120BandShare": MA120_BAND_SHARE,
+            "volWinMin": VOL_WIN_MIN, "volWinMax": VOL_WIN_MAX,
+            "nMinPct": N_MIN_PCT, "nDaysMin": N_DAYS_MIN, "nDaysMax": N_DAYS_MAX, "nNear": N_NEAR
         },
         "universe": {"scanned": scanned, "excludedDetail": excluded},
         "counts": {"total": len(stocks), "ma5": counts.get("ma5", 0), "n": counts.get("n", 0),
