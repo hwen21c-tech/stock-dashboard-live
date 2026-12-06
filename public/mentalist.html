@@ -3421,9 +3421,21 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
 
   function scrollToEl(el) {
     if (!el) return;
-    requestAnimationFrame(function () {
+    requestAnimationFrame(function () { jumpBlock(el); });
+  }
+
+  function jumpBlock(el, extraTop) {
+    if (!el) return;
+    var de = document.documentElement;
+    de.style.scrollBehavior = "auto";
+    if (extraTop) {
+      var y = el.getBoundingClientRect().top + (window.scrollY || de.scrollTop || 0) - extraTop;
+      window.scrollTo({ top: Math.max(0, y), left: 0, behavior: "instant" });
+    } else {
       try { el.scrollIntoView({ block: "start" }); } catch (e) { try { el.scrollIntoView(); } catch (e2) {} }
-    });
+    }
+    clearTimeout(scrollBehaviorTimer);
+    scrollBehaviorTimer = setTimeout(function () { de.style.scrollBehavior = ""; }, 80);
   }
 
   function savePage() {
@@ -3539,7 +3551,12 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
       var target = blocks[plan[cur] ? plan[cur].start : 0];
       if (target) {
         requestAnimationFrame(function () {
-          try { target.scrollIntoView({ block: "start" }); } catch (e) { try { target.scrollIntoView(); } catch (e2) {} }
+          var tb = document.querySelector(".topbar");
+          var extra = (tb ? tb.offsetHeight : 0) + 12;
+          if (levelbar && window.matchMedia && window.matchMedia("(min-width:1080px)").matches) {
+            extra += levelbar.offsetHeight;
+          }
+          jumpBlock(target, extra);
         });
       }
     }
