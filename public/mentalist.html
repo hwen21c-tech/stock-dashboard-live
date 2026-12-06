@@ -1914,6 +1914,8 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
     try { localStorage.setItem(FAV_KEY, JSON.stringify(list)); } catch (e) {}
     return list.length;
   }
+  /* 저장해 둔 즐겨찾기를 새로 열 때 되살린다 (2026-12-06 · 이전에는 저장만 하고 읽지 않았다) */
+  loadFav();
   document.addEventListener("click", function (e) {
     var b = e.target.closest(".fav");
     if (!b) return;
