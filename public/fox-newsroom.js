@@ -1945,7 +1945,11 @@
       runFoot('content', c.generatedBy ? ('축적 초안: ' + c.generatedBy + ' · ' + timeAgo(c.generatedAt)) : '') +
       '</section>';
     var stored = '';
-    if (c.variants && c.variants[cur]) stored = previewHtml(c, cur, tpl, pack);
+    /* 축적 초안은 '같은 주제'일 때만 보여 준다 — 다른 주제(예: 생활정보) 초안이 도서 양식 점수와 함께 뜨면 오해가 생긴다 */
+    if (c.variants && c.variants[cur]) {
+      var sameTopic = !t.title || !c.topic || c.topic === t.title || (!!t.keyword && c.keyword === t.keyword);
+      if (sameTopic) stored = previewHtml(c, cur, tpl, pack);
+    }
     return panel + '<div class="sec-title">초안 미리보기 <span class="hint">▶ 실행을 누르면 결재함에 1차 초안 카드가 들어갑니다</span></div>' +
       '<div class="panel pad" id="previewBox">' + (stored || '<div class="empty"><span class="big">✍️</span>결과 형태를 고르고 [▶ 실행]을 누르면 초안이 만들어지고, 곧바로 100점 자가진단과 감점 문제점이 붙습니다.</div>') + '</div>' +
       cardsHtml('content') + keyHint();
