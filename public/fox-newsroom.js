@@ -1628,7 +1628,7 @@
           '<div class="im"><span class="badge gold">🌐 웹</span><span>' + esc(short(x.publisher || '웹문서', 40)) + '</span></div>' +
           (x.summary ? '<div class="batt-s">' + esc(short(x.summary, 200)) + '</div>' : '') +
           '</div></div>';
-      }).join('') + '</div>' + ((w.notes || []).length ? '<div class="small muted" style="margin-top:5px">' + esc(w.notes.join(' · ')) + '</div>' : '');
+      }).join('') + '</div><div class="small muted" style="margin-top:5px">네이버 웹문서(webkr) 검색 · 요약은 검색 엔진이 뽑은 발췌라 원문 대목을 제목 링크에서 확인하세요.</div>';
   }
 
   function viewTech() {
