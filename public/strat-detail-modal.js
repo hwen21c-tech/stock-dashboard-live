@@ -166,7 +166,9 @@
       '}',
       /* 차트 패널이 모달로 빠진 뒤 남은 탭 레이아웃 — 목록이 폭을 다 쓴다 */
       '#tabJongbe .main-layout.sdm-solo{grid-template-columns:minmax(0,1fr)}',
-      '#tabRnzone .dashboard-grid.sdm-solo{display:flex;flex-direction:column}'
+      '#tabRnzone .dashboard-grid.sdm-solo{display:flex;flex-direction:column}',
+      '#stratDetailModal #sdmNamTf .ucx-p{background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:6px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer}',
+      '#stratDetailModal #sdmNamTf .ucx-p.on{background:rgba(34,197,94,0.18);color:#86efac;border-color:#22c55e}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -290,6 +292,7 @@
       if (kind === 'rn' && window.RnZone && window.RnZone.getStocks) list = window.RnZone.getStocks();
       if (kind === 'jb' && window.Jongbe && window.Jongbe.getStocks) list = window.Jongbe.getStocks();
       if (kind === 'env' && window.EnvelopeTab && window.EnvelopeTab.getStocks) list = window.EnvelopeTab.getStocks();
+      if (kind === 'nam' && window.NamseokTab && window.NamseokTab.getStocks) list = window.NamseokTab.getStocks();
     } catch (e) { list = null; }
     var arr = list || [];
     for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].code === code) return arr[i];
@@ -663,6 +666,160 @@
     ]);
   }
 
+  /* ------------------------------------------------------ 🎯 남석관 본문 */
+  function namPlan(s) {
+    if (!s) return null;
+    var entry = num(s.entry) || num(s.ma5);
+    if (!entry) return null;
+    return {
+      entry: entry, entryLabel: s.entryLabel || '5일선',
+      ma5: num(s.ma5), ma10: num(s.ma10), ma20: num(s.ma20),
+      stop3: num(s.stop3) || Math.round(entry * 0.97),
+      stop5: num(s.stop5) || Math.round(entry * 0.95)
+    };
+  }
+  function namLevels(s) {
+    var p = namPlan(s);
+    if (!p) return [];
+    return compact([
+      lv(p.ma5, '5일선 (1차 타점)', 'MA5', '#22c55e', { line: false }),
+      lv(p.ma10, '10일선 (N형 지지)', 'MA10', '#38bdf8', { line: false }),
+      lv(p.ma20, '20일선', 'MA20', '#a78bfa', { line: false, alpha: 0.85 }),
+      /* 타점이 5일선/10일선과 같은 값이면 같은 자리에 선을 겹쳐 그리지 않는다 */
+      (p.entry !== p.ma5 && p.entry !== p.ma10)
+        ? lv(p.entry, '매수 타점(' + p.entryLabel + ')', '타점', '#facc15', { dash: [5, 3] }) : null,
+      lv(p.stop3, '손절 −3%', '−3%', '#ef4444', { dash: [3, 2] }),
+      lv(p.stop5, '손절 −5%', '−5%', '#b91c1c', { dash: [2, 2], alpha: 0.85 })
+    ]);
+  }
+
+  /* 🕯 1분봉/일봉 전환 — 남석관 모달 전용 (다른 종류 모달에는 나오지 않는다) */
+  var namTf = { tf: 'day', code: null, daily: null, seq: 0 };
+
+  function namBar() {
+    var el = document.getElementById('sdmNamTf');
+    if (el) return el;
+    if (!els.ucx || !els.ucx.parentNode) return null;
+    el = document.createElement('div');
+    el.id = 'sdmNamTf';
+    el.className = 'ucx-pbar';
+    el.style.cssText = 'margin:0 0 6px;align-items:center;display:none;gap:4px;flex-wrap:wrap';
+    el.innerHTML = '<span style="font-size:9.5px;color:#94a3b8;font-weight:800;white-space:nowrap;">🕯 봉 단위</span>' +
+      '<button type="button" class="ucx-p on" data-namtf="day" onclick="__sdmNamTf(\'day\')">일봉</button>' +
+      '<button type="button" class="ucx-p" data-namtf="min" onclick="__sdmNamTf(\'min\')">1분봉</button>' +
+      '<span id="sdmNamTfNote" style="font-size:9px;color:#64748b;font-weight:700;line-height:1.4"></span>';
+    els.ucx.parentNode.insertBefore(el, els.ucx);
+    return el;
+  }
+
+  function namTfPaint(tf) {
+    var bar = document.getElementById('sdmNamTf');
+    if (!bar) return;
+    bar.style.display = 'flex';
+    Array.prototype.forEach.call(bar.querySelectorAll('[data-namtf]'), function (b) {
+      b.className = 'ucx-p' + (b.getAttribute('data-namtf') === tf ? ' on' : '');
+    });
+  }
+
+  window.__sdmNamTf = function (tf) {
+    if (cur.kind !== 'nam' || !ucx) return;
+    var note = document.getElementById('sdmNamTfNote');
+    if (tf === 'day') {
+      namTf.tf = 'day';
+      namTf.seq += 1;
+      namTfPaint('day');
+      if (namTf.daily && namTf.daily.length) {
+        try { ucx.setData(namTf.daily); ucx.setPeriod(120); } catch (e) { /* */ }
+      }
+      if (note) note.textContent = '일봉 · 5·10·20일선 + 타점·손절선';
+      return;
+    }
+    var code = cur.code;
+    if (!code) return;
+    namTf.tf = 'min';
+    namTf.seq += 1;
+    var my = namTf.seq;
+    namTfPaint('min');
+    if (note) note.textContent = '⏳ 1분봉 불러오는 중…';
+    fetch('/api/stock-live?mode=minute&code=' + encodeURIComponent(code), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (my !== namTf.seq || cur.kind !== 'nam' || !ucx) return;
+        if (!j || j.ok !== true || !j.candles || !j.candles.length) {
+          if (note) note.textContent = '1분봉 없음 — ' + ((j && j.message) || '장 시작 전·휴장일에는 당일 분봉이 없습니다');
+          return;
+        }
+        var bars = j.candles.map(function (c) {
+          return { d: String(c.t || ''), o: Number(c.o), h: Number(c.h), l: Number(c.l), c: Number(c.c), v: Number(c.v) };
+        });
+        try { ucx.setData(bars); ucx.setPeriod(120); } catch (e) { /* */ }
+        if (note) note.textContent = '1분봉 ' + bars.length + '봉' + (j.lastAt ? (' · ' + j.lastAt + ' 까지') : '') + ' · 타점·손절선 유지';
+      })
+      .catch(function () {
+        if (my !== namTf.seq) return;
+        if (note) note.textContent = '1분봉 조회 실패 — 일봉으로 보세요';
+      });
+  };
+
+  function renderNam(s) {
+    if (!s) return;
+    var p = namPlan(s);
+    var price = num(s.price);
+    var state = ({
+      ma5: '🟢 5일선 1차 눌림 (진입 타점)', n: '🔵 N형 — 10·20일선 지지',
+      yyy: '🟡 양음양 — 양봉·음봉·양봉', wait: '⏸ 눌림 대기 — 추격 금지',
+      far: '⚪ 눌림 미충족 — 관찰', broken: '⛔ 10·20일선 이탈'
+    })[s.state] || '—';
+
+    var f = '';
+    f += row('현재가', '<b style="color:' + colorOf(s.changePct) + ';">' + won(price) + ' ' + pct(s.changePct) + '</b>');
+    f += row('상태', '<b>' + state + '</b>');
+    if (s.explodeDate) {
+      var dd = String(s.explodeDate);
+      f += row('첫 장대양봉', '<b style="color:#4ade80;">' + dd.slice(4, 6) + '/' + dd.slice(6, 8) + ' +' + nf(s.explodePct) + '%</b>' +
+        ' <span style="color:#94a3b8;">대금 ' + nf(s.explodeValueEok) + '억 · ' + (s.explodeDays === 0 ? '당일' : s.explodeDays + '일 전') + '</span>');
+    }
+    f += row('5일선', '<b style="color:#22c55e;">' + won(s.ma5) + '</b> <span style="color:#94a3b8;">현재가 ' + pct(s.distMa5) + '</span>');
+    f += row('10일선', '<b style="color:#38bdf8;">' + won(s.ma10) + '</b> <span style="color:#94a3b8;">현재가 ' + pct(s.distMa10) + '</span>');
+    f += row('20일선', '<b style="color:#a78bfa;">' + won(s.ma20) + '</b> <span style="color:#94a3b8;">현재가 ' + pct(s.distMa20) + '</span>');
+    if (p) f += row('매수 타점 (' + esc(p.entryLabel) + ')', '<b style="color:#facc15;">' + won(p.entry) + '</b> <span style="color:#94a3b8;">1차 눌림만</span>');
+    f += row('당일 거래대금', (num(s.valueEok) ? eok(s.valueEok) : '—'));
+    if (num(s.marketCapEok)) f += row('시가총액', eok(s.marketCapEok));
+    if (s.theme && s.theme.name) f += row('테마 동반', esc(s.theme.name) + ' <span style="color:#94a3b8;">+5% 이상 ' + nf(s.theme.up) + '종목↑</span>');
+    if (s.boxRangePct != null) f += row('직전 20일 박스', nf(s.boxRangePct) + '% ' + (s.firstBox ? '<b style="color:#4ade80;">(횡보 후 첫 분출)</b>' : ''));
+    f += row('산출 기준', esc(s.basisDate || '—') + ' <span style="color:#94a3b8;">확정 일봉</span>');
+    els.facts.innerHTML = sec('②', '핵심 지표 · 남석관 판정', rowcard(f), '5일선·10일선 실측');
+
+    var t = '';
+    if (p) {
+      t += row('매수 타점 (' + esc(p.entryLabel) + ')', '<b style="color:#facc15;">' + won(p.entry) + '</b> <span style="color:#94a3b8;">5일선 1차 눌림/N형만</span>');
+      t += row('손절 −3%', '<b style="color:#ef4444;">' + won(p.stop3) + '</b> <span style="color:#94a3b8;">타점 대비</span>');
+      t += row('손절 −5%', '<b style="color:#b91c1c;">' + won(p.stop5) + '</b> <span style="color:#94a3b8;">타점 대비</span>');
+      t += row('10일선 이탈', '<b style="color:#38bdf8;">' + won(p.ma10) + '</b> <span style="color:#94a3b8;">이탈 시 즉시 정리</span>');
+      t += row('익절', '<b style="color:#c4b5fd;">시초 갭상승 50%</b> <span style="color:#94a3b8;">이격 크면 전량</span>');
+      t += row('타임컷', '<b style="color:#fda4af;">3~4일</b> <span style="color:#94a3b8;">5일선 위 지지부진 시</span>');
+    }
+    var r = '<div class="sdm-t">' +
+      '① <b>추격 매수 금지</b> — 첫 장대양봉(+15%↑·300억↑) 뒤 <b style="color:#4ade80;">5일선에 처음 닿는 1차 눌림</b>만 진입합니다.<br>' +
+      '② 재료가 살아있고 2~3일 쉬며 <b style="color:#7dd3fc;">10일선·20일선을 지지</b>하면 N형 종가 매수, 5·10일선 위 양봉→음봉→양봉은 양음양입니다.<br>' +
+      '③ 오후장 매수 금지 — 직장인은 전날 밤 5일선 가격에 자동매수로 걸어 둡니다.<br>' +
+      '④ 다음날 <b style="color:#c4b5fd;">갭상승 시초가에 50% 익절</b>, 3~4일 지지부진하면 타임컷, <b style="color:#ef4444;">10일선 이탈 또는 −3~5%</b>면 손절입니다.' +
+      '</div>' +
+      '<div class="sdm-t" style="margin-top:6px;color:#64748b;font-size:9.8px;">※ 5·10·20일선과 장대양봉·패턴은 직전 확정 일봉으로 계산하며(장중에는 오늘 봉 제외), ' +
+      '현재가·등락률·거래대금만 20초 실시간입니다. 손절 −3%/−5%는 매수 타점 기준입니다. ' +
+      '재료의 지속성·유증·적자 같은 개별 악재는 이 화면이 판정하지 않으니 DART 레이더로 확인하세요.</div>';
+    els.rule.innerHTML = sec('④', '추가 상세 — 남석관 타점·손절 가격표', t + r, '부자회사원 × 남석관 원전');
+
+    var foot = els.foot;
+    foot.innerHTML = '<button type="button" class="sdm-btn pri" id="sdmFootClose">닫기</button>' +
+      '<button type="button" class="sdm-btn" id="sdmFootTab">🎯 남석관 탭에서 보기</button>';
+    var ft = foot.querySelector('#sdmFootTab');
+    if (ft) ft.addEventListener('click', function () {
+      try { if (window.NamseokTab && window.NamseokTab.selectStock) window.NamseokTab.selectStock(s.code); } catch (e) { /* */ }
+      close();
+    });
+  }
+
   function paintUcx(kind, s, code) {
     ucx = null;
     if (!els.ucx) return;
@@ -670,15 +827,16 @@
     if (!window.UCX || typeof window.UCX.mount !== 'function') { els.ucx.style.display = 'none'; return; }
     els.ucx.style.display = '';
     var embedded = normCandles(s && s.candles);
-    var levels = kind === 'rn' ? rnLevels(s) : (kind === 'env' ? envLevels(s) : jbLevels(s, embedded));
+    var levels = kind === 'rn' ? rnLevels(s) : (kind === 'env' ? envLevels(s) : (kind === 'nam' ? namLevels(s) : jbLevels(s, embedded)));
     var cfg = {
-      id: kind === 'rn' ? 'sdmrn' : (kind === 'env' ? 'sdmenv' : 'sdmjb'),
+      id: kind === 'rn' ? 'sdmrn' : (kind === 'env' ? 'sdmenv' : (kind === 'nam' ? 'sdmnam' : 'sdmjb')),
       title: '📊 실시간 캔들 & 추세선 차트',
       sub: kind === 'rn' ? '(RN존 타점선 · 21선 기준)'
-        : (kind === 'env' ? '(MA20 · 엔벨로프 하단 −20% · 1·2·3차)' : '(5/20/60선 · 엔벨로프 ±10%)'),
+        : (kind === 'env' ? '(MA20 · 엔벨로프 하단 −20% · 1·2·3차)'
+          : (kind === 'nam' ? '(5·10·20일선 · 5일선 1차 눌림 · 손절 −3/−5%)' : '(5/20/60선 · 엔벨로프 ±10%)')),
       height: 300,
       def: 120,
-      mas: kind === 'rn' ? [20] : (kind === 'env' ? [20] : [5, 20, 60]),   /* RN존·엔벨로프는 20선만 */
+      mas: kind === 'rn' ? [20] : (kind === 'env' ? [20] : (kind === 'nam' ? [5, 10, 20] : [5, 20, 60])),   /* RN존·엔벨로프는 20선만 */
       fibSide: 'left',      /* 피보 라벨은 왼쪽, 전략선 라벨은 오른쪽 여백 — 서로 겹치지 않는다 */
       hideHandles: true,
       levels: function () { return levels; },
@@ -703,6 +861,15 @@
     ucx = window.UCX.mount(els.ucx, cfg);
     ucxSeq += 1;
     var my = ucxSeq;
+    /* 🕯 남석관만 일봉/1분봉 전환 막대를 보여 준다 (다른 모달은 숨김) */
+    var nb = namBar();
+    if (nb) nb.style.display = (kind === 'nam' ? 'flex' : 'none');
+    if (kind === 'nam') {
+      namTf.tf = 'day'; namTf.code = code; namTf.daily = null; namTf.seq += 1;
+      namTfPaint('day');
+      var nNote = document.getElementById('sdmNamTfNote');
+      if (nNote) nNote.textContent = '일봉 · 5·10·20일선 + 타점·손절선';
+    }
     /* 실측 일봉 500봉(약 2년) — 실패하면 카드 내장 봉 그대로 */
     if (code) {
       window.UCX.fetchDaily(code, 500).then(function (arr) {
@@ -712,6 +879,12 @@
           ucx.setData(arr);
           if (kind === 'jb') ucx.setLevels(function () { return jbLevels(s, arr); });
           if (kind === 'env') { ucx.setLevels(function () { return envLevels(s); }); try { ucx.setPeriod(120); } catch (eP) { /* */ } }
+          if (kind === 'nam') {
+            namTf.daily = arr;
+            ucx.setLevels(function () { return namLevels(s); });
+            try { ucx.setPeriod(120); } catch (eP2) { /* */ }
+            if (namTf.tf === 'min') window.__sdmNamTf('min');
+          }
         } catch (eSd) { /* 폴백 유지 */ }
       });
     }
@@ -775,6 +948,12 @@
         (price !== null ? ' <span style="font-size:12px;font-weight:800;color:' + colorOf(s.changePct) + ';">' + won(price) + ' ' + pct(s.changePct) + '</span>' : '');
       els.sub.textContent = '📉 엔벨로프(20,20) 하단선 스윙 · 확대 차트 + 3분할 타점' + gapTxt +
         (s && s.basisDate ? ' · 20일선 기준 ' + s.basisDate : '');
+    } else if (kind === 'nam') {
+      els.title.innerHTML = '<span>' + esc(name) + '</span> <span style="font-size:11px;color:#94a3b8;font-weight:700;">' + esc(code) + '</span>' +
+        (price !== null ? ' <span style="font-size:12px;font-weight:800;color:' + colorOf(s.changePct) + ';">' + won(price) + ' ' + pct(s.changePct) + '</span>' : '') +
+        (s && s.state ? ' <span style="font-size:10px;color:#86efac;font-weight:800;">' + ({ ma5: '5일선 1차 눌림', n: 'N형', yyy: '양음양', wait: '눌림 대기', far: '눌림 미충족' })[s.state] + '</span>' : '');
+      els.sub.textContent = '🎯 남석관 · 5일선·N형 눌림 · 확대 차트 + 타점/손절' +
+        (s && s.explodeDate ? ' · 첫 장대양봉 ' + String(s.explodeDate).slice(4, 6) + '/' + String(s.explodeDate).slice(6, 8) : '');
     } else {
       els.title.innerHTML = '<span>' + esc(name) + '</span> <span style="font-size:11px;color:#94a3b8;font-weight:700;">' + esc(code) + '</span>' +
         (price !== null ? ' <span style="font-size:12px;font-weight:800;color:' + colorOf(s.changeRatio) + ';">' + won(price) + ' ' + pct(s.changeRatio) + '</span>' : '');
@@ -799,6 +978,9 @@
     } else if (kind === 'env') {
       renderEnv(s);
       renderNews(kind, code, s);
+    } else if (kind === 'nam') {
+      renderNam(s);
+      renderNews(kind, code, s);
     } else {
       renderJb(s);
       renderNews(kind, code, s);
@@ -810,7 +992,9 @@
         ? '상단·하단 RN / 중간 보조 / 1차+4% / 2차-20% / 목표선'
         : (kind === 'env'
           ? 'MA20 · 엔벨로프 하단(−20%) · 1·2·3차 매수선 · 손절 · +7% 익절 · 20일선'
-          : '5·20·60일선 + 엔벨로프(±10%) + 120일 전고점 · 손절·목표선');
+          : (kind === 'nam'
+            ? '5·10·20일선 · 5일선 1차 타점 · 손절 −3%/−5% · 10일선 이탈'
+            : '5·20·60일선 + 엔벨로프(±10%) + 120일 전고점 · 손절·목표선'));
     }
     var fc = els.foot.querySelector('#sdmFootClose');
     if (fc) fc.addEventListener('click', close);
@@ -861,6 +1045,7 @@
     try {
       if (kind === 'rn' && window.RnZone && window.RnZone.selectStockByCode) window.RnZone.selectStockByCode(code);
       if (kind === 'env' && window.EnvelopeTab && window.EnvelopeTab.selectStock) window.EnvelopeTab.selectStock(code);
+      if (kind === 'nam' && window.NamseokTab && window.NamseokTab.selectStock) window.NamseokTab.selectStock(code);
       if (kind === 'jb' && window.Jongbe && window.Jongbe.selectStock) {
         var idx = idxOfJb(code);
         if (idx >= 0) window.Jongbe.selectStock(idx);
@@ -874,11 +1059,11 @@
     var t = e.target;
     if (!t || !t.closest) return;
     if (t.closest('.sp-tools, .sp-pin, .sp-xcard, .sp-mini, button, a, input, select, textarea, label')) return;
-    var card = t.closest('#tabRnzone .stock-card[data-code], #tabJongbe .stock-card[data-code], #tabEnvelope .stock-card[data-code]');
+    var card = t.closest('#tabRnzone .stock-card[data-code], #tabJongbe .stock-card[data-code], #tabEnvelope .stock-card[data-code], #tabNamseok .stock-card[data-code]');
     if (!card) return;
     var code = card.getAttribute('data-code');
     if (!code) return;
-    var kind = card.closest('#tabEnvelope') ? 'env' : (card.closest('#tabRnzone') ? 'rn' : 'jb');
+    var kind = card.closest('#tabNamseok') ? 'nam' : (card.closest('#tabEnvelope') ? 'env' : (card.closest('#tabRnzone') ? 'rn' : 'jb'));
     e.preventDefault();
     e.stopPropagation();
     select(kind, code);

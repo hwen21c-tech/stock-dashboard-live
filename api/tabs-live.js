@@ -107,6 +107,7 @@ try {
 let KKANGTO_DATA = null;
 let JONGBE_DATA = null;
 let RNZONE_DATA = null;
+let NAMSEOK_DATA = null;
 try {
   KKANGTO_DATA = require('../public/data/kkangto-latest.json');
 } catch (e) {
@@ -121,6 +122,12 @@ try {
   RNZONE_DATA = require('../public/data/rnzone-latest.json');
 } catch (e) {
   RNZONE_DATA = null;
+}
+/* 🎯 남석관(5일선·N형) — scan_namseok.py 산출물. 기준일만 API 에 실어 신선도를 검사한다(2026-12-07). */
+try {
+  NAMSEOK_DATA = require('../public/data/namseok-latest.json');
+} catch (e) {
+  NAMSEOK_DATA = null;
 }
 
 /* 직전 거래일 장마감 기준 강세 Top 8 테마 스냅샷(scripts/save_last_dynamic_themes.py 가 정규장 마감 뒤 저장).
@@ -4860,10 +4867,20 @@ async function buildStrategyLive(map, phase, ctx) {
     zero: 'D+0(기준일 당일)',
     nth: (n) => `D+${n}`,
   });
+  /* 🎯 남석관 — 카드 판정은 탭(live-namseok.js)이 직접 하지만, 기준일·후보 수는 API 에 싣는다. */
+  const namseok = NAMSEOK_DATA ? {
+    basisDate: NAMSEOK_DATA.basisDate || null,
+    basisLabel: NAMSEOK_DATA.basisLabel || null,
+    dayNo: dayNoOf(NAMSEOK_DATA),
+    counts: NAMSEOK_DATA.counts || null,
+    total: Array.isArray(NAMSEOK_DATA.stocks) ? NAMSEOK_DATA.stocks.length : 0,
+    generatedAt: NAMSEOK_DATA.generatedAt || null,
+  } : null;
   /* 🗓️ 기준일 신선도 요약 — 화면이 '기준일 12/02 · 오늘(12/03) 반영 대기'를 바로 보여 준다 */
   const staleNames = [];
   [
     ['비중법사', bij], ['홍인기', hong], ['깡토', kkangto], ['종가배팅', jongbe], ['RN존', rnzone],
+    ['남석관', namseok],
   ].forEach(([nm, sec]) => {
     if (sec && sec.basisDate && basisExpect.ymd && sec.basisDate !== basisExpect.ymd) staleNames.push(nm);
   });
@@ -4920,6 +4937,7 @@ async function buildStrategyLive(map, phase, ctx) {
     kkangto,
     jongbe,
     rnzone,
+    namseok,
     basisCheck,
     intradayHong: intraday,
     errors,

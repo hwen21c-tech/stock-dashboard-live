@@ -2609,6 +2609,16 @@ def main():
     # 📈 깡토 추세추종 · 💰 수급주도주 — 같은 장마감 일봉으로 매일 새로 뽑는다
     kk = build_kkangto(uni, per, cache, days, themes)
     sup = build_supply(uni, per, cache, days)
+    # 🎯 남석관(5일선·N형) — 같은 확정 일봉으로 매일 갱신한다(2026-12-07).
+    #   실패해도 다른 탭 결과는 그대로 쓴다(데이터 파일만 못 만든다).
+    nam = None
+    try:
+        import scan_namseok
+        nam = scan_namseok.build(cache, basis, uni=uni, themes=themes)
+        scan_namseok.save(nam, dry=args.dry)
+        log(f"  남석관 후보 {nam['counts']['total']} (5일선 {nam['counts']['ma5']} · N형 {nam['counts']['n']} · 대기 {nam['counts']['wait']})")
+    except Exception as e:      # noqa: BLE001
+        log(f"  ! 남석관 스캔 실패: {e}")
 
     payload = {
         "generatedAt": hong["generatedAt"], "basisDate": basis, "days": days,
@@ -2622,6 +2632,8 @@ def main():
                    "patterns": [{"key": k, "label": v, "color": c} for k, v, c in JB_PATTERNS]},
         "kkangto": {"near": kk["kpi"]["near"], "breakout": kk["kpi"]["breakout"], "cards": len(kk["cards"])},
         "supply": {"count": (sup or {}).get("candidates", 0), "basisDate": (sup or {}).get("basisDate")},
+        "namseok": ({"count": nam["counts"]["total"], "ma5": nam["counts"]["ma5"], "n": nam["counts"]["n"],
+                     "basisDate": nam["basisDate"]} if nam else None),
         "krx": {"basisDate": basis, "stat": krx_stat, "errors": krx_errors[:3]},
     }
     wd = payload["nextLongLabel"].split("(")[-1].rstrip(")")

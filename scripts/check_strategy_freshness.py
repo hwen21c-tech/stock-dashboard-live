@@ -57,6 +57,7 @@ STRATEGY_FILES = (
     ("jongbe-latest", "🏆 종가베팅"),
     ("rnzone-latest", "🎯 RN존"),
     ("envelope-latest", "📉 엔벨로프"),
+    ("namseok-latest", "🎯 남석관"),
 )
 API_BASIS_KEYS = (("bij", "📊 비중법사"), ("hong", "🎯 홍인기"), ("kkangto", "📈 깡토"),
                   ("jongbe", "🏆 종가베팅"), ("rnzone", "🎯 RN존"))
@@ -64,6 +65,7 @@ API_BASIS_KEYS = (("bij", "📊 비중법사"), ("hong", "🎯 홍인기"), ("kk
 MIRROR_FIELDS = {
     "daily_levels.json": ("date", "🗓️ 지수 기준선"),
     "envelope-latest.json": ("basisDate", "📉 엔벨로프"),
+    "namseok-latest.json": ("basisDate", "🎯 남석관"),
     "infogram_slots_today.json": ("date", "📊 인포그램 슬롯"),
     "last-dynamic-themes.json": ("asOfDate", "🔥 전일 주도 테마"),
     "signal_scorecard.json": ("asOfTradingDay", "🏆 시그널 성적표"),

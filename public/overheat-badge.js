@@ -26,7 +26,7 @@
   if (!root || !root.document) return;
 
   var CFG = {
-    tabs: ['tabOverview', 'tabSupply', 'tabAftermarket', 'tabRnzone', 'tabManju', 'tabJongbe'],
+    tabs: ['tabOverview', 'tabSupply', 'tabAftermarket', 'tabRnzone', 'tabManju', 'tabJongbe', 'tabNamseok'],
     chg5: 30,
     chg20: 50,
     alertUrl: '/api/stock-live?mode=alerts',

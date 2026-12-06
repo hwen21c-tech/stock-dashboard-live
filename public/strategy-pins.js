@@ -29,6 +29,7 @@
     manju: { label: '만쥬', root: '#tabManju' },
     jongbe: { label: '종가베팅', root: '#tabJongbe' },
     rn: { label: 'RN존', root: '#tabRnzone' },
+    nam: { label: '남석관', root: '#tabNamseok' },
     env: { label: '엔벨로프', root: '#tabEnvelope' },
     sup: { label: '수급주도주', root: '#tabSupply' }
   };
@@ -325,6 +326,7 @@
     if (tab === 'sup') return Array.prototype.slice.call(root.querySelectorAll('.supply-stock-card[data-code]'));
     if (tab === 'rn') return Array.prototype.slice.call(root.querySelectorAll('#stockListGrid .stock-card'));
     if (tab === 'env') return Array.prototype.slice.call(root.querySelectorAll('#envListGrid .stock-card, #envWatchGrid .stock-card'));
+    if (tab === 'nam') return Array.prototype.slice.call(root.querySelectorAll('#namListGrid .stock-card'));
     if (tab === 'jongbe') return Array.prototype.slice.call(root.querySelectorAll('#stockListContainer .stock-card'));
     if (tab === 'manju') return manjuCards(root);
     return [];
@@ -384,6 +386,16 @@
           snap.price = found.price; snap.pct = found.pct;
           snap.value = found.valueText || '';
           snap.sup = { foreign: found.foreignEok, organ: found.organEok, basis: d.basisLabel || '' };
+        }
+      }
+      else if (tab === 'nam' && window.NamseokTab && window.NamseokTab.getStocks) {
+        var nm = (window.NamseokTab.getStocks() || []).filter(function (x) { return x && x.code === code; })[0];
+        if (nm) {
+          snap.price = nm.price; snap.pct = nm.changePct; snap.value = (nm.valueEok != null ? nm.valueEok + '억' : '');
+          var npl = window.NamseokTab.planOf ? window.NamseokTab.planOf(code) : null;
+          snap.nam = { ma5: nm.ma5, ma10: nm.ma10, entry: nm.entry, entryLabel: nm.entryLabel,
+                       stop3: nm.stop3, stop5: nm.stop5, state: nm.state };
+          if (npl) snap.nam.plan = { entry: npl.entry, stop3: npl.stop3, stop5: npl.stop5 };
         }
       }
     } catch (e) { /* 스냅샷은 없어도 핀은 유지된다 */ }
@@ -523,6 +535,12 @@
         '<span>이격 <b>' + (item.env.gap != null ? (item.env.gap > 0 ? '+' : '') + Number(item.env.gap).toFixed(2) + '%' : '—') + '</b></span>' +
         (item.env.plan ? ('<span>1차 <b>' + nf(item.env.plan.b1) + '</b></span>') : '') +
         '</div>') : '') +
+      (item.nam ? ('<div class="spx-row">' +
+        '<span>5일선 <b>' + nf(item.nam.ma5) + '</b></span>' +
+        '<span>10일선 <b>' + nf(item.nam.ma10) + '</b></span>' +
+        '<span>타점 <b>' + nf(item.nam.entry) + '</b></span>' +
+        '<span>손절 <b>' + nf(item.nam.stop3) + '</b>/<b>' + nf(item.nam.stop5) + '</b></span>' +
+        '</div>') : '') +
       (item.kk ? ('<div class="spx-row">' +
         '<span>전고점(타점) <b>' + nf(item.kk.basis) + '</b></span>' +
         '<span>−8% <b>' + nf(item.kk.stop) + '</b></span>' +
@@ -551,8 +569,8 @@
     if (!root) return;
     var grid = (tab === 'sup') ? root.querySelector('#supPinnedWrap')
       : (cards.length ? cards[0].parentNode
-        : root.querySelector(tab === 'env' ? '#envListGrid' : (tab === 'kk' ? '#kkNearGrid'
-          : (tab === 'manju' ? '#mjPinnedWrap' : '#stockListGrid, #stockListContainer, #hiStockGrid, #cards'))));
+        : root.querySelector(tab === 'nam' ? '#namListGrid' : (tab === 'env' ? '#envListGrid' : (tab === 'kk' ? '#kkNearGrid'
+          : (tab === 'manju' ? '#mjPinnedWrap' : '#stockListGrid, #stockListContainer, #hiStockGrid, #cards')))));
     if (!grid) return;
     var present = {};
     cards.forEach(function (el) {
@@ -851,6 +869,10 @@
   }
   function scanDate(tab) {
     try {
+      if (tab === 'nam' && window.NamseokTab && window.NamseokTab.state) {
+        var ns = window.NamseokTab.state();
+        if (ns && ns.basis) return ns.basis;
+      }
       if (tab === 'rn' && window.RnZone && window.RnZone.getStocks) {
         var a = window.RnZone.getStocks() || [];
         for (var i = 0; i < a.length; i += 1) {
@@ -897,7 +919,7 @@
   }
 
   /* 탭 키 → switchView() 의 화면 id */
-  var TAB_VIEW = { bij: 'bijoong', hong: 'honginki', manju: 'manju', jongbe: 'jongbe', rn: 'rnzone', env: 'envelope', kk: 'kkangto', sup: 'supply' };
+  var TAB_VIEW = { bij: 'bijoong', hong: 'honginki', manju: 'manju', jongbe: 'jongbe', rn: 'rnzone', env: 'envelope', nam: 'namseok', kk: 'kkangto', sup: 'supply' };
 
   function rootOfTab(tab) {
     var cfg = TABS[tab];
@@ -966,6 +988,13 @@
     if (tab === 'env' && window.EnvelopeTab && window.EnvelopeTab.selectStock) {
       try { window.EnvelopeTab.selectStock(code); } catch (e) { /* */ }
       setTimeout(function () { scrollToChart(rootOfTab('env')); }, 120);
+      return true;
+    }
+
+    /* 🎯 남석관 — 목록 밖 종목도 남석관 탭 차트에 올린다 (2026-12-07) */
+    if (tab === 'nam' && window.NamseokTab && window.NamseokTab.selectStock) {
+      try { window.NamseokTab.selectStock(code); } catch (e) { /* */ }
+      setTimeout(function () { scrollToChart(rootOfTab('nam')); }, 120);
       return true;
     }
 
@@ -1099,7 +1128,7 @@
       var v = activeView();
       if (!v || v === lastView) return;
       lastView = v;
-      if (v === 'bijoong' || v === 'honginki' || v === 'kkangto' || v === 'jongbe' || v === 'manju' || v === 'rnzone') {
+      if (v === 'bijoong' || v === 'honginki' || v === 'kkangto' || v === 'jongbe' || v === 'manju' || v === 'rnzone' || v === 'envelope' || v === 'namseok') {
         setTimeout(function () { refreshVisibleCharts(true); paintManjuCharts(); }, 700);
       }
     }, 700);
