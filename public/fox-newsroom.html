@@ -760,11 +760,11 @@ td.down,.v.down{color:var(--info)}
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
 </div>
 
-<script src="./fox-newsroom.js?v=1206hot3"></script>
+<script src="./fox-newsroom.js?v=1207money1"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./fox-newsroom-sw.js').catch(function () {});
+    navigator.serviceWorker.register('./fox-newsroom-sw.js', { scope: './fox-newsroom' }).catch(function () {});
   });
 }
 </script>

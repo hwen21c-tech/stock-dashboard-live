@@ -24,14 +24,15 @@
     { k: 'travel', label: '여행', icon: '🧳' }, { k: 'living', label: '생활', icon: '🏠' },
     { k: 'revu', label: '체험단', icon: '🎁' }, { k: 'deals', label: '특가', icon: '🏷️' },
     { k: 'shopping', label: '쇼핑 커넥트', icon: '🛍️' },
+    { k: 'moneykw', label: '검색유입 키워드', icon: '💎' },
     { k: 'stock', label: '증시', icon: '📊' }
   ];
   /* ⏰ '다음 순번' 은 지금 시각 기준으로 계산한다.
      정적 자료(data/newsroom_latest.json)의 nextAt 은 마지막 실행 시점 값이라 그대로 쓰면
      과거 시각(예: 12:00)이 화면에 박힌다. 순서는 ① 루틴 시간표의 조사 칸 → ② 1시간 순번
      파이프라인(GitHub Actions · 매시 05분) ③ 자료가 오래됐으면 '실시간 대기'로 알린다. */
-  var NR_SHORT = { economy: '경제', policy: '정책', stockbooks: '주식도서', books: '도서', travel: '여행', living: '생활', hotissue: '핫이슈' };
-  var NR_RESEARCH_CATS = { economy: 1, policy: 1, stockbooks: 1, books: 1, travel: 1, living: 1 };
+  var NR_SHORT = { economy: '경제', policy: '정책', stockbooks: '주식도서', books: '도서', travel: '여행', living: '생활', hotissue: '핫이슈', moneykw: '검색키워드' };
+  var NR_RESEARCH_CATS = { economy: 1, policy: 1, stockbooks: 1, books: 1, travel: 1, living: 1, moneykw: 1 };
   function slotMin(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? (+m[1]) * 60 + (+m[2]) : -1; }
   function nextResearchSlot() {
     var now = new Date(), cur = now.getHours() * 60 + now.getMinutes();
@@ -1710,6 +1711,97 @@
     });
   }
 
+  /* ══════════════════════ 💎 검색유입 돈되는 키워드 — 수익 분야 칩 ══════════════════════
+     워커가 돈되는 분야 시드 + 구글 트렌드 급상승 시드에 정보성 수식어를 붙여 후보를 만들고,
+     후보마다 네이버 블로그·뉴스를 실제로 질의해 잰 값(전체 결과 수·최근 7일 새 글·뉴스 건수)으로 점수를 낸다. */
+  var MONEY_FIELDS = [
+    { k: 'all', label: '전체', icon: '💎' },
+    { k: 'finance', label: '금융·재테크', icon: '🏦' },
+    { k: 'tax', label: '세금·환급', icon: '🧾' },
+    { k: 'policy', label: '정책·지원금', icon: '🏛️' },
+    { k: 'living', label: '생활비·요금', icon: '🏠' },
+    { k: 'appliance', label: '가전·비교', icon: '🔌' },
+    { k: 'camping', label: '캠핑·여행', icon: '🏕️' },
+    { k: 'kids', label: '육아·아이', icon: '🧸' }
+  ];
+  function moneyFieldOf(k) {
+    for (var i = 0; i < MONEY_FIELDS.length; i++) if (MONEY_FIELDS[i].k === k) return MONEY_FIELDS[i];
+    return MONEY_FIELDS[0];
+  }
+  function moneySearch(field) {
+    var u = NR_API + '/?cat=moneykw&field=' + encodeURIComponent(field || 'all');
+    return fetchJson(u, 45000).then(function (j) {
+      if (!j || !(j.items || []).length) throw new Error(((j && j.notes) || [])[0] || '검색유입 키워드를 받지 못했습니다(빈 응답)');
+      return j;
+    });
+  }
+  /* 상단 요약 — 잰 값과 기준만 적는다(지어낸 검색량·경쟁률 금지) */
+  function moneyBriefMd(j, lab) {
+    var b = j.brief || {}, it = j.items || [];
+    var t = '**' + lab + '** — 후보 ' + it.length + '개를 4기준으로 추렸습니다.\n\n';
+    t += '- 기준: ① **정보성 검색 수요**(방법·조건·뜻·비교·신청·가격·후기·일정) ② **경쟁 틈새**(구체적 롱테일) ③ **수익 연결**(금융·세금·정책 / 생활·가전·캠핑·육아) ④ **팩트·비교 기반**(공식 조건·스펙·비교표)\n';
+    t += '- 잰 방법: 후보마다 네이버 블로그(최신 100건, 날짜순)·뉴스에 실제로 질의해 **전체 결과 수 · 최근 7일 새 글 수 · 뉴스 건수**를 쟀습니다.' + (j.generatedAtKst ? ' (' + j.generatedAtKst + ' 측정)' : '') + '\n';
+    if ((b.trendSeeds || []).length) t += '- 📈 급상승 시드(' + (b.trendVia || '구글 트렌드') + '): ' + b.trendSeeds.join(' · ') + '\n';
+    t += '- 검색량·경쟁률 같은 추정치는 쓰지 않았습니다 — 잰 값 그대로입니다.\n';
+    it.slice(0, 3).forEach(function (x, i) {
+      t += '\n**' + (i + 1) + '위 「' + x.keyword + '」 ' + x.score + '점 · 경쟁 ' + x.competition + '**\n' + x.why + '\n';
+    });
+    t += '\n👉 아래에서 **3~5개를 체크**하고 [🔬 선택한 항목으로 심층분석]을 누르면 그 키워드로 기사·블로그를 다시 모읍니다. 공식 조건·가격은 반드시 원문에서 다시 확인하세요.';
+    return t;
+  }
+
+  function runMoney() {
+    var field = sel('research', 'moneyField', 'all'), fl = moneyFieldOf(field);
+    state.runBusy = true; state.runMsg = '💎 ' + fl.label + ' 검색유입 키워드 재는 중…'; render();
+    moneySearch(field).then(function (j) {
+      var items = j.items || [];
+      state.runBusy = false; state.runMsg = '';
+      state.lastRun.research = { cat: 'moneykw', field: field };
+      state.picks = {}; state.pickItems = []; state.pickCard = '';
+      state.pickCat = 'moneykw';
+      state.pickKw = ((items[0] || {}).keyword) || '';
+      state.pickLabel = '💎 검색유입 돈되는 키워드 · ' + (fl.label || '');
+      lsJsonSet(LS.picks, state.picks);
+      var ph = pubSeen();
+      var rows = items.map(function (x) {
+        return {
+          title: x.keyword, url: x.url, pickUrl: x.url, kind: 'money',
+          meta: (x.meta || []).concat(ph.urls[x.url] ? ['7일 내 다룸'] : []),
+          dup: !!ph.urls[x.url],
+          action: approveBtn({ url: x.url, title: x.keyword }, x.keyword)
+        };
+      });
+      var srcs = [];
+      items.forEach(function (x) {
+        (x.newsSamples || []).slice(0, 1).forEach(function (n) {
+          srcs.push({ title: n.title, publisher: n.publisher || '', publishedDate: n.publishedDate || '', url: n.url });
+        });
+        (x.samples || []).slice(0, 1).forEach(function (b2) {
+          srcs.push({ title: b2.title, publisher: '네이버 블로그' + (b2.blogger ? ' · ' + b2.blogger : ''), publishedDate: b2.publishedDate || '', url: b2.url });
+        });
+      });
+      var rc = mkCard({
+        dept: 'research', topicLabel: '💎 검색유입 돈되는 키워드 · ' + (fl.label || ''), keyword: state.pickKw, cat: 'moneykw',
+        title: '💎 검색유입 돈되는 키워드 — 후보 ' + items.length + '개',
+        subtitle: '실측 ' + (j.generatedAtKst || '') + ' · 네이버 블로그·뉴스' + ((j.brief || {}).trendVia ? ' + ' + j.brief.trendVia : ''),
+        body: moneyBriefMd(j, '💎 검색유입 돈되는 키워드 · ' + (fl.label || '')),
+        badge: '실측', badgeTone: 'ok', pickbar: true, items: rows, sources: srcs.slice(0, 10)
+      });
+      state.pickItems = (rc.items || []).map(function (it) { return { title: it.title, url: it.url, kind: it.kind, meta: it.meta }; });
+      if ((j.errors || []).length) toast('참고: ' + j.errors[0], 5000);
+    }).catch(function (e) {
+      state.runBusy = false; state.runMsg = ''; state.lastRun.research = { cat: 'moneykw', field: field };
+      failAdd(e);
+      mkCard({
+        dept: 'research', cat: 'moneykw', topicLabel: '💎 검색유입 돈되는 키워드 · ' + fl.label,
+        title: '💎 검색유입 돈되는 키워드 — 수집 실패(0건)', subtitle: '실측 실패 · 후보를 지어내지 않았습니다', badge: '실패', badgeTone: 'bad',
+        body: '**검색유입 키워드 후보를 모으지 못했습니다 — 결과 0건으로 두었습니다.**\n\n- 원인: ' + shortErr(e) + '\n- 잠시 뒤 [▶ 실행]을 다시 눌러 주세요. 계속되면 검색 워커(fox-newsroom-search) 상태를 확인해야 합니다.',
+        items: []
+      });
+      toast('검색유입 키워드 수집에 실패했습니다 — 카드에 원인을 적었습니다.', 4000);
+    });
+  }
+
   /* 상단 요약 — 실제 수집된 제목·겹침 횟수만으로 만든다(지어낸 해설 금지) */
   function hotBriefMd(j, lab) {
     var b = j.brief || {}, tp = b.topics || [], win = b.windowDays || 3;
@@ -1842,33 +1934,41 @@
   function viewResearch() {
     var d = state.data || {}, r = d.research || {};
     var topics = (r.topics || []).map(function (t) { return { k: 't:' + t.key, label: t.label, icon: t.icon, sub: t.counts.news + '+' + t.counts.blogs }; });
-    /* 🔥 실시간 핫이슈는 맨 앞 — 오늘 바로 쓸 수 있는 칸 */
-    var cats = [{ k: 'hotissue', label: '실시간 핫이슈', icon: '🔥' }]
+    /* 🔥 실시간 핫이슈 · 💎 검색유입 돈되는 키워드는 맨 앞 — 오늘 바로 쓸 수 있는 칸 */
+    var cats = [{ k: 'hotissue', label: '실시간 핫이슈', icon: '🔥' }, { k: 'moneykw', label: '검색유입 돈되는 키워드', icon: '💎' }]
       .concat(topics, REQ.filter(function (x) { return x.k === 'shop' || x.k === 'deals'; }));
     var cur = sel('research', 'cat', 't:economy');
     if (cur === 'revu' || cur === 'review') { cur = 't:economy'; setSel('research', 'cat', cur); }
     var cond = [{ k: '1', label: '오늘' }, { k: '3', label: '3일' }, { k: '7', label: '7일' }];
     var isReq = cur.indexOf('t:') !== 0;
     var isHot = cur === 'hotissue';
+    var isMoney = cur === 'moneykw';
     var hotF = hotFieldOf(sel('research', 'field', 'all')) || HOT_FIELDS[0];
+    var moneyF = moneyFieldOf(sel('research', 'moneyField', 'all'));
     var extra = '';
     if (isHot) extra = chipRow('분야 (세부 필터)', HOT_FIELDS, hotF.k, 'sel', ' data-dept="research" data-key="field"') + kwRow('research');
+    if (isMoney) extra = chipRow('수익 분야', MONEY_FIELDS, moneyF.k, 'sel', ' data-dept="research" data-key="moneyField"');
     if (cur === 'shop') extra = '<div class="irow"><span class="lab">키워드 (선택)</span><input type="text" id="shopQ" placeholder="예) 가습기, 캠핑 의자" value="' + esc(state.shopQ) + '" /></div>';
     if (cur === 'deals') extra = '<div class="irow"><span class="lab">키워드 (선택)</span><input type="text" id="shopQ" placeholder="예) 동탄, 키즈, 호텔" value="' + esc(state.shopQ) + '" /></div>';
     var panel = '<section class="panel instr">' +
       '<div class="instr-head"><b>🔎 트렌드 조사팀</b><span class="hint">' +
       (isHot
         ? '🔥 실시간 핫이슈 — 네이버 뉴스·블로그 실측에서 오늘 가장 겹치는 화제 Top 10 (기본: 분야 전체)'
-        : '기사 · 블로그 · 일반 웹문서 — 결과 10개에서 3~5개를 직접 골라 심층 분석으로') +
+        : (isMoney
+          ? '💎 검색유입 돈되는 키워드 — 정보성 수요 · 경쟁 틈새 · 수익 연결 · 팩트/비교 4기준으로 오늘의 롱테일 후보'
+          : '기사 · 블로그 · 일반 웹문서 — 결과 10개에서 3~5개를 직접 골라 심층 분석으로')) +
       '</span></div>' +
       chipRow('카테고리', cats, cur, 'sel', ' data-dept="research" data-key="cat"') +
       (isReq ? extra
-        : kwRow('research') +
-          chipRow('수집 대상', MODES, modeOf('research'), 'sel', ' data-dept="research" data-key="mode"') +
-          chipRow('기간', cond, sel('research', 'days', '3'), 'sel', ' data-dept="research" data-key="days"')) +
+        : (isMoney ? extra
+          : kwRow('research') +
+            chipRow('수집 대상', MODES, modeOf('research'), 'sel', ' data-dept="research" data-key="mode"') +
+            chipRow('기간', cond, sel('research', 'days', '3'), 'sel', ' data-dept="research" data-key="days"'))) +
       runFoot('research', isHot
         ? (hotF.icon + ' ' + hotF.label + ' · 8개 분야 + 구글 트렌드 급상승 검색어를 한 번에 훑어 겹치는 화제부터')
-        : ('이번 순번: ' + ((r.rotation || {}).label || '') + ' · ' + nextResearchText())) +
+        : (isMoney
+          ? (moneyF.icon + ' ' + moneyF.label + ' · 돈되는 시드 + 급상승 검색어에 조건·신청·가격·비교를 붙여 네이버 블로그·뉴스로 실측')
+          : ('이번 순번: ' + ((r.rotation || {}).label || '') + ' · ' + nextResearchText()))) +
       '</section>';
     return panel + cardsHtml('research') + keyHint();
   }
@@ -1950,6 +2050,7 @@
   function runResearch(cat, days) {
     var d = state.data || {}, r = d.research || {};
     if (cat === 'hotissue') return runHot();
+    if (cat === 'moneykw') return runMoney();
     if (cat.indexOf('t:') === 0) return runResearchTopic(cat.slice(2), days);
     if (cat === 'revu') return runRevu();
     if (cat === 'review') return runReviewDraft();
@@ -5519,6 +5620,12 @@
     if (s.cat === 'stock') { state.tab = 'economy'; state.finOpen = 'brief'; lsSet(LS.tab, 'economy'); render(); toast('⏰ 루틴 — 금융분석팀 실시간 브리핑을 엽니다.'); finLoad(true); return; }
     if (s.cat === 'revu') { state.tab = 'sales'; state.salesTab = 'campaign'; lsSet(LS.tab, 'sales'); render(); toast('⏰ 루틴 — 영업부 체험단을 엽니다.'); return; }
     if (s.cat === 'deals') { setSel('research', 'cat', 'deals'); state.tab = 'research'; lsSet(LS.tab, 'research'); render(); setTimeout(function () { runResearch('deals', '3'); }, 300); return; }
+    if (s.cat === 'moneykw') {
+      setSel('research', 'cat', 'moneykw');
+      state.tab = 'research'; lsSet(LS.tab, 'research'); render(); window.scrollTo({ top: 0 });
+      toast('⏰ 루틴 — 💎 검색유입 돈되는 키워드를 모읍니다.');
+      setTimeout(function () { runMoney(); }, 320); return;
+    }
     setSel('research', 'cat', 't:' + s.cat);
     setKw('research', '');
     state.tab = 'research'; lsSet(LS.tab, 'research'); render(); window.scrollTo({ top: 0 });

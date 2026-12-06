@@ -1,5 +1,439 @@
 {
  "v": 1,
- "generatedAt": "",
- "items": []
+ "generatedAt": "2026-12-06T17:00:15+09:00",
+ "items": [
+  {
+   "dept": "content",
+   "title": "⏰ [15:00] 코스피 5000선 회복과 공매도 잔고 22조 돌파, 우리가 살펴야 할 투자 시선",
+   "subtitle": "루틴 · 📈 주식 도서 · gemini · 검수 ⚠️ 확인 필요",
+   "body": "안녕하세요, 폭스 뉴스룸의 폭스기자입니다. 2026년 12월 6일 뉴시스 및 관련 실측 보도에 따르면, 최근 코스피 5000선 회복에도 불구하고 공매도 잔고는 1조 6,000억 원이 불어난 22조 원을 돌파했습니다 [S1]. 지수가 오르는 와중에도 하락장에 베팅하는 움직임이 늘어난 것인데요 [S2]. 이번 글에서는 시장의 흐름과 인간적인 신뢰를 바라보는 투자 시선에 대해 차근차근 살펴보겠습니다.\n\n### 코스피가 올랐는데 왜 하락장 베팅이 늘어날까요?\n2026년 12월 5일 연합뉴스 보도에 따르면, 최근 증시 상승세 속에서도 하락을 예상하는 공매도 잔고가 꾸준히 증가했습니다 [S2]. 공매도 잔고란 향후 주가가 떨어질 것으로 보고 빌려서 판 주식을 아직 갚지 않은 물량입니다. 지수가 5000선을 회복했음에도 [S1] 왜 이런 현상이 나타날까요? 그 이유는 시장 일각에서 단기 과열을 경계하며 리스크를 관리하려는 투자자들이 늘었기 때문입니다.\n\n### 복잡한 기법보다 중요한 '내가 아는 기업'의 가치란?\n네이버 블로그(2026년 12월 6일 작성) 등의 자료와 칼럼에서는 피터 린치의 말을 인용해 복잡한 기법을 그대로 따라 하기보다 내가 이해할 수 있는 기업에 투자하라는 메시지를 전합니다 [S6]. 또한 장애인인식개선신문(2026년 12월 5일)의 칼럼은 숫자를 넘어 인간과 신뢰, 포용적 가치를 보는 펀드매니저의 시선과 버핏의 실전 투자 기법을 조명했습니다 [S3]. 이는 단순히 차트와 숫자에만 매몰되지 말고, 기업의 본질과 신뢰를 살펴보라는 권고로 해석해 볼 수 있습니다.\n\n### 초보 투자자가 지금 기억해야 할 점은 무엇일까요?\n| 구분 | 주요 내용 | 참고 자료 |\n| :--- | :--- | :--- |\n| 코스피 현황 | 5000선 회복 | 뉴시스 (2026-12-06) [S1] |\n| 공매도 잔고 | 1.6조 원 증가해 22조 원 돌파 | 뉴시스 (2026-12-06) [S1], 연합뉴스 (2026-12-05) [S2] |\n| 투자 시선 | 숫자를 넘어 인간·신뢰·포용적 가치 조명 | 장애인인식개선신문 (2026-12-05) [S3] |\n\n지수가 오르더라도 [S1] 하락장 베팅이 함께 늘어나는 시기에는 [S2] 무조건적인 추격 매수보다는 신중하게 시장을 관조하는 자세가 도움이 됩니다. 복잡한 투자 기법에 휘둘리기보다 내가 잘 아는 기업의 가치를 차분히 공부하며 현명한 선택을 해보시는 건 어떨까요?",
+   "badge": "gemini",
+   "badgeTone": "info",
+   "verify": {
+    "status": "warn",
+    "badge": "⚠️ 확인 필요",
+    "checks": [
+     {
+      "id": "L01",
+      "label": "원문 출처 표기",
+      "ok": true,
+      "detail": "본문 출처 표기 4종 (3종 이상 필요)"
+     },
+     {
+      "id": "L02",
+      "label": "날짜 명시",
+      "ok": true,
+      "detail": "본문에 기준일 표기"
+     },
+     {
+      "id": "L03",
+      "label": "수치 원문 대조",
+      "ok": true,
+      "detail": "자료에 없는 수치 6,000 등 1건"
+     },
+     {
+      "id": "L04",
+      "label": "단정·권유 금지",
+      "ok": false,
+      "detail": "금지 표현: 무조건"
+     },
+     {
+      "id": "L05",
+      "label": "분량·형태",
+      "ok": true,
+      "detail": "블로그 1196자 · 쇼츠 6컷 · 기획안 게임 3개"
+     },
+     {
+      "id": "L06",
+      "label": "7일 중복 금지",
+      "ok": true,
+      "detail": "7일 안 중복 0건 제외"
+     },
+     {
+      "id": "L07",
+      "label": "초보자 눈높이(소제목·이유)",
+      "ok": true,
+      "detail": "소제목 3개 (3개 이상 필요)"
+     }
+    ],
+    "failed": [
+     "L04"
+    ],
+    "at": "2026-12-06T16:58:46+09:00",
+    "summary": "6/7 통과 · 확인: L04"
+   },
+   "sources": [
+    {
+     "id": "S1",
+     "title": "코스피 5000선 회복에도…공매도 잔고 1.6조 불어 '22조' 돌파",
+     "publisher": "뉴시스",
+     "publishedDate": "2026-12-06",
+     "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9yVVE4ZnU5elY4Ml96aFJhSjZSaXhuOGx0Zk9mSHpUREZfOVpQY09lMXNaWkc1YTVtUFFycWdNcmlfZkoyd0R4OENuRjJ6eXJfNHVnbTFQeXczcldWcTdFdNIBeEFVX3lxTFBPQnJWWkVSQzNwbkdXQlE2Uk9scGlZWWlHNHhLR0JrRnNqd3lyM05ZNE84bEFEV0FDZVlsaURXeUFhUHRTUC05LV9xYTR5TnBZY1NITUtiNXhkaXdQcl92RWVJd0lYSjl2N3dlTm1MaGg1eHNWWnpCdg?oc=5"
+    },
+    {
+     "id": "S2",
+     "title": "최근 코스피 상승에도 하락장 베팅 늘어…공매도 잔고 증가",
+     "publisher": "연합뉴스",
+     "publishedDate": "2026-12-05",
+     "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9jbXhkamRhQ3JZZkhlNkNDWW9IdHllWkF5dy0xVkxzTVAzUU1PLW84TS1xeEVJalB3VDhoMFZQX2lWR1hRcXo2d0xiQ0Z2LUNxUVp0dHpXX0JtajJfQndwVtIBYEFVX3lxTE9jbXhkamRhQ3JZZkhlNkNDWW9IdHllWkF5dy0xVkxzTVAzUU1PLW84TS1xeEVJalB3VDhoMFZQX2lWR1hRcXo2d0xiQ0Z2LUNxUVp0dHpXX0JtajJfQndwVg?oc=5"
+    },
+    {
+     "id": "S3",
+     "title": "[칼럼]숫자를 넘어 인간과 신뢰를 본 펀드매니저의 시선, 버핏의 실전 투자 기법과 포용적 가치 [2부]:장애인인식개선신문",
+     "publisher": "장애인인식개선신문",
+     "publishedDate": "2026-12-05",
+     "url": "https://news.google.com/rss/articles/CBMiQ0FVX3lxTE9xeEgtdzEwUDIybFpSaUU4Q2RJaUVYMjM0bVE0aXlIQ0ZnRHhnM0duZTRqMm5kczZJSEpqSVZubkZHMGfSAV9BVV95cUxPM1ZxVV82MUJxMDN1YkprYzBCVGdfdlVDenBVdEJFN1o5NVJZNnNGdmhSRXZPeHo3TFNHMTdBUl93aGd3NE40Ykdlek5iVkxlUnA2UHV6TWx5dGN5aW9jYw?oc=5"
+    },
+    {
+     "id": "S4",
+     "title": "증시 시황 특강",
+     "publisher": "네이버 프리미엄콘텐츠",
+     "publishedDate": "2026-12-04",
+     "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPV3c5UXJVYUdQQUpqZEEybUlNVzVyUXRTWWxaRGZmMnZUa0t5a2F3TnBZWTFhQV82Q1BILXJsdWNNZkwtZ0tqSGU2RFZhZy1kQzlwY2RhU3NYSlMtWHVzZHhqb0dGRm1DV0RjZWFWelNubmZoMnNBbzVIX0JaX3VVb0pqOUZfUQ?oc=5"
+    },
+    {
+     "id": "S5",
+     "title": "[💸이 기업은 어떻게 돈을 버는가?] 삼성E&A, 3조 6천억 원 화공플랜트 계약으로 살펴보는 EPC 기업의 수익 구조",
+     "publisher": "네이버 프리미엄콘텐츠",
+     "publishedDate": "2026-12-04",
+     "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNTzVrYUZyVzMwMFQyUW85SG5ISnd6YTRnUmtJVWN4TjUwUzliWG1vd1hiWjJfUFZLQUFsUXdKU1hvc3J0ZUtEZ0o5MFpvdm52RTZ5SEs0TzlXUzcwQWR4YkplS2ZZSTcwMlZkaDlsZXljMjRJMFBla09meUdLd3JZNmxaZVFXVmZ5bUZkag?oc=5"
+    },
+    {
+     "id": "S6",
+     "title": "\"29.2% 수익률\" 피터 린치가 말한 뜻밖의 투자 비밀",
+     "publisher": "네이버 블로그",
+     "publishedDate": "2026-12-06",
+     "url": "https://blog.naver.com/byeongsoo_nam/224505964179"
+    },
+    {
+     "id": "S7",
+     "title": "[제목] 600만 원으로 1,300억 원을 만든 트레이더의 비밀과 치명적 실수 2가지 (체슬리TV 별주부....",
+     "publisher": "네이버 블로그",
+     "publishedDate": "2026-12-06",
+     "url": "https://blog.naver.com/quantum1/224506149025"
+    },
+    {
+     "id": "S8",
+     "title": "반대급부",
+     "publisher": "네이버 블로그",
+     "publishedDate": "2026-12-06",
+     "url": "https://blog.naver.com/bell3507/224506143594"
+    },
+    {
+     "id": "S9",
+     "title": "덕성, 3만2천원의 기억…테마보다 106억 해외 투자를 봐야 하는 이유",
+     "publisher": "네이버 블로그",
+     "publishedDate": "2026-12-06",
+     "url": "https://blog.naver.com/feeling9501/224505702261"
+    },
+    {
+     "id": "S10",
+     "title": "인공지능이 인간 투자자를 이길 수 있을까? 실제 주식투자·모의투자 실험 5가지 팩트체크",
+     "publisher": "네이버 블로그",
+     "publishedDate": "2026-12-06",
+     "url": "https://blog.naver.com/hohee_ai_investment/224506134681"
+    }
+   ],
+   "score": null,
+   "stage": "media",
+   "jobSent": false,
+   "raw": {
+    "title": "코스피 5000선 회복과 공매도 잔고 22조 돌파, 우리가 살펴야 할 투자 시선",
+    "body": "안녕하세요, 폭스 뉴스룸의 폭스기자입니다. 2026년 12월 6일 뉴시스 및 관련 실측 보도에 따르면, 최근 코스피 5000선 회복에도 불구하고 공매도 잔고는 1조 6,000억 원이 불어난 22조 원을 돌파했습니다 [S1]. 지수가 오르는 와중에도 하락장에 베팅하는 움직임이 늘어난 것인데요 [S2]. 이번 글에서는 시장의 흐름과 인간적인 신뢰를 바라보는 투자 시선에 대해 차근차근 살펴보겠습니다.\n\n### 코스피가 올랐는데 왜 하락장 베팅이 늘어날까요?\n2026년 12월 5일 연합뉴스 보도에 따르면, 최근 증시 상승세 속에서도 하락을 예상하는 공매도 잔고가 꾸준히 증가했습니다 [S2]. 공매도 잔고란 향후 주가가 떨어질 것으로 보고 빌려서 판 주식을 아직 갚지 않은 물량입니다. 지수가 5000선을 회복했음에도 [S1] 왜 이런 현상이 나타날까요? 그 이유는 시장 일각에서 단기 과열을 경계하며 리스크를 관리하려는 투자자들이 늘었기 때문입니다.\n\n### 복잡한 기법보다 중요한 '내가 아는 기업'의 가치란?\n네이버 블로그(2026년 12월 6일 작성) 등의 자료와 칼럼에서는 피터 린치의 말을 인용해 복잡한 기법을 그대로 따라 하기보다 내가 이해할 수 있는 기업에 투자하라는 메시지를 전합니다 [S6]. 또한 장애인인식개선신문(2026년 12월 5일)의 칼럼은 숫자를 넘어 인간과 신뢰, 포용적 가치를 보는 펀드매니저의 시선과 버핏의 실전 투자 기법을 조명했습니다 [S3]. 이는 단순히 차트와 숫자에만 매몰되지 말고, 기업의 본질과 신뢰를 살펴보라는 권고로 해석해 볼 수 있습니다.\n\n### 초보 투자자가 지금 기억해야 할 점은 무엇일까요?\n| 구분 | 주요 내용 | 참고 자료 |\n| :--- | :--- | :--- |\n| 코스피 현황 | 5000선 회복 | 뉴시스 (2026-12-06) [S1] |\n| 공매도 잔고 | 1.6조 원 증가해 22조 원 돌파 | 뉴시스 (2026-12-06) [S1], 연합뉴스 (2026-12-05) [S2] |\n| 투자 시선 | 숫자를 넘어 인간·신뢰·포용적 가치 조명 | 장애인인식개선신문 (2026-12-05) [S3] |\n\n지수가 오르더라도 [S1] 하락장 베팅이 함께 늘어나는 시기에는 [S2] 무조건적인 추격 매수보다는 신중하게 시장을 관조하는 자세가 도움이 됩니다. 복잡한 투자 기법에 휘둘리기보다 내가 잘 아는 기업의 가치를 차분히 공부하며 현명한 선택을 해보시는 건 어떨까요?",
+    "keyword": "📈 주식 도서"
+   },
+   "tplKey": "book",
+   "routine": {
+    "t": "15:00",
+    "cat": "stockbooks",
+    "note": "강창권 주식책"
+   },
+   "id": "rt-20261206-1658-stockbooks",
+   "at": "2026-12-06T16:58:50+09:00"
+  },
+  {
+   "dept": "content",
+   "title": "⏰ [16:00] [폭스 뉴스룸] 2026년 12월 6일 기준, 미국 연준 금리 결정 임박과 글로벌 긴축 분위기 속 한국 경제 영향 살펴보기",
+   "subtitle": "루틴 · 💰 경제 · gemini · 검수 ✅ 검수 통과",
+   "body": "안녕하세요, 폭스 뉴스룸의 콘텐츠부 기자 '폭스기자'입니다. 2026년 12월 6일 보도된 실측 자료를 바탕으로, 최근 세계 경제의 핵심 화두인 미국 연방준비제도(Fed)의 금리 결정 임박 소식과 그에 따른 국내외 경제적 영향을 알기 쉽게 정리해 드리겠습니다.\n\n### 1. 미국 연준의 금리 인상 유력, 왜 주목해야 할까요?\n2026년 12월 6일 한겨레 보도에 따르면, 미국 연준의 올해 마지막 정례회의를 앞두고 금리 인상이 유력시되고 있습니다 [S2]. 금리가 오르면 시중에 돈이 마르고 대출 이자 부담이 커질 수 있습니다. 왜냐하면 중앙은행이 기준금리를 올리면 시중 은행들도 예·적금 및 대출 금리를 연달아 조정하기 때문입니다.\n\n### 2. 세계 각국의 긴축 모드와 한국에 미치는 영향은?\n머니투데이가 2026년 12월 6일 보도한 바에 따르면, 미국뿐만 아니라 일본(BOJ가 금리 1.5% 인상 방침을 정부에 전달했으며 올해 세 차례 인상 전망), 영국 등 주요국들이 이달 기준금리 인상 행렬에 나설 것으로 보입니다 [S1, S3]. 이처럼 전 세계가 긴축 모드에 들어가면서 국내 은행권에서도 수신(예금) 경쟁에 따른 금리 인상 움직임이 나타나고 있습니다 [S4]. 또한 고금리 기조가 이어지면 이자를 주지 않는 자산이나 위험 자산(예: 알트코인 등)의 투자 심리가 위축될 수 있습니다 [S5, S10].\n\n### 3. 우리가 참고할 수 있는 경제적 대응은 무엇이 있을까요?\n금리가 높은 수준을 유지하는 시기에는 무리한 투자보다는 자금 관리의 안정성을 높이는 것이 유리할 수 있습니다. 예를 들어 주택담보대출을 이용 중이신 분들은 다가오는 연말까지의 소득공제 유예 요건이나 고정금리·분할상환 여부를 꼼꼼히 살펴보시는 것이 도움이 됩니다 [S7, S8].\n\n| 구분 | 주요 내용 및 현황 (2026년 12월 6일 기준) | 관련 시사점 |\n| :--- | :--- | :--- |\n| 미국 연준 | 올해 마지막 정례회의에서 금리 인상 유력 [S2] | 글로벌 긴축 기조 강화 및 투자 심리 영향 [S5] |\n| 일본 BOJ | 금리 1.5% 인상 방침 정부 전달 (올해 3차례 전망) [S1] | 글로벌 금리 인상 행렬 동참 [S3] |\n| 국내 은행권 | 예금금리 줄인상 및 수신 경쟁 심화 [S4] | 자금 이동 및 예·적금 전략 점검 필요 |\n\n부드러운 권고형으로 전해드린 이번 내용이 여러분의 현명한 경제생활에 작은 도움이 되기를 바랍니다. 감사합니다.",
+   "badge": "gemini",
+   "badgeTone": "info",
+   "verify": {
+    "status": "pass",
+    "badge": "✅ 검수 통과",
+    "checks": [
+     {
+      "id": "L01",
+      "label": "원문 출처 표기",
+      "ok": true,
+      "detail": "본문 출처 표기 8종 (3종 이상 필요)"
+     },
+     {
+      "id": "L02",
+      "label": "날짜 명시",
+      "ok": true,
+      "detail": "본문에 기준일 표기"
+     },
+     {
+      "id": "L03",
+      "label": "수치 원문 대조",
+      "ok": true,
+      "detail": "본문 수치가 모두 자료 안에 있습니다"
+     },
+     {
+      "id": "L04",
+      "label": "단정·권유 금지",
+      "ok": true,
+      "detail": "단정·권유 표현 없음"
+     },
+     {
+      "id": "L05",
+      "label": "분량·형태",
+      "ok": true,
+      "detail": "블로그 1215자 · 쇼츠 6컷 · 기획안 게임 3개"
+     },
+     {
+      "id": "L06",
+      "label": "7일 중복 금지",
+      "ok": true,
+      "detail": "7일 안 중복 4건 제외"
+     },
+     {
+      "id": "L07",
+      "label": "초보자 눈높이(소제목·이유)",
+      "ok": true,
+      "detail": "소제목 3개 (3개 이상 필요)"
+     }
+    ],
+    "failed": [],
+    "at": "2026-12-06T16:59:09+09:00",
+    "summary": "7/7 통과"
+   },
+   "sources": [
+    {
+     "id": "S1",
+     "title": "BOJ, 금리 1.5% 인상 방침 정부에 전달…올해 세 차례 인상 전망",
+     "publisher": "KB Think",
+     "publishedDate": "2026-12-06",
+     "url": "https://news.google.com/rss/articles/CBMickFVX3lxTFBnaG8tTnRmS2RiazVNc1c3STRmOHl0Q1JJSjQyWFRDNkppOFVRRlRjLXVGRFZaaGQyaUpzZkN5YlNLSWxDM25xUHB2bFJ4YXMyLVV6NnFHbEh6a2xPTFpZaXcwaWMyQ1owN1ViZ2ZRajF0QQ?oc=5"
+    },
+    {
+     "id": "S2",
+     "title": "미, 금리 인상 유력…올해 마지막 정례회의에 눈길",
+     "publisher": "한겨레",
+     "publishedDate": "2026-12-06",
+     "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE1QT2x6bXFReFNyTlFNWUcyaU9INi1Mdk1abXRnaUxPMUtKTVFWQ2xpSEliMDl5bkx5cWhJYUVTT3dKcmJkejM4alpNb1p2aG5EekNOcE1XZU1kZmk3ZS1HRFZFWWJVZERxSVlDTERFWUd2UQ?oc=5"
+    },
+    {
+     "id": "S3",
+     "title": "美·日·英 이달 기준금리 인상 행렬 나설듯…세계 긴축모드",
+     "publisher": "머니투데이",
+     "publishedDate": "2026-12-06",
+     "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9HQmRXTXlOY25velJUNzJybHl0ZFJmd1NVZ0hlZzM1blpvUDNBYktwVEtpWnZsYVJubjN1TXh6M2RqVzlhMXQ3TWo4ZWZKYUtKSGdINndqLUljZ1hmZUFxTS1hQkN2V1da0gFuQVVfeXFMT2hBdjBKUkVMb3BPbUhYaHpPd0ZoMkRuUW55cXk4dEJLN0xEMmV3LW9vYjJmVFFsSTN1a2xra3pIZVRQSFJCd3YtTVlaQU9fWmk2UTdsdWtrRmU5UmVscGVESGx5cktTNE5rYUJEOXc?oc=5"
+    },
+    {
+     "id": "S4",
+     "title": "은행권 예금금리 줄인상…수신 경쟁에 충청권 자금도 움직일까",
+     "publisher": "대전일보",
+     "publishedDate": "2026-12-06",
+     "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE52aTBSZkYwVWU2YkI3N0ZZUjFDRElMckRWZEtZX0dSZHZnRV9kMExSSXphMFZRZXNiUE5QeEhPdXZDRXd1QXpraUJsT2ZzUV9DNlBseDlvUm9sNWlMaUhxQmkxdXhaRUdxQnFJVEU1YjI3NEXSAXNBVV95cUxOdmkwUmZGMFVlNmJCNzdGWVIxQ0RJTHJEVmRLWV9HUmR2Z0VfZDBMUkl6YTBWUWVzYlBOUHhIT3V2Q0V3dUF6a2lCbE9mc1FfQzZQbHg5b1JvbDVpTGlIcUJpMXV4WkVHcUJxSVRFNWIyNzRF?oc=5"
+    },
+    {
+     "id": "S5",
+     "title": "양자컴퓨팅·美금리 인상 우려에 알트코인 급락…추가 하락 가능성",
+     "publisher": "한국경제",
+     "publishedDate": "2026-12-06",
+     "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5GMzlWelY2YXJvNWFfZHhubko5cC1QWU42dnNBblFpaWluM012OUt2RTJxU2J0Z0I5WU5HYlhJd1hCRXlLd0ZrS2RpR2VmLXE4d2liZUxVc2J2QQ?oc=5"
+    },
+    {
+     "id": "S6",
+     "title": "통영지원 2026타경 10209 - 거제시 문동동 거제센트럴푸르지오 경매물건",
+     "publisher": "네이버 블로그",
+     "publishedDate": "2026-12-06",
+     "url": "https://blog.naver.com/apt_world/224506158745"
+    },
+    {
+     "id": "S7",
+     "title": "[생활 경제·절세] 주담대 이자 소득공제 12월 31일, 저당 설정일 따라 2029년까지 유예",
+     "publisher": "네이버 블로그",
+     "publishedDate": "2026-12-06",
+     "url": "https://blog.naver.com/jar7003/224506157843"
+    },
+    {
+     "id": "S8",
+     "title": "디딤돌대출 생애최초 2026 대출 가능 금액 계산법과 신청 일정",
+     "publisher": "네이버 블로그",
+     "publishedDate": "2026-12-06",
+     "url": "https://blog.naver.com/warm_issue/224506157764"
+    },
+    {
+     "id": "S9",
+     "title": "미국 10년물 국채금리 5% 시대, 지금 미국 채권에 투자해도 될까?",
+     "publisher": "네이버 블로그",
+     "publishedDate": "2026-12-06",
+     "url": "https://blog.naver.com/fixed-income1/224506156686"
+    },
+    {
+     "id": "S10",
+     "title": "2027년 금 투자 vs 은 투자, 지금 1,000만 원이 있다면 어디에 투자하는 게 유리할까?",
+     "publisher": "네이버 블로그",
+     "publishedDate": "2026-12-06",
+     "url": "https://blog.naver.com/chikiho4885/224506156075"
+    }
+   ],
+   "score": null,
+   "stage": "media",
+   "jobSent": false,
+   "raw": {
+    "title": "[폭스 뉴스룸] 2026년 12월 6일 기준, 미국 연준 금리 결정 임박과 글로벌 긴축 분위기 속 한국 경제 영향 살펴보기",
+    "body": "안녕하세요, 폭스 뉴스룸의 콘텐츠부 기자 '폭스기자'입니다. 2026년 12월 6일 보도된 실측 자료를 바탕으로, 최근 세계 경제의 핵심 화두인 미국 연방준비제도(Fed)의 금리 결정 임박 소식과 그에 따른 국내외 경제적 영향을 알기 쉽게 정리해 드리겠습니다.\n\n### 1. 미국 연준의 금리 인상 유력, 왜 주목해야 할까요?\n2026년 12월 6일 한겨레 보도에 따르면, 미국 연준의 올해 마지막 정례회의를 앞두고 금리 인상이 유력시되고 있습니다 [S2]. 금리가 오르면 시중에 돈이 마르고 대출 이자 부담이 커질 수 있습니다. 왜냐하면 중앙은행이 기준금리를 올리면 시중 은행들도 예·적금 및 대출 금리를 연달아 조정하기 때문입니다.\n\n### 2. 세계 각국의 긴축 모드와 한국에 미치는 영향은?\n머니투데이가 2026년 12월 6일 보도한 바에 따르면, 미국뿐만 아니라 일본(BOJ가 금리 1.5% 인상 방침을 정부에 전달했으며 올해 세 차례 인상 전망), 영국 등 주요국들이 이달 기준금리 인상 행렬에 나설 것으로 보입니다 [S1, S3]. 이처럼 전 세계가 긴축 모드에 들어가면서 국내 은행권에서도 수신(예금) 경쟁에 따른 금리 인상 움직임이 나타나고 있습니다 [S4]. 또한 고금리 기조가 이어지면 이자를 주지 않는 자산이나 위험 자산(예: 알트코인 등)의 투자 심리가 위축될 수 있습니다 [S5, S10].\n\n### 3. 우리가 참고할 수 있는 경제적 대응은 무엇이 있을까요?\n금리가 높은 수준을 유지하는 시기에는 무리한 투자보다는 자금 관리의 안정성을 높이는 것이 유리할 수 있습니다. 예를 들어 주택담보대출을 이용 중이신 분들은 다가오는 연말까지의 소득공제 유예 요건이나 고정금리·분할상환 여부를 꼼꼼히 살펴보시는 것이 도움이 됩니다 [S7, S8].\n\n| 구분 | 주요 내용 및 현황 (2026년 12월 6일 기준) | 관련 시사점 |\n| :--- | :--- | :--- |\n| 미국 연준 | 올해 마지막 정례회의에서 금리 인상 유력 [S2] | 글로벌 긴축 기조 강화 및 투자 심리 영향 [S5] |\n| 일본 BOJ | 금리 1.5% 인상 방침 정부 전달 (올해 3차례 전망) [S1] | 글로벌 금리 인상 행렬 동참 [S3] |\n| 국내 은행권 | 예금금리 줄인상 및 수신 경쟁 심화 [S4] | 자금 이동 및 예·적금 전략 점검 필요 |\n\n부드러운 권고형으로 전해드린 이번 내용이 여러분의 현명한 경제생활에 작은 도움이 되기를 바랍니다. 감사합니다.",
+    "keyword": "💰 경제"
+   },
+   "tplKey": "econ",
+   "routine": {
+    "t": "16:00",
+    "cat": "economy",
+    "note": "재테크"
+   },
+   "id": "rt-20261206-1659-economy",
+   "at": "2026-12-06T16:59:13+09:00"
+  },
+  {
+   "dept": "research",
+   "title": "⏰ [17:00] 오늘의 특가 12건",
+   "subtitle": "루틴 · 특가",
+   "body": "**오늘의 여행·키즈 특가 12건입니다.** (2026-12-06 10:25 스캔)\n\n- 가격은 스캔 시점 값입니다 — 결제 전에 다시 확인하세요.",
+   "badge": "실측",
+   "badgeTone": "ok",
+   "items": [
+    {
+     "title": "🇰🇷 경주 허브키즈풀빌라 미온수 실내수영장 1박 (2층 독채 · 36% 할인)",
+     "url": "https://booking.kakao.com/detail/accommodation/275623",
+     "meta": [
+      "189,050원",
+      "-36% (정상가 300,000원)",
+      "국내 · 경북 경주 보문 / 보덕",
+      "💬 카카오톡 예약하기"
+     ]
+    },
+    {
+     "title": "🇰🇷 강릉 안목을높이다펜션 406호 1박 (안목해변 도보 1분 · 40% 할인)",
+     "url": "https://booking.kakao.com/detail/accommodation/203465",
+     "meta": [
+      "65,000원",
+      "-40% (정상가 110,000원)",
+      "국내 · 강원 강릉 안목해변",
+      "💬 카카오톡 예약하기"
+     ]
+    },
+    {
+     "title": "🇰🇷 청주 천경대키즈풀빌라 A103 1박 (개별수영장·키즈놀이터 · 39% 할인)",
+     "url": "https://booking.kakao.com/detail/accommodation/157201",
+     "meta": [
+      "78,210원",
+      "-39% (정상가 129,000원)",
+      "국내 · 충북 청주 미원면 / 옥화",
+      "💬 카카오톡 예약하기"
+     ]
+    },
+    {
+     "title": "🇰🇷 여수 베네치아 호텔&스위트 슈페리어 1박 (3면 오션뷰·루프탑 온수풀 · 61% 할인)",
+     "url": "https://booking.kakao.com/detail/accommodation/297858",
+     "meta": [
+      "88,893원",
+      "-61% (정상가 230,000원)",
+      "국내 · 전남 여수 오동도 / 엑스포",
+      "💬 카카오톡 예약하기"
+     ]
+    },
+    {
+     "title": "🇰🇷 경주 몰리나키즈풀빌라 키즈풀 1박 (나정해수욕장 도보 5분 · 42% 할인)",
+     "url": "https://booking.kakao.com/detail/accommodation/299326",
+     "meta": [
+      "109,000원",
+      "-42% (정상가 189,000원)",
+      "국내 · 경북 경주 감포 / 동해안로",
+      "💬 카카오톡 예약하기"
+     ]
+    },
+    {
+     "title": "🇰🇷 강화도 에덴키즈펜션 키즈룸 1박 (4인 기준 · 동막해수욕장 인근 · 33% 할인)",
+     "url": "https://booking.kakao.com/detail/accommodation/306936",
+     "meta": [
+      "73,000원",
+      "-33% (정상가 109,000원)",
+      "국내 · 인천 강화 화도 / 해안남로",
+      "💬 카카오톡 예약하기"
+     ]
+    },
+    {
+     "title": "스파·온천 아일랜드 리솜 오아식스 선셋스파 (1인 35,000원~)",
+     "url": "https://booking.kakao.com/detail/ticketStore/34574",
+     "meta": [
+      "",
+      "",
+      "충청 태안군 안면읍",
+      "💬 카카오톡 예약하기"
+     ]
+    },
+    {
+     "title": "테마파크 뽀로로앤타요테마파크 월미도점 (1인 15,000원~)",
+     "url": "https://booking.kakao.com/detail/ticketStore/34313",
+     "meta": [
+      "",
+      "",
+      "인천 제물포구 북성동1가",
+      "💬 카카오톡 예약하기"
+     ]
+    },
+    {
+     "title": "알펜시아 오션700 워터파크 종일권 (평창 · 일반시즌 · 40% 할인)",
+     "url": "https://booking.kakao.com/detail/ticketStore/69263",
+     "meta": [
+      "",
+      "",
+      "강원특별자치도 평창군 대관령면 솔봉로 325",
+      "💬 카카오톡 예약하기"
+     ]
+    },
+    {
+     "title": "웅진플레이도시 로우시즌 이용권 (부천 · 11/29까지 · 48% 할인)",
+     "url": "https://booking.kakao.com/detail/ticketStore/78885",
+     "meta": [
+      "",
+      "",
+      "경기 부천시 원미구 조마루로 2",
+      "💬 카카오톡 예약하기"
+     ]
+    },
+    {
+     "title": "설악 워터피아 로우시즌 입장권 (속초 · 10/12~12/10 · 38% 할인)",
+     "url": "https://booking.kakao.com/detail/ticketStore/3274",
+     "meta": [
+      "",
+      "",
+      "강원특별자치도 속초시 미시령로2983번길 88 (한화리조트 설악)",
+      "💬 카카오톡 예약하기"
+     ]
+    },
+    {
+     "title": "하이원리조트 운탄고도 케이블카 (정선 고한 · 38% 할인)",
+     "url": "https://booking.kakao.com/detail/ticketStore/39159",
+     "meta": [
+      "",
+      "",
+      "강원특별자치도 정선군 고한읍 하이원길 424 (하이원리조트 힐콘도)",
+      "💬 카카오톡 예약하기"
+     ]
+    }
+   ],
+   "status": "대기",
+   "routine": {
+    "t": "17:00",
+    "cat": "deals"
+   },
+   "id": "rt-20261206-1700-deals",
+   "at": "2026-12-06T17:00:15+09:00"
+  }
+ ]
 }
