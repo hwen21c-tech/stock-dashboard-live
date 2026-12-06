@@ -219,7 +219,7 @@ function refreshDataSnapshots(ctx) {
     let updated = 0;
     await Promise.all(reg.list.map(async (entry) => {
       try {
-        const res = await fetch(DATA_RAW + entry.name, { cf: { cacheTtl: 120, cacheEverything: true }, headers: { Accept: 'application/json' } });
+        const res = await fetch(DATA_RAW + entry.name + '?v=' + Math.floor(Date.now() / 60000), { cf: { cacheTtl: 60, cacheEverything: true }, headers: { Accept: 'application/json' } });
         if (!res.ok) return;
         const fresh = await res.json();
         if (!fresh || typeof fresh !== 'object' || Array.isArray(fresh)) return;
