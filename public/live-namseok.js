@@ -274,7 +274,7 @@
         distMa5: d5, distMa10: d10, distMa20: d20,
         entry: r.entry, entryLabel: r.entryLabel, stop3: r.stop3, stop5: r.stop5,
         explodeDate: r.explodeDate, explodePct: r.explodePct, explodeValueEok: r.explodeValueEok,
-        explodeDays: r.explodeDays, boxRangePct: r.boxRangePct, firstBox: r.firstBox,
+        explodeDays: r.explodeDays, boxRangePct: r.boxRangePct, firstBox: r.firstBox, secondTouch: r.secondTouch,
         patterns: r.patterns || [], patternLabels: r.patternLabels || [],
         theme: r.theme, reason: r.reason, basisDate: r.basisDate,
         state: state, scanState: r.state, live: !!live, extra: !!S.extra[r.code]
@@ -577,6 +577,7 @@
       tags.push('<span class="c-tag" title="장대양봉 당일 같은 테마에서 +5% 이상">🧩 ' + esc(r.theme.name) + ' 동반 ' + r.theme.up + '↑</span>');
     }
     if (r.firstBox) tags.push('<span class="c-tag">📦 횡보 후 첫 분출</span>');
+    if (r.secondTouch) tags.push('<span class="c-tag" title="첫 장대양봉 뒤 이미 5일선에 한 번 닿았던 종목 — 원칙상 1차 눌림만 매수">🔁 5일선 재접근(원칙 제외)</span>');
     if (r.state === 'ma5' && num(r.distMa5) !== null && Math.abs(num(r.distMa5)) > 2.5) {
       tags.push('<span class="c-tag" title="장중 저가가 5일선에 닿은 뒤 종가/현재가가 위로 올라온 상태">🕯 장중 5일선 터치 후 반등</span>');
     }

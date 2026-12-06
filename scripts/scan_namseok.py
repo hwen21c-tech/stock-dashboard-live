@@ -88,6 +88,13 @@ def num(v):
         return None
 
 
+def _pnum(v):
+    try:
+        return float(str(v).replace(",", ""))
+    except Exception:      # noqa: BLE001
+        return None
+
+
 def pct(a, b):
     return (a / b - 1.0) * 100.0 if b else 0.0
 
@@ -132,7 +139,7 @@ def load_names(force=False):
     if not force and os.path.exists(NAME_CACHE):
         try:
             d = json.load(open(NAME_CACHE, encoding="utf-8"))
-            if d.get("date") == today and d.get("stocks"):
+            if d.get("date") == today and d.get("v") == 2 and d.get("stocks"):
                 log(f"  이름 캐시 {len(d['stocks'])}종목 재사용({d['date']})")
                 return d["stocks"]
         except Exception:      # noqa: BLE001
@@ -156,6 +163,10 @@ def load_names(force=False):
                     "name": r.get("stockName") or code,
                     "market": "코스피" if market == "KOSPI" else "코스닥",
                     "cap": round(num(r.get("marketValue")) or 0, 1),
+                    # 🕒 장마감 직후 스캔은 fchart 당일 봉이 미완성(15:00 전후 값)일 수 있어
+                    #    랭킹의 '오늘 종가·거래량'으로 당일 봉을 보정한다(2026-12-07).
+                    "close": _pnum(r.get("closePrice")),
+                    "volume": _pnum(r.get("accumulatedTradingVolume")),
                 }
             total = num(d.get("totalCount"))
             if total and p * 100 >= total:
@@ -163,7 +174,7 @@ def load_names(force=False):
             time.sleep(0.03)
     try:
         os.makedirs(CACHE_DIR, exist_ok=True)
-        json.dump({"date": today, "stocks": out}, open(NAME_CACHE, "w", encoding="utf-8"),
+        json.dump({"v": 2, "date": today, "stocks": out}, open(NAME_CACHE, "w", encoding="utf-8"),
                   ensure_ascii=False, separators=(",", ":"))
     except Exception:      # noqa: BLE001
         pass
@@ -215,6 +226,24 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
                             "cap": u.get("cap") or names.get(c, {}).get("cap")}
     themes = themes if themes is not None else load_themes()
     blocked = load_blocked()
+    # 랭킹의 '현재 종가·거래량'으로 캐시의 미완성 당일 봉을 덮는다.
+    #   · 장마감(15:30) 뒤 basis==오늘  → 랭킹 종가 = 오늘 확정 종가
+    #   · 휴장일·장전(basis<오늘, 09:00 전) → 랭킹 종가 = 직전 거래일(=basis) 종가
+    #   · 장중(basis=직전 거래일, 09:00~15:30)에는 덮지 않는다 — 오늘 실시간가로 어제 봉을 바꾸면 안 된다.
+    now_ = now_kst()
+    today_ymd = now_.strftime("%Y%m%d")
+    minutes = now_.hour * 60 + now_.minute
+    fix_today = {}
+    if basis == today_ymd:
+        fix_today = {c: inf for c, inf in names.items() if inf.get("close")}
+    elif basis < today_ymd:
+        try:
+            wd = datetime.strptime(today_ymd, "%Y%m%d").weekday()
+            trading_today = wd < 5 and not (minutes < 9 * 60)
+        except Exception:      # noqa: BLE001
+            trading_today = True
+        if not trading_today:
+            fix_today = {c: inf for c, inf in names.items() if inf.get("close")}
 
     # 테마 구성종목 맵(코드 → 테마 목록) — 섹터 동반 상승 판정용
     code_themes = {}
@@ -266,6 +295,18 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
             excl("관리·경고·정지")
             continue
         scanned += 1
+        fx = fix_today.get(code)
+        if fx and bars[-1]["date"] == basis:
+            c0 = fx.get("close")
+            # 우선주·권리 조정 등으로 크게 다르면 손대지 않는다(실측 우선, 10% 상한)
+            if c0 and c0 > 0 and bars[-1]["c"] and abs(c0 / bars[-1]["c"] - 1) <= 0.10:
+                last = dict(bars[-1])
+                last["c"] = c0
+                last["h"] = max(last["h"] or c0, c0)
+                last["l"] = min(last["l"] or c0, c0)
+                if fx.get("volume"):
+                    last["v"] = fx["volume"]
+                bars[-1] = last
         n = len(bars)
         closes = [b["c"] for b in bars]
 
@@ -327,7 +368,9 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
                 and price >= ma20 * 0.97)
 
         patterns = []
-        if days >= 1 and (abs(dist5) <= NEAR_MA5 or low <= ma5 * 1.005) and first_touch:
+        near5 = days >= 1 and (abs(dist5) <= NEAR_MA5 or low <= ma5 * 1.005)
+        second_touch = bool(near5 and not first_touch)
+        if near5 and first_touch:
             patterns.append("ma5")
         if n_ok:
             patterns.append("n")
@@ -380,7 +423,8 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
         if "yyy" in patterns:
             tags.append("양음양")
         if not tags:
-            tags.append("장대양봉 후 눌림 대기" if state == "wait" else "눌림 미충족")
+            tags.append("5일선 재접근(첫 터치 아님)" if second_touch else
+                        ("장대양봉 후 눌림 대기" if state == "wait" else "눌림 미충족"))
         reason = (f"{dlong(bars[j]['date'])} 첫 장대양봉 +{pj:.1f}% · 대금 {vj:,.0f}억"
                   + (f" · 직전 20일 박스 {box_range:.1f}%" if box_range is not None else "")
                   + (f" · {theme['name']} 동반 {theme['up']}종목↑" if theme and theme["up"] >= 2 else ""))
@@ -400,6 +444,7 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
             "priorBig60": prior_big, "boxRangePct": round(box_range, 1) if box_range is not None else None,
             "firstBox": bool(box_range is not None and box_range <= 25.0),
             "patterns": patterns, "patternLabels": tags,
+            "secondTouch": second_touch,
             "state": state, "reason": reason,
             "theme": theme, "basisDate": basis
         })
