@@ -15,7 +15,21 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
    번들에 넣는다 — Vercel 빌드와 같은 시점 스냅샷이다. */
 async function fetchJsonTo(name, relPath) {
   const target = path.join(DATA_DIR, name);
-  const url = RAW_BASE + relPath;
+  /* ① 워크스페이스의 로컬 사본(sd_live/public/data)이 가장 최신이다 — 재스캔 직후 이 스크립트를 돌리기 때문.
+     raw.githubusercontent 는 분기 캐시가 몇 분 늦게 따라와, 방금 커밋한 스캔 결과를 놓칠 수 있다(2026-12-07). */
+  const localFirst = path.join(ROOT, '..', 'public', 'data', relPath);
+  if (fs.existsSync(localFirst)) {
+    try {
+      const text = fs.readFileSync(localFirst, 'utf8');
+      JSON.parse(text);
+      fs.writeFileSync(target, text);
+      console.log('  · data ' + name + ' ← 로컬 ' + localFirst + ' (' + text.length + ' bytes)');
+      return;
+    } catch (e) {
+      console.log('  ! data ' + name + ' 로컬 사본 읽기 실패(' + e.message + ') → 원격 시도');
+    }
+  }
+  const url = RAW_BASE + relPath + '?v=' + Date.now();   /* raw CDN 캐시 회피 */
   try {
     const res = await fetch(url, { headers: { 'cache-control': 'no-cache' } });
     if (!res.ok) throw new Error('HTTP ' + res.status);
