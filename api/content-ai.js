@@ -7830,6 +7830,20 @@ function newsroomJsonData(text) {
   return Object.keys(j).length ? j : null;
 }
 
+/* JSON 은 맞는데 본문이 통째로 빈 응답(모델이 스켈레톤만 되돌려준 경우) — 빈 카드보다는 '다시 실행'이 낫다. */
+function newsroomHasText(d) {
+  if (!d || typeof d !== 'object') return false;
+  const txt = (v) => typeof v === 'string' && v.trim().length > 0;
+  const arr = (v) => Array.isArray(v) && v.length > 0;
+  if (txt(d.title) || txt(d.body)) return true;
+  if (arr(d.bullets) || arr(d.scenes) || arr(d.games)) return true;
+  if (d.blog && (txt(d.blog.title) || txt(d.blog.body))) return true;
+  if (d.shorts && (txt(d.shorts.title) || arr(d.shorts.scenes))) return true;
+  if (d.plan && (txt(d.plan.title) || txt(d.plan.body) || arr(d.plan.games))) return true;
+  if (d.sum && (txt(d.sum.title) || arr(d.sum.bullets))) return true;
+  return false;
+}
+
 async function handleNewsroom(res, body, keyConfigured) {
   const op = s(body && body.op, 12) || 'draft';
   const conf = NEWSROOM_OPS[op];
@@ -7895,11 +7909,11 @@ async function handleNewsroom(res, body, keyConfigured) {
   let retried = false;
   /* 🧩 JSON 모드인데도 형식이 어긋나면 1회만 다시 묻는다 — 클라이언트 70초 상한을 넘지 않게
      앞 시도가 빨리 끝났을 때(22초 이내)만 재시도하고, 재시도 응답은 60초에서 끊는다. */
-  if (jsonOp && !data && Date.now() - started < 22000) {
+  if (jsonOp && (!data || !newsroomHasText(data)) && Date.now() - started < 22000) {
     const retryEnd = Math.min(started + 60000, Math.max(Date.now() + 15000, started + conf.deadline));
     try {
       const out2 = await callNewsroom(
-        prompt + '\n\n[형식 다시 요청] 앞선 응답이 JSON 객체 하나로 읽히지 않았습니다. 설명·머리말·코드펜스 없이 요청한 JSON 객체 하나만 출력하세요.',
+        prompt + '\n\n[다시 요청] 앞선 응답이 JSON 객체 하나로 읽히지 않았거나 본문이 비어 있었습니다. 설명·머리말·코드펜스 없이 요청한 모양의 JSON 객체 하나만, 빈칸 없이 끝까지 채워 출력하세요.',
         retryEnd
       );
       const t2 = String((out2 && out2.text) || '').trim();
@@ -7914,6 +7928,15 @@ async function handleNewsroom(res, body, keyConfigured) {
     return send(res, 200, {
       ok: false, action: 'newsroom', op, reason: 'invalid_json',
       message: 'AI 응답이 JSON 형식이 아니었습니다. 한 번 더 실행해 주세요.',
+      text: text.slice(0, 2000), model: out && out.model, primaryModel: PRIMARY_MODEL,
+      fellBack: !!out.fellBack, retried, keyConfigured: true, elapsedMs: Date.now() - started,
+    });
+  }
+  if (jsonOp && !newsroomHasText(data)) {
+    /* 빈 스켈레톤만 되돌아온 경우 — 빈 카드를 띄우지 않고 재실행을 안내(클라이언트는 규칙 초안으로 대체) */
+    return send(res, 200, {
+      ok: false, action: 'newsroom', op, reason: 'empty_content',
+      message: 'AI가 빈 초안을 보냈습니다. 한 번 더 실행해 주세요.',
       text: text.slice(0, 2000), model: out && out.model, primaryModel: PRIMARY_MODEL,
       fellBack: !!out.fellBack, retried, keyConfigured: true, elapsedMs: Date.now() - started,
     });
