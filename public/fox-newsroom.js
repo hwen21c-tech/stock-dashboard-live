@@ -30,7 +30,7 @@
      정적 자료(data/newsroom_latest.json)의 nextAt 은 마지막 실행 시점 값이라 그대로 쓰면
      과거 시각(예: 12:00)이 화면에 박힌다. 순서는 ① 루틴 시간표의 조사 칸 → ② 1시간 순번
      파이프라인(GitHub Actions · 매시 05분) ③ 자료가 오래됐으면 '실시간 대기'로 알린다. */
-  var NR_SHORT = { economy: '경제', policy: '정책', stockbooks: '주식도서', books: '도서', travel: '여행', living: '생활' };
+  var NR_SHORT = { economy: '경제', policy: '정책', stockbooks: '주식도서', books: '도서', travel: '여행', living: '생활', hotissue: '핫이슈' };
   var NR_RESEARCH_CATS = { economy: 1, policy: 1, stockbooks: 1, books: 1, travel: 1, living: 1 };
   function slotMin(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? (+m[1]) * 60 + (+m[2]) : -1; }
   function nextResearchSlot() {
@@ -1674,6 +1674,114 @@
   /* ────────────────────────── 트렌드 조사팀 ────────────────────────── */
   var REQ = [{ k: 'revu', label: '체험단 필터', icon: '🎁' }, { k: 'shop', label: '쇼핑 커넥트', icon: '🛍️' }, { k: 'review', label: '리뷰 작성', icon: '✍️' }, { k: 'deals', label: '맞춤 특가', icon: '🏷️' }];
 
+  /* ══════════════════════ 🔥 실시간 핫이슈 — 분야 칩(세부 필터) ══════════════════════
+     워커(fox-newsroom-search)가 분야별 검색어를 실측으로 돌려 오늘·최근 기사를 모으고,
+     같은 제목이 여러 검색어·분야에서 겹칠수록 위로 올린다. 화면은 그 결과만 그린다(가짜 0건). */
+  var HOT_FIELDS = [
+    { k: 'all', label: '전체', icon: '🔥' },
+    { k: 'world', label: '국제·전쟁', icon: '🌍' },
+    { k: 'sports', label: '스포츠', icon: '⚽' },
+    { k: 'economy', label: '경제·정책', icon: '💰' },
+    { k: 'goods', label: '화제 상품·책', icon: '🛍️' },
+    { k: 'it', label: 'IT·사회', icon: '📱' }
+  ];
+  function hotFieldOf(k) {
+    for (var i = 0; i < HOT_FIELDS.length; i++) if (HOT_FIELDS[i].k === k) return HOT_FIELDS[i];
+    return null;
+  }
+  /* 발행일(한국 날짜) 기준 나이 — 카드에 적힌 날짜와 '오늘/어제'가 어긋나지 않게 */
+  function hotAge(pubDate) {
+    if (!pubDate) return '';
+    var t = Date.parse(pubDate + 'T00:00:00+09:00');
+    if (!t) return '';
+    var d = Math.floor((Date.now() - t) / 86400000);
+    if (d <= 0) return '오늘';
+    if (d === 1) return '어제';
+    return d + '일 전';
+  }
+  function hotSearch(field, kw) {
+    var u = NR_API + '/?cat=hotissue&field=' + encodeURIComponent(field || 'all') + '&q=' + encodeURIComponent(kw || '');
+    return fetchJson(u, 28000).then(function (j) {
+      if (!j || !(j.items || []).length) throw new Error(((j && j.notes) || [])[0] || '핫이슈를 받지 못했습니다(빈 응답)');
+      return j;
+    });
+  }
+
+  /* 상단 요약 — 실제 수집된 제목·겹침 횟수만으로 만든다(지어낸 해설 금지) */
+  function hotBriefMd(j, lab) {
+    var b = j.brief || {}, tp = b.topics || [], win = b.windowDays || 3;
+    var t = '**' + lab + '** — 훑은 기사 ' + (b.scanned || 0) + '건에서 같은 제목을 ' + (b.merged || 0) + '건으로 묶었습니다(' + (win <= 3 ? '최근 3일' : '최근 ' + win + '일') + ').\n\n';
+    t += '- 수집: 네이버 뉴스 API Hub · 다음 뉴스 · 네이버 블로그' + (j.generatedAtKst ? ' · ' + j.generatedAtKst : '') + '\n';
+    if (b.byField && b.byField.length) t += '- 분야: ' + b.byField.map(function (f) { return f.icon + ' ' + f.label + ' ' + f.n + '건'; }).join(' · ') + '\n';
+    if (b.today != null) t += '- 발행일: 오늘 ' + b.today + '건' + (b.yesterday ? ' · 어제 ' + b.yesterday + '건' : '') + (b.older ? ' · 그 이전 ' + b.older + '건' : '') + '\n';
+    t += '- 순위: 최신성 + 서로 다른 검색어·분야에서 겹친 횟수 — 같은 사건이 여러 매체에 동시에 뜰수록 위로 옵니다.\n';
+    if (tp.length) {
+      t += '\n**왜 지금 뜨는지 — 수집한 제목에서 겹친 말**\n' + tp.map(function (x, i) {
+        return (i + 1) + '. 「' + x.name + '」 ' + x.n + '건' + (x.inTop ? ' · 위 목록 ' + x.inTop + '건' : '') + ((x.fields && x.fields.length) ? ' · ' + x.fields.join('·') : '') +
+          (x.sample ? '\n   - 예: ' + short(x.sample, 58) : '');
+      }).join('\n') + '\n';
+    } else {
+      t += '\n**왜 지금 뜨는지**\n- 오늘 올라온 기사가 분야별로 고루 퍼져 한 사건으로 쏠리지 않았습니다 — 발행일이 오늘·어제인 항목부터 보세요.\n';
+    }
+    var top = tp.filter(function (x) { return x.inTop; })[0] || tp[0];
+    t += '\n**블로그 글로 풀 포인트**\n';
+    if (top) {
+      t += '- 「' + top.name + '」 — ① 무슨 일인지 3줄(언제·어디서·누가) ② 왜 지금 터졌는지 배경 한 단락 ③ 원문 링크 2개로 숫자 확인. 검색 유입이 몰리는 구간이라 결론을 먼저 씁니다.\n';
+      if (tp[1]) t += '- 「' + tp[1].name + '」 — 내 생활·지갑에 어떻게 닿는지(요금·일정·구매) 한 문단 + 확인할 원문 1개.\n';
+    } else {
+      t += '- 가장 위 기사 1건을 골라 ① 무슨 일 ② 왜 지금 ③ 무엇을 확인할지 3단으로 풀면 됩니다.\n';
+    }
+    t += '\n👉 아래에서 **3~5개를 체크**하고 [🔬 선택한 항목으로 심층분석]을 누르면 그 항목들로 같은 화제를 더 깊게 모읍니다. 각 항목의 [⭐ 결재]는 그 제목으로 바로 심층 분석을 엽니다.\n';
+    return t;
+  }
+
+  function runHot() {
+    var field = sel('research', 'field', 'all'), fl = hotFieldOf(field) || HOT_FIELDS[0];
+    var kw = kwInputOf('research');
+    state.runBusy = true; state.runMsg = '🔥 ' + fl.label + (kw ? ' · ' + kw : '') + ' 핫이슈 모으는 중…'; render();
+    hotSearch(field, kw).then(function (j) {
+      var items = j.items || [], b = j.brief || {}, flabel = j.fieldLabel || fl.label;
+      var deepKw = b.topTopic || kw || '';
+      state.runBusy = false; state.runMsg = '';
+      state.lastRun.research = { cat: 'hotissue', field: field, kw: kw };
+      state.picks = {}; state.pickItems = []; state.pickCard = '';
+      state.pickCat = 'hotissue'; state.pickKw = deepKw; state.pickLabel = '🔥 실시간 핫이슈 · ' + flabel;
+      lsJsonSet(LS.picks, state.picks);
+      var ph = pubSeen();
+      var rows = items.map(function (x) {
+        var isBlog = x.kind === 'blog';
+        return {
+          title: x.title, url: x.url, pickUrl: x.url, kind: isBlog ? 'blog' : 'news',
+          meta: [isBlog ? '🟢 블로그 확산' : ((x.fieldIcon || '') + ' ' + (x.fieldLabel || '')).trim(),
+            x.publisher || (isBlog ? '네이버 블로그' : ''), mmdd(x.publishedDate || x.published), hotAge(x.publishedDate),
+            (x.topic && x.topic.indexOf(' ') > 0) ? '화제어 ' + x.topic : '', ph.urls[x.url] ? '7일 내 다룸' : ''].filter(Boolean),
+          dup: !!ph.urls[x.url],
+          action: approveBtn(x, x.topic || deepKw || flabel)
+        };
+      });
+      var rc = mkCard({
+        dept: 'research',
+        topicLabel: '🔥 실시간 핫이슈 · ' + flabel, keyword: deepKw, cat: 'hotissue',
+        title: '🔥 실시간 핫이슈 — ' + flabel + ' · 기사 ' + ((j.counts || {}).news || 0) + ' + 블로그 ' + ((j.counts || {}).blogs || 0),
+        subtitle: '실측 ' + (j.generatedAtKst || '') + ' · ' + ((b.windowDays || 3) <= 3 ? '최근 3일' : b.windowDays + '일') + ' · 기사+블로그',
+        body: hotBriefMd(j, '🔥 실시간 핫이슈 · ' + flabel),
+        badge: '실측', badgeTone: 'ok',
+        pickbar: true, items: rows, sources: []
+      });
+      state.pickItems = (rc.items || []).map(function (it) { return { title: it.title, url: it.url, kind: it.kind, meta: it.meta }; });
+    }).catch(function (e) {
+      state.runBusy = false; state.runMsg = ''; state.lastRun.research = { cat: 'hotissue', field: field, kw: kw };
+      failAdd(e);
+      mkCard({
+        dept: 'research', cat: 'hotissue', topicLabel: '🔥 실시간 핫이슈 · ' + fl.label,
+        title: '🔥 실시간 핫이슈 — 수집 실패(0건)', subtitle: '실측 실패 · 가짜 기사를 채우지 않았습니다', badge: '실패', badgeTone: 'bad',
+        body: '**핫이슈를 모으지 못했습니다 — 결과 0건으로 두었습니다(지어낸 기사 없음).**\n\n- 원인: ' + shortErr(e) + '\n- 잠시 뒤 [▶ 실행]을 다시 눌러 주세요. 계속되면 검색 워커(fox-newsroom-search) 상태를 확인해야 합니다.',
+        items: []
+      });
+      toast('핫이슈 수집에 실패했습니다 — 카드에 원인을 적었습니다.', 4000);
+    });
+  }
+
   /* ══════════════════════ 🔎 트렌드 조사팀 v3 — 기사·블로그·일반 웹검색 + 10개 중 직접 선택(3~5) ══════════════════════ */
   function pickBarHtml(card) {
     if (!card || !card.pickbar) return '';
@@ -1730,22 +1838,33 @@
   function viewResearch() {
     var d = state.data || {}, r = d.research || {};
     var topics = (r.topics || []).map(function (t) { return { k: 't:' + t.key, label: t.label, icon: t.icon, sub: t.counts.news + '+' + t.counts.blogs }; });
-    var cats = topics.concat(REQ.filter(function (x) { return x.k === 'shop' || x.k === 'deals'; }));
+    /* 🔥 실시간 핫이슈는 맨 앞 — 오늘 바로 쓸 수 있는 칸 */
+    var cats = [{ k: 'hotissue', label: '실시간 핫이슈', icon: '🔥' }]
+      .concat(topics, REQ.filter(function (x) { return x.k === 'shop' || x.k === 'deals'; }));
     var cur = sel('research', 'cat', 't:economy');
     if (cur === 'revu' || cur === 'review') { cur = 't:economy'; setSel('research', 'cat', cur); }
     var cond = [{ k: '1', label: '오늘' }, { k: '3', label: '3일' }, { k: '7', label: '7일' }];
     var isReq = cur.indexOf('t:') !== 0;
+    var isHot = cur === 'hotissue';
+    var hotF = hotFieldOf(sel('research', 'field', 'all')) || HOT_FIELDS[0];
     var extra = '';
+    if (isHot) extra = chipRow('분야 (세부 필터)', HOT_FIELDS, hotF.k, 'sel', ' data-dept="research" data-key="field"') + kwRow('research');
     if (cur === 'shop') extra = '<div class="irow"><span class="lab">키워드 (선택)</span><input type="text" id="shopQ" placeholder="예) 가습기, 캠핑 의자" value="' + esc(state.shopQ) + '" /></div>';
     if (cur === 'deals') extra = '<div class="irow"><span class="lab">키워드 (선택)</span><input type="text" id="shopQ" placeholder="예) 동탄, 키즈, 호텔" value="' + esc(state.shopQ) + '" /></div>';
     var panel = '<section class="panel instr">' +
-      '<div class="instr-head"><b>🔎 트렌드 조사팀</b><span class="hint">기사 · 블로그 · 일반 웹문서 — 결과 10개에서 3~5개를 직접 골라 심층 분석으로</span></div>' +
+      '<div class="instr-head"><b>🔎 트렌드 조사팀</b><span class="hint">' +
+      (isHot
+        ? '🔥 실시간 핫이슈 — 네이버 뉴스·블로그 실측에서 오늘 가장 겹치는 화제 Top 10 (기본: 분야 전체)'
+        : '기사 · 블로그 · 일반 웹문서 — 결과 10개에서 3~5개를 직접 골라 심층 분석으로') +
+      '</span></div>' +
       chipRow('카테고리', cats, cur, 'sel', ' data-dept="research" data-key="cat"') +
       (isReq ? extra
         : kwRow('research') +
           chipRow('수집 대상', MODES, modeOf('research'), 'sel', ' data-dept="research" data-key="mode"') +
           chipRow('기간', cond, sel('research', 'days', '3'), 'sel', ' data-dept="research" data-key="days"')) +
-      runFoot('research', '이번 순번: ' + ((r.rotation || {}).label || '') + ' · ' + nextResearchText()) +
+      runFoot('research', isHot
+        ? (hotF.icon + ' ' + hotF.label + ' · 국제·스포츠·경제·화제상품·IT를 한 번에 훑어 겹치는 화제부터')
+        : ('이번 순번: ' + ((r.rotation || {}).label || '') + ' · ' + nextResearchText())) +
       '</section>';
     return panel + cardsHtml('research') + keyHint();
   }
@@ -1826,6 +1945,7 @@
 
   function runResearch(cat, days) {
     var d = state.data || {}, r = d.research || {};
+    if (cat === 'hotissue') return runHot();
     if (cat.indexOf('t:') === 0) return runResearchTopic(cat.slice(2), days);
     if (cat === 'revu') return runRevu();
     if (cat === 'review') return runReviewDraft();
@@ -3132,6 +3252,7 @@
 
   function shortErr(e) {
     var s = String((e && e.message) || e || '');
+    if (isLocBlocked(s)) return '일시적 Google 리전 차단 — 잠시 후 다시 눌러 주세요';
     if (/429/.test(s)) return '한도 초과(429)';
     if (/401|403/.test(s)) return '키 확인 필요(' + s.replace(/\D/g, '').slice(0, 3) + ')';
     if (/no-key/.test(s)) return '키 없음';
@@ -4410,7 +4531,7 @@
         if (t) return t.label + (rkw ? ' · ' + rkw : '') + ' ' + modeCount(rmd) + ' 찾는 중…';
         return '리서치 수집 중…';
       }
-      return ({ revu: '체험단 조건으로 거르는 중…', shop: '쇼핑·핫템 모으는 중…', deals: '맞춤 특가 추리는 중…', review: '리뷰 뼈대 쓰는 중…' }[cat] || '리서치 중…');
+      return ({ revu: '체험단 조건으로 거르는 중…', shop: '쇼핑·핫템 모으는 중…', deals: '맞춤 특가 추리는 중…', review: '리뷰 뼈대 쓰는 중…', hotissue: '실시간 핫이슈 모으는 중…' }[cat] || '리서치 중…');
     }
     if (dept === 'content') return (FORMS[sel('content', 'form', 'blog')] || {}).label + ' 초안 쓰는 중…';
     if (dept === 'sales') return state.salesTab === 'review' ? '내 지원함·발표일 읽는 중…' : '체험단 조건으로 거르는 중…';
