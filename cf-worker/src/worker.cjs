@@ -5,7 +5,7 @@
    · 원본 코드는 sd_live/api/*.js (Vercel Node 함수, 증분 수정 없음) 를 esbuild 로
      번들해 그대로 호출한다. 여기서는 (req,res) 인터페이스만 흉내 낸다.
    · 라우팅은 vercel.json 의 rewrites 와 같은 규칙을 쓴다.
-   · CORS(ACAO *) 는 모든 응답에 붙이고, GET 응답은 Cache API 로 s-maxage 만큼
+   · CORS 는 허용된 요청 오리진만 돌려주고(2026-12-06 오리진 잠금), GET 응답은 Cache API 로 s-maxage 만큼
      엣지 캐시한다(무료 10ms CPU 보호 + KIS 호출 절감).
    ========================================================================== */
 
@@ -42,16 +42,72 @@ const HANDLERS = {
   'picks-search': pick(picksSearch),
 };
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, xi-api-key',
-  'Access-Control-Max-Age': '86400',
-};
+/* ---------------------------- 오리진 잠금 (2026-12-06) ----------------------------
+   공개 API 를 '우리 화면'에서만 쓸 수 있게 한다. 남의 사이트가 fox-api 를 자기 백엔드처럼
+   붙여 쓰는 것을 막는 것이 목적이다.
+   · Origin 이 있으면 화이트리스트만 통과 (없는 외부 도메인은 403, ACAO 없음)
+   · Origin 이 없으면 서버-투-서버(GitHub Actions·Python·텔레그램)로 보고 통과
+     단, Referer 가 외부 도메인으로 명시되면 브라우저 요청이므로 차단
+   · CORS 는 '*' 대신 요청 오리진을 그대로 돌려준다(다른 오리진이 응답을 읽지 못하게). */
+const ALLOWED_ORIGINS = [
+  /^https:\/\/hwen21c-tech\.github\.io$/i,
+  /^https:\/\/foxsignal-app\.pages\.dev$/i,
+  /^https:\/\/([a-z0-9-]+\.)*foxsignal-app\.pages\.dev$/i,
+  /^https:\/\/stock-dashboard-live(-[a-z0-9-]+)?\.vercel\.app$/i,
+  /^http:\/\/localhost(:\d{1,5})?$/i,
+  /^http:\/\/127\.0\.0\.1(:\d{1,5})?$/i,
+];
 
-function withCors(res) {
-  const headers = new Headers(res.headers);
-  for (const k of Object.keys(CORS)) headers.set(k, CORS[k]);
+function originAllowed(origin) {
+  if (!origin) return false;
+  const o = String(origin).trim();
+  if (!o || o === 'null') return false;
+  for (const re of ALLOWED_ORIGINS) if (re.test(o)) return true;
+  return false;
+}
+
+function originOfReferer(ref) {
+  try { return new URL(ref).origin; } catch (e) { return ''; }
+}
+
+/* { allowed, origin(돌려줄 ACAO 값), blockedBy } */
+function checkOrigin(request) {
+  const origin = request.headers.get('origin');
+  if (origin) {
+    return originAllowed(origin)
+      ? { allowed: true, origin }
+      : { allowed: false, origin: null, blockedBy: 'origin', seen: origin };
+  }
+  const ref = request.headers.get('referer');
+  if (ref) {
+    const o = originOfReferer(ref);
+    if (o && originAllowed(o)) return { allowed: true, origin: null };
+    return { allowed: false, origin: null, blockedBy: 'referer', seen: o || String(ref).slice(0, 120) };
+  }
+  return { allowed: true, origin: null }; /* 서버-투-서버 */
+}
+
+function corsFor(origin) {
+  const h = {
+    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, xi-api-key',
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin',
+  };
+  if (origin) h['Access-Control-Allow-Origin'] = origin;
+  return h;
+}
+
+/* 응답 헤더에 오리진별 CORS 를 '덮어' 쓴다 — 핸들러가 ACAO '*' 를 넣어도 무력화. */
+function applyCors(headers, cors) {
+  headers.delete('access-control-allow-origin');
+  if (cors['Access-Control-Allow-Origin']) headers.set('Access-Control-Allow-Origin', cors['Access-Control-Allow-Origin']);
+  for (const k of Object.keys(cors)) if (k !== 'Access-Control-Allow-Origin') headers.set(k, cors[k]);
+  return headers;
+}
+
+function withCors(res, cors) {
+  const headers = applyCors(new Headers(res.headers), cors || corsFor(null));
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
@@ -125,16 +181,14 @@ class Res {
     return this;
   }
   flushHeaders() {}
-  toResponse() {
+  toResponse(cors) {
     const headers = new Headers();
     let contentType = '';
     for (const { k, v } of this._headers.values()) {
       headers.set(k, v);
       if (k.toLowerCase() === 'content-type') contentType = v;
     }
-    if (!headers.has('access-control-allow-origin')) {
-      for (const k of Object.keys(CORS)) headers.set(k, CORS[k]);
-    }
+    applyCors(headers, cors || corsFor(null));
     const parts = this._body;
     let body;
     if (!parts.length) body = new Uint8Array(0);
@@ -225,8 +279,23 @@ async function handle(request, env, ctx) {
   refreshDataSnapshots(ctx);
   const url = new URL(request.url);
 
+  /* 오리진 잠금 — 남의 사이트 요청은 본문도 CORS 허용도 주지 않는다. */
+  const gate = checkOrigin(request);
+  const cors = corsFor(gate.origin);
+  if (!gate.allowed) {
+    return new Response(JSON.stringify({ ok: false, error: 'forbidden_origin' }), {
+      status: 403,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Vary': 'Origin',
+        'X-Fox-Blocked-Origin': String(gate.seen || '').slice(0, 120),
+      },
+    });
+  }
+
   if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: CORS });
+    return new Response(null, { status: 204, headers: cors });
   }
 
   /* /data/* · /audio/* — Vercel 이 같이 서빙하던 정적 파일.
@@ -236,7 +305,7 @@ async function handle(request, env, ctx) {
   if (staticMatch && request.method === 'GET') {
     const kind = staticMatch[1];
     const rest = staticMatch[2];
-    if (rest.includes('..')) return new Response('bad path', { status: 400, headers: CORS });
+    if (rest.includes('..')) return new Response('bad path', { status: 400, headers: cors });
     const dataSources = [
       'https://hwen21c-tech.github.io/stock-dashboard/data/' + rest,
       'https://raw.githubusercontent.com/hwen21c-tech/stock-dashboard-live/main/public/data/' + rest,
@@ -245,7 +314,7 @@ async function handle(request, env, ctx) {
       : ['https://raw.githubusercontent.com/hwen21c-tech/stock-dashboard-live/main/public/audio/' + rest];
     const ck = new Request(CACHE_ORIGIN + url.pathname + url.search);
     const hit = await caches.default.match(ck);
-    if (hit) return withCors(new Response(hit.body, { status: hit.status, headers: hit.headers }));
+    if (hit) return withCors(new Response(hit.body, { status: hit.status, headers: hit.headers }), cors);
     try {
       let up = null;
       for (const u of upstreamList) {
@@ -260,11 +329,11 @@ async function handle(request, env, ctx) {
       const body = await up.arrayBuffer();
       const out = new Response(body, { status: up.status, headers });
       if (up.ok) ctx.waitUntil(caches.default.put(ck, new Response(body, { status: 200, headers })).catch(() => {}));
-      return withCors(out);
+      return withCors(out, cors);
     } catch (e) {
       return new Response(JSON.stringify({ ok: false, reason: 'static_proxy_failed', error: String((e && e.message) || e) }), {
         status: 502,
-        headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS },
+        headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors },
       });
     }
   }
@@ -289,7 +358,7 @@ async function handle(request, env, ctx) {
           google_bridge: !!(env.GOOGLE_BRIDGE_URL || '').trim(),
         },
       }, null, 1),
-      { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS } },
+      { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors } },
     );
   }
 
@@ -297,7 +366,7 @@ async function handle(request, env, ctx) {
   if (!m) {
     return new Response(JSON.stringify({ ok: false, reason: 'not_found', path: url.pathname }), {
       status: 404,
-      headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS },
+      headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors },
     });
   }
   const name = m[1];
@@ -305,7 +374,7 @@ async function handle(request, env, ctx) {
   if (!fn) {
     return new Response(JSON.stringify({ ok: false, reason: 'not_found', path: url.pathname }), {
       status: 404,
-      headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS },
+      headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors },
     });
   }
 
@@ -317,9 +386,8 @@ async function handle(request, env, ctx) {
   if (cacheable) {
     const hit = await cache.match(key);
     if (hit) {
-      const h = new Headers(hit.headers);
+      const h = applyCors(new Headers(hit.headers), cors);
       h.set('X-Fox-Cache', 'hit');
-      for (const k of Object.keys(CORS)) h.set(k, CORS[k]);
       return new Response(hit.body, { status: hit.status, headers: h });
     }
   }
@@ -362,7 +430,7 @@ async function handle(request, env, ctx) {
     }
   }
 
-  const response = res.toResponse();
+  const response = res.toResponse(cors);
   const ttl = cacheSeconds(response);
   if (cacheable && ttl > 0 && response.status === 200) {
     const h = new Headers(response.headers);
@@ -372,7 +440,7 @@ async function handle(request, env, ctx) {
     const copy = new Response(response.clone().body, { status: 200, headers: h });
     ctx.waitUntil(cache.put(key, copy).catch(() => {}));
   }
-  const outHeaders = new Headers(response.headers);
+  const outHeaders = applyCors(new Headers(response.headers), cors);
   outHeaders.set('X-Fox-Cache', cacheable ? 'miss' : 'skip');
   return new Response(response.body, { status: response.status, headers: outHeaders });
 }

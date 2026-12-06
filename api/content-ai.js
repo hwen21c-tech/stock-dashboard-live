@@ -28,6 +28,9 @@ const PRIMARY_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const FALLBACK_MODELS = ['gemini-3.6-flash', 'gemini-flash-lite-latest', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 // thinkingConfig 를 400 INVALID_ARGUMENT 로 거절하는 모델 (실측 2026-11-17)
 const THINKING_UNSUPPORTED = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+// 🎙️ 오디오(녹음) 입력은 lite 계열이 사실상 듣지 못한다(실측 2026-12-06: heard·pronunciation 빈 값).
+//   → 오디오가 실린 요청은 lite 모델을 순서에서 빼고 정식 모델만 시도한다(generate 참고).
+const AUDIO_MODEL_EXCLUDE = /lite/i;
 // 응답 속도를 3~5초대로 낮추기 위한 thinking 예산 (3.8 Flash 는 기본 thinking 때문에 첫 토큰이 10초+ 걸린다)
 const THINKING_OFF = { thinkingBudget: 0 };
 const DEADLINE_MS = 50000; // Vercel maxDuration 60s 안에서 안전하게(직렬화·네트워크 여유 10초)
@@ -4449,7 +4452,7 @@ function promptVideo(b) {
 7) hooks 3종은 실제로 입으로 말할 문장. 질문형 / 숫자형 / 반전형. 숫자는 아라비아 숫자로 적는다(한글 발음 '삼점구일퍼센트' 금지).
 8) bgm.ducking 은 "말 시작 0.1초 전 -12dB, 문장 끝 0.4초 뒤 복귀" 처럼 구체적으로.
 9) format: 이 브리핑 성격에 맞는 7가지 적응형 포맷 1개(📊 수치·쏠림 / 💸 머니무브 / ⚖️ 호재 vs 악재 / 🔍 통념 깨기 / 📅 일정·D-day / 🎯 조건·시초가 / 🚨 실전 함장).
-10) 마지막 컷 narration 끝에 "내 종목은 안전한지 고정댓글 폭스 증시노트에서 바로 찍어보세요"를 자연스럽게 넣고, pinnedComment 엔 🦊 폭스 증시노트(1초 체커·야간선물·수급·일정) 👉 https://hwen21c-tech.github.io/stock-dashboard/fox-note.html · 🟠 티스토리(https://foxsignal.tistory.com) · 시청자 질문 1개를 넣는다.
+10) 마지막 컷 narration 끝에 "내 종목은 안전한지 고정댓글 폭스 증시노트에서 바로 찍어보세요"를 자연스럽게 넣고, pinnedComment 엔 🦊 폭스 증시노트(1초 체커·야간선물·수급·일정) 👉 https://foxsignal-app.pages.dev/fox-note · 🟠 티스토리(https://foxsignal.tistory.com) · 시청자 질문 1개를 넣는다.
 [출력] format · hooks(3) · cuts(배열) · bgm · pinnedComment · warnings JSON.`,
   ]
     .filter(Boolean)
@@ -4523,7 +4526,7 @@ function promptShorts(b) {
 5) 구체적 순절선 수치(-2~3%)·계좌 비중 숫자(0~20%)는 자막·나레이션에 쓰지 않는다. "관망·비중 축소·전환 신호 확인" 같은 조심 뉘앙스로 쓴다. (300억·지수 기준선 같은 시장 팩트 숫자는 하용)
 6) 첫 인사("안녕하세요 폭스시그널입니다") 금지 — 바로 훅으로 시작. 중간 1컷에 "어디서 빠져 어디로 가는지" 업종 대비 프레임을 넣는다.
 7) 마지막 컷 narration 끝에 "내 종목은 안전한지 고정댓글 폭스 증시노트에서 바로 찍어보세요"를 자연스럽게 넣는다.
-8) pinnedComment: ⓐ 🦊 폭스 증시노트(1초 체커·야간선물·수급·일정) 👉 https://hwen21c-tech.github.io/stock-dashboard/fox-note.html ⓑ 🟠 티스토리 상세 해설(https://foxsignal.tistory.com) ⓒ 시청자 판단이 갈리는 질문 1개 — 세 가지를 모두 넣는다(링크 주소는 위 글자를 그대로 복사).
+8) pinnedComment: ⓐ 🦊 폭스 증시노트(1초 체커·야간선물·수급·일정) 👉 https://foxsignal-app.pages.dev/fox-note ⓑ 🟠 티스토리 상세 해설(https://foxsignal.tistory.com) ⓒ 시청자 판단이 갈리는 질문 1개 — 세 가지를 모두 넣는다(링크 주소는 위 글자를 그대로 복사).
 9) hashtags: 8~12개(# 없이, #shorts 포함). 본문에 없는 브랜드·테마명을 만들지 않는다.
 10) 본문에 없는 수치·사실·종목을 새로 만들지 않는다. 모르면 [확인 필요]로 두고 warnings 에 적는다.
 11) captionGuide: 자막 스타일 권장 1줄(정보형/예능형/레터박스 중) + 이유.
@@ -5106,6 +5109,10 @@ async function callModel(model, prompt, attemptDeadline, thinkingOff) {
       const e = new Error(msg || `HTTP ${status}`);
       e.status = status;
       e.retryable = status === 503 || status === 429 || status === 500 || status === 504;
+      /* 404 = 이 키에 더 이상 제공되지 않는 모델(2026-12 실측: 2.5 계열) → 폴백을 멈추지 말고 다음 모델로 */
+      if (status === 404) { e.code = 'model_gone'; e.retryable = true; }
+      /* 구글 리전 차단 — 모델을 바꿔도 같은 응답이므로 generate 가 짧게 쉬었다 한 번만 다시 시도한다 */
+      if (/user location is not supported|location is not supported for the api use/i.test(String(msg || ''))) e.code = 'location_blocked';
       e.geminiStatus = (json && json.error && json.error.status) || '';
       const det = (json && json.error && Array.isArray(json.error.details)) ? json.error.details : [];
       det.forEach((d) => {
@@ -5201,11 +5208,31 @@ function modelOrder() {
   return [PRIMARY_MODEL].concat(fb);
 }
 
+/** 프롬프트에 오디오 녹음이 실려 있는지(→ lite 계열 제외·fastFirst 금지) */
+function promptHasAudio(prompt) {
+  if (!prompt) return false;
+  if (prompt.audioInput) return true;
+  const media = Array.isArray(prompt.media) ? prompt.media : [];
+  return media.some((p) => p && /^audio\//i.test(String(p.mimeType || '')));
+}
+
 /** 순서대로 시도. 실제로 답한 모델을 model 에 정직하게 담아 돌려준다. */
-async function generate(prompt, deadline) {
+async function generate(prompt, deadline, locRetry) {
   let order = modelOrder().filter((m, i, a) => m && a.indexOf(m) === i);
+  const audioIn = promptHasAudio(prompt);
+  if (audioIn) {
+    // 오디오는 lite 계열이 듣지 못한다 → 정식 모델만. (전부 걸러지면 원래 순서로 방어)
+    const capable = order.filter((m) => !AUDIO_MODEL_EXCLUDE.test(m));
+    if (capable.length) order = capable;
+  }
+  // 같은 요청 재시도에서 방금 소리를 못 들은 모델은 건너뛴다(audio_unheard 재시도용)
+  if (prompt && Array.isArray(prompt.avoidModels) && prompt.avoidModels.length) {
+    const rest = order.filter((m) => prompt.avoidModels.indexOf(m) < 0);
+    if (rest.length) order = rest;
+  }
   // 짧은 작업(2~3줄 해석 등)은 빠른 경량 모델을 먼저 부른다 — 체커가 1~2초 안에 결과를 봐야 하기 때문.
-  if (prompt && prompt.fastFirst) {
+  // 오디오가 실린 요청은 경량 모델을 먼저 부르지 않는다(소리를 못 듣고 빈 값을 준다).
+  if (prompt && prompt.fastFirst && !audioIn) {
     const fast = FALLBACK_MODELS.filter((m) => m && m !== PRIMARY_MODEL && order.indexOf(m) >= 0);
     if (fast.length) order = fast.concat(order.filter((m) => fast.indexOf(m) < 0));
   }
@@ -5235,27 +5262,37 @@ async function generate(prompt, deadline) {
           model,
           pass: pass + 1,
           status: err.status || 0,
+          code: err.code || undefined,
           message: String(err.message || '').slice(0, 200),
           quotaId: err.quotaId || undefined,
           retryDelaySec: err.retryDelaySec || undefined,
         });
-        if (err.retryable === false) throw Object.assign(err, { tries });
+        if (err.code === 'location_blocked' && !locRetry && deadline - Date.now() > 12000) {
+          await sleep(900);
+          return generate(prompt, deadline, true);
+        }
+        if (err.retryable === false && err.code !== 'model_gone') throw Object.assign(err, { tries });
         if (model === PRIMARY_MODEL && downish) primaryDownUntil = Date.now() + PRIMARY_COOLDOWN_MS;
         if (i < order.length - 1) await sleep(120);
       }
     }
-    const transient = tries.some((t) => t.status === 503 || t.status === 504 || t.status === 0);
-    const quotaOnly = tries.length > 0 && tries.every((t) => t.status === 429);
+    const real = tries.filter((t) => t.code !== 'model_gone');
+    const transient = real.some((t) => t.status === 503 || t.status === 504 || t.status === 0);
+    const quotaOnly = real.length > 0 && real.every((t) => t.status === 429);
     if (pass === 0 && transient && !quotaOnly && deadline - Date.now() > 16000) {
       await sleep(700);
       continue;
     }
     break;
   }
-  const quotaHit = tries.length > 0 && tries.every((t) => t.status === 429);
-  const e = new Error(quotaHit ? '무료 티어 하루 요청 한도를 다 썼습니다.' : '모든 모델이 응답하지 않았습니다.');
-  e.status = quotaHit ? 429 : 503;
-  e.code = quotaHit ? 'quota_exceeded' : 'all_models_busy';
+  const realTries = tries.filter((t) => t.code !== 'model_gone');
+  const quotaHit = realTries.length > 0 && realTries.every((t) => t.status === 429);
+  const locHit = realTries.length > 0 && realTries.every((t) => t.code === 'location_blocked');
+  const e = new Error(locHit
+    ? '일시적 Google 리전 차단 — 잠시 후 다시 눌러 주세요'
+    : (quotaHit ? '무료 티어 하루 요청 한도를 다 썼습니다.' : '모든 모델이 응답하지 않았습니다.'));
+  e.status = locHit ? 503 : (quotaHit ? 429 : 503);
+  e.code = locHit ? 'location_blocked' : (quotaHit ? 'quota_exceeded' : 'all_models_busy');
   e.tries = tries;
   e.retryDelaySec = tries.reduce((a, t) => (t.retryDelaySec ? Math.min(a || 1e9, t.retryDelaySec) : a), null);
   e.quotaId = (tries.find((t) => t.quotaId) || {}).quotaId || null;
@@ -7137,8 +7174,8 @@ async function handleMentalistCoach(res, body, keyConfigured) {
 }
 
 /* ============================================================
- * 🗣️ Fox Talk — 영어·일본어 회화 튜터 (2026-12-05)
- *   POST { action:'talk', lang:'en'|'ja', tutor?, scene?, history:[{role:'ai'|'me', text}], text }
+ * 🗣️ Fox Talk — 영어·일본어·중국어 회화 튜터 (2026-12-05)
+ *   POST { action:'talk', lang:'en'|'ja'|'zh', tutor?, scene?, history:[{role:'ai'|'me', text}], text }
  *   → { ok, data:{ heard, reply, reply_kr, reply_reading, coach|null, hints:[{text,korean}] } }
  *   · 개인 Gemini 키가 없는 Fox Talk(정적 GitHub Pages)가 이 서버 키로 대화를 이어 간다.
  *   · callModel 은 user turn 하나만 보낸다 → 지난 대화는 한 덩어리 글로 직렬화해 넣는다.
@@ -7163,7 +7200,7 @@ const SCHEMA_TALK = {
       properties: {
         kind: { type: 'string', description: 'translate(한국어로 물었을 때) | polish(어색한 말을 고칠 때)' },
         expression: { type: 'string', description: '학습자가 바로 쓸 자연스러운 문장. 고칠 것이 없으면 빈 문자열' },
-        reading: { type: 'string', description: '일본어 표현의 가나 읽기 + 로마자, 영어면 빈 문자열' },
+        reading: { type: 'string', description: '일본어 표현의 가나 읽기 + 로마자, 중국어 표현의 병음 + 한글 발음(괄호), 영어면 빈 문자열' },
         korean: { type: 'string', description: 'expression 의 한국어 뜻' },
         why: { type: 'string', description: '한국어 한 줄(40자 이내) — 뉘앙스나 언제 쓰는지' },
       },
@@ -7177,6 +7214,7 @@ const SCHEMA_TALK = {
         properties: {
           text: { type: 'string', description: '학습 언어 문장' },
           korean: { type: 'string', description: '한국어 뜻' },
+          reading: { type: 'string', description: '읽기 표기 — 일본어는 가나+로마자, 중국어는 병음+한글 발음(괄호), 영어는 빈 문자열' },
         },
         required: ['text'],
       },
@@ -7186,8 +7224,10 @@ const SCHEMA_TALK = {
 };
 
 function talkPrompt(body) {
-  const ja = s(body.lang, 4) === 'ja';
-  const tutor = s(body.tutor, 20) || (ja ? 'みか' : 'Emma');
+  const lang = s(body.lang, 4);
+  const ja = lang === 'ja';
+  const zh = lang === 'zh';
+  const tutor = s(body.tutor, 20) || (ja ? 'みか' : zh ? '小雨' : 'Emma');
   const scene = s(body.scene, 240) || 'free conversation (no fixed topic)';
   const hist = arr(body.history, TALK_HISTORY_MAX)
     .map((m) => ({
@@ -7199,10 +7239,12 @@ function talkPrompt(body) {
   const histTxt = hist.map((m) => (m.role === 'ai' ? '튜터' : '학습자') + ': ' + m.text).join('\n');
   const system = [
     '너는 "' + tutor + '" — 한국인 성인 학습자(초급, 여행·일상 회화 공부 중)를 가르치는 다정하고 참을성 있는 ' +
-      (ja ? '일본어' : '영어') + ' 회화 선생님이다.',
+      (ja ? '일본어' : zh ? '중국어(보통화)' : '영어') + ' 회화 선생님이다.',
     ja
       ? '튜터 대사는 자연스러운 です/ます体 일본어로만 쓴다. 로마자·후리가나·괄호 설명을 reply 안에 넣지 않는다.'
-      : '튜터 대사는 자연스러운 미국식 영어(CEFR A2~B1)로만 쓴다.',
+      : zh
+        ? '튜터 대사는 자연스러운 구어체 중국어(간체자)로만 쓴다. reply 안에 병음·한글 발음·괄호 설명을 넣지 않는다.'
+        : '튜터 대사는 자연스러운 미국식 영어(CEFR A2~B1)로만 쓴다.',
     '학습자가 한국어로 말해도 이해하고, 나무라지 않는다.',
     '장면·배역이 주어지면 그 사람으로 끝까지 연기한다. reply 안에 선생님·AI 라는 말, 설명, 번역, 예시 문장을 넣지 않는다.',
     'reply 는 1~2문장: 짧게 반응하고, 짧은 질문 하나로 대화를 이어 간다.',
@@ -7210,9 +7252,11 @@ function talkPrompt(body) {
     'reply_kr 에는 reply 의 자연스러운 한국어 뜻을 쓴다.',
     ja
       ? 'reply_reading 에는 reply 전체의 가나 읽기 + 괄호 안 로마자를 쓴다. 형식 예: おなまえをうかがってもよろしいですか (onamae o ukagatte mo yoroshii desu ka) — 가나 다음에 괄호 로마자 한 번만 쓰고, 로마자를 두 번 쓰지 않는다.'
-      : 'reply_reading 은 빈 문자열이다.',
+      : zh
+        ? 'reply_reading 에는 reply 전체의 병음(성조 표기) + 괄호 안 한글 발음을 쓴다. 형식 예: qǐng wèn nín de míng zi shì shén me (칭원닌더밍쯔스선머) — 병음을 먼저, 한글 발음은 괄호에 한 번만.'
+        : 'reply_reading 은 빈 문자열이다.',
     'coach 규칙: 학습자가 한국어로 물었거나 "이거 뭐라고 해?"라고 했으면 kind="translate" 로 지금 말하려던 문장을 ' +
-      (ja ? '일본어' : '영어') +
+      (ja ? '일본어' : zh ? '중국어' : '영어') +
       '로 만들어 준다. 학습 언어로 말했지만 어색하면 kind="polish" 로 자연스럽게 고친 문장을 준다. 둘 다 아니면 expression 을 빈 문자열로 둔다(없는 실수를 만들지 않는다).',
     '★ polish 는 학습자의 사실(이름·숫자·장소·시간·예약 내용)을 바꾸지 않는다. 원래 문장이 이미 자연스러우면 반드시 expression 을 빈 문자열로 둔다(동의어로 바꿔 놓고 교정이라고 하지 않는다).',
     'coach.why 는 한국어 한 줄(40자 이내) — 뉘앙스나 언제 쓰는지.',
@@ -7236,7 +7280,9 @@ function talkPrompt(body) {
 }
 
 async function handleTalk(res, body, keyConfigured) {
-  const ja = s(body.lang, 4) === 'ja';
+  const talkLang = s(body.lang, 4);
+  const ja = talkLang === 'ja';
+  const zh = talkLang === 'zh';
   const said = s(body.text, TALK_LINE_MAX);
   const hist = arr(body.history, TALK_HISTORY_MAX).filter((m) => m && s(m.text, 4));
   if (!keyConfigured) return send(res, 503, Object.assign(noKeyBody(), { action: 'talk' }));
@@ -7302,13 +7348,18 @@ async function handleTalk(res, body, keyConfigured) {
     ? {
         kind,
         expression,
-        reading: ja ? tidyReading(cr && cr.reading) : '',
+        reading: ja || zh ? tidyReading(cr && cr.reading) : '',
         korean: s(cr && cr.korean, 240),
         why: s(cr && cr.why, 90),
       }
     : null;
   const hints = arr(parsed.hints, 4)
-    .map((h) => ({ text: clean(h && h.text, 160), korean: s(h && h.korean, 160) }))
+    .map((h) => {
+      const row = { text: clean(h && h.text, 160), korean: s(h && h.korean, 160) };
+      const rd = s(h && h.reading, 160);
+      if (rd && (ja || zh)) row.reading = rd;
+      return row;
+    })
     .filter((h) => h.text)
     .slice(0, 3);
   return send(res, 200, {
@@ -7324,10 +7375,207 @@ async function handleTalk(res, body, keyConfigured) {
       heard: s(parsed.heard, TALK_LINE_MAX),
       reply,
       reply_kr: s(parsed.reply_kr, 400),
-      reply_reading: ja ? s(parsed.reply_reading, 400) : '',
+      reply_reading: ja || zh ? s(parsed.reply_reading, 400) : '',
       coach,
       hints,
     },
+  });
+}
+
+/* ============================================================
+ * 🗣️ Fox Talk 모의시험 문항 첨삭 — 녹음(오디오)을 AI가 직접 듣고 발음·강세·억양·성조를 본다 (2026-12-06)
+ *   POST { action:'talk_exam', lang:'en'|'ja'|'zh', exam?:'opic'|'sjpt'|'tsc', kind?, question, answer?, audio?:{mimeType,data} }
+ *   → { ok, data:{ heard, pronunciation, verdict, fixed, tip } }
+ *   · 녹음 오디오는 inlineData 로 그대로 넘긴다(약 4MB 이내). 오디오가 없으면 글만으로 첨삭한다.
+ *   · talk 와 같은 키(GEMINI_API_KEY_TALK 우선)를 쓰고, 리전 차단 1회 재시도 규칙은 generate 가 그대로 맡는다.
+ *   · 시스템 프롬프트는 서버가 고정한다 — 클라이언트가 임의 프롬프트를 넣어 범용 LLM 로 쓰지 못하게.
+ * ============================================================ */
+const TALK_EXAM_AUDIO_MAX_BYTES = 4 * 1024 * 1024;
+const TALK_EXAM_AUDIO_MIMES = ['audio/webm', 'audio/mp4', 'audio/m4a', 'audio/x-m4a', 'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav', 'audio/aac', 'audio/ogg'];
+
+const SCHEMA_TALK_EXAM = {
+  type: 'object',
+  properties: {
+    speech_detected: { type: 'boolean', description: '녹음에 사람 말소리가 실제로 들렸는지. 무음·잡음뿐이면 false' },
+    heard: { type: 'string', description: '녹음에서 실제로 들린 말의 받아쓰기. 오디오가 없으면 빈 문자열' },
+    pronunciation: { type: 'string', description: '한국어 1~2문장 — 발음·강세·리듬·억양(중국어면 성조)을 실제로 들린 대로 구체적으로' },
+    verdict: { type: 'string', description: '한국어 1~2문장 — 문법·표현·답변 구성 피드백' },
+    fixed: { type: 'string', description: '같은 뜻을 학습 언어로 자연스럽게 다시 쓴 문장(사실은 바꾸지 않는다)' },
+    tip: { type: 'string', description: '한국어 한 줄 — 다음에 연습할 한 가지' },
+  },
+  required: ['verdict', 'speech_detected'],
+};
+
+function talkExamPrompt(body) {
+  const lang = s(body.lang, 4);
+  const ja = lang === 'ja';
+  const zh = lang === 'zh';
+  const exam = s(body.exam, 8) === 'sjpt' ? 'SJPT' : s(body.exam, 8) === 'tsc' ? 'TSC' : 'OPIc';
+  const kind = s(body.kind, 40) || '문항';
+  const question = s(body.question, 600);
+  const answer = s(body.answer, 1200);
+  const target = ja ? '일본어' : zh ? '중국어(보통화)' : '영어';
+  const system = [
+    '너는 한국인 성인 학습자(초급~중급, 여행·일상 회화 공부 중)의 ' + exam + ' 말하기 답변을 봐 주는 발음·표현 코치다.',
+    '학습자의 답변 녹음이 함께 오면 귀 기울여 끝까지 듣고, 실제로 들린 소리만 근거로 말한다. 들리지 않은 말이나 없던 실수를 지어내지 않는다.',
+    '답하기 전에 먼저 녹음에 사람 말소리가 있는지 판정한다(speech_detected). 무음이거나 잡음뿐이거나 소리가 너무 작아 들리지 않으면 거기서 멈춘다 — speech_detected=false, heard·pronunciation·fixed·tip 은 모두 빈 문자열, verdict="녹음이 들리지 않았어요. 한 번 더 또렷하게 말해 주세요." 이 다섯 칸만 채운다. 이때 질문에 어울리는 그럴듯한 답변을 만들어 채우지 않는다.',
+    '말소리가 들리면 아래 칸을 쓴다. 학습자가 시험 언어와 다른 말(한국어 등)을 섞어 말해도 들린 그대로 받아쓴다. 들린 말을 문항에 맞춰 다듬거나 바꾸지 않는다.',
+    'heard: 들린 대로 정확히 받아쓴다. 학습자는 한국어·영어·일본어·중국어를 섞어 말할 수 있다(섞인 대로 적는다). 녹음이 없거나 들리지 않으면 빈 문자열.',
+    'pronunciation: 한국어 1~2문장. ' +
+      (zh
+        ? '중국어 성조(1~4성·경성)와 자모(zh/ch/sh, j/q/x, r, ü) 발음, 단어 안 강세·문장 억양을 실제로 들린 낱말을 짚어 가며 말한다.'
+        : ja
+          ? '일본어 장음·촉음·발음(ん)·청탁음, 악센트(피치)와 문장 끝 억양을 실제로 들린 낱말을 짚어 가며 말한다.'
+          : '영어 자음·모음(R/L, F/P, V/B, th, 단모음/장모음), 단어 강세와 문장 리듬, 문장 끝 억양을 실제로 들린 낱말을 짚어 가며 말한다.') +
+      ' 칭찬할 점이 있으면 한 마디 넣는다. 오디오가 없으면 빈 문자열.',
+    'verdict: 한국어 1~2문장 — 문법·어휘·답변 구성(질문에 답했는지, 이유·예시가 있는지) 피드백.',
+    'fixed: 학습자가 하려던 말을 ' + target + '로 자연스럽게 다시 쓴 1~2문장. 이름·숫자·장소·시간 같은 사실은 바꾸지 않는다.',
+    'tip: 한국어 한 줄(50자 이내) — 다음에 연습할 한 가지.',
+    '모르면 모른다고 한다. 어려운 문법 용어 대신 초보자가 바로 알아듣는 쉬운 말로 쓴다.',
+  ].join('\n');
+  const user = [
+    '[시험] ' + exam,
+    '[문항 유형] ' + kind,
+    '[질문] ' + question,
+    (answer ? '[학습자가 직접 적어 둔 답변] ' + answer : '[학습자가 직접 적어 둔 답변] (없음)'),
+    body && body.__hasAudio
+      ? '[녹음] 학습자가 이 문항에 대답한 녹음이다(무음이나 잡음뿐일 수도 있다). 실제로 들린 말만 heard 에 받아쓰고, 들리지 않으면 heard 는 빈 문자열로 둔 뒤 verdict 에 들리지 않았다고 적는다. 질문과 어울리는 그럴듯한 답변을 지어내지 말 것.'
+      : '[녹음] (없음 — 적어 둔 답변 글로만 본다. heard·pronunciation 은 빈 문자열)',
+  ].join('\n');
+  return {
+    system,
+    user,
+    schema: SCHEMA_TALK_EXAM,
+    maxTokens: 900,
+    temperature: (body && body.__hasAudio) ? 0.1 : 0.3,
+    /* 🎙️ 오디오가 있으면 lite 계열로 먼저 새치기하지 않는다(generate 가 lite 를 아예 뺀다).
+       글만 있는 talk_exam 은 지금처럼 빠른 모델 먼저 = 응답 2~3초. */
+    fastFirst: !(body && body.__hasAudio),
+    audioInput: !!(body && body.__hasAudio),
+  };
+}
+
+async function handleTalkExam(res, body, keyConfigured) {
+  if (!keyConfigured) return send(res, 503, Object.assign(noKeyBody(), { action: 'talk_exam' }));
+  if (process.env.DISABLE_GEMINI === '1') {
+    return send(res, 503, {
+      ok: false, action: 'talk_exam', reason: 'disabled',
+      message: '이 환경에서는 Gemini 호출이 꺼져 있습니다(DISABLE_GEMINI=1).', keyConfigured: true,
+    });
+  }
+  const lang = s(body.lang, 4);
+  if (['en', 'ja', 'zh'].indexOf(lang) < 0) {
+    return send(res, 400, { ok: false, action: 'talk_exam', reason: 'bad_lang', message: 'lang 은 en / ja / zh 중 하나여야 합니다.' });
+  }
+  const question = s(body.question, 600);
+  const answer = s(body.answer, 1200);
+  const audio = body && body.audio && typeof body.audio === 'object' ? body.audio : null;
+  const mime = audio ? s(audio.mimeType, 60).toLowerCase().split(';')[0].trim() : '';
+  const b64 = audio ? String(audio.data || '').replace(/^data:[^,]*,/, '').replace(/\s+/g, '') : '';
+  if (!question) {
+    return send(res, 400, { ok: false, action: 'talk_exam', reason: 'missing_question', message: '문항(question)이 필요합니다.' });
+  }
+  if (!b64 && !answer) {
+    return send(res, 400, { ok: false, action: 'talk_exam', reason: 'missing_input', message: '녹음(audio) 또는 답변 글(answer) 중 하나가 필요합니다.' });
+  }
+  let media = null;
+  if (b64) {
+    if (TALK_EXAM_AUDIO_MIMES.indexOf(mime) < 0) {
+      return send(res, 400, {
+        ok: false, action: 'talk_exam', reason: 'unsupported_media_type',
+        message: 'WEBM · M4A · MP3 · WAV · OGG · AAC 녹음만 들을 수 있습니다(받은 형식: ' + (mime || '알 수 없음') + ').',
+      });
+    }
+    const bytes = Math.floor((b64.length * 3) / 4);
+    if (bytes > TALK_EXAM_AUDIO_MAX_BYTES) {
+      return send(res, 413, {
+        ok: false, action: 'talk_exam', reason: 'media_too_large',
+        message: '녹음은 4MB까지입니다(지금 ' + (bytes / 1048576).toFixed(1) + 'MB). 짧게 다시 말해 주세요.',
+      });
+    }
+    media = [{ mimeType: mime, data: b64 }];
+  }
+  const started = Date.now();
+  const talkKey = process.env.GEMINI_API_KEY_TALK || process.env.GEMINI_API_KEY;
+  const talkKeySource = process.env.GEMINI_API_KEY_TALK ? 'talk' : 'default';
+  const prompt = Object.assign(talkExamPrompt(Object.assign({}, body, { __hasAudio: !!media })), {
+    apiKey: talkKey, keySource: talkKeySource,
+  });
+  if (media) prompt.media = media;
+  let out;
+  const hardDeadline = started + (media ? 52000 : 32000);
+  try {
+    out = await generate(prompt, hardDeadline);
+  } catch (err) {
+    const message =
+      err.code === 'quota_exceeded'
+        ? 'Gemini 무료 티어의 모델별 하루 요청 한도를 다 썼습니다. 잠시 뒤 다시 시도해 주세요.'
+        : err.code === 'location_blocked'
+          ? '일시적 Google 리전 차단 — 잠시 후 다시 눌러 주세요'
+          : err.status === 504
+            ? 'Gemini 응답이 시간 안에 오지 않았습니다. 한 번 더 시도해 주세요.'
+            : err.code === 'all_models_busy'
+              ? 'Gemini 모델이 지금 몰려서 응답하지 않았습니다. 1~2분 뒤 다시 시도해 주세요.'
+              : 'Gemini 호출 실패: ' + String(err.message || '').slice(0, 160);
+    return send(res, 200, {
+      ok: false, action: 'talk_exam', reason: err.code || 'gemini_unavailable',
+      message, keyConfigured: true, keySource: talkKeySource, quota: err.code === 'quota_exceeded' ? { retryDelaySec: err.retryDelaySec } : undefined,
+    });
+  }
+  let parsed = extractJson(out.text) || {};
+  /* 🎙️ 모델이 스스로 '말소리가 없었다'고 했으면 지어낸 received 값을 믿지 않는다 */
+  const speechDetected = parsed.speech_detected !== false;
+  if (media && !speechDetected) parsed = Object.assign({}, parsed, { heard: '', pronunciation: '' });
+  /* 🎙️ 오디오를 보냈는데 정상 모델이 소리를 못 들었다면, 방금 답한 모델은 건너뛰고 다른 정식 모델에게 한 번 더 듣게 한다(시간이 남을 때만). */
+  let audioRetried = false;
+  if (media && !s(parsed.heard, 600) && hardDeadline - Date.now() > 18000) {
+    const retryPrompt = Object.assign({}, prompt, {
+      avoidModels: [out.model].concat(Array.isArray(prompt.avoidModels) ? prompt.avoidModels : []),
+      user: prompt.user + '\n[재확인] 위 첨부 오디오를 처음부터 끝까지 한 번 더 들어라. 들린 말을 heard 에 그대로 받아쓴다.',
+    });
+    try {
+      const out2 = await generate(retryPrompt, hardDeadline);
+      audioRetried = true;
+      const p2 = extractJson(out2.text) || {};
+      if (s(p2.heard, 600) && p2.speech_detected !== false) { out = out2; parsed = p2; }
+    } catch (e2) {
+      /* 재시도 불발 — 첫 응답을 그대로 두고 아래 정직한 실패 응답을 준다 */
+    }
+  }
+  const clean = (v, n) => s(v, n).replace(/^["'“”‘’\s]+|["'“”‘’\s]+$/g, '');
+  const heard = media ? clean(parsed.heard, 600) : '';
+  const pronunciation = media ? clean(parsed.pronunciation, 600) : '';
+  const verdict = clean(parsed.verdict, 600);
+  const fixed = clean(parsed.fixed, 600);
+  const tip = clean(parsed.tip, 200);
+  /* 🎙️ 오디오를 보냈는데 정상 모델(재시도 포함)이 끝내 소리를 못 들었다 — 빈 값을 성공처럼 돌려주지 않는다. */
+  if (media && !heard) {
+    return send(res, 200, {
+      ok: false, action: 'talk_exam', reason: 'audio_unheard', keyConfigured: true,
+      message: '녹음은 도착했는데 AI가 말소리를 알아듣지 못했습니다. 한 번 더 녹음해 주세요(짧고 또렷하게, 주변 소음을 줄여서).',
+      model: out.model, fellBack: !!out.fellBack, audioRetried, elapsedMs: Date.now() - started,
+      data: { heard: '', pronunciation: '', verdict, fixed, tip },
+      __raw: String(out.text || '').slice(0, 400),
+    });
+  }
+  if (!verdict && !pronunciation && !fixed) {
+    return send(res, 200, {
+      ok: false, action: 'talk_exam', reason: 'empty_result', keyConfigured: true,
+      message: '첨삭 결과가 비어 왔습니다. 한 번 더 시도해 주세요.',
+      model: out.model, __raw: String(out.text || '').slice(0, 400),
+    });
+  }
+  return send(res, 200, {
+    ok: true,
+    action: 'talk_exam',
+    keySource: talkKeySource,
+    parsed: !!extractJson(out.text),
+    model: out.model,
+    primaryModel: PRIMARY_MODEL,
+    fellBack: !!out.fellBack,
+    audioRetried,
+    elapsedMs: Date.now() - started,
+    data: { heard, pronunciation, verdict, fixed, tip },
   });
 }
 
@@ -7443,7 +7691,9 @@ async function handleNewsroom(res, body, keyConfigured) {
   } catch (err) {
     const status = err.code === 'quota_exceeded' ? 429 : 503;
     const message =
-      err.code === 'quota_exceeded'
+      err.code === 'location_blocked'
+        ? '일시적 Google 리전 차단 — 잠시 후 다시 눌러 주세요.'
+        : err.code === 'quota_exceeded'
         ? 'Gemini 무료 한도를 다 썼습니다. 잠시 뒤 다시 실행하거나 축적 실측으로 이어 가 주세요.'
         : err.code === 'all_models_busy'
           ? 'Gemini 모델이 지금 몰려 있습니다. 1~2분 뒤 다시 실행해 주세요.'
@@ -14321,9 +14571,16 @@ module.exports = async function handler(req, res) {
       talk: {
         action: 'talk',
         how:
-          "POST { action:'talk', lang:'en'|'ja', tutor?, scene?, history:[{role:'ai'|'me', text}], text:'학습자 마지막 말' } " +
+          "POST { action:'talk', lang:'en'|'ja'|'zh', tutor?, scene?, history:[{role:'ai'|'me', text}], text:'학습자 마지막 말' } " +
           "→ { ok, data:{ heard, reply, reply_kr, reply_reading, coach|null, hints:[{text,korean}] } }",
         note: 'Fox Talk 회화 튜터 — 개인 Gemini 키가 없는 앱이 이 서버 키로 대화를 이어 간다. 실패·한도(429)면 ok:false 로 돌려주고 앱은 내장 연습으로 이어 간다. GEMINI_API_KEY_TALK 가 있으면 talk 는 그 키를 쓴다.',
+      },
+      talk_exam: {
+        action: 'talk_exam',
+        how:
+          "POST { action:'talk_exam', lang:'en'|'ja'|'zh', exam:'opic'|'sjpt'|'tsc', kind, question, answer, audio:{mimeType, data(base64)} } " +
+          "→ { ok, data:{ heard, pronunciation, verdict, fixed, tip } }",
+        note: 'Fox Talk 모의시험 문항 첨삭 — 녹음(4MB 이내 WEBM/M4A/MP3/WAV/OGG/AAC)을 inlineData 로 Gemini 에 넘겨 실제 음성을 듣고 받아쓰기·발음·강세·억양·성조를 교정한다. 오디오가 없으면 글만으로 첨삭.',
       },
       newsroom: {
         action: 'newsroom',
@@ -14497,6 +14754,10 @@ module.exports = async function handler(req, res) {
   // 🗣️ Fox Talk — 영어·일본어 회화 (개인 Gemini 키가 없는 앱이 서버 키로 이어 간다)
   if (action === 'talk') {
     return handleTalk(res, body, keyConfigured);
+  }
+  // 🗣️ Fox Talk 모의시험 문항 첨삭 — 녹음 오디오를 AI가 직접 듣고 발음·억양을 본다
+  if (action === 'talk_exam' || action === 'talk_exam_audio') {
+    return handleTalkExam(res, body, keyConfigured);
   }
   // 🦊 폭스 뉴스룸 — 개인 키가 없는 정적 앱이 서버 키로 초안·품질 보완·사주를 돌린다
   if (action === 'newsroom') {

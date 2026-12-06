@@ -19,7 +19,7 @@ GitHub Actions 가 실행한다. 피클 크레딧을 쓰지 않고, Gemini API +
     「시간별 수급 이동」 타임라인 슬롯(flow_timeline_today.json, index.html 내장 FLOW_TIMELINE,
     deploy_repo 미러)에 🤖 Gemini AI 작성 표기와 함께 넣는다.
   · lunch(12:20) — 오전장(09:00~12:00) 실측 결산 + 오후 체크포인트(단정형 금지·이유 1줄)
-    + 폭스 증시노트 링크(https://hwen21c-tech.github.io/stock-dashboard/fox-note.html).
+    + 폭스 증시노트 링크(https://foxsignal-app.pages.dev/fox-note).
   · close(16:05) — 정규장(15:30) 확정 지수·수급(선물은 억원 단위)·상한가·애프터 관전 포인트.
   · after1/2/3(17:30·19:00·19:30) — 애프터마켓 3연타.
     관제탑 /api/tabs-live(애프터마켓·NXT 랭킹·테마·종가베팅) + 네이버 NXT 시간외 실측
@@ -234,7 +234,7 @@ REQ_SECTIONS = [h for _, h in BLOCK_HEADERS]
 #     after2 19:00  1차 후보의 시간외 대금·가격 유지 여부 재점검
 #     after3 19:30  실제 매수 검토용 최종 압축 + 비중 가이드
 # --------------------------------------------------------------------------- #
-FOX_NOTE_URL = "https://hwen21c-tech.github.io/stock-dashboard/fox-note.html"
+FOX_NOTE_URL = "https://foxsignal-app.pages.dev/fox-note"
 DART_LIVE_URL = os.environ.get(
     "DART_LIVE_URL", "https://fox-api.hwen21c.workers.dev/api/dart-live"
 )

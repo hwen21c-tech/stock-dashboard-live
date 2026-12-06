@@ -3195,7 +3195,7 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
         </div>
       </details>
       <div class="fxlinks">
-        <a class="btn small" href="https://hwen21c-tech.github.io/stock-dashboard/fox-note.html" target="_blank" rel="noopener" title="폭스 증시노트 — 1초 체커·야간선물·수급·일정">🦊 폭스 증시노트</a>
+        <a class="btn small" href="https://foxsignal-app.pages.dev/fox-note" target="_blank" rel="noopener" title="폭스 증시노트 — 1초 체커·야간선물·수급·일정">🦊 폭스 증시노트</a>
         <a class="btn small ghost" href="https://hwen21c-tech.github.io/stock-dashboard/" target="_blank" rel="noopener" title="관제탑 — 실시간 시황">📈 관제탑</a>
         <a class="btn small ghost" href="https://hwen21c-tech.github.io/stock-dashboard/deals.html" target="_blank" rel="noopener" title="패밀리 특가 레이더">🏷️ 특가 레이더</a>
         <button class="btn small ghost" id="fxMktBtn" type="button" title="관제탑 실시간(지수·수급·주도 테마·대장주)을 읽어 [참고 자료]에 넣습니다">📡 관제탑 실측</button>
@@ -20544,11 +20544,11 @@ var CSVoice = (function () {
      ================================================================ */
   var TOOLS_MARK = '## 🧰 오늘 바로 써볼 무료 도구';
   var FREE_TOOLS = [
-    { label: '🦊 폭스 증시노트(1초 체커·야간선물·수급·일정)', url: 'https://hwen21c-tech.github.io/stock-dashboard/fox-note.html' },
+    { label: '🦊 폭스 증시노트(1초 체커·야간선물·수급·일정)', url: 'https://foxsignal-app.pages.dev/fox-note' },
     { label: '🏷️ 오늘 키즈·여행 30%↑ 특가 레이더', url: 'https://hwen21c-tech.github.io/stock-dashboard/deals.html' }
   ];
   /* 쇼츠 고정 댓글에 자동으로 박는 폭스 증시노트 한 줄 — 업로드 세트·MP4 스펙·④ 고정 댓글 초안이 모두 같은 문구를 쓴다 */
-  var CHECK_PIN_LINE = '🦊 폭스 증시노트(1초 체커·야간선물·수급·일정) 👉 https://hwen21c-tech.github.io/stock-dashboard/fox-note.html';
+  var CHECK_PIN_LINE = '🦊 폭스 증시노트(1초 체커·야간선물·수급·일정) 👉 https://foxsignal-app.pages.dev/fox-note';
   /* 고정 댓글 문구에 체커 줄이 없으면 맨 끝에 붙인다(이미 있으면 그대로 둔다) */
   function pinEnsureCheck(txt){
     var t = String(txt == null ? '' : txt).replace(/\s+$/, '');
@@ -20572,7 +20572,7 @@ var CSVoice = (function () {
   var NAVER_MARK = '## 🧰 더 볼 만한 곳';
   var NAVER_TOOLS = [
     { label: '🟠 티스토리 — 상세 차트 · 전 종목 비교표 정통 시황', url: 'https://foxsignal.tistory.com' },
-    { label: '🦊 폭스 증시노트(1초 체커·야간선물·수급·일정)', url: 'https://hwen21c-tech.github.io/stock-dashboard/fox-note.html' },
+    { label: '🦊 폭스 증시노트(1초 체커·야간선물·수급·일정)', url: 'https://foxsignal-app.pages.dev/fox-note' },
     { label: '🏷️ 오늘 키즈·여행 30%↑ 특가 레이더', url: 'https://hwen21c-tech.github.io/stock-dashboard/deals.html' }
   ];
   function toolsHas(t){ return String(t == null ? '' : t).indexOf(TOOLS_MARK) > -1; }
@@ -33416,7 +33416,7 @@ var CSVoice = (function () {
 (function () {
   'use strict';
   if (window.FOXSC6) return;
-  var CHECKER = 'https://hwen21c-tech.github.io/stock-dashboard/fox-note.html';
+  var CHECKER = 'https://foxsignal-app.pages.dev/fox-note';
   var V = { sc: null, snap: null, at: 0, loading: false, err: '' };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
