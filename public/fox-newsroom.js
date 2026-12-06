@@ -1756,7 +1756,7 @@
             x.publisher || (isBlog ? '네이버 블로그' : ''), mmdd(x.publishedDate || x.published), hotAge(x.publishedDate),
             (x.topic && x.topic.indexOf(' ') > 0) ? '화제어 ' + x.topic : '', ph.urls[x.url] ? '7일 내 다룸' : ''].filter(Boolean),
           dup: !!ph.urls[x.url],
-          action: approveBtn(x, x.topic || deepKw || flabel)
+          action: approveBtn(x, x.kw2 || x.topic || deepKw || flabel)
         };
       });
       var rc = mkCard({
