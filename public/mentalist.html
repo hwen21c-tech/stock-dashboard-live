@@ -1047,6 +1047,26 @@ body.book-mode #emptyNote{
   background:var(--paper2);box-shadow:var(--shadow);
 }
 @media(min-width:720px){body.book-mode #emptyNote{top:126px}}
+/* 책 모드에서는 쪽 안내 카드(#mpEmpty)가 같은 역할을 하므로 겹쳐 띄우지 않는다 */
+body.book-mode #emptyNote{display:none !important}
+
+/* 필터 결과가 없는 쪽 — 빈 화면 대신 안내 카드 (2026-12-06) */
+.mp-empty{display:none;margin:12px 0 4px;padding:20px 16px 18px;border:1px solid var(--line2);border-radius:14px;background:var(--paper2);text-align:center;box-shadow:var(--shadow)}
+body.book-mode .mp-empty.show{display:block}
+.mp-empty .ic{font-size:24px;line-height:1}
+.mp-empty b{display:block;margin:9px 0 5px;font-family:var(--serif);font-size:15px;color:var(--ink)}
+.mp-empty p{margin:0 0 13px;font-size:12.5px;line-height:1.65;color:var(--ink2)}
+.mp-empty .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.mp-empty button{height:36px;padding:0 14px;border:1px solid var(--line2);border-radius:9px;background:var(--paper3);color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:.15s}
+.mp-empty button.pri{border-color:var(--accent);background:var(--accent);color:#fff}
+.mp-empty button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.mp-empty button.pri:hover:not(:disabled){color:#fff;filter:brightness(1.06)}
+.mp-empty button:disabled{opacity:.35;cursor:default}
+/* 쪽 목록 — 지금 조건에 결과가 없는 쪽 */
+.mp-item .lbl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-item.none{opacity:.45;cursor:default}
+.mp-item.none:hover{border-color:var(--line);color:var(--ink2)}
+.mp-item .none-tag{flex:0 0 auto;font-size:10px;font-weight:700;color:var(--ink3);letter-spacing:-.2px}
 
 /* ---------- 인쇄 ---------- */
 @media print{
@@ -1194,6 +1214,17 @@ try {
           <button class="chip" type="button" data-lv="3" aria-pressed="false">🔥 고급</button>
           <button class="chip favchip" type="button" data-favchip="1" aria-pressed="false">⭐ 즐겨찾기</button>
           <span class="lb-n" id="lvCount"></span>
+        </div>
+      </div>
+
+      <!-- 📭 필터 결과가 없는 쪽 — 빈 화면 대신 안내 (2026-12-06) -->
+      <div class="mp-empty" id="mpEmpty" role="status" aria-live="polite">
+        <div class="ic">📭</div>
+        <b>현재 조건에 맞는 카드가 이 쪽에 없습니다</b>
+        <p id="mpEmptySub">필터를 풀거나 결과가 있는 쪽으로 바로 이동하세요.</p>
+        <div class="acts">
+          <button type="button" id="mpEmptyReset" class="pri">전체 보기로 풀기</button>
+          <button type="button" id="mpEmptyGo">결과 있는 쪽으로 이동</button>
         </div>
       </div>
 
@@ -3310,6 +3341,10 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
   var modeBtn = document.getElementById("modeBtn");
   var sheet = document.getElementById("mpSheet");
   var sheetBody = document.getElementById("mpSheetBody");
+  var emptyBox = document.getElementById("mpEmpty");
+  var emptySub = document.getElementById("mpEmptySub");
+  var emptyReset = document.getElementById("mpEmptyReset");
+  var emptyGo = document.getElementById("mpEmptyGo");
   var PAGE_KEY = "mentalist-book-page";
   var MODE_KEY = "mentalist-book-mode";
   var emptyNote = document.getElementById("emptyNote");
@@ -3353,7 +3388,7 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
     { k: "s65", g: "부록", label: "⑤ 이너게임·출처·윤리" }
   ];
 
-  var EXCLUDE = { levelbar: 1, grpChips: 1, techCount: 1, emptyNote: 1 };
+  var EXCLUDE = { levelbar: 1, grpChips: 1, techCount: 1, emptyNote: 1, mpEmpty: 1 };
   var SPLIT = { ch3: 1, lv1: 1, lv2: 1, lv3: 1, ch5: 1, ch6: 1, mList: 1 };
   var CONTAINERS = ["ch3", "lv1", "lv2", "lv3", "ch5", "ch6", "mList"];
 
@@ -3433,8 +3468,9 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
     body.classList.toggle("mp-cover", i === 0);
     if (countEl) countEl.innerHTML = "<b>" + (i + 1) + "</b> / " + plan.length;
     if (labelEl) labelEl.textContent = plan[i].page.label;
-    if (prevBtn) prevBtn.disabled = (i === 0);
-    if (nextBtn) nextBtn.disabled = (i === plan.length - 1);
+    /* 필터·검색 중에는 빈 쪽으로 넘어가지 않게 버튼 상태를 ‘내용 있는 쪽’ 기준으로 맞춘다 */
+    syncNav();
+    updateEmpty();
     if (track) track.style.width = ((i + 1) / plan.length * 100).toFixed(2) + "%";
     if (sheet && sheet.classList.contains("open")) buildSheet();
   }
@@ -3502,7 +3538,7 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
 
   function buildSheet() {
     if (!sheetBody) return;
-    var html = "", lastG = null;
+    var html = "", lastG = null, filtering = isFiltering();
     for (var i = 0; i < plan.length; i++) {
       var p = plan[i].page;
       if (p.g !== lastG) {
@@ -3510,8 +3546,12 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
         html += '<div class="mpg"><h4>' + esc(p.g) + '</h4><div class="mpg-list">';
         lastG = p.g;
       }
-      html += '<button type="button" class="mp-item' + (i === cur ? " on" : "") + '" data-go="' + i + '"><span class="n">' +
-        (i + 1) + '</span><span>' + esc(p.label) + '</span></button>';
+      /* 필터·검색 중 결과가 없는 쪽은 흐리게 + ‘결과 없음’으로 구분 */
+      var none = filtering && !pageHasVisible(i);
+      html += '<button type="button" class="mp-item' + (i === cur ? " on" : "") + (none ? " none" : "") + '" data-go="' + i + '"' +
+        (none ? ' aria-disabled="true" title="지금 조건에 결과가 없는 쪽"' : '') +
+        '><span class="n">' + (i + 1) + '</span><span class="lbl">' + esc(p.label) + '</span>' +
+        (none ? '<span class="none-tag">결과 없음</span>' : '') + '</button>';
     }
     if (lastG !== null) html += "</div></div>";
     sheetBody.innerHTML = html;
@@ -3541,6 +3581,7 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
       if (e.target.id === "mpSheetX") { closeSheet(); return; }
       var item = e.target.closest(".mp-item");
       if (!item) return;
+      if (item.classList.contains("none")) return;
       var i = Number(item.getAttribute("data-go"));
       closeSheet();
       go(i, { animate: true });
@@ -3582,6 +3623,7 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
       savePage();
     } else {
       if (emptyNote && emptyParent) emptyParent.insertBefore(emptyNote, emptyNext);
+      if (emptyBox) emptyBox.classList.remove("show");
       if (sheet) { sheet.classList.remove("open"); body.style.overflow = ""; }
       for (var k = 0; k < blocks.length; k++) blocks[k].classList.remove("mp-hide");
       for (var c = 0; c < CONTAINERS.length; c++) {
@@ -3605,23 +3647,14 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
   }
 
   if (modeBtn) modeBtn.addEventListener("click", function () { setMode(!on); });
-  if (prevBtn) prevBtn.addEventListener("click", function () { if (on) go(cur - 1); });
-  if (nextBtn) nextBtn.addEventListener("click", function () { if (on) go(cur + 1); });
+  if (prevBtn) prevBtn.addEventListener("click", function () { if (on) step(-1); });
+  if (nextBtn) nextBtn.addEventListener("click", function () { if (on) step(1); });
   if (midBtn) midBtn.addEventListener("click", function () { if (on) openSheet(); });
 
-  /* ---------- 필터 뒤 빈 쪽 보정 ---------- */
+  /* ---------- 필터 뒤 빈 쪽 보정 (2026-12-06: 빈 쪽 건너뛰기·안내 카드) ---------- */
   function visible(el) {
     if (!el || el.classList.contains("hide") || el.classList.contains("mp-hide")) return false;
     return !!(el.getClientRects && el.getClientRects().length);
-  }
-
-  function firstVisiblePage() {
-    for (var i = 0; i < plan.length; i++) {
-      var from = plan[i].start;
-      var to = (i + 1 < plan.length) ? plan[i + 1].start : blocks.length;
-      for (var b = from; b < to; b++) if (blocks[b] && !hiddenByFilter(blocks[b])) return i;
-    }
-    return -1;
   }
 
   /* .mp-hide 는 쪽 나누기용이라 빼고, 검색·난이도 필터(.hide)만 본다 */
@@ -3634,46 +3667,182 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
     return false;
   }
 
+  /* 필터가 실제로 걸려 있는가 — 본문 스크립트의 apply() 가 body.searching 을 켜고 끈다 */
+  function isFiltering() { return body.classList.contains("searching"); }
+
+  var UNIT_SEL = ".tech, .sit, .script, .card:not(.tech):not(.sit)";
+  var CHROME_SEL = ".sec-head,.grp-band,.sub-h,.qjump,h1,h2,h3,h4,footer,.mp-empty";
+
+  function eachPageEl(i, fn) {
+    var from = plan[i].start;
+    var to = (i + 1 < plan.length) ? plan[i + 1].start : blocks.length;
+    for (var b = from; b < to; b++) if (blocks[b]) fn(blocks[b]);
+  }
+
+  function unitsIn(el, out) {
+    if (el.matches && el.matches(UNIT_SEL)) out.push(el);
+    if (el.querySelectorAll) {
+      var list = el.querySelectorAll(UNIT_SEL);
+      for (var k = 0; k < list.length; k++) out.push(list[k]);
+    }
+    return out;
+  }
+
+  /* 쪽 i 에서 필터에 가려지지 않은 카드가 하나라도 있는가 = ‘결과가 있는 쪽’.
+     다른 쪽은 .mp-hide 로 접혀 있어 getClientRects 를 보지 않고 .hide 만 본다. */
+  function pageHasUnit(i) {
+    var any = false;
+    eachPageEl(i, function (el) {
+      if (any || hiddenByFilter(el)) return;
+      var list = unitsIn(el, []);
+      for (var k = 0; k < list.length; k++) {
+        if (!hiddenByFilter(list[k])) { any = true; return; }
+      }
+    });
+    return any;
+  }
+
+  /* 틀(장 머리글·소제목·푸터)만 남은 부분은 내용으로 치지 않는다 */
+  function blockContent(el) {
+    if (el.matches && el.matches(CHROME_SEL)) return false;
+    if (!el.children || !el.children.length) return (el.textContent || "").trim().length > 3;
+    for (var i = 0; i < el.children.length; i++) {
+      var c = el.children[i];
+      if (hiddenByFilter(c)) continue;
+      if (blockContent(c)) return true;
+    }
+    return false;
+  }
+
+  /* 쪽 i 에 읽을 내용이 있는가 — 이 함수가 ‘빈 쪽’ 판별의 기준이다.
+     · 카드가 있는 쪽: 보이는 카드가 하나도 없으면 빈 쪽(모든 카드가 .hide)
+     · 카드가 없는 쪽: 장 머리글·소제목 같은 틀만 남으면 빈 쪽 */
+  function pageHasVisible(i) {
+    var unitBlocks = 0, unitOk = false, textOk = false;
+    eachPageEl(i, function (el) {
+      if (unitOk) return;
+      var list = unitsIn(el, []);
+      if (list.length) unitBlocks++;
+      if (hiddenByFilter(el)) return;
+      if (list.length) {
+        for (var k = 0; k < list.length; k++) {
+          if (!hiddenByFilter(list[k])) { unitOk = true; return; }
+        }
+        return;
+      }
+      if (blockContent(el)) textOk = true;
+    });
+    if (unitOk) return true;
+    if (unitBlocks) return false;
+    return textOk;
+  }
+
+  function scanPage(from, dir, test) {
+    for (var i = from + dir; i >= 0 && i < plan.length; i += dir) if (test(i)) return i;
+    return -1;
+  }
+  function nextReadablePage(from, dir) { return scanPage(from, dir, pageHasVisible); }
+  function nextResultPage(from, dir) { return scanPage(from, dir, pageHasUnit); }
+
   function firstUnit() {
-    var list = document.querySelectorAll(".tech:not(.hide), .sit:not(.hide), .script:not(.hide)");
+    var list = document.querySelectorAll(UNIT_SEL);
     for (var i = 0; i < list.length; i++) if (!hiddenByFilter(list[i])) return list[i];
     return null;
   }
 
-  function pageHasUnit(i) {
-    var from = plan[i].start;
-    var to = (i + 1 < plan.length) ? plan[i + 1].start : blocks.length;
-    for (var b = from; b < to; b++) {
-      var el = blocks[b];
-      if (!el || hiddenByFilter(el)) continue;
-      if (el.querySelector && el.querySelector(".tech:not(.hide), .sit:not(.hide), .script:not(.hide)")) return true;
-      if (el.matches && el.matches(".tech:not(.hide), .sit:not(.hide), .script:not(.hide)")) return true;
+  /* 지금 필터에서 첫 ‘결과’ 쪽 — 즐겨찾기면 즐겨찾기한 카드, 그 밖엔 첫 카드 */
+  function firstResultPage() {
+    var fav = levelbar ? levelbar.querySelector("[data-favchip]") : null;
+    if (fav && fav.getAttribute("aria-pressed") === "true") {
+      var f = document.querySelector('.sit[data-fav="1"]:not(.hide), .script[data-fav="1"]:not(.hide), .card[data-fav="1"]:not(.hide)');
+      return f ? pageOfEl(f) : -1;
     }
-    return false;
+    var u = firstUnit();
+    return u ? pageOfEl(u) : -1;
   }
 
-  function pageHasContent(i) {
-    var from = plan[i].start;
-    var to = (i + 1 < plan.length) ? plan[i + 1].start : blocks.length;
-    for (var b = from; b < to; b++) if (visible(blocks[b])) return true;
-    return false;
+  /* 이전/다음 버튼 — 필터·검색 중에는 ‘내용 있는 쪽’이 있는 방향만 살린다 */
+  function syncNav() {
+    if (!on) return;
+    var f = isFiltering();
+    var pOk = f ? nextReadablePage(cur, -1) >= 0 : cur > 0;
+    var nOk = f ? nextReadablePage(cur, 1) >= 0 : cur < plan.length - 1;
+    if (prevBtn) {
+      prevBtn.disabled = !pOk;
+      prevBtn.title = (f && !pOk) ? "이전에 결과가 있는 쪽이 없습니다" : "앞 페이지로";
+    }
+    if (nextBtn) {
+      nextBtn.disabled = !nOk;
+      nextBtn.title = (f && !nOk) ? "다음에 결과가 있는 쪽이 없습니다" : "다음 페이지로";
+    }
+  }
+
+  /* 쪽 넘김 — 필터·검색 중이면 빈 쪽을 건너뛴다 */
+  function step(dir) {
+    if (!on) return;
+    if (!isFiltering()) { go(cur + dir); return; }
+    var t = nextReadablePage(cur, dir);
+    if (t >= 0) go(t); else refreshBookState();
+  }
+
+  /* 빈 쪽 안내 카드 */
+  function updateEmpty() {
+    if (!emptyBox) return;
+    var noResult = isFiltering() && !firstUnit();
+    var show = !!on && (!pageHasVisible(cur) || noResult);
+    emptyBox.classList.toggle("show", show);
+    if (!show) return;
+    var t = noResult ? -1 : nextResultPage(cur, 1);
+    if (!noResult && t < 0) t = nextResultPage(cur, -1);
+    if (emptyGo) {
+      emptyGo.disabled = t < 0;
+      emptyGo.setAttribute("data-to", t >= 0 ? String(t) : "");
+    }
+    if (emptySub) {
+      emptySub.textContent = t < 0
+        ? "지금 조건에 맞는 카드가 책 전체에 없습니다. ‘전체 보기로 풀기’를 누르면 원래 책으로 돌아갑니다."
+        : "이 쪽은 지금 조건에서 비어 있습니다. 결과가 있는 " + (t + 1) + "쪽으로 바로 넘어갈 수 있습니다.";
+    }
+  }
+
+  function refreshBookState() {
+    if (!on) return;
+    syncNav();
+    updateEmpty();
+  }
+
+  function clickChip(sel) {
+    var c = levelbar ? levelbar.querySelector(sel) : null;
+    if (c && c.getAttribute("aria-pressed") !== "true") c.click();
+  }
+
+  /* 안내 카드 — 전체 보기로 풀기 */
+  function resetFilter() {
+    var inp = document.getElementById("q");
+    if (inp && inp.value) {
+      inp.value = "";
+      try { inp.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
+    }
+    clickChip('.chip[data-lv="all"]');
+    var fav = levelbar ? levelbar.querySelector(".chip[data-favchip]") : null;
+    if (fav && fav.getAttribute("aria-pressed") === "true") fav.click();
+    var groups = ["grpChips", "sitChips"];
+    for (var g = 0; g < groups.length; g++) {
+      var box = document.getElementById(groups[g]);
+      if (!box) continue;
+      var onChip = box.querySelector('.chip[aria-pressed="true"]');
+      var allChip = box.querySelector(".chip");
+      if (onChip && allChip && onChip !== allChip) allChip.click();
+    }
+    setTimeout(function () { render(cur); refreshBookState(); }, 0);
   }
 
   function syncAfterFilter() {
     if (!on) return;
-    var qv = q ? q.value.trim() : "";
-    if (qv) {
-      var u = firstUnit();
-      if (!u) return; /* 결과 없음 — #emptyNote 고정 안내가 대신한다 */
-      if (!pageHasUnit(cur)) {
-        var up = pageOfEl(u);
-        if (up >= 0) { go(up, { animate: false }); return; }
-      }
-      return;
-    }
-    if (pageHasContent(cur)) return;
-    var i = firstVisiblePage();
-    if (i >= 0 && i !== cur) go(i, { animate: false });
+    if (pageHasVisible(cur)) { refreshBookState(); return; }
+    var i = firstResultPage();
+    if (i >= 0 && i !== cur) { go(i, { animate: false }); return; }
+    refreshBookState();
   }
 
   if (levelbar) levelbar.addEventListener("click", function (e) {
@@ -3704,15 +3873,32 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
       if (!on) return;
       clearTimeout(syncTimer);
       syncTimer = setTimeout(syncAfterFilter, 380);
-    });
-    q.addEventListener("keydown", function (e) {
+    });    q.addEventListener("keydown", function (e) {
       if (!on || e.key !== "Enter") return;
       clearTimeout(syncTimer);
       syncAfterFilter();
-      var first = document.querySelector(".tech:not(.hide), .sit:not(.hide), .script:not(.hide)");
+      var first = firstUnit();
       if (!first) return;
       var i = pageOfEl(first);
       if (i >= 0) go(i, { animate: false });
+    });
+  }
+
+  /* 필터 칩·즐겨찾기·그룹 칩·검색이 바꾸면 이전/다음 버튼과 안내 카드를 다시 계산한다 */
+  document.addEventListener("click", function () {
+    if (!on) return;
+    setTimeout(refreshBookState, 0);
+  });
+
+  if (emptyBox) {
+    emptyBox.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("button") : null;
+      if (!b) return;
+      if (b === emptyReset) { resetFilter(); return; }
+      if (b === emptyGo) {
+        var to = parseInt(b.getAttribute("data-to"), 10);
+        if (isFinite(to) && to >= 0) go(to);
+      }
     });
   }
 
@@ -3742,8 +3928,8 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
       if (e.key === "Escape") closeSheet();
       return;
     }
-    if (e.key === "ArrowLeft") { e.preventDefault(); go(cur - 1); }
-    else if (e.key === "ArrowRight") { e.preventDefault(); go(cur + 1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
   });
 
   /* ---------- 좌우 스와이프 ---------- */
@@ -3778,7 +3964,7 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
     if (Math.abs(dy) > Math.abs(dx)) return;
     if (Date.now() - t0 > 900) return;
     if (sheet && sheet.classList.contains("open")) return;
-    if (dx < 0) go(cur + 1); else go(cur - 1);
+    if (dx < 0) step(1); else step(-1);
   }, { passive: true });
 
   /* ---------- TTS 따라 쪽 넘기기 ---------- */
@@ -3858,6 +4044,12 @@ window.__PRACTICE=[{"id": "p_elev", "lv": "1", "title": "엘리베이터 30초",
     sheet: function () { return sheet && sheet.classList.contains("open"); },
     openSheet: openSheet,
     closeSheet: closeSheet,
+    /* 빈 쪽 판별·이동 검사용 (2026-12-06 수정 검증) */
+    has: function (i) { return pageHasVisible(i - 1); },
+    unit: function (i) { return pageHasUnit(i - 1); },
+    filtering: isFiltering,
+    step: step,
+    nextReadable: function (dir) { return nextReadablePage(cur, dir) + 1; },
     blocksOnPage: function () {
       var out = [];
       for (var k = 0; k < blocks.length; k++) if (pageOfBlock[k] === cur) out.push(blocks[k]);
