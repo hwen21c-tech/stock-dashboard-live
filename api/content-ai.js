@@ -28,11 +28,23 @@ const PRIMARY_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const FALLBACK_MODELS = ['gemini-3.6-flash', 'gemini-flash-lite-latest', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 // thinkingConfig 를 400 INVALID_ARGUMENT 로 거절하는 모델 (실측 2026-11-17)
 const THINKING_UNSUPPORTED = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
-// 🎙️ 오디오(녹음)를 듣지 못하는 모델은 순서에서 뺀다(실측 2026-12-06).
-//   · gemini-flash-lite-latest · gemini-2.5-flash-lite → 소리를 못 들어 heard 가 빈 값(원래 사고)
-//   · gemini-3.1-flash-lite → 실측으로 en/ko/zh 받아쓰기 정상. 정식 모델이 모두 막혔을 때만 쓰도록 순서 맨 뒤로 보낸다.
-const AUDIO_DEAF_MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
-const AUDIO_LITE_LAST = 'gemini-3.1-flash-lite';
+// 🎙️ 오디오(녹음)를 듣지 못하는 모델은 순서에서 뺀다.
+//   2026-12-07 실측: lite 계열도 '받아쓰기 전용' 프롬프트에서는 정상으로 들었다(en/ko/webm, 무음이면 speech_detected=false).
+//   12/06 에 '못 듣는다'고 본 것은 질문·첨삭이 한 프롬프트에 섞여 있던 탓이었다(1·2단계 분리 뒤 해소).
+//   지금 남겨 둔 것은 신규 키에서 아예 404 로 사라진 2.5flash-lite(다른 키에서만 살아 있을 수 있다).
+const AUDIO_DEAF_MODELS = ['gemini-2.5-flash-lite'];
+/* 🎙️ 오디오 요청의 시도 순서 — '실제로 듣고 빠른' 모델부터(2026-12-07 실측).
+     gemini-3.1-flash-lite      첫 토큰 0.7~1.5초 · en/ko/webm 받아쓰기 정확 · 무음은 speech_detected=false
+     gemini-3-flash-preview     긴 녹음(48초) 받아쓰기 성공 · 대신 첫 토큰이 5~10초대로 들쭉날쭉
+     gemini-flash-lite-latest   1.0~1.6초
+     gemini-3.5-flash-lite      1.0초, 그러나 48초 녹음에서 첫 토큰 28.7초까지 늘어난 실측이 있어 뒤로
+     3.6 / 3.7 / 3.8            오디오에서 첫 토큰이 16초 넘게 멈추거나 429가 잦다 → 맨 뒤
+   무거운 모델을 앞에 두면 그 침묵·실패가 1단계 예산(30초)을 다 먹고 정작 소리를 듣는 모델에 닿지 못해
+   'all_models_busy' 가 났다(2026-12-07 07:31 사용자 사고). 그래서 오디오는 이 순서로만 본다. */
+const AUDIO_TRY_ORDER = ['gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.7-flash'];
+const AUDIO_FIRST_TOKEN_MS = 9000;   // 오디오 요청의 첫 토큰 대기 — 넘기면 그 모델은 접고 다음으로(무거운 모델이 예산을 다 쓰지 않게)
+const AUDIO_ATTEMPT_MS = 20000;      // 오디오 한 모델에 줄 수 있는 최대 시간
+const AUDIO_TAIL_RESERVE_MS = 9000;  // 뒤 모델 몫으로 남겨 두는 시간
 // 응답 속도를 3~5초대로 낮추기 위한 thinking 예산 (3.8 Flash 는 기본 thinking 때문에 첫 토큰이 10초+ 걸린다)
 const THINKING_OFF = { thinkingBudget: 0 };
 const DEADLINE_MS = 50000; // Vercel maxDuration 60s 안에서 안전하게(직렬화·네트워크 여유 10초)
@@ -5077,7 +5089,7 @@ async function callModel(model, prompt, attemptDeadline, thinkingOff) {
     timer = setTimeout(() => {
       phase = 'first';
       ctrl.abort(Object.assign(new Error('첫 토큰 대기 초과'), { code: 'FIRST_TOKEN' }));
-    }, Math.max(2500, Math.min((prompt && prompt.longForm) ? LONG_FIRST_TOKEN_MS : FIRST_TOKEN_MS, attemptDeadline - Date.now())));
+    }, Math.max(2500, Math.min(Number(prompt && prompt.firstTokenMs) || ((prompt && prompt.longForm) ? LONG_FIRST_TOKEN_MS : FIRST_TOKEN_MS), attemptDeadline - Date.now())));
   };
   const armBody = () => {
     clearTimeout(timer);
@@ -5226,8 +5238,11 @@ async function generate(prompt, deadline, locRetry) {
     // 소리를 못 듣는 모델은 오디오 요청에서 제외(전부 걸러지면 원래 순서로 방어)
     const capable = order.filter((m) => AUDIO_DEAF_MODELS.indexOf(m) < 0);
     if (capable.length) order = capable;
-    // 소리를 듣는 lite 모델은 '정식 모델이 전부 막혔을 때의 마지막 폴백'으로만 쓴다.
-    if (order.indexOf(AUDIO_LITE_LAST) >= 0) order = order.filter((m) => m !== AUDIO_LITE_LAST).concat([AUDIO_LITE_LAST]);
+    /* 🎙️ 오디오는 '실제로 듣고 빠른' 모델부터 — 무거운 모델의 침묵·429 가 예산을 먹지 않게(2026-12-07) */
+    const fast = AUDIO_TRY_ORDER.filter((m) => order.indexOf(m) >= 0);
+    order = fast.concat(order.filter((m) => fast.indexOf(m) < 0));
+    /* 오디오는 첫 토큰 대기를 짧게 — 한 모델이 16초를 쓰면 다음 모델 몫이 사라진다 */
+    if (prompt) prompt.firstTokenMs = AUDIO_FIRST_TOKEN_MS;
   }
   // 같은 요청 재시도에서 방금 소리를 못 들은 모델은 건너뛴다(audio_unheard 재시도용)
   if (prompt && Array.isArray(prompt.avoidModels) && prompt.avoidModels.length) {
@@ -5241,41 +5256,53 @@ async function generate(prompt, deadline, locRetry) {
     if (fast.length) order = fast.concat(order.filter((m) => fast.indexOf(m) < 0));
   }
   const tries = [];
-  // 1패스: 3.8 Flash → Lite Latest → 3 Flash. 2패스: 일시 혼잡(503/타임아웃)이었으면 한 바퀴 더.
+  const attempts = [];   // 전 시도 기록(성공 포함) — body.trace 로만 돌려준다(진단용)
+  // 1패스: 오디오는 위 순서대로 한 바퀴. 2패스: 글이고 일시 혼잡(503/타임아웃)이었으면 한 바퀴 더.
+  //        (오디오에서 2패스는 예산만 축나므로 돌지 않는다 — 진짜로 막힌 모델은 다시 불러도 막혀 있다.)
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < order.length; i++) {
       const model = order[i];
       const remaining = deadline - Date.now();
-      if (remaining < 6000) {
+      const minNeed = audioIn ? 4000 : 6000;
+      if (remaining < minNeed) {
         if (pass === 0) tries.push({ model, status: 0, message: '건너뜀(남은 시간 부족)' });
         break;
       }
       const isLast = i === order.length - 1;
       // 3.8 Flash 가 완전히 멈춘 상태에서 시간을 다 쓰지 않도록 뒤 모델 몫을 남겨 둔다.
-      const capBase = (prompt && prompt.longForm) ? 40000 : (model === PRIMARY_MODEL ? 30000 : 25000);
-      const reserve = Math.max(12000, Number(prompt && prompt.reserveMs) || 0);   /* 장문: 보강 패스 몫 */
-  const cap = isLast ? remaining : Math.min(capBase, Math.max(8000, remaining - reserve));
-      const attemptDeadline = Date.now() + Math.max(8000, cap);
+      const capBase = audioIn
+        ? AUDIO_ATTEMPT_MS
+        : ((prompt && prompt.longForm) ? 40000 : (model === PRIMARY_MODEL ? 30000 : 25000));
+      const reserve = audioIn
+        ? AUDIO_TAIL_RESERVE_MS
+        : Math.max(12000, Number(prompt && prompt.reserveMs) || 0);
+  const cap = isLast ? remaining : Math.min(capBase, Math.max(6000, remaining - reserve));
+      const attemptDeadline = Date.now() + Math.max(6000, cap);
+      const attemptT0 = Date.now();
       try {
         const out = await callModel(model, prompt, attemptDeadline);
         if (model === PRIMARY_MODEL) primaryDownUntil = 0;
-        return { ...out, tries, fellBack: model !== PRIMARY_MODEL };
+        attempts.push({ model, pass: pass + 1, status: 200, ms: Date.now() - attemptT0 });
+        return { ...out, tries, attempts, fellBack: model !== PRIMARY_MODEL };
       } catch (err) {
         const downish = err.status === 503 || err.status === 429 || err.noFirstToken;
+        attempts.push({ model, pass: pass + 1, status: err.status || 0, code: err.code || undefined, ms: Date.now() - attemptT0 });
         tries.push({
           model,
           pass: pass + 1,
           status: err.status || 0,
           code: err.code || undefined,
+          ms: Date.now() - attemptT0,
           message: String(err.message || '').slice(0, 200),
           quotaId: err.quotaId || undefined,
           retryDelaySec: err.retryDelaySec || undefined,
         });
         if (err.code === 'location_blocked' && !locRetry && deadline - Date.now() > 12000) {
           await sleep(900);
-          return generate(prompt, deadline, true);
+          const again = await generate(prompt, deadline, true);
+          return Object.assign(again, { attempts: attempts.concat(again.attempts || []) });
         }
-        if (err.retryable === false && err.code !== 'model_gone') throw Object.assign(err, { tries });
+        if (err.retryable === false && err.code !== 'model_gone') throw Object.assign(err, { tries, attempts });
         if (model === PRIMARY_MODEL && downish) primaryDownUntil = Date.now() + PRIMARY_COOLDOWN_MS;
         if (i < order.length - 1) await sleep(120);
       }
@@ -5283,7 +5310,7 @@ async function generate(prompt, deadline, locRetry) {
     const real = tries.filter((t) => t.code !== 'model_gone');
     const transient = real.some((t) => t.status === 503 || t.status === 504 || t.status === 0);
     const quotaOnly = real.length > 0 && real.every((t) => t.status === 429);
-    if (pass === 0 && transient && !quotaOnly && deadline - Date.now() > 16000) {
+    if (pass === 0 && !audioIn && transient && !quotaOnly && deadline - Date.now() > 16000) {
       await sleep(700);
       continue;
     }
@@ -5298,6 +5325,7 @@ async function generate(prompt, deadline, locRetry) {
   e.status = locHit ? 503 : (quotaHit ? 429 : 503);
   e.code = locHit ? 'location_blocked' : (quotaHit ? 'quota_exceeded' : 'all_models_busy');
   e.tries = tries;
+  e.attempts = attempts;
   e.retryDelaySec = tries.reduce((a, t) => (t.retryDelaySec ? Math.min(a || 1e9, t.retryDelaySec) : a), null);
   e.quotaId = (tries.find((t) => t.quotaId) || {}).quotaId || null;
   throw e;
@@ -7396,6 +7424,58 @@ async function handleTalk(res, body, keyConfigured) {
  * ============================================================ */
 const TALK_EXAM_AUDIO_MAX_BYTES = 4 * 1024 * 1024;
 const TALK_EXAM_AUDIO_MIMES = ['audio/webm', 'audio/mp4', 'audio/m4a', 'audio/x-m4a', 'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav', 'audio/aac', 'audio/ogg'];
+/* 🎙️ 단계별 시간 예산 — 1단계(받아쓰기)에 오래 쓰면 2단계(첨삭)가 굶는다.
+   1단계는 '오디오를 잘 듣는 모델'이 먼저 오므로 18초면 충분하다(실측 1.5~5초). 남은 34초를 2단계에 준다. */
+const TALK_EXAM_STT_MS = 18000;
+const TALK_EXAM_HARD_MS = 52000;
+/* 서버 쪽 무음 가드 — WAV(PCM)은 여기서 피크·길이를 직접 재어, 무음이면 모델을 아예 부르지 않는다.
+   (무음에서 그럴듯한 문장을 지어내는 사고를 원천 차단 + 크레딧·시간 절약. webm/opus는 브라우저가 미리 잰다.) */
+const TALK_AUDIO_MIN_SEC = 0.4;
+const TALK_AUDIO_SILENT_PEAK = 0.004; /* 약 -48 dBFS — 디지털 무음·거의 무음을 잡는다(작은 목소리는 통과) */
+function wavQuickStats(b64) {
+  try {
+    const bin = atob(b64);
+    const n = bin.length;
+    if (n < 44) return null;
+    const u8 = new Uint8Array(n);
+    for (let i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+    if (String.fromCharCode(u8[0], u8[1], u8[2], u8[3]) !== 'RIFF') return null;
+    const dv = new DataView(u8.buffer);
+    let fmt = null, dataOff = 0, dataLen = 0;
+    let p = 12;
+    while (p + 8 <= n) {
+      const id = String.fromCharCode(u8[p], u8[p + 1], u8[p + 2], u8[p + 3]);
+      const size = dv.getUint32(p + 4, true);
+      if (id === 'fmt ') {
+        fmt = { channels: dv.getUint16(p + 10, true), rate: dv.getUint32(p + 12, true), bits: dv.getUint16(p + 22, true) };
+      } else if (id === 'data') {
+        dataOff = p + 8;
+        dataLen = Math.min(size, n - dataOff);
+        break;
+      }
+      p += 8 + size + (size % 2);
+    }
+    if (!fmt || !dataLen || !fmt.rate || !fmt.channels) return null;
+    const frameBytes = (fmt.bits / 8) * fmt.channels;
+    const dur = (dataLen / frameBytes) / fmt.rate;
+    let peak = 0;
+    if (fmt.bits === 16) {
+      for (let i = 0; i + 1 < dataLen; i += frameBytes) {
+        const v = Math.abs(dv.getInt16(dataOff + i, true));
+        if (v > peak) peak = v;
+      }
+      peak /= 32768;
+    } else if (fmt.bits === 8) {
+      for (let i = 0; i < dataLen; i += fmt.channels) {
+        const v = Math.abs(u8[dataOff + i] - 128) / 128;
+        if (v > peak) peak = v;
+      }
+    } else {
+      return { dur, peak: 1 }; /* 24/32bit 는 재지 않고 통과 */
+    }
+    return { dur, peak };
+  } catch (e) { return null; }
+}
 
 const SCHEMA_TALK_EXAM = {
   type: 'object',
@@ -7528,11 +7608,25 @@ async function handleTalkExam(res, body, keyConfigured) {
       });
     }
     media = [{ mimeType: mime, data: b64 }];
+    /* 🔊 서버 무음 가드 — WAV는 모델을 부르기 전에 피크·길이를 직접 잰다(환각·크레딧 낭비 차단) */
+    const st = wavQuickStats(b64);
+    if (st && (st.dur < TALK_AUDIO_MIN_SEC || st.peak < TALK_AUDIO_SILENT_PEAK)) {
+      return send(res, 200, {
+        ok: false, action: 'talk_exam', reason: 'audio_unheard', keyConfigured: true,
+        message: st.dur < TALK_AUDIO_MIN_SEC
+          ? '녹음이 너무 짧아요(' + st.dur.toFixed(2) + '초). 한 문장이라도 끝까지 말한 뒤 녹음을 멈춰 주세요.'
+          : '녹음이 거의 무음이에요. 마이크 가까이에서 한 번 더 또렷하게 말해 주세요.',
+        audioStats: { durSec: Number(st.dur.toFixed(2)), peak: Number(st.peak.toFixed(4)) },
+        data: { heard: '', pronunciation: '', verdict: '', fixed: '', tip: '' },
+      });
+    }
   }
   const started = Date.now();
   const talkKey = process.env.GEMINI_API_KEY_TALK || process.env.GEMINI_API_KEY;
   const talkKeySource = process.env.GEMINI_API_KEY_TALK ? 'talk' : 'default';
-  const hardDeadline = started + (media ? 52000 : 32000);
+  const hardDeadline = started + (media ? TALK_EXAM_HARD_MS : 32000);
+  const trace = !!(body && body.trace);   /* 진단용 — 요청에 trace:true 를 실으면 시도 기록을 돌려준다 */
+  const attToTrace = (a) => (a || []).slice(0, 16).map((t) => ({ model: t.model, pass: t.pass, status: t.status, code: t.code, ms: t.ms }));
   const clean = (v, n) => s(v, n).replace(/^["'“”‘’\s]+|["'“”‘’\s]+$/g, '');
   const failSend = (err) => {
     const message =
@@ -7549,7 +7643,8 @@ async function handleTalkExam(res, body, keyConfigured) {
       ok: false, action: 'talk_exam', reason: err.code || 'gemini_unavailable',
       message, keyConfigured: true, keySource: talkKeySource, quota: err.code === 'quota_exceeded' ? { retryDelaySec: err.retryDelaySec } : undefined,
       /* 어느 모델이 왜 막혔는지 남긴다(원인 진단용, 값은 짧게) */
-      tries: (err.tries || []).slice(0, 12).map((t) => ({ model: t.model, status: t.status, code: t.code, msg: String(t.message || '').slice(0, 90) })),
+      tries: (err.tries || []).slice(0, 12).map((t) => ({ model: t.model, status: t.status, code: t.code, ms: t.ms, msg: String(t.message || '').slice(0, 90) })),
+      trace: trace ? attToTrace(err.attempts) : undefined,
     });
   };
 
@@ -7558,6 +7653,7 @@ async function handleTalkExam(res, body, keyConfigured) {
      (2026-12-06: 2초 무음 → "I go to Jeju island…" 조작). 받아쓴 글이 없으면 첨삭하지 않고 정직하게 돌려준다. */
   let heardText = '';
   let sttModel = '';
+  let sttAttempts = [];
   if (media) {
     const sttPrompt = talkExamTranscribePrompt();
     sttPrompt.media = media;
@@ -7565,15 +7661,18 @@ async function handleTalkExam(res, body, keyConfigured) {
     sttPrompt.keySource = talkKeySource;
     let sttOut;
     try {
-      sttOut = await generate(sttPrompt, Math.min(hardDeadline, started + 30000));
+      sttOut = await generate(sttPrompt, Math.min(hardDeadline, started + TALK_EXAM_STT_MS));
     } catch (err) {
       return failSend(err);
     }
     const p = extractJson(sttOut.text) || {};
     sttModel = sttOut.model || '';
+    sttAttempts = sttOut.attempts || [];
     heardText = clean(p.heard, 600);
     /* 🎙️ 무음에서 모델이 '지시문을 그대로 받아쓰기'로 되돌려 주는 사례가 실측됐다(2026-12-06) → 걸러낸다 */
     if (heardText && (/학습자의 답변|들린 말만|JSON 으로|speech_detected|받아쓰기 하세요|판정해/.test(heardText) || /^\[?오디오\]?$/.test(heardText.trim()))) heardText = '';
+    /* 한두 글자짜리 받아쓰기는 말소리로 보지 않는다(무음 잡음·숨소리) */
+    if (heardText.replace(/\s/g, '').length < 2) heardText = '';
     if (p.speech_detected === false || !heardText) {
       const message = p.speech_detected === false
         ? '녹음에서 사람 말소리가 거의 들리지 않았어요(무음·잡음). 마이크 가까이에서 한 번 더 또렷하게 말해 주세요.'
@@ -7583,6 +7682,7 @@ async function handleTalkExam(res, body, keyConfigured) {
         message, model: sttModel, heardModel: sttModel, elapsedMs: Date.now() - started,
         data: { heard: '', pronunciation: '', verdict: '', fixed: '', tip: '' },
         __raw: String(sttOut.text || '').slice(0, 300),
+        trace: trace ? attToTrace(sttAttempts) : undefined,
       });
     }
   }
@@ -7596,6 +7696,18 @@ async function handleTalkExam(res, body, keyConfigured) {
   try {
     out = await generate(prompt, hardDeadline);
   } catch (err) {
+    /* 🎙️ 받아쓰기는 됐는데 첨삭만 실패 — 받아쓴 글을 버리지 않고 돌려준다(사용자는 글을 잃지 않고, 재시도만 하면 된다) */
+    if (heardText) {
+      return send(res, 200, {
+        ok: false, action: 'talk_exam', reason: 'review_unavailable', keyConfigured: true,
+        keySource: talkKeySource, retryable: true,
+        message: '받아쓰기는 됐지만 발음 첨삭이 지금 몰려서 끝까지 오지 않았어요. 받아쓴 글은 답변칸에 남겨 두었어요 — 1~2분 뒤 ✨ AI 수정을 한 번 더 눌러 보세요.',
+        model: sttModel, heardModel: sttModel, elapsedMs: Date.now() - started,
+        data: { heard: heardText, pronunciation: '', verdict: '', fixed: '', tip: '' },
+        tries: (err.tries || []).slice(0, 12).map((t) => ({ model: t.model, status: t.status, code: t.code, ms: t.ms, msg: String(t.message || '').slice(0, 90) })),
+        trace: trace ? attToTrace(sttAttempts.concat(err.attempts || [])) : undefined,
+      });
+    }
     return failSend(err);
   }
   const parsed = extractJson(out.text) || {};
@@ -7609,6 +7721,8 @@ async function handleTalkExam(res, body, keyConfigured) {
       ok: false, action: 'talk_exam', reason: 'empty_result', keyConfigured: true,
       message: media ? '받아쓰기는 됐는데 첨삭 결과가 비어 왔습니다. 한 번 더 시도해 주세요.' : '첨삭 결과가 비어 왔습니다. 한 번 더 시도해 주세요.',
       model: out.model, __raw: String(out.text || '').slice(0, 400),
+      data: media ? { heard: heardText, pronunciation: '', verdict: '', fixed: '', tip: '' } : undefined,
+      trace: trace ? attToTrace(sttAttempts.concat(out.attempts || [])) : undefined,
     });
   }
   return send(res, 200, {
@@ -7622,6 +7736,7 @@ async function handleTalkExam(res, body, keyConfigured) {
     fellBack: !!out.fellBack,
     elapsedMs: Date.now() - started,
     data: { heard, pronunciation, verdict, fixed, tip },
+    trace: trace ? attToTrace(sttAttempts.concat(out.attempts || [])) : undefined,
   });
 }
 
