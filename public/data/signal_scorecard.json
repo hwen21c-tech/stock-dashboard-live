@@ -1,19 +1,134 @@
 {
  "schema": "fox-signal-scorecard/v1",
- "updatedAt": "2026-12-04T20:12:20+09:00",
+ "updatedAt": "2026-12-06T17:43:04+09:00",
  "asOfTradingDay": "2026-12-04",
  "basis": "네이버 일봉(OHLC) 실측 · 브리핑·초안에 적힌 종목·기준선만 채점(해석 없음)",
- "headline": "엑스게이트 3330억 +22.44% · 드림시큐리티 1903억 +2.46%",
+ "headline": "한국정보인증 923억 +29.94% · 한컴위드 1269억 +22.03% · 아이티센피엔에스 153억 +15.96%",
  "summary": {
-  "measured": 14,
-  "up": 3,
-  "down": 9,
+  "measured": 19,
+  "up": 6,
+  "down": 11,
   "held": 0,
   "broken": 2,
-  "pending": 0,
-  "items": 14
+  "pending": 4,
+  "items": 23
  },
  "items": [
+  {
+   "id": "stock:053300:2026-12-04:피클 초안(after)",
+   "kind": "stock",
+   "name": "한국정보인증",
+   "code": "053300",
+   "source": "data/content_auto_latest.json",
+   "sourceLabel": "피클 초안(after)",
+   "signalAt": "2026-12-04T20:10:00+09:00",
+   "targetTradeDate": "2026-12-04",
+   "valueEok": 923.0,
+   "verdict": "상승",
+   "result": {
+    "tradeDate": "2026-12-04",
+    "prevClose": 6480.0,
+    "open": 6790.0,
+    "high": 8420.0,
+    "low": 6530.0,
+    "close": 8420.0,
+    "changePct": 29.94,
+    "changeBasis": "naver-official",
+    "verdict": "상승"
+   }
+  },
+  {
+   "id": "stock:263860:2026-12-04:피클 초안(after)",
+   "kind": "stock",
+   "name": "지니언스",
+   "code": "263860",
+   "source": "data/content_auto_latest.json",
+   "sourceLabel": "피클 초안(after)",
+   "signalAt": "2026-12-04T20:10:00+09:00",
+   "targetTradeDate": "2026-12-04",
+   "valueEok": 3581.0,
+   "verdict": "상승",
+   "result": {
+    "tradeDate": "2026-12-04",
+    "prevClose": 49550.0,
+    "open": 53900.0,
+    "high": 62400.0,
+    "low": 51300.0,
+    "close": 54800.0,
+    "changePct": 10.6,
+    "changeBasis": "naver-official",
+    "verdict": "상승"
+   }
+  },
+  {
+   "id": "stock:356680:2026-12-04:피클 초안(after)",
+   "kind": "stock",
+   "name": "엑스게이트",
+   "code": "356680",
+   "source": "data/content_auto_latest.json",
+   "sourceLabel": "피클 초안(after)",
+   "signalAt": "2026-12-04T20:10:00+09:00",
+   "targetTradeDate": "2026-12-04",
+   "valueEok": 5934.0,
+   "verdict": "상승",
+   "result": {
+    "tradeDate": "2026-12-04",
+    "prevClose": 25850.0,
+    "open": 31200.0,
+    "high": 33600.0,
+    "low": 30150.0,
+    "close": 31650.0,
+    "changePct": 22.44,
+    "changeBasis": "naver-official",
+    "verdict": "상승"
+   }
+  },
+  {
+   "id": "stock:053800:2026-12-04:피클 초안(after)",
+   "kind": "stock",
+   "name": "안랩",
+   "code": "053800",
+   "source": "data/content_auto_latest.json",
+   "sourceLabel": "피클 초안(after)",
+   "signalAt": "2026-12-04T20:10:00+09:00",
+   "targetTradeDate": "2026-12-04",
+   "valueEok": 2286.0,
+   "verdict": "하락",
+   "result": {
+    "tradeDate": "2026-12-04",
+    "prevClose": 173000.0,
+    "open": 185000.0,
+    "high": 203000.0,
+    "low": 158200.0,
+    "close": 166400.0,
+    "changePct": -3.82,
+    "changeBasis": "naver-official",
+    "verdict": "하락"
+   }
+  },
+  {
+   "id": "stock:456010:2026-12-04:피클 초안(after)",
+   "kind": "stock",
+   "name": "아이씨티케이",
+   "code": "456010",
+   "source": "data/content_auto_latest.json",
+   "sourceLabel": "피클 초안(after)",
+   "signalAt": "2026-12-04T20:10:00+09:00",
+   "targetTradeDate": "2026-12-04",
+   "valueEok": 2964.0,
+   "verdict": "하락",
+   "result": {
+    "tradeDate": "2026-12-04",
+    "prevClose": 36000.0,
+    "open": 38000.0,
+    "high": 44650.0,
+    "low": 32500.0,
+    "close": 33700.0,
+    "changePct": -6.39,
+    "changeBasis": "naver-official",
+    "verdict": "하락"
+   }
+  },
   {
    "id": "stock:298040:2026-12-04:07:30 장전 시황 브리핑",
    "kind": "stock",
@@ -335,39 +450,104 @@
    }
   }
  ],
- "pending": [],
+ "pending": [
+  {
+   "id": "stock:263860:2026-12-04:20:00 애프터장 최종 마감 · 12/4 하루 완전 결산",
+   "kind": "stock",
+   "name": "지니언스",
+   "code": "263860",
+   "source": "briefings/2026-12-04_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/4 하루 완전 결산",
+   "signalAt": "2026-12-04T20:00:00+09:00",
+   "targetTradeDate": null,
+   "valueEok": 3581.0,
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
+   }
+  },
+  {
+   "id": "stock:356680:2026-12-04:20:00 애프터장 최종 마감 · 12/4 하루 완전 결산",
+   "kind": "stock",
+   "name": "엑스게이트",
+   "code": "356680",
+   "source": "briefings/2026-12-04_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/4 하루 완전 결산",
+   "signalAt": "2026-12-04T20:00:00+09:00",
+   "targetTradeDate": null,
+   "valueEok": 5934.0,
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
+   }
+  },
+  {
+   "id": "stock:456010:2026-12-04:20:00 애프터장 최종 마감 · 12/4 하루 완전 결산",
+   "kind": "stock",
+   "name": "아이씨티케이",
+   "code": "456010",
+   "source": "briefings/2026-12-04_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/4 하루 완전 결산",
+   "signalAt": "2026-12-04T20:00:00+09:00",
+   "targetTradeDate": null,
+   "valueEok": 2964.0,
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
+   }
+  },
+  {
+   "id": "stock:277810:2026-12-04:20:00 애프터장 최종 마감 · 12/4 하루 완전 결산",
+   "kind": "stock",
+   "name": "레인보우로보틱스",
+   "code": "277810",
+   "source": "briefings/2026-12-04_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/4 하루 완전 결산",
+   "signalAt": "2026-12-04T20:00:00+09:00",
+   "targetTradeDate": null,
+   "valueEok": 2495.0,
+   "verdict": "검증 대기",
+   "result": {
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
+   }
+  }
+ ],
  "supply": {
-  "basisLabel": "2026-12-03(목)",
-  "basisDate": "20261203",
+  "basisLabel": "2026-12-04(금)",
+  "basisDate": "20261204",
   "source": "네이버 종목별 투자자별 매매동향(거래소 확정)",
   "confirmed": true,
   "foreignBuy": [
    {
-    "code": "005930",
-    "name": "삼성전자",
+    "code": "068270",
+    "name": "셀트리온",
     "market": "코스피",
-    "pct": 4.17,
-    "foreignEok": 2937.1,
-    "organEok": 2733.1,
-    "valueText": "50,237억"
+    "pct": -0.23,
+    "foreignEok": 525.9,
+    "organEok": -292.5,
+    "valueText": "1,369억"
    },
    {
-    "code": "009150",
-    "name": "삼성전기",
+    "code": "006400",
+    "name": "삼성SDI",
     "market": "코스피",
-    "pct": 10.32,
-    "foreignEok": 927.1,
-    "organEok": 1254.7,
-    "valueText": "15,381억"
+    "pct": -4.61,
+    "foreignEok": 365.5,
+    "organEok": -195.4,
+    "valueText": "2,793억"
    },
    {
-    "code": "064400",
-    "name": "LG씨엔에스",
+    "code": "028050",
+    "name": "삼성E&A",
     "market": "코스피",
-    "pct": 25.17,
-    "foreignEok": 455.1,
-    "organEok": 313.3,
-    "valueText": "5,288억"
+    "pct": 2.29,
+    "foreignEok": 278.5,
+    "organEok": -81.8,
+    "valueText": "2,055억"
    }
   ],
   "organBuy": [
@@ -375,28 +555,28 @@
     "code": "005930",
     "name": "삼성전자",
     "market": "코스피",
-    "pct": 4.17,
-    "foreignEok": 2937.1,
-    "organEok": 2733.1,
-    "valueText": "50,237억"
+    "pct": -4.55,
+    "foreignEok": -2758.6,
+    "organEok": 3573.3,
+    "valueText": "51,671억"
    },
    {
-    "code": "009150",
-    "name": "삼성전기",
+    "code": "079550",
+    "name": "LIG디펜스앤에어로스페이스",
     "market": "코스피",
-    "pct": 10.32,
-    "foreignEok": 927.1,
-    "organEok": 1254.7,
-    "valueText": "15,381억"
+    "pct": -6.86,
+    "foreignEok": 69.4,
+    "organEok": 789.4,
+    "valueText": "496억"
    },
    {
-    "code": "402340",
-    "name": "SK스퀘어",
+    "code": "000660",
+    "name": "SK하이닉스",
     "market": "코스피",
-    "pct": 4.53,
-    "foreignEok": -664.3,
-    "organEok": 654.2,
-    "valueText": "6,244억"
+    "pct": -4.8,
+    "foreignEok": -7873.4,
+    "organEok": 724.9,
+    "valueText": "76,046억"
    }
   ],
   "foreignSell": [
@@ -404,63 +584,203 @@
     "code": "000660",
     "name": "SK하이닉스",
     "market": "코스피",
-    "pct": 5.3,
-    "foreignEok": -769.1,
-    "organEok": -643.2,
-    "valueText": "74,073억"
+    "pct": -4.8,
+    "foreignEok": -7873.4,
+    "organEok": 724.9,
+    "valueText": "76,046억"
    },
    {
-    "code": "402340",
-    "name": "SK스퀘어",
+    "code": "005930",
+    "name": "삼성전자",
     "market": "코스피",
-    "pct": 4.53,
-    "foreignEok": -664.3,
-    "organEok": 654.2,
-    "valueText": "6,244억"
+    "pct": -4.55,
+    "foreignEok": -2758.6,
+    "organEok": 3573.3,
+    "valueText": "51,671억"
    },
    {
-    "code": "030200",
-    "name": "KT",
+    "code": "009150",
+    "name": "삼성전기",
     "market": "코스피",
-    "pct": 0.0,
-    "foreignEok": -229.4,
-    "organEok": 160.2,
-    "valueText": "353억"
+    "pct": -8.23,
+    "foreignEok": -1029.9,
+    "organEok": -475.2,
+    "valueText": "16,041억"
    }
   ]
  },
  "leaders": [
   {
-   "name": "엑스게이트",
-   "code": "356680",
-   "valueEok": 3330.0,
-   "changePct": 22.44,
-   "close": 31650.0,
+   "name": "한국정보인증",
+   "code": "053300",
+   "valueEok": 923.0,
+   "changePct": 29.94,
+   "close": 8420.0,
    "tradeDate": "2026-12-04",
-   "theme": null,
-   "themePct": null,
-   "themeRank": null,
+   "theme": "삼성페이",
+   "themePct": -1.1,
+   "themeRank": 1,
    "lowLiquidity": false,
    "valueBasis": "KRX 일별매매정보 확정"
   },
   {
-   "name": "드림시큐리티",
-   "code": "203650",
-   "valueEok": 1903.0,
-   "changePct": 2.46,
-   "close": 3545.0,
+   "name": "한컴위드",
+   "code": "054920",
+   "valueEok": 1269.4,
+   "changePct": 22.03,
+   "close": 5900.0,
    "tradeDate": "2026-12-04",
-   "theme": null,
-   "themePct": null,
-   "themeRank": null,
+   "theme": "스테이블코인",
+   "themePct": -1.26,
+   "themeRank": 2,
+   "lowLiquidity": false,
+   "valueBasis": "KRX 일별매매정보 확정"
+  },
+  {
+   "name": "아이티센피엔에스",
+   "code": "232830",
+   "valueEok": 153.4,
+   "changePct": 15.96,
+   "close": 3560.0,
+   "tradeDate": "2026-12-04",
+   "theme": "핀테크(FinTech)",
+   "themePct": 0.1,
+   "themeRank": 3,
+   "lowLiquidity": false,
+   "valueBasis": "KRX 일별매매정보 확정"
+  },
+  {
+   "name": "이니텍",
+   "code": "053350",
+   "valueEok": 18.1,
+   "changePct": 11.53,
+   "close": 4400.0,
+   "tradeDate": "2026-12-04",
+   "theme": "인터넷은행",
+   "themePct": 1.51,
+   "themeRank": 4,
+   "lowLiquidity": false,
+   "valueBasis": "KRX 일별매매정보 확정"
+  },
+  {
+   "name": "파수AI",
+   "code": "150900",
+   "valueEok": 630.6,
+   "changePct": 18.43,
+   "close": 10090.0,
+   "tradeDate": "2026-12-04",
+   "theme": "블록체인",
+   "themePct": 2.09,
+   "themeRank": 5,
    "lowLiquidity": false,
    "valueBasis": "KRX 일별매매정보 확정"
   }
  ],
- "leadersBasis": "브리핑·초안 300억↑ 상승 종목(테마 실측 없음) · 2026-12-04",
- "valueBasis": "KRX 확정치를 받지 못해 대금을 비웁니다",
- "themesTop": [],
- "themesBasis": "KRX 확정치를 받지 못해 주도 테마를 세우지 못했습니다",
+ "leadersBasis": "관제탑 실측 주도 테마 대장주(테마 강도순) · 2026-12-04 · 대금 KRX 일별매매정보 확정",
+ "valueBasis": "KRX 일별매매정보 ACC_TRDVAL(확정) · 2026-12-04",
+ "themesTop": [
+  {
+   "rank": 1,
+   "name": "삼성페이",
+   "pct": 29.94,
+   "avgPct": -1.1,
+   "rise": 8,
+   "fall": 18,
+   "stockCount": 26,
+   "droppedCount": 0,
+   "valueEok": 56296.6,
+   "valueText": "56,297억",
+   "lowLiquidity": false,
+   "source": "KRX 전수 스캔",
+   "leader": {
+    "name": "한국정보인증",
+    "code": "053300",
+    "changePct": 29.94,
+    "valueEok": 923.0
+   }
+  },
+  {
+   "rank": 2,
+   "name": "스테이블코인",
+   "pct": 29.94,
+   "avgPct": -1.26,
+   "rise": 7,
+   "fall": 17,
+   "stockCount": 24,
+   "droppedCount": 0,
+   "valueEok": 13086.4,
+   "valueText": "13,086억",
+   "lowLiquidity": false,
+   "source": "네이버 테마 확정",
+   "leader": {
+    "name": "한국정보인증",
+    "code": "053300",
+    "changePct": 29.94,
+    "valueEok": 923.0
+   }
+  },
+  {
+   "rank": 3,
+   "name": "핀테크(FinTech)",
+   "pct": 29.94,
+   "avgPct": 0.1,
+   "rise": 12,
+   "fall": 21,
+   "stockCount": 33,
+   "droppedCount": 0,
+   "valueEok": 8736.1,
+   "valueText": "8,736억",
+   "lowLiquidity": false,
+   "source": "KRX 전수 스캔",
+   "leader": {
+    "name": "한국정보인증",
+    "code": "053300",
+    "changePct": 29.94,
+    "valueEok": 923.0
+   }
+  },
+  {
+   "rank": 4,
+   "name": "인터넷은행",
+   "pct": 29.94,
+   "avgPct": 1.51,
+   "rise": 9,
+   "fall": 18,
+   "stockCount": 28,
+   "droppedCount": 0,
+   "valueEok": 8546.5,
+   "valueText": "8,546억",
+   "lowLiquidity": false,
+   "source": "KRX 전수 스캔",
+   "leader": {
+    "name": "한국정보인증",
+    "code": "053300",
+    "changePct": 29.94,
+    "valueEok": 923.0
+   }
+  },
+  {
+   "rank": 5,
+   "name": "블록체인",
+   "pct": 22.03,
+   "avgPct": 2.09,
+   "rise": 12,
+   "fall": 11,
+   "stockCount": 23,
+   "droppedCount": 0,
+   "valueEok": 13009.1,
+   "valueText": "13,009억",
+   "lowLiquidity": false,
+   "source": "KRX 전수 스캔",
+   "leader": {
+    "name": "한컴위드",
+    "code": "054920",
+    "changePct": 22.03,
+    "valueEok": 1269.4
+   }
+  }
+ ],
+ "themesBasis": "KRX 확정 2026-12-04 · 테마 구성 전수 스캔(대금 300억↑ 상승 대장) · 테마 평균 = 구성종목 평균",
  "meta": {
   "generator": "scripts/build_signal_scorecard.py",
   "rules": [
@@ -475,9 +795,9 @@
   ],
   "briefings": [
    "briefings/2026-12-04_0730.md",
+   "briefings/2026-12-04_2000.md",
    "briefings/2026-12-03_0730.md",
-   "briefings/2026-12-03_2000.md",
-   "briefings/2026-12-02_0730.md"
+   "briefings/2026-12-03_2000.md"
   ]
  }
 }
