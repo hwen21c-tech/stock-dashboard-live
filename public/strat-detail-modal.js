@@ -785,9 +785,11 @@
     f += row('20일선', '<b style="color:#a78bfa;">' + won(s.ma20) + '</b> <span style="color:#94a3b8;">현재가 ' + pct(s.distMa20) + '</span>');
     if (num(s.ma120)) f += row('120일선', '<b style="color:#fb923c;">' + won(s.ma120) + '</b> <span style="color:#94a3b8;">현재가 ' + pct(s.distMa120) + '</span>');
     if (s.break120 || s.near120) {
-      f += row('120일선 조건', s.break120
+      var cond = s.break120
         ? '<b style="color:#4ade80;">장대양봉 당일 120일선 상향 돌파</b>'
-        : '<b style="color:#4ade80;">120일선 부근 횡보</b> <span style="color:#94a3b8;">장대양봉 당일 ' + pct(s.distMa120) + '</span>');
+        : ('<b style="color:#4ade80;">장대양봉 직전 120일선 부근 횡보</b> <span style="color:#94a3b8;">직전일 ' + pct(s.distMa120Prev) +
+           (num(s.ma120BandTotal) ? ' · 직전 ' + s.ma120BandTotal + '일 중 ' + s.ma120BandDays + '일 ±15% 안' : '') + '</span>');
+      f += row('120일선 조건', cond);
     }
     if (num(s.volRatio)) {
       f += row('3~6개월 최대 거래량', '<b style="color:#4ade80;">×' + Number(s.volRatio).toFixed(2) + '</b>' +
