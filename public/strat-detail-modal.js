@@ -785,10 +785,16 @@
     f += row('20일선', '<b style="color:#a78bfa;">' + won(s.ma20) + '</b> <span style="color:#94a3b8;">현재가 ' + pct(s.distMa20) + '</span>');
     if (num(s.ma120)) f += row('120일선', '<b style="color:#fb923c;">' + won(s.ma120) + '</b> <span style="color:#94a3b8;">현재가 ' + pct(s.distMa120) + '</span>');
     if (s.break120 || s.near120) {
+      /* '부근'의 실제 이격 — 장대양봉 당일/직전일 중 더 가까운 쪽(스캔 확정치).
+         직전 20일 밴드가 이유일 때만 밴드 일수를 적는다. */
+      var dd = num(s.distMa120Scan), dp = num(s.distMa120Prev);
+      var closer = (dd !== null && dp !== null) ? (Math.abs(dp) < Math.abs(dd) ? dp : dd) : (dd !== null ? dd : dp);
       var cond = s.break120
         ? '<b style="color:#4ade80;">장대양봉 당일 120일선 상향 돌파</b>'
-        : ('<b style="color:#4ade80;">장대양봉 직전 120일선 부근 횡보</b> <span style="color:#94a3b8;">직전일 ' + pct(s.distMa120Prev) +
-           (num(s.ma120BandTotal) ? ' · 직전 ' + s.ma120BandTotal + '일 중 ' + s.ma120BandDays + '일 ±15% 안' : '') + '</span>');
+        : (((dd !== null && Math.abs(dd) <= 15) || (dp !== null && Math.abs(dp) <= 15))
+          ? '<b style="color:#4ade80;">장대양봉 직전 120일선 부근 횡보</b> <span style="color:#94a3b8;">' + pct(closer) + '</span>'
+          : '<b style="color:#4ade80;">장대양봉 직전 120일선 부근 횡보</b> <span style="color:#94a3b8;">직전 ' +
+            (num(s.ma120BandTotal) ? s.ma120BandTotal : 20) + '일 중 ' + (num(s.ma120BandDays) ? s.ma120BandDays : 0) + '일 ±15% 안</span>');
       f += row('120일선 조건', cond);
     }
     if (num(s.volRatio)) {

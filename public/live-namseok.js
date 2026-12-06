@@ -275,7 +275,7 @@
         code: r.code, name: r.name, market: r.market,
         price: price, changePct: pctv, valueEok: value,
         ma5: r.ma5, ma10: r.ma10, ma20: r.ma20,
-        ma120: r.ma120, distMa120: d120, break120: !!r.break120, near120: !!r.near120,
+        ma120: r.ma120, distMa120: d120, distMa120Scan: r.distMa120, break120: !!r.break120, near120: !!r.near120,
         distMa120Prev: r.distMa120Prev, ma120BandDays: r.ma120BandDays, ma120BandTotal: r.ma120BandTotal,
         volRatio: r.volRatio, volMaxEok: r.volMaxEok,
         distMa5: d5, distMa10: d10, distMa20: d20,
