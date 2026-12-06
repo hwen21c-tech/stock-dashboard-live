@@ -1683,7 +1683,10 @@
     { k: 'sports', label: '스포츠', icon: '⚽' },
     { k: 'economy', label: '경제·정책', icon: '💰' },
     { k: 'goods', label: '화제 상품·책', icon: '🛍️' },
-    { k: 'it', label: 'IT·사회', icon: '📱' }
+    { k: 'it', label: 'IT·사회', icon: '📱' },
+    { k: 'ent', label: '연예·OTT', icon: '🎬' },
+    { k: 'life', label: '건강·육아', icon: '🩺' },
+    { k: 'estate', label: '부동산·차', icon: '🏠' }
   ];
   function hotFieldOf(k) {
     for (var i = 0; i < HOT_FIELDS.length; i++) if (HOT_FIELDS[i].k === k) return HOT_FIELDS[i];
@@ -1712,6 +1715,7 @@
     var b = j.brief || {}, tp = b.topics || [], win = b.windowDays || 3;
     var t = '**' + lab + '** — 훑은 기사 ' + (b.scanned || 0) + '건에서 같은 제목을 ' + (b.merged || 0) + '건으로 묶었습니다(' + (win <= 3 ? '최근 3일' : '최근 ' + win + '일') + ').\n\n';
     t += '- 수집: 네이버 뉴스 API Hub · 다음 뉴스 · 네이버 블로그' + (j.generatedAtKst ? ' · ' + j.generatedAtKst : '') + '\n';
+    if ((b.trendSeeds || []).length) t += '- 📈 급상승 검색어 시드: ' + b.trendSeeds.join(' · ') + ' (구글 트렌드 한국 — 이 말로도 기사를 더 모았습니다)\n';
     if (b.byField && b.byField.length) t += '- 분야: ' + b.byField.map(function (f) { return f.icon + ' ' + f.label + ' ' + f.n + '건'; }).join(' · ') + '\n';
     if (b.today != null) t += '- 발행일: 오늘 ' + b.today + '건' + (b.yesterday ? ' · 어제 ' + b.yesterday + '건' : '') + (b.older ? ' · 그 이전 ' + b.older + '건' : '') + '\n';
     t += '- 순위: 최신성 + 서로 다른 검색어·분야에서 겹친 횟수 — 같은 사건이 여러 매체에 동시에 뜰수록 위로 옵니다.\n';
@@ -1863,7 +1867,7 @@
           chipRow('수집 대상', MODES, modeOf('research'), 'sel', ' data-dept="research" data-key="mode"') +
           chipRow('기간', cond, sel('research', 'days', '3'), 'sel', ' data-dept="research" data-key="days"')) +
       runFoot('research', isHot
-        ? (hotF.icon + ' ' + hotF.label + ' · 국제·스포츠·경제·화제상품·IT를 한 번에 훑어 겹치는 화제부터')
+        ? (hotF.icon + ' ' + hotF.label + ' · 8개 분야 + 구글 트렌드 급상승 검색어를 한 번에 훑어 겹치는 화제부터')
         : ('이번 순번: ' + ((r.rotation || {}).label || '') + ' · ' + nextResearchText())) +
       '</section>';
     return panel + cardsHtml('research') + keyHint();
