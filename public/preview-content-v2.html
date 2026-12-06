@@ -2747,6 +2747,28 @@ html[data-theme="light"] .lc5chk input{accent-color:#0284c7}
 .shopfoot{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .shopfoot .btn{font-size:11px;font-weight:900;padding:8px 10px}
 .shopfoot .hint{font-size:9.5px;font-weight:800;margin:0}
+.shopsrc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 7px}
+.shopsrc .btn{font-size:10.5px;font-weight:900;padding:6px 9px}
+.shopsrc .at{font-size:9.5px;color:var(--sub);font-weight:800;line-height:1.4}
+.clipbox{display:flex;flex-direction:column;gap:9px}
+.clipsec{border:1px solid var(--line);border-radius:11px;padding:8px 9px;background:rgba(2,6,23,.35)}
+.clipsec>b{display:block;font-size:10px;font-weight:900;color:#93c5fd;margin-bottom:4px;letter-spacing:.2px}
+.clipsec .hook{font-size:12px;font-weight:900;line-height:1.45;color:var(--tx)}
+.clipsec .cap{font-size:10px;font-weight:800;color:#86efac;margin-top:3px}
+.clipcut{display:grid;grid-template-columns:52px 1fr;gap:6px;font-size:10.5px;line-height:1.5;padding:5px 0;border-top:1px dashed rgba(148,163,184,.22)}
+.clipcut:first-of-type{border-top:0}
+.clipcut .at{font-weight:900;color:#fbbf24}
+.clipcut .sp{font-weight:800;color:var(--tx)}
+.clipcut .sh{font-size:9.5px;font-weight:800;color:var(--sub);margin-top:2px}
+.clipcut .ct2{font-size:9.5px;font-weight:800;color:#86efac;margin-top:1px}
+html[data-theme="light"] .clipsec{background:#f8fafc}
+html[data-theme="light"] .clipcut .sp{color:#0f172a}
+html[data-theme="light"] .clipsec .hook{color:#0f172a}
+/* 🎬 클립 모달은 하단 고정 바(65) 위에 띄운다 */
+#shopClipModal{z-index:96}
+#shopClipModal .modal{max-height:92vh}
+#shopClipModal .modal-foot{position:sticky;bottom:0;background:#0e1729;border-top:1px solid var(--line);border-radius:0 0 16px 16px}
+html[data-theme="light"] #shopClipModal .modal-foot{background:#ffffff}
 .imgtabs{display:flex;gap:5px;margin-bottom:7px}
 .imgtab{font-size:10.5px;font-weight:900;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(148,163,184,.12);color:var(--tx);cursor:pointer;font-family:inherit}
 .imgtab.on{border-color:#38bdf8;background:linear-gradient(135deg,rgba(56,189,248,.28),rgba(168,85,247,.20))}
@@ -3299,6 +3321,10 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
   <div class="shopconn" id="shopConn">
     <div class="shophead"><b>🛍️ 쇼핑 커넥트</b><span class="shopnow" id="shopNow">실제 판매 상품 4~6개를 골라 비교 글을 씁니다</span></div>
     <div class="shoppop" id="shopPopular" role="group" aria-label="인기 쇼핑 카테고리"></div>
+    <div class="shopsrc">
+      <button class="btn small" id="shopHot" type="button" title="매일 아침 자동 수집된 오늘의 핫템(에누리·알리 실측)을 불러옵니다">📥 오늘의 핫템</button>
+      <span class="at" id="shopHotAt">매일 아침 자동 수집 · data/hot-items.json</span>
+    </div>
     <div class="shopsearch">
       <input type="text" id="shopQ" maxlength="300" placeholder="상품명 또는 네이버 쇼핑 URL (예) 아기 바디워시)" aria-label="쇼핑 상품 검색어">
       <button class="btn primary" id="shopGo" type="button">🛍️ 인기 상품 찾기</button>
@@ -3307,10 +3333,12 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
     <div class="shoplist" id="shopList" hidden></div>
     <div class="shopfoot" id="shopFoot" hidden>
       <button class="btn primary" id="shopDraft" type="button" disabled>🤖 고른 상품으로 원고 쓰기</button>
+      <button class="btn" id="shopClip" type="button" disabled>🎬 클립 대본(25초)</button>
+      <button class="btn" id="shopKit" type="button" disabled>✍️+🎬 글·클립 한 번에</button>
       <button class="btn" id="shopClear" type="button">선택 해제</button>
       <span class="hint" id="shopPicked">0개 선택</span>
     </div>
-    <p class="hint" style="margin:6px 0 0">원고는 <b>내돈내산 후기가 아니라</b> 스펙·가격·구매자 리뷰 요약 비교로 씁니다 — 안 써본 제품을 써본 척하지 않습니다.</p>
+    <p class="hint" style="margin:6px 0 0">원고는 <b>내돈내산 후기가 아니라</b> 스펙·가격·구매자 리뷰 요약 비교로 씁니다 — 안 써본 제품을 써본 척하지 않습니다. 클립 대본은 <b>네이버 클립(세로 15~30초)</b>용입니다.</p>
   </div>
 
   <!-- ===== 🖼️ 도서 표지 · 상품 공식 이미지 찾기 (2026-12-03) ===== -->
@@ -5332,6 +5360,29 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
       <span class="spacer"></span>
       <button class="btn" id="mCancel">취소</button>
       <button class="btn primary" id="mSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 🎬 네이버 클립 대본(쇼핑 커넥트) -->
+<div class="overlay" id="shopClipModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="clipTitle">
+    <div class="modal-head">
+      <h3 id="clipTitle">🎬 네이버 클립 대본</h3>
+      <button class="x" id="clipClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="shopstate" id="clipState" style="margin:0 0 8px">—</div>
+      <div class="clipbox" id="clipBody"></div>
+      <div class="err" id="clipErr" hidden></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn small" id="clipCopyAll" type="button">📋 대본 전체 복사</button>
+      <button class="btn small" id="clipCopyCap" type="button">📋 자막만</button>
+      <button class="btn small" id="clipCopyNaver" type="button">📋 클립 문구·해시태그</button>
+      <span class="spacer"></span>
+      <a class="btn small" id="clipShortsGo" href="?go=shorts" target="_blank" rel="noopener">🎬 쇼츠 스튜디오</a>
+      <button class="btn small" id="clipDone" type="button">닫기</button>
     </div>
   </div>
 </div>
@@ -41119,7 +41170,7 @@ var CSVoice = (function () {
   }
 
   /* ───────────── 🛍️ 쇼핑 커넥트 ───────────── */
-  var SHOP = { q: '', items: [], picked: {}, busy: false };
+  var SHOP = { q: '', items: [], picked: {}, busy: false, clip: null, clipTopic: '' };
   var POPULAR = [
     { label: '아기 치약', q: '아기 치약' }, { label: '반찬 배달', q: '반찬 배달' },
     { label: '아기 바디워시', q: '아기 바디워시' }, { label: '가습기', q: '가습기' },
@@ -41142,6 +41193,10 @@ var CSVoice = (function () {
     var el = $('#shopPicked'); if (el) el.textContent = n + '개 선택';
     var btn = $('#shopDraft');
     if (btn) { btn.disabled = n === 0; btn.textContent = n ? '✍️ 고른 상품 ' + n + '개로 원고 쓰기' : '🤖 고른 상품으로 원고 쓰기'; }
+    var cb = $('#shopClip');
+    if (cb) { cb.disabled = n === 0; cb.textContent = n ? '🎬 클립 대본(' + n + '개)' : '🎬 클립 대본(25초)'; }
+    var kb = $('#shopKit');
+    if (kb) { kb.disabled = n === 0; kb.textContent = n ? '✍️+🎬 글·클립 한 번에' : '✍️+🎬 글·클립 한 번에'; }
     var foot = $('#shopFoot'); if (foot) foot.hidden = SHOP.items.length === 0;
     return n;
   }
@@ -41149,7 +41204,7 @@ var CSVoice = (function () {
     var list = $('#shopList'); if (!list) return;
     if (!SHOP.items.length) { list.hidden = true; list.innerHTML = ''; shopCount(); return; }
     list.hidden = false;
-    list.innerHTML = '<div class="shopnote">' + esc(SHOP.q) + ' · ' + SHOP.items.length + '개 · 에누리 실측 — 카드를 누르면 선택/해제됩니다. 2~6개를 고르세요.</div>' +
+    list.innerHTML = '<div class="shopnote">' + esc(SHOP.q) + ' · ' + SHOP.items.length + '개 · ' + (SHOP.q === '오늘의 핫템' ? '에누리·알리 실측 (매일 아침 자동 수집)' : '에누리 실측') + ' — 카드를 누르면 선택/해제됩니다. 2~6개를 고르세요.</div>' +
       SHOP.items.map(function (x, i) {
         var on = !!SHOP.picked[i];
         return '<div class="shopcard' + (on ? ' on' : '') + '" role="button" tabindex="0" data-shoppick="' + i + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
@@ -41187,10 +41242,11 @@ var CSVoice = (function () {
       if (btn) { btn.disabled = false; btn.textContent = '🛍️ 인기 상품 찾기'; }
     });
   }
-  function shopDraft() {
-    var idx = Object.keys(SHOP.picked).filter(function (k) { return SHOP.picked[k]; })
+  function shopPickedIdx() {
+    return Object.keys(SHOP.picked).filter(function (k) { return SHOP.picked[k]; })
       .map(Number).sort(function (a, b) { return a - b; });
-    if (!idx.length) { toast('먼저 상품을 골라 주세요.'); return; }
+  }
+  function shopMaterial(idx) {
     var L = [];
     L.push('[🛍️ 쇼핑 커넥트 — 에누리 실측 상품 · ' + stamp() + ']');
     L.push('검색어: ' + SHOP.q + ' · 선택 ' + idx.length + '개');
@@ -41204,8 +41260,13 @@ var CSVoice = (function () {
     });
     L.push('※ 가격·판매처·평점은 에누리 가격비교 실측값입니다. 옵션·배송비·쿠폰에 따라 결제 총액이 달라집니다.');
     L.push('※ 이 상품들은 내가 사서 써 본 것이 아니다 — 1인칭 사용 후기(내돈내산·써봤더니) 금지. 스펙·가격·구매자 리뷰 요약만 쓴다.');
+    return L.join('\n');
+  }
+  function shopDraft() {
+    var idx = shopPickedIdx();
+    if (!idx.length) { toast('먼저 상품을 골라 주세요.'); return; }
     var src = document.getElementById('srcMaterial');
-    if (src) { src.value = L.join('\n'); try { src.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} }
+    if (src) { src.value = shopMaterial(idx); try { src.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} }
     var tp = document.getElementById('topic');
     var topic = SHOP.q + ' 고르는 기준 — 실제 판매가 ' + idx.length + '종 비교';
     if (tp) { tp.value = topic.slice(0, 80); try { tp.dispatchEvent(new Event('input', { bubbles: true })); } catch (e2) {} }
@@ -41216,6 +41277,181 @@ var CSVoice = (function () {
       try { g.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e4) {}
       setTimeout(function () { try { g.click(); } catch (e5) {} }, 500);
     }
+  }
+
+  /* 오늘의 핫템 — 매일 아침 fetch_hot_items.py 가 만든 실측 피드 */
+  function shopHotLoad() {
+    if (SHOP.busy) return;
+    SHOP.busy = true;
+    var btn = $('#shopHot'); if (btn) { btn.disabled = true; btn.textContent = '⏳ 불러오는 중…'; }
+    shopState('⏳ 오늘의 핫템(에누리·알리 실측)을 불러오는 중…');
+    function get(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
+    get('./data/hot-items.json').catch(function () { return get('./data/hot-items-latest.json'); }).then(function (j) {
+      var items = (j && j.items) || [];
+      SHOP.items = items.map(function (x) {
+        var c = x.compare || {}, dom = c.domestic || {};
+        var price = Number(x.price || dom.price) || 0;
+        return {
+          name: x.name || '',
+          priceText: price ? ('최저가 ' + price.toLocaleString('ko-KR') + '원') : '가격 미표기',
+          seller: dom.seller || x.store || '', delivery: dom.delivery || '',
+          image: x.img || '', url: dom.mallUrl || dom.buyUrl || dom.url || x.url || '',
+          rating: dom.rating || null, reviewCount: dom.reviews || null
+        };
+      }).filter(function (x) { return x.name; });
+      SHOP.picked = {}; SHOP.q = '오늘의 핫템';
+      if (SHOP.items.length) {
+        var at = j && j.generatedAt ? String(j.generatedAt).slice(0, 16).replace('T', ' ') : '';
+        shopState('✅ <b>오늘의 핫템 ' + SHOP.items.length + '개</b> — 에누리·알리 실측' + (at ? ' · ' + esc(at) + ' 수집' : '') +
+          '<br><span class="dim">2~6개를 눌러 고르면 비교 글·네이버 클립 대본을 한 번에 만듭니다.</span>', 'ok');
+        if ($('#shopHotAt')) $('#shopHotAt').textContent = (at ? at + ' 수집 · ' : '') + SHOP.items.length + '개';
+      } else {
+        shopState('⚠️ 핫템 피드를 읽었는데 상품이 없습니다 — 잠시 뒤 다시 시도해 주세요.', 'bad');
+      }
+      shopRender();
+    }).catch(function (e) {
+      shopState('⚠️ 핫템 피드를 불러오지 못했습니다: ' + esc(String((e && e.message) || e)), 'bad');
+    }).then(function () {
+      SHOP.busy = false;
+      if (btn) { btn.disabled = false; btn.textContent = '📥 오늘의 핫템'; }
+    });
+  }
+
+  /* 🎬 네이버 클립(15~30초 세로) 대본 — 고른 상품의 실측 자료만으로 쓴다.
+     서버(fox-api /api/content-ai, shorts_script)를 쓴다 — 브라우저 Gemini 키 없이도 동작. */
+  function clipTags(d) {
+    var t = (d && d.clipHashtags) || [];
+    return t.length ? t : ['네이버클립', '최저가', '가격비교'];
+  }
+  function clipCap(d) {
+    return (d && d.clipCaption) || (d && d.title) || (SHOP.clipTopic + ' — 에누리 실측 최저가 비교');
+  }
+  function clipPlain(d) {
+    var L = [];
+    L.push('🎬 ' + (d.title || '네이버 클립') + ' · 25초 세로');
+    if (d.hook) L.push('[0:00–0:03] 훅: ' + d.hook);
+    if (d.hookCaption) L.push('   자막: ' + d.hookCaption);
+    var ab = d.hookAB || {};
+    if (ab.warning) L.push('   A(경고형): ' + ab.warning);
+    if (ab.opportunity) L.push('   B(기회형): ' + ab.opportunity);
+    (d.beats || []).forEach(function (b) {
+      L.push('[' + (b.at || '') + '] ' + (b.spoken || ''));
+      if (b.caption) L.push('   자막: ' + b.caption);
+      if (b.shot) L.push('   화면: ' + b.shot);
+    });
+    if (d.ending && (d.ending.spoken || d.ending.caption)) {
+      L.push('[엔딩] ' + (d.ending.spoken || ''));
+      if (d.ending.caption) L.push('   자막: ' + d.ending.caption);
+    }
+    if (d.loopEnding) L.push('루프 엔딩: ' + d.loopEnding);
+    if (d.clipCaption || d.title) L.push('클립 문구: ' + clipCap(d));
+    L.push('해시태그: ' + clipTags(d).join(' '));
+    if (d.pinnedComment) L.push('고정 댓글: ' + d.pinnedComment);
+    if (d.ttsVoice) L.push('나레이션 톤: ' + d.ttsVoice);
+    if (d.bgmMood) L.push('BGM: ' + d.bgmMood);
+    (d.warnings || []).forEach(function (w) { L.push('⚠️ ' + w); });
+    return L.join('\n');
+  }
+  function clipCaps(d) {
+    var L = [];
+    if (d.hookCaption) L.push('0:00 ' + d.hookCaption);
+    (d.beats || []).forEach(function (b) { if (b.caption) L.push((b.at || '') + ' ' + b.caption); });
+    if (d.ending && d.ending.caption) L.push('엔딩 ' + d.ending.caption);
+    return L.join('\n');
+  }
+  function clipNaver(d) {
+    var L = [];
+    L.push(clipCap(d));
+    L.push(clipTags(d).map(function (h) { return '#' + h; }).join(' '));
+    return L.join('\n\n');
+  }
+  function clipRender(d, model) {
+    SHOP.clip = d || null;
+    var box = $('#clipBody'), err = $('#clipErr'), st = $('#clipState');
+    if (err) { err.hidden = true; err.textContent = ''; }
+    if (!box) return;
+    if (!d) { box.innerHTML = ''; return; }
+    if (st) st.innerHTML = '✅ <b>' + esc(SHOP.clipTopic || '네이버 클립') + '</b> — 25초 세로 · 후킹 3초 → 스펙·가격 비교 → 최저가 확인' + (model ? ' · ' + esc(model) : '');
+    var ab = d.hookAB || {};
+    var cuts = (d.beats || []).map(function (b) {
+      return '<div class="clipcut"><div class="at">' + esc(b.at || '') + '</div><div>' +
+        '<div class="sp">' + esc(b.spoken || '') + '</div>' +
+        (b.caption ? '<div class="ct2">자막 · ' + esc(b.caption) + '</div>' : '') +
+        (b.shot ? '<div class="sh">화면 · ' + esc(b.shot) + '</div>' : '') + '</div></div>';
+    }).join('');
+    box.innerHTML =
+      (d.title ? '<div class="clipsec"><b>제목</b><div class="hook">' + esc(d.title) + '</div></div>' : '') +
+      '<div class="clipsec"><b>첫 3초 후킹 (A/B)</b>' +
+        (d.hook ? '<div class="hook">' + esc(d.hook) + '</div>' : '') +
+        (d.hookCaption ? '<div class="cap">자막 · ' + esc(d.hookCaption) + '</div>' : '') +
+        (ab.warning ? '<div class="sp" style="font-size:10.5px;margin-top:5px">A 경고 · ' + esc(ab.warning) + '</div>' : '') +
+        (ab.opportunity ? '<div class="sp" style="font-size:10.5px;margin-top:2px">B 기회 · ' + esc(ab.opportunity) + '</div>' : '') +
+      '</div>' +
+      '<div class="clipsec"><b>컷 구성 (나레이션 · 자막 · 화면)</b>' + (cuts || '<div class="sp">컷이 비어 있습니다 — 다시 생성해 주세요.</div>') + '</div>' +
+      ((d.ending && (d.ending.spoken || d.ending.caption)) ? '<div class="clipsec"><b>엔딩</b><div class="hook">' + esc(d.ending.spoken || '') + '</div>' + (d.ending.caption ? '<div class="cap">자막 · ' + esc(d.ending.caption) + '</div>' : '') + '</div>' : '') +
+      '<div class="clipsec"><b>클립 문구 · 해시태그</b><div class="sp">' + esc(clipCap(d)) + '</div><div class="sh" style="color:#93c5fd">' + esc(clipTags(d).map(function (h) { return '#' + h; }).join(' ')) + '</div></div>' +
+      '<div class="clipsec"><b>고정 댓글 · 나레이션 톤</b><div class="sp">' + esc(d.pinnedComment || '—') + '</div><div class="sh">' + esc([d.ttsVoice, d.bgmMood ? 'BGM ' + d.bgmMood : ''].filter(Boolean).join(' · ') || '—') + '</div></div>' +
+      ((d.warnings || []).length ? '<div class="clipsec"><b>확인 필요</b><div class="sh" style="color:#fbbf24">' + esc(d.warnings.join(' · ')) + '</div></div>' : '');
+  }
+  function shopClip(alsoBlog) {
+    var idx = shopPickedIdx();
+    if (!idx.length) { toast('먼저 상품을 골라 주세요.'); return; }
+    if (SHOP.busy) return;
+    if (alsoBlog) shopDraft();
+    var material = shopMaterial(idx);
+    SHOP.busy = true;
+    SHOP.clipTopic = SHOP.q + ' 최저가 비교 — ' + idx.length + '종';
+    var modal = $('#shopClipModal'); if (modal) modal.hidden = false;
+    var st = $('#clipState'); if (st) st.innerHTML = '⏳ <b>' + esc(SHOP.clipTopic) + '</b> — 실측 자료로 25초 네이버 클립 대본을 쓰는 중… (10~30초)';
+    var box = $('#clipBody'); if (box) box.innerHTML = '';
+    var err = $('#clipErr'); if (err) { err.hidden = true; err.textContent = ''; }
+    var cb = $('#shopClip'), kb = $('#shopKit');
+    if (cb) { cb.disabled = true; cb.textContent = '⏳ 쓰는 중…'; }
+    if (kb) kb.disabled = true;
+    apiPost({
+      action: 'shorts_script',
+      themeName: '네이버 클립',
+      topic: SHOP.q + ' 최저가 비교 — 25초 네이버 클립',
+      sourceMaterial: material,
+      durationSec: 25,
+      category: 'shopping',
+      v3: true, casual: true, numNormalize: true
+    }, 90000).then(function (j) {
+      if (!j || j.ok === false || !(j.data && (j.data.beats || []).length)) {
+        var msg = (j && (j.message || j.reason)) || '대본이 비어 왔습니다 — 다시 눌러 주세요.';
+        if (st) st.innerHTML = '⚠️ 네이버 클립 대본을 만들지 못했습니다.';
+        if (err) { err.hidden = false; err.textContent = String(msg).slice(0, 300); }
+        return;
+      }
+      clipRender(j.data, j.model);
+    }).catch(function (e) {
+      if (st) st.innerHTML = '⚠️ 네이버 클립 대본을 만들지 못했습니다.';
+      if (err) { err.hidden = false; err.textContent = String((e && e.message) || e).slice(0, 300); }
+    }).then(function () {
+      SHOP.busy = false;
+      shopCount();
+      if ($('#shopHot')) $('#shopHot').disabled = false;
+    });
+  }
+  function shopHandoff() {
+    var raw = '';
+    try { raw = new URLSearchParams(location.search).get('shop') || ''; } catch (e) { raw = ''; }
+    if (!raw) return;
+    try {
+      var j = JSON.parse(decodeURIComponent(escape(atob(raw))));
+      if (!j || !j.name) return;
+      var price = Number(j.price) || 0;
+      SHOP.items = [{
+        name: j.name,
+        priceText: price ? ('최저가 ' + price.toLocaleString('ko-KR') + '원') : '가격 미표기',
+        seller: j.seller || '', delivery: j.delivery || '', image: j.image || '', url: j.url || '',
+        rating: j.rating || null, reviewCount: j.reviews || null
+      }];
+      SHOP.q = j.name; SHOP.picked = { 0: true };
+      shopRender();
+      shopState('✅ <b>핫템 최저가</b>에서 보낸 상품 1개를 골라 두었습니다 — [원고 쓰기] 또는 [글·클립 한 번에]를 누르세요.', 'ok');
+      if ($('#shopQ')) $('#shopQ').value = j.name;
+    } catch (e) {}
   }
 
   /* ───────────── 🖼️ 도서 표지 · 상품 공식 이미지 ───────────── */
@@ -41305,6 +41541,29 @@ var CSVoice = (function () {
       return;
     }
     if (t.closest('#shopGo')) { ev.preventDefault(); shopSearch(); return; }
+    if (t.closest('#shopHot')) { ev.preventDefault(); shopHotLoad(); return; }
+    if (t.closest('#shopClip')) { ev.preventDefault(); shopClip(false); return; }
+    if (t.closest('#shopKit')) { ev.preventDefault(); shopClip(true); return; }
+    if (t.closest('#clipClose') || t.closest('#clipDone')) {
+      ev.preventDefault();
+      var cm = $('#shopClipModal'); if (cm) cm.hidden = true;
+      return;
+    }
+    if (t.closest('#clipCopyAll')) {
+      ev.preventDefault();
+      if (SHOP.clip) copy(clipPlain(SHOP.clip), '네이버 클립 대본 전체를 복사했습니다.');
+      return;
+    }
+    if (t.closest('#clipCopyCap')) {
+      ev.preventDefault();
+      if (SHOP.clip) copy(clipCaps(SHOP.clip), '자막만 복사했습니다 — 편집기 자막칸에 붙여넣으세요.');
+      return;
+    }
+    if (t.closest('#clipCopyNaver')) {
+      ev.preventDefault();
+      if (SHOP.clip) copy(clipNaver(SHOP.clip), '클립 문구·해시태그를 복사했습니다.');
+      return;
+    }
     if (t.closest('#shopDraft')) { ev.preventDefault(); shopDraft(); return; }
     if (t.closest('#shopClear')) {
       ev.preventDefault();
@@ -41367,6 +41626,7 @@ var CSVoice = (function () {
   function boot() {
     shopPopularRender();
     shopCount();
+    try { shopHandoff(); } catch (e) {}
     subRender();
     try { if (window.CS2_LC5 && window.CS2_LC5.current) onCat(window.CS2_LC5.current()); } catch (e) {}
     window.addEventListener('lc5:change', function (ev) {

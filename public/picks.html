@@ -175,6 +175,26 @@ main{max-width:1080px; margin:0 auto; padding:2px 14px 30px}
 }
 .hero .step b{display:block; color:var(--ink); font-size:12.5px; margin-bottom:1px}
 
+/* ── 🔍 공개 실시간 최저가 검색 (누구나 · 상단) ── */
+.live{
+  background:linear-gradient(135deg,var(--hero-a) 0%,var(--hero-b) 100%);
+  border:1.5px solid var(--save-bd); border-radius:var(--radius); padding:14px 13px 12px;
+  margin:12px 0 0; box-shadow:var(--shadow);
+}
+.live-hd{display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:9px}
+.live-hd h2{margin:0; font-size:16.5px; letter-spacing:-.03em; line-height:1.25}
+.live-tag{margin-left:auto; font-size:10.5px; font-weight:900; color:#fff; background:var(--accent); border-radius:999px; padding:3px 8px; white-space:nowrap}
+.live-hint{font-size:11.5px; color:var(--ink2); line-height:1.5; margin:8px 2px 0; word-break:keep-all}
+.live-hint b{color:var(--ink)}
+.live-list{display:flex; flex-direction:column; gap:8px; margin-top:9px}
+.live-note{font-size:10.5px; color:var(--mut2); font-weight:800; line-height:1.45; margin-top:6px}
+.live-sort{border:1px solid var(--line); background:var(--card); color:var(--ink2); border-radius:8px; padding:4px 8px; font-size:10.5px; font-weight:800}
+.live-sort[aria-pressed="true"]{border-color:var(--accent); color:var(--accent)}
+.live-card .acts .best{background:var(--accent); border-color:var(--accent); color:#fff}
+.live-card .acts a.ghost{color:var(--ink2)}
+.live-empty{font-size:11.5px; font-weight:800; color:var(--ink2); background:var(--card); border:1px dashed var(--line); border-radius:11px; padding:10px 11px; line-height:1.5; word-break:keep-all}
+.live-link{color:var(--accent); font-weight:900; text-decoration:underline; text-underline-offset:2px; cursor:pointer}
+
 /* ── TOP3 ── */
 .top3{margin:18px 0 0}
 .top3 h2{font-size:15px; margin:0 0 9px; letter-spacing:-.02em; display:flex; align-items:center; gap:6px}
@@ -547,18 +567,36 @@ html[data-theme="light"] .pubtheme{ color:#4a4438; background:#f7f3ec; border-co
     </div>
     <button type="submit">검색</button>
   </form>
-  <div class="hintline">영상에 나온 번호를 그대로 — <b>#12</b> 또는 <b>12</b> 입력</div>
+  <div class="hintline">번호는 그대로 입력 — <b>#12</b> · 물건 이름은 위 <b>🔍 실시간 최저가</b>에서</div>
 
   <div class="chips" id="chips" role="group" aria-label="카테고리 필터"></div>
 </header>
 
 <main>
+  <section class="live" id="liveSec" aria-labelledby="liveH">
+    <div class="live-hd">
+      <h2 id="liveH">🔍 실시간 최저가 검색</h2>
+      <span class="live-tag">누구나 · 로그인 없이</span>
+    </div>
+    <form class="search" id="liveForm" role="search">
+      <div class="box">
+        <span class="mag" aria-hidden="true">🔍</span>
+        <input id="liveQ" type="search" inputmode="search" autocomplete="off" enterkeyhint="search"
+               placeholder="물건 이름만 (예: 미니 가습기)" aria-label="실시간 최저가로 찾을 상품명" maxlength="60">
+      </div>
+      <button type="submit">최저가 찾기</button>
+    </form>
+    <div class="live-hint" id="liveHint">에누리 가격비교에서 <b>지금 팔리는 상품</b>의 최저가·판매처를 그대로 가져옵니다. 같은 이름으로 쿠팡·네이버·알리·테무에서도 바로 비교해 보세요.</div>
+    <div class="live-list" id="liveList"></div>
+    <div class="live-note">가격은 검색 시점의 실측값입니다 — 옵션·배송비·쿠폰에 따라 결제 총액이 달라집니다.</div>
+  </section>
+
   <section class="hero" id="hero">
-    <h1>프로필 링크로 오셨다면, 번호만 검색하세요</h1>
+    <h1>번호로 찾고, 물건 이름으로 최저가를 확인하세요</h1>
     <p>SNS에서 3만 원대에 팔리던 물건이 쿠팡·직구에서는 절반인 경우가 많습니다. 이 페이지는 <b>같은 물건의 실제 판매처 링크</b>와 <b>절약 금액</b>만 정리합니다.</p>
     <div class="steps">
       <div class="step"><b>1. 영상 번호 확인</b>쇼츠 자막·고정 댓글의 #번호</div>
-      <div class="step"><b>2. 위에 검색</b>#12 또는 상품명 일부</div>
+      <div class="step"><b>2. 물건 이름으로 검색</b>위 🔍에 “미니 가습기”처럼 입력</div>
       <div class="step"><b>3. 맞는 판매처 선택</b>최저가 바로가기 / 동일·유사 직구</div>
     </div>
   </section>
@@ -879,8 +917,10 @@ var CFG = {
   reports: 'picks_reports_public'
 };
 var LS = { store:'picks.store.v2', clicks:'picks.clicks.v2', reports:'picks.reports.v2', q:'picks.ui.q', hotOver:'picks.hotover.v1' };
-/* 실측 핫템 피드 — scripts/fetch_hot_items.py 가 만드는 파일 (두 저장소 data/ 동일) */
-var HOT_URL = 'data/hot-items-latest.json';
+/* 실측 핫템 피드 — scripts/fetch_hot_items.py 가 만드는 파일 (두 저장소 data/ 동일)
+   정식 이름 hot-items.json, 옛 페이지·스크립트가 읽는 hot-items-latest.json 은 같은 내용의 별칭 */
+var HOT_URL = 'data/hot-items.json';
+var HOT_URL_ALT = 'data/hot-items-latest.json';
 
 var CATS = [
   { id:'all',     name:'전체' },
@@ -1165,6 +1205,107 @@ function lsPick(idx){
   toast('폼에 채웠습니다 · 제휴 링크만 확인하고 [💾 저장]', 3200);
 }
 
+/* ══════════════════════════════════════════════════════
+   🔍 공개 실시간 최저가 검색 — 로그인 없이 누구나
+   ══════════════════════════════════════════════════════ */
+var LIVE = { q:'', items:[], busy:false, sortLow:false };
+function liveWon(n){ var v = Number(n); return v > 0 ? v.toLocaleString('ko-KR') + '원' : '가격 확인'; }
+function liveState(txt){ var el = $('#liveHint'); if (el) el.innerHTML = txt; }
+function liveRender(){
+  var box = $('#liveList'); if (!box) return;
+  if (LIVE.busy){ box.innerHTML = '<div class="live-empty">실제 최저가를 확인하는 중입니다… (2~6초)</div>'; return; }
+  if (!LIVE.items.length){
+    box.innerHTML = LIVE.q ? '<div class="live-empty">「' + esc(LIVE.q) + '」로 실제 판매 중인 상품을 찾지 못했습니다. 상품명을 조금 바꿔 보세요.</div>' : '';
+    return;
+  }
+  var items = LIVE.items.slice();
+  if (LIVE.sortLow) items.sort(function(a, b){ return (Number(a.price) || 0) - (Number(b.price) || 0); });
+  var q = LIVE.q;
+  box.innerHTML = items.map(function(it){
+    var idx = LIVE.items.indexOf(it);
+    var meta = [];
+    if (it.seller) meta.push('🏪 ' + it.seller);
+    if (it.delivery) meta.push(it.delivery);
+    if (it.mallCount) meta.push(it.mallCount + '개 몰 비교');
+    if (it.rating) meta.push('★' + it.rating + (it.reviewCount ? ' (' + it.reviewCount + ')' : ''));
+    var buy = it.buyUrl || it.url || '';
+    return '<div class="ls-card live-card">' +
+      '<div class="th">' + (it.image ? '<img src="' + esc(it.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '🛍️') + '</div>' +
+      '<div class="bd">' +
+        '<div class="nm">' + esc(it.name) + (it.condi ? ' <span style="color:var(--mut2);font-weight:800">· ' + esc(it.condi) + '</span>' : '') + '</div>' +
+        '<div class="pr">' + liveWon(it.price) + (it.listPrice && it.listPrice > it.price ? '<small>' + Number(it.listPrice).toLocaleString('ko-KR') + '원</small>' : '') + '</div>' +
+        '<div class="mt">' + esc(meta.join(' · ')) + '</div>' +
+        '<div class="acts">' +
+          (buy ? '<a class="btn sm live-buy" href="' + esc(buy) + '" target="_blank" rel="noopener sponsored nofollow">🛒 최저가</a>' : '') +
+          '<a class="btn ghost sm" href="' + esc(mallUrl('coupang', q)) + '" target="_blank" rel="noopener sponsored nofollow">🚀 쿠팡</a>' +
+          '<a class="btn ghost sm" href="' + esc(mallUrl('naver', q)) + '" target="_blank" rel="noopener sponsored nofollow">🔎 네이버</a>' +
+          '<a class="btn ghost sm" href="' + esc(mallUrl('ali', q)) + '" target="_blank" rel="noopener sponsored nofollow">🌏 알리</a>' +
+          '<a class="btn ghost sm" href="' + esc(mallUrl('temu', q)) + '" target="_blank" rel="noopener sponsored nofollow">💸 테무</a>' +
+          (admin ? '<button class="btn ghost sm" type="button" data-livestudio="' + idx + '">✂️ 스튜디오</button>' : '') +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('') + '<div class="live-note" style="margin-top:0">' + items.length + '개 · ' +
+    '<button class="live-sort" type="button" id="liveSort" aria-pressed="' + (LIVE.sortLow ? 'true' : 'false') + '">↕︎ 가격 낮은 순</button></div>';
+}
+function liveSearch(qv){
+  var q = String(qv == null ? (($('#liveQ') || {}).value || '') : qv).replace(/\s+/g, ' ').trim();
+  if (!q){ toast('찾을 물건 이름을 넣어 주세요'); if ($('#liveQ')) $('#liveQ').focus(); return; }
+  if (LIVE.busy) return;
+  LIVE.busy = true; LIVE.q = q; LIVE.items = [];
+  var btn = $('#liveForm button'); if (btn){ btn.disabled = true; btn.textContent = '찾는 중…'; }
+  liveState('⏳ <b>' + esc(q) + '</b> — 에누리 가격비교에서 실제 판매 중인 상품을 확인하는 중…');
+  liveRender();
+  var ctl = null;
+  try { ctl = new AbortController(); setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, 25000); } catch(e){}
+  fetch(picksApiBase() + '?q=' + encodeURIComponent(q) + '&limit=8', { cache:'no-store', signal: ctl ? ctl.signal : undefined })
+    .then(function(r){ return r.json().then(function(j){ return { status:r.status, j:j }; }); })
+    .then(function(res){
+      LIVE.busy = false;
+      var j = res.j || {};
+      LIVE.items = Array.isArray(j.items) ? j.items : [];
+      LIVE.q = j.q || q;
+      if (!j.ok){
+        liveState('⚠️ ' + esc(j.message || ('검색 실패 (HTTP ' + res.status + ')')));
+      } else if (!LIVE.items.length){
+        liveState('「' + esc(q) + '」로 실제 판매 중인 상품을 찾지 못했습니다 — 상품명을 조금 바꿔 보세요.');
+      } else {
+        liveState('✅ <b>' + esc(q) + '</b> — 지금 팔리는 상품 <b>' + LIVE.items.length + '개</b> (에누리 실측 · 방금 확인)');
+      }
+      liveRender();
+    })
+    .catch(function(err){
+      LIVE.busy = false;
+      liveState('⚠️ ' + esc((err && err.name === 'AbortError') ? '응답이 늦어 취소했습니다. 다시 시도해 주세요.' : ('검색에 실패했습니다: ' + ((err && err.message) || err))));
+      liveRender();
+    })
+    .then(function(){ if (btn){ btn.disabled = false; btn.textContent = '최저가 찾기'; } });
+}
+
+/* ── 관리자 전용: 상품을 수익화 스튜디오(쇼핑 커넥트)로 넘긴다 ──
+   공개 방문자에게는 버튼이 없다 — AI 생성은 운영자만 쓴다. */
+function studioPayload(it){
+  var c = it.compare || {}, dom = c.domestic || {}, ov = c.overseas || {};
+  return {
+    name: it.name || '',
+    price: Number(it.price) || Number(dom.price) || 0,
+    seller: dom.seller || it.store || '',
+    delivery: dom.delivery || '',
+    image: it.img || it.image || '',
+    url: dom.mallUrl || dom.buyUrl || it.url || (ov && ov.url) || '',
+    rating: dom.rating || it.rating || null,
+    reviews: dom.reviews || it.reviewCount || null,
+    tags: it.tags || []
+  };
+}
+function sendToStudio(it){
+  if (!it) return;
+  try {
+    var b = btoa(unescape(encodeURIComponent(JSON.stringify(studioPayload(it)))));
+    window.open('./preview-content-v2.html?go=blog&shop=' + encodeURIComponent(b), '_blank', 'noopener');
+  } catch(e){ toast('스튜디오로 보내지 못했습니다 — 상품명을 복사해 직접 검색해 주세요'); }
+}
+
 /* ── 상품 링크 ── */
 function searchUrl(kind, name){
   return mallUrl(kind, name);
@@ -1394,6 +1535,7 @@ function cardHtml(it){
         '<span class="ct">' + (clicks > 0 ? '👆 ' + clicks + '회' : '') + '</span>' +
       '</div>' +
       '<div class="rep"><button class="repbtn" type="button" data-rep="' + esc(it.id) + '">🚨 가격·품절 제보</button></div>' +
+      (admin ? '<div class="rep"><button class="repbtn" type="button" data-studio="' + esc(it.id) + '">✂️ 수익화 스튜디오로 보내기</button></div>' : '') +
     '</div>' +
   '</article>';
 }
@@ -1463,8 +1605,8 @@ function renderHotNotice(){
   $('#hotNoticeAt').textContent = at ? '· ' + at + ' 수집' : '';
 }
 function loadHot(){
-  return fetch(HOT_URL, { cache: 'no-store' })
-    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  function get(url){ return fetch(url, { cache: 'no-store' }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
+  return get(HOT_URL).catch(function(){ return get(HOT_URL_ALT); })
     .then(function(j){
       if (!j || !Array.isArray(j.items)) throw new Error('형식 오류');
       state.hot = j.items.filter(function(x){ return x && x.id && x.name; });
@@ -2225,13 +2367,13 @@ function tryPin(){
     sha256(v).then(function(h){
       state.pin = h;
       saveStore(true).then(function(){
-        admin = true; closePin(); openSheet(); toast('관리자 PIN을 설정했습니다');
+        admin = true; closePin(); openSheet(); render(); liveRender(); toast('관리자 PIN을 설정했습니다');
       });
     });
     return;
   }
   sha256(v).then(function(h){
-    if (h === state.pin){ admin = true; closePin(); openSheet(); }
+    if (h === state.pin){ admin = true; closePin(); openSheet(); render(); liveRender(); }
     else { $('#pinErr').textContent = 'PIN이 맞지 않습니다. 다시 입력해 주세요.'; $('#pinInput').value = ''; $('#pinInput').focus(); }
   });
 }
@@ -2497,6 +2639,24 @@ $('#searchForm').addEventListener('submit', function(e){
   render();
   document.getElementById('grid').scrollIntoView({ behavior:'smooth', block:'start' });
 });
+
+/* 🔍 공개 실시간 최저가 검색 */
+$('#liveForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  liveSearch();
+});
+$('#liveList').addEventListener('click', function(e){
+  var sort = e.target.closest('#liveSort');
+  if (sort){ LIVE.sortLow = !LIVE.sortLow; liveRender(); return; }
+  var st = e.target.closest('[data-livestudio]');
+  if (st){
+    var it = LIVE.items[Number(st.getAttribute('data-livestudio')) || 0];
+    if (it) sendToStudio(it);
+    return;
+  }
+  var empty = e.target.closest('[data-livelink]');
+  if (empty){ liveSearch(LIVE.q || $('#liveQ').value); }
+});
 var qTimer = null;
 $('#q').addEventListener('input', function(){
   clearTimeout(qTimer);
@@ -2515,6 +2675,8 @@ document.getElementById('grid').addEventListener('click', function(e){
   }
   var buy = e.target.closest('[data-buy]');
   if (buy){ addClick(buy.getAttribute('data-buy')); return; }
+  var st = e.target.closest('[data-studio]');
+  if (st){ sendToStudio(getItem(st.getAttribute('data-studio'))); return; }
   var rep = e.target.closest('[data-rep]');
   if (rep){ openRep(rep.getAttribute('data-rep')); return; }
 });

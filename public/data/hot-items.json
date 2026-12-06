@@ -1,0 +1,1228 @@
+{
+ "ok": true,
+ "generatedAt": "2026-12-06T19:03:41+09:00",
+ "fx": {
+  "usdKrw": 1318.853745,
+  "source": "https://open.er-api.com/v6/latest/USD",
+  "at": "2026-12-06T19:03:41+09:00"
+ },
+ "count": 17,
+ "sources": {
+  "domestic": "에누리 가격비교 (price.enuri.com) — 상품 상세 최저가 판매처",
+  "domesticDirect": "카드의 [🛒 최저가 바로가기]는 compare.domestic.mallUrl (에누리 Redirect.jsp 안내 HTML에서 뽑은 목적지 몰 상품 직통 URL — 11번가·G마켓·옥션·롯데ON·SSG·스마트스토어)로 연결. mallUrl이 없으면 buyUrl → 에누리 카탈로그 순서로 대체",
+  "overseas": "AliExpress (ko.aliexpress.com) — 검색 1페이지 상품",
+  "match": "compare.overseas.matchType — exact(브랜드+모델번호 일치만) / similar(유사·규격 동급). matchBasis에 판정 근거. 케이스·파우치·교체용 등 부품은 후보에서 제외",
+  "note": "가격·배송은 수집 시점 실측값이며 판매처·옵션에 따라 달라집니다."
+ },
+ "items": [
+  {
+   "id": "hot-23",
+   "no": "23",
+   "cat": "kitchen",
+   "name": "휴롬 BL-C01F",
+   "emoji": "🥤",
+   "hot": true,
+   "price": 70291,
+   "snsPrice": 0,
+   "store": "SSG.COM",
+   "img": "https://photo3.enuri.info/data/images/service/middle/98796000/98796271.jpg",
+   "pros": [
+    "슬림 유니크 디자인에 강력 모터를 더한~ 휴롬 미니 블렌더!",
+    "초고속블렌더",
+    "20000RPM"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "미니블렌더",
+    "휴대용믹서",
+    "인스타템"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256811729087058.html",
+    "naver": "https://price.enuri.com/catalog/98796271",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 70291,
+     "seller": "SSG.COM",
+     "delivery": "무료배송",
+     "mallCount": 18,
+     "rating": 4.5,
+     "reviews": 71,
+     "url": "https://price.enuri.com/catalog/98796271",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=6665&modelno=98796271&pl_no=26178116037&cate=06070100&urltype=0&coupon=1&from=detail&showPrice=70291&buycnt=0&referrer=lp",
+     "mallUrl": "https://www.ssg.com/item/itemView.ssg?itemId=1000628699983",
+     "mallName": "SSG.COM"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "Portable Blender, Personal Blender for Milkshakes and Smoothies, Rechargeable and Self-Cleaning",
+     "usd": 14.58,
+     "usdOrig": 47.99,
+     "krw": 19229,
+     "url": "https://ko.aliexpress.com/item/3256811729087058.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/Saca83c4ce9e04540b14f226c68cf8a21R.jpg",
+     "rating": 4,
+     "sold": "9 sold",
+     "matchType": "similar",
+     "matchBasis": "브랜드·모델 미확인"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": 51062,
+    "diffPct": 73,
+    "cheaper": "overseas",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-24",
+   "no": "24",
+   "cat": "kitchen",
+   "name": "가쯔 심플쿡 실리콘 에어프라이어 용기 그릇 중형 18cm",
+   "emoji": "🍳",
+   "hot": true,
+   "price": 10990,
+   "snsPrice": 0,
+   "store": "G마켓",
+   "img": "https://photo3.enuri.info/data/images/service/dnw/master/101860000/101860495.jpg",
+   "pros": [
+    "에어프라이어용기"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "실리콘용기",
+    "에어프라이어",
+    "주방"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256812017459177.html",
+    "naver": "https://price.enuri.com/catalog/101860495",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 10990,
+     "seller": "G마켓",
+     "delivery": "무료배송",
+     "mallCount": 11,
+     "rating": 4.5,
+     "reviews": 34,
+     "url": "https://price.enuri.com/catalog/101860495",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=536&modelno=101860495&pl_no=28993711355&cate=16090724&urltype=0&coupon=0&from=detail&showPrice=10990&buycnt=0&referrer=lp",
+     "mallUrl": "https://item.gmarket.co.kr/Item?goodscode=2298781216",
+     "mallName": "G마켓"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "Air Fryer Silicone Liner Vismoore Silicone Air Fryer Liner Baking Mat Reusable Non-Stick Foldable with Divider for Oven Steamer Microwave Baking Tray",
+     "usd": 9.03,
+     "usdOrig": 16.03,
+     "krw": 11909,
+     "url": "https://ko.aliexpress.com/item/3256812017459177.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/S72d29e8512674cbcb525e7b3aebf11abL.png",
+     "rating": null,
+     "sold": "2 sold",
+     "matchType": "similar",
+     "matchBasis": "브랜드·모델 미확인"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": -919,
+    "diffPct": 8,
+    "cheaper": "domestic",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-25",
+   "no": "25",
+   "cat": "kitchen",
+   "name": "키친아트 라팔 블랑 KAEK-7016",
+   "emoji": "☕",
+   "hot": true,
+   "price": 8900,
+   "snsPrice": 0,
+   "store": "G마켓",
+   "img": "https://photo3.enuri.info/data/images/service/dnw/master/38733000/38733613.jpg",
+   "pros": [
+    "간편하게 사용하는 키친아트 무선포트!",
+    "무선포트",
+    "1500W"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "전기포트",
+    "무선포트",
+    "주방가전"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256812962059194.html",
+    "naver": "https://price.enuri.com/catalog/38733613",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 8900,
+     "seller": "G마켓",
+     "delivery": "무료배송",
+     "mallCount": 53,
+     "rating": 4.5,
+     "reviews": 2550,
+     "url": "https://price.enuri.com/catalog/38733613",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=536&modelno=38733613&pl_no=21937937499&cate=06081300&urltype=0&coupon=0&from=detail&showPrice=8900&buycnt=0&referrer=lp",
+     "mallUrl": "https://item.gmarket.co.kr/Item?goodscode=3784764268",
+     "mallName": "G마켓"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "1.8L Electric Water Kettle - 1000W Fast Boil, Clear Borosilicate Glass, Stainless Steel, Filter Spout, Anti-Scald Handle, LED Blue Light, Large Capacity for Family Use",
+     "usd": 8.57,
+     "usdOrig": 0.0,
+     "krw": 11303,
+     "url": "https://ko.aliexpress.com/item/3256812962059194.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/S80cc5b1c421549bfaaf028bc4f7b2112L.png",
+     "rating": 4.9,
+     "sold": "148 sold",
+     "matchType": "similar",
+     "matchBasis": "브랜드·모델 미확인"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": -2403,
+    "diffPct": 21,
+    "cheaper": "domestic",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-26",
+   "no": "26",
+   "cat": "kitchen",
+   "name": "글라스락 텀블락 플레인 머그 텀블러 500ml",
+   "emoji": "🥤",
+   "hot": true,
+   "price": 15020,
+   "snsPrice": 0,
+   "store": "현대Hmall",
+   "img": "https://photo3.enuri.info/data/images/service/dnw/master/104153000/104153481.jpg",
+   "pros": [
+    "보온보냉병(텀블러)",
+    "손잡이 있음",
+    "용량 500ml"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "텀블러",
+    "보온병",
+    "스테인리스"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256812654249941.html",
+    "naver": "https://price.enuri.com/catalog/101720978",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 15020,
+     "seller": "현대Hmall",
+     "delivery": "배송비 3,500원 별도",
+     "mallCount": 149,
+     "rating": 4.6,
+     "reviews": 454,
+     "url": "https://price.enuri.com/catalog/101720978",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=57&modelno=101720978&pl_no=16895483517&cate=16600810&urltype=0&coupon=0&from=detail&showPrice=15020&buycnt=1&referrer=lp",
+     "mallUrl": "https://www.hmall.com/md/pda/itemPtc",
+     "mallName": "www.hmall.com"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "Blood Moon Gothic Vacuum Flasks 12oz Stainless Steel Insulated Tumbler Vacuum Coffee Mug Egg Shaped Travel Thermos",
+     "usd": 4.45,
+     "usdOrig": 0.0,
+     "krw": 5869,
+     "url": "https://ko.aliexpress.com/item/3256812654249941.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sa989dfeae29643efa7be995f515159fdw.jpg",
+     "rating": 5,
+     "sold": "3 sold",
+     "matchType": "similar",
+     "matchBasis": "브랜드·모델 미확인"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": 9151,
+    "diffPct": 61,
+    "cheaper": "overseas",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-27",
+   "no": "27",
+   "cat": "tech",
+   "name": "브리사 SPL-T6 LED 랜턴",
+   "emoji": "🔦",
+   "hot": true,
+   "price": 9800,
+   "snsPrice": 0,
+   "store": "신풍산업",
+   "img": "https://photo3.enuri.info/data/images/service/dnw/master/28359000/28359795.jpg",
+   "pros": [
+    "랜턴(램프)",
+    "손전등",
+    "최대밝기 1300루멘"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "캠핑랜턴",
+    "충전식랜턴",
+    "캠핑"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256806491624175.html",
+    "naver": "https://price.enuri.com/catalog/28359795",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 9800,
+     "seller": "신풍산업",
+     "delivery": "무료배송",
+     "mallCount": 9,
+     "rating": 4.8,
+     "reviews": 19,
+     "url": "https://price.enuri.com/catalog/28359795",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=8546&modelno=28359795&pl_no=29484568709&cate=09203031&urltype=0&coupon=0&from=detail&showPrice=9800&buycnt=0&referrer=lp",
+     "mallUrl": "https://smartstore.naver.com/inflow/ep/gw?url=%2Finflow%2Fep%2Fenuri%2Fproducts%2F2503338564",
+     "mallName": "네이버 스마트스토어"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "High Power LED Flashlight Rechargeable COB Work Light Adjustable Waterproof Camping Lantern Magnet With Power Display",
+     "usd": 5.33,
+     "usdOrig": 19.15,
+     "krw": 7029,
+     "url": "https://ko.aliexpress.com/item/3256806491624175.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sd8312c872099467ebace6d95331ea37cK.jpg",
+     "rating": 4.9,
+     "sold": "1,000+ sold",
+     "matchType": "similar",
+     "matchBasis": "브랜드·모델 미확인"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": 2771,
+    "diffPct": 28,
+    "cheaper": "overseas",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-28",
+   "no": "28",
+   "cat": "family",
+   "name": "모윰 실리콘 초강력 흡착식판+디바이더 플레이트 세트",
+   "emoji": "🍽️",
+   "hot": true,
+   "price": 49680,
+   "snsPrice": 0,
+   "store": "옥션",
+   "img": "https://img.danuri.io/catalog-image/978/581/027/79adebaa73d44121a69e3abec66d4850.jpg",
+   "pros": [
+    "유아식기/수저",
+    "출산/육아용품",
+    "이유식용품"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "아기식판",
+    "흡착식판",
+    "이유식"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256811681369848.html",
+    "naver": "https://price.enuri.com/catalog/109679072",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 49680,
+     "seller": "옥션",
+     "delivery": "무료배송",
+     "mallCount": 17,
+     "rating": 4.9,
+     "reviews": 48,
+     "url": "https://price.enuri.com/catalog/109679072",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=4027&modelno=109679072&pl_no=22463389606&cate=10230202&urltype=0&coupon=0&from=detail&showPrice=49680&buycnt=0&referrer=lp",
+     "mallUrl": "https://link.auction.co.kr/gate/pcs?item-no=E486615067&sub-id=3&service-code=10000002",
+     "mallName": "옥션"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "7pcs Baby Silicone Tableware Set, Bib, Dining Plate, Bowl with Suction Cup, 2-in-1 Water Cup, Snack Cup, Wooden Spoon and Fork",
+     "usd": 15.19,
+     "usdOrig": 30.37,
+     "krw": 20033,
+     "url": "https://ko.aliexpress.com/item/3256811681369848.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sed918bc8b35943138e5c771beea05201m.jpg",
+     "rating": 4.9,
+     "sold": "500+ sold",
+     "matchType": "similar",
+     "matchBasis": "브랜드·모델 미확인"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": 29647,
+    "diffPct": 60,
+    "cheaper": "overseas",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-29",
+   "no": "29",
+   "cat": "family",
+   "name": "메디슨 오투케어 헤드형 칫솔살균기",
+   "emoji": "🪥",
+   "hot": true,
+   "price": 17180,
+   "snsPrice": 0,
+   "store": "롯데ON",
+   "img": "https://img.danuri.io/catalog-image/612/247/116/04ed7008a348425b91b4920290e0f2ea.jpg",
+   "pros": [
+    "칫솔살균기",
+    "가정용",
+    "유선"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "칫솔살균기",
+    "어린이칫솔",
+    "위생"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256808125272313.html",
+    "naver": "https://price.enuri.com/catalog/118072888",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 17180,
+     "seller": "롯데ON",
+     "delivery": "배송비 3,000원 별도",
+     "mallCount": 53,
+     "rating": 4.7,
+     "reviews": 44,
+     "url": "https://price.enuri.com/catalog/118072888",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=49&modelno=118072888&pl_no=30879486445&cate=05260200&urltype=0&coupon=0&from=detail&showPrice=17180&buycnt=0&referrer=lp",
+     "mallUrl": "https://www.lotteon.com/p/product/LO2686499041",
+     "mallName": "롯데ON"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "Toothbrush Holder Punch-Free ﻿MENGNI Toothpaste Dispenser Wall-Mounted Bathroom Toothpaste Squeezer Punch-Free Toothbrush Holder Rack manual operation",
+     "usd": 5.19,
+     "usdOrig": 0.0,
+     "krw": 6845,
+     "url": "https://ko.aliexpress.com/item/3256808125272313.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sc4663d02145c4eab8b2d48455f468a9cr.png",
+     "rating": 4.6,
+     "sold": "7K+ sold",
+     "matchType": "similar",
+     "matchBasis": "브랜드·모델 미확인"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": 10335,
+    "diffPct": 60,
+    "cheaper": "overseas",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-30",
+   "no": "30",
+   "cat": "tech",
+   "name": "이노젠 I-MIST POLY 무선 미니 가습기",
+   "emoji": "💧",
+   "hot": true,
+   "price": 14330,
+   "snsPrice": 0,
+   "store": "옥션",
+   "img": "https://photo3.enuri.info/data/images/service/middle/54928000/54928425.jpg",
+   "pros": [
+    "컴팩트한 사이즈와 90도 각도조절로 자유로운 분사",
+    "가습기",
+    "초음파식"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "미니가습기",
+    "무드등",
+    "사무실"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256813482283795.html",
+    "naver": "https://price.enuri.com/catalog/54928425",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 14330,
+     "seller": "옥션",
+     "delivery": "무료배송",
+     "mallCount": 171,
+     "rating": 4.6,
+     "reviews": 109,
+     "url": "https://price.enuri.com/catalog/54928425",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=4027&modelno=54928425&pl_no=29257917319&cate=24060700&urltype=0&coupon=0&from=detail&showPrice=14330&buycnt=0&referrer=lp",
+     "mallUrl": "https://link.auction.co.kr/gate/pcs?item-no=F460033140&sub-id=3&service-code=10000002",
+     "mallName": "옥션"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "Portable USB Car Humidifier 7-Color LED Light 3-Level Mist Adjustment Clear Water Tank Plug-In Use No Built-In Battery",
+     "usd": 7.55,
+     "usdOrig": 0.0,
+     "krw": 9957,
+     "url": "https://ko.aliexpress.com/item/3256813482283795.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/S129d95cf5e0a48be8b992ae6c2ed52c0T.png",
+     "rating": null,
+     "sold": "1 sold",
+     "matchType": "similar",
+     "matchBasis": "브랜드·모델 미확인"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": 4373,
+    "diffPct": 31,
+    "cheaper": "overseas",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-31",
+   "no": "31",
+   "cat": "tech",
+   "name": "풀리오 목 어깨 마사지기 V3",
+   "emoji": "💆",
+   "hot": true,
+   "price": 115010,
+   "snsPrice": 0,
+   "store": "11번가",
+   "img": "https://img.danuri.io/catalog-image/116/311/097/93866220c6af459180a86d2630b7c47c.jpg",
+   "pros": [
+    "목·어깨안마기"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "목마사지기",
+    "넥마사지",
+    "온열"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256808371054491.html",
+    "naver": "https://price.enuri.com/catalog/137892008",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 115010,
+     "seller": "11번가",
+     "delivery": "무료배송",
+     "mallCount": 18,
+     "rating": 4.4,
+     "reviews": 5,
+     "url": "https://price.enuri.com/catalog/137892008",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=5910&modelno=137892008&pl_no=29573701559&cate=16852401&urltype=0&coupon=0&from=detail&showPrice=115010&buycnt=0&referrer=lp",
+     "mallUrl": "https://www.11st.co.kr/products/9111483390",
+     "mallName": "11번가"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "Neck Shoulder Massager Heated Electric Neck Massager Pillow, Heated Vibration Neck and Shoulder Massage Cushion, Adjustable Height Support for Home Relaxation",
+     "usd": 25.11,
+     "usdOrig": 0.0,
+     "krw": 33116,
+     "url": "https://ko.aliexpress.com/item/3256808371054491.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sa92da3c7a63b4cccb3bdf4f4d0036dadB.png",
+     "rating": 4.3,
+     "sold": "2K+ sold",
+     "matchType": "similar",
+     "matchBasis": "브랜드·모델 미확인"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": 81894,
+    "diffPct": 71,
+    "cheaper": "overseas",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-32",
+   "no": "32",
+   "cat": "tech",
+   "name": "액티몬 차량용 무선충전거치대 M-Z-15W-CWC1",
+   "emoji": "📱",
+   "hot": true,
+   "price": 14190,
+   "snsPrice": 0,
+   "store": "G마켓",
+   "img": "https://photo3.enuri.info/data/images/service/dnw/master/143525000/143525951.jpg",
+   "pros": [
+    "차량용 무선충전거치대",
+    "최대출력 15W",
+    "장착위치 송풍구"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "무선충전",
+    "거치대",
+    "차량용품"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256812122237673.html",
+    "naver": "https://price.enuri.com/catalog/143525951",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 14190,
+     "seller": "G마켓",
+     "delivery": "무료배송",
+     "mallCount": 254,
+     "rating": 4.3,
+     "reviews": 15,
+     "url": "https://price.enuri.com/catalog/143525951",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=536&modelno=143525951&pl_no=30409792772&cate=21094100&urltype=0&coupon=0&from=detail&showPrice=14190&buycnt=0&referrer=lp",
+     "mallUrl": "https://item.gmarket.co.kr/Item?goodscode=4717059071",
+     "mallName": "G마켓"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "Magnetic Wireless Car Charger Mount Adsorbable Smartphone Holder for Tesla Model 3 Y 2023 Car Phone Holder Mounts Accessoires",
+     "usd": 3.33,
+     "usdOrig": 0.0,
+     "krw": 4392,
+     "url": "https://ko.aliexpress.com/item/3256812122237673.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/S13c22bc010ad4df295c5006b61672523n.jpg",
+     "rating": 4.9,
+     "sold": "665 sold",
+     "matchType": "similar",
+     "matchBasis": "브랜드·모델 미확인"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": 9798,
+    "diffPct": 69,
+    "cheaper": "overseas",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-33",
+   "no": "33",
+   "cat": "tech",
+   "name": "삼성전자 PD PPS 45W 보조배터리 EB-P4520 20000mAh",
+   "emoji": "🔋",
+   "hot": true,
+   "price": 39150,
+   "snsPrice": 0,
+   "store": "G마켓",
+   "img": "https://img.danuri.io/catalog-image/972/284/042/d1530186f0fa490b86ceed35541fd34c.jpeg",
+   "pros": [
+    "총 3포트",
+    "C포트수 3개"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "보조배터리",
+    "고속충전",
+    "대용량"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256811856291545.html",
+    "naver": "https://price.enuri.com/catalog/121398619",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 39150,
+     "seller": "G마켓",
+     "delivery": "배송비 2,500원 별도",
+     "mallCount": 190,
+     "rating": 4.7,
+     "reviews": 879,
+     "url": "https://price.enuri.com/catalog/121398619",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=536&modelno=121398619&pl_no=31494350153&cate=22110700&urltype=0&coupon=0&from=detail&showPrice=39150&buycnt=0&referrer=lp",
+     "mallUrl": "https://item.gmarket.co.kr/Item?goodscode=4856826559",
+     "mallName": "G마켓"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "Power Bank 20000mAh JUOVI 20000mAh Power Bank JUOVI J2621 Portable Charger 45W PD3.0 QC 4.0 Fast Charging Battery Pack with LED Display for iPhone 16 17",
+     "usd": 23.49,
+     "usdOrig": 0.0,
+     "krw": 30980,
+     "url": "https://ko.aliexpress.com/item/3256811856291545.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sedaa9b7723404839956fd70674731b64X.jpg",
+     "rating": 4.8,
+     "sold": "52 sold",
+     "matchType": "similar",
+     "matchBasis": "규격만 일치(45w·20000mah) · 동급 비교"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": 8170,
+    "diffPct": 21,
+    "cheaper": "overseas",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-34",
+   "no": "34",
+   "cat": "deal",
+   "name": "한일의료기 무자계 안심 전기요",
+   "emoji": "🛏️",
+   "hot": true,
+   "price": 36270,
+   "snsPrice": 0,
+   "store": "옥션",
+   "img": "https://photo3.enuri.info/data/images/service/dnw/master/138313000/138313516.jpg",
+   "pros": [
+    "전기요",
+    "무자계열선",
+    "전자파차단"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "전기요",
+    "온수매트",
+    "겨울가전"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "",
+    "naver": "https://price.enuri.com/catalog/138313516",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 36270,
+     "seller": "옥션",
+     "delivery": "무료배송",
+     "mallCount": 223,
+     "rating": 4.6,
+     "reviews": 163,
+     "url": "https://price.enuri.com/catalog/138313516",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=4027&modelno=138313516&pl_no=22718877673&cate=24040600&urltype=0&coupon=0&from=detail&showPrice=36270&buycnt=0&referrer=lp",
+     "mallUrl": "https://link.auction.co.kr/gate/pcs?item-no=E528498706&sub-id=3&service-code=10000002",
+     "mallName": "옥션"
+    },
+    "overseas": null,
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": 0,
+    "diffPct": 0,
+    "cheaper": "",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": ""
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-35",
+   "no": "35",
+   "cat": "deal",
+   "name": "몽돌 조아캠프 팔걸이 낚시의자",
+   "emoji": "🪑",
+   "hot": true,
+   "price": 16650,
+   "snsPrice": 0,
+   "store": "옥션",
+   "img": "https://photo3.enuri.info/data/images/service/middle/11720000/11720121.jpg",
+   "pros": [
+    "경량",
+    "무게 1.8kg",
+    "특징 팔걸이·등받이"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "캠핑의자",
+    "접이식의자",
+    "캠핑"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256812685825540.html",
+    "naver": "https://price.enuri.com/catalog/11720121",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 16650,
+     "seller": "옥션",
+     "delivery": "무료배송",
+     "mallCount": 30,
+     "rating": 5,
+     "reviews": 2,
+     "url": "https://price.enuri.com/catalog/11720121",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=4027&modelno=11720121&pl_no=25124628125&cate=09205001&urltype=0&coupon=0&from=detail&showPrice=16650&buycnt=0&referrer=lp",
+     "mallUrl": "https://link.auction.co.kr/gate/pcs?item-no=E831222341&sub-id=3&service-code=10000002",
+     "mallName": "옥션"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "Naturehike Portable Folding Camping Chair Ultralight Backpacking Chair with Anti-Sinking Feet Folding Hiking Fishing Chair",
+     "usd": 25.21,
+     "usdOrig": 0.0,
+     "krw": 33248,
+     "url": "https://ko.aliexpress.com/item/3256812685825540.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/S250904a99248439690553423081422edv.jpg",
+     "rating": 5,
+     "sold": "50 sold",
+     "matchType": "similar",
+     "matchBasis": "브랜드·모델 미확인"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": -16598,
+    "diffPct": 50,
+    "cheaper": "domestic",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-36",
+   "no": "36",
+   "cat": "kitchen",
+   "name": "모아이샵 베란다 접이식 이불 빨래건조대 X형 올스텐",
+   "emoji": "🧺",
+   "hot": true,
+   "price": 21620,
+   "snsPrice": 0,
+   "store": "G마켓",
+   "img": "https://photo3.enuri.info/data/images/service/dnw/master/110745000/110745281.jpg",
+   "pros": [
+    "빨래건조대",
+    "스탠드형",
+    "바퀴"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "빨래건조대",
+    "접이식",
+    "생활"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256812773028529.html",
+    "naver": "https://price.enuri.com/catalog/110745281",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 21620,
+     "seller": "G마켓",
+     "delivery": "배송비 5,000원 별도",
+     "mallCount": 543,
+     "rating": 4.3,
+     "reviews": 693,
+     "url": "https://price.enuri.com/catalog/110745281",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=536&modelno=110745281&pl_no=27926040945&cate=16320304&urltype=0&coupon=0&from=detail&showPrice=21620&buycnt=0&referrer=lp",
+     "mallUrl": "https://item.gmarket.co.kr/Item?goodscode=4526524691",
+     "mallName": "G마켓"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "Foldable Clothes Drying Rack, Suitable For Indoor And Outdoor Use; Foldable Laundry Drying Rack With Adjustable Height; Durable Stainless Steel Clothesline For Hanging Clothes, Blankets, And Bedding.",
+     "usd": 10.42,
+     "usdOrig": 42.34,
+     "krw": 13742,
+     "url": "https://ko.aliexpress.com/item/3256812773028529.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sb6dd48d3dec942469b815617ba1155452.jpg",
+     "rating": 4.9,
+     "sold": "291 sold",
+     "matchType": "similar",
+     "matchBasis": "브랜드·모델 미확인"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": 7878,
+    "diffPct": 36,
+    "cheaper": "overseas",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-37",
+   "no": "37",
+   "cat": "tech",
+   "name": "로지텍 MX Master 3S (정품)",
+   "emoji": "🖱️",
+   "hot": true,
+   "price": 127830,
+   "snsPrice": 0,
+   "store": "11번가",
+   "img": "https://photo3.enuri.info/data/images/service/dnw/master/90177000/90177903.jpg",
+   "pros": [
+    "마우스",
+    "무선",
+    "DPI+6버튼"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "무선마우스",
+    "MX마스터",
+    "로지텍"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256806596660594.html",
+    "naver": "https://price.enuri.com/catalog/90177903",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 127830,
+     "seller": "11번가",
+     "delivery": "무료배송",
+     "mallCount": 94,
+     "rating": 4.9,
+     "reviews": 49,
+     "url": "https://price.enuri.com/catalog/90177903",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=5910&modelno=90177903&pl_no=31153890620&cate=07102500&urltype=0&coupon=0&from=detail&showPrice=127830&buycnt=0&referrer=lp",
+     "mallUrl": "https://www.11st.co.kr/products/9490541039",
+     "mallName": "11번가"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "Logitech MX Master 3S Wireless Bluetooth Mouse High End Cross Screen Laptop",
+     "usd": 101.16,
+     "usdOrig": 210.96,
+     "krw": 133415,
+     "url": "https://ko.aliexpress.com/item/3256806596660594.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/Se1c410a58e30404ebceafc391ea6f0d0I.jpg",
+     "rating": 4.9,
+     "sold": "4,000+ sold",
+     "matchType": "exact",
+     "matchBasis": "로지텍 · 모델 3S 일치"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": -5585,
+    "diffPct": 4,
+    "cheaper": "domestic",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-38",
+   "no": "38",
+   "cat": "tech",
+   "name": "로지텍 G304 LIGHTSPEED WIRELESS (정품)",
+   "emoji": "🎮",
+   "hot": true,
+   "price": 39900,
+   "snsPrice": 0,
+   "store": "오늘의집",
+   "img": "https://photo3.enuri.info/data/images/service/big/28073000/28073619.jpg",
+   "pros": [
+    "1ms의 빠른 반응 속도 LIGHTSPEED 무선 기술~ 뛰어난 성능의 차세대 HERO 사용~!",
+    "마우스",
+    "무선"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "게이밍마우스",
+    "G304",
+    "가성비"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256812436166489.html",
+    "naver": "https://price.enuri.com/catalog/28073619",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 39900,
+     "seller": "오늘의집",
+     "delivery": "무료배송",
+     "mallCount": 271,
+     "rating": 4.9,
+     "reviews": 380,
+     "url": "https://price.enuri.com/catalog/28073619",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=29297&modelno=28073619&pl_no=29259063731&cate=07102500&urltype=0&coupon=0&from=detail&showPrice=39900&buycnt=0&referrer=lp",
+     "mallUrl": "https://store.ohou.se/goods/739439",
+     "mallName": "오늘의집"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "Logitech G304 Lightspeed Wireless Gaming Mouse 6 Programmable Buttons 12000DPI Battery Usb Stock RGB Wireless Mouse",
+     "usd": 14.0,
+     "usdOrig": 21.0,
+     "krw": 18464,
+     "url": "https://ko.aliexpress.com/item/3256812436166489.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/S0396627e5cbe4f4e981d615d30a19dc3B.jpg",
+     "rating": 2,
+     "sold": "10 sold",
+     "matchType": "exact",
+     "matchBasis": "로지텍 · 모델 G304 일치"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": 21436,
+    "diffPct": 54,
+    "cheaper": "overseas",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  },
+  {
+   "id": "hot-39",
+   "no": "39",
+   "cat": "tech",
+   "name": "로지텍 G435 LIGHTSPEED",
+   "emoji": "🎧",
+   "hot": true,
+   "price": 36760,
+   "snsPrice": 0,
+   "store": "옥션",
+   "img": "https://photo3.enuri.info/data/images/service/dnw/master/101852000/101852700.jpg",
+   "pros": [
+    "무선 PC헤드셋",
+    "USB동글",
+    "블루투스"
+   ],
+   "pass": "해외직구는 배송에 보통 7~14일 걸리고 교환·AS가 번거롭습니다. 급하거나 AS가 필요하면 국내 최저가를, 시간이 남으면 직구를 고르세요.",
+   "tags": [
+    "게이밍헤드셋",
+    "무선헤드셋",
+    "로지텍"
+   ],
+   "links": {
+    "rocket": "",
+    "direct": "https://ko.aliexpress.com/item/3256813575031126.html",
+    "naver": "https://price.enuri.com/catalog/101852700",
+    "coupang": "",
+    "naverBrand": "",
+    "temu": ""
+   },
+   "compare": {
+    "domestic": {
+     "price": 36760,
+     "seller": "옥션",
+     "delivery": "배송비 3,900원 별도",
+     "mallCount": 12,
+     "rating": 4.3,
+     "reviews": 53,
+     "url": "https://price.enuri.com/catalog/101852700",
+     "buyUrl": "https://www.enuri.com/move/Redirect.jsp?cmd=move_link&vcode=4027&modelno=101852700&pl_no=19504071356&cate=03604901&urltype=0&coupon=0&from=detail&showPrice=36760&buycnt=0&referrer=lp",
+     "mallUrl": "https://link.auction.co.kr/gate/pcs?item-no=D785211981&sub-id=3&service-code=10000002",
+     "mallName": "옥션"
+    },
+    "overseas": {
+     "source": "AliExpress",
+     "title": "Battery suitable for logitech Logitech g435 battery Lightspeed wireless mouse battery Bluetooth headset battery",
+     "usd": 18.55,
+     "usdOrig": 123.66,
+     "krw": 24465,
+     "url": "https://ko.aliexpress.com/item/3256813575031126.html",
+     "image": "https://ae-pic-a1.aliexpress-media.com/kf/S5c35682c45084f44bf7f9a8e412d8966v.png",
+     "rating": null,
+     "sold": "",
+     "matchType": "exact",
+     "matchBasis": "로지텍 · 모델 G435 일치"
+    },
+    "fx": 1318.853745,
+    "fxSource": "https://open.er-api.com/v6/latest/USD",
+    "diffKrw": 12295,
+    "diffPct": 33,
+    "cheaper": "overseas",
+    "lowConfidence": false
+   },
+   "source": {
+    "domestic": "에누리 가격비교",
+    "overseas": "AliExpress"
+   },
+   "measuredAt": "2026-12-06T19:03:41+09:00",
+   "updatedAt": 1796551421000,
+   "createdAt": 1796551421000,
+   "sample": false
+  }
+ ],
+ "skipped": [],
+ "matchTaggedAt": "2026-12-06T22:47:26+09:00"
+}
