@@ -4051,535 +4051,34 @@
   };
 
   /* ══════════════════════ 🏢 폭스 컴퍼니 사무실 (사무실 보기) ══════════════════════
-     · 허브(노드 맵)와 같은 자리에서 전환한다. localStorage 에 보기 모드를 저장.
-     · 4층 좌우 8개 부서 방 + 가운데 세로 복도 + 위 로비(AI 비서·결재함) + 아래 마음건강센터.
-     · 그림은 손으로 짠 SVG — 검은 외곽선 + 따뜻한 우드/파스텔 톤의 단면도. 픽셀 도트가 아니다.
+     · 16비트 픽셀 아트 단면도 한 장(images/fox-office-bg.webp)을 배경으로 깔고,
+       그 위에 방 클릭 영역·부서 이름표·말풍선·복도 여우를 얹는다. (그림은 글자 없는 일러스트)
+     · 좌 4방 + 우 4방 + 가운데 복도 좌표는 그림(1254×1254)에서 실측한 비율(%)이다.
+       그림을 갈아 끼우면 ROOM 좌표를 새 그림에 맞춰 다시 잰다.
      · 방 상태(작업/결재/완료)는 nodeInfo() 를 그대로 쓰고, 말풍선은 OF.tick() 이 3개 이하로 돌린다. */
   var OF = (function () {
-    var C = {
-      ol: '#2C2219', ink: '#3B2C1E',
-      wall: '#FCF1DD', wall2: '#F6E6CB', base: '#E4CDA9', ceil: '#FFF8EA',
-      floor: '#DDB381', floor2: '#D0A26C', floorLine: '#C08F5C', floorShade: '#C79A66',
-      tile: '#F5EBDA', tile2: '#E9DAC1', carpet: '#DFE7DB', carpet2: '#D2DDCE',
-      corr: '#E7D2AC', corr2: '#DCC49A',
-      woodL: '#E2B37A', wood: '#C48E53', woodD: '#9C6B38',
-      metal: '#CBD4DD', metalD: '#A0ABB8', dark: '#414A55', darker: '#2F3640',
-      screen: '#9BDCEE', screenWarm: '#FFE7A9', screenDim: '#6E8B99',
-      plant: '#5E9E6B', plantD: '#3F7A52', pot: '#C1734C',
-      skin: ['#F9DEC3', '#F1CAA6', '#DDAE84', '#C08A63'],
-      hair: ['#2E241C', '#4A3324', '#6B4A2F', '#8A5A38', '#241B26', '#A8763E', '#5B4A42'],
-      shirt: ['#E8795F', '#5B8DEF', '#58B98C', '#E5B352', '#A87BD6', '#E06C9F', '#4FB3C9', '#B5895E', '#8E9EB4', '#F4F1EA'],
-      bot: ['#3E4A5C', '#5A4636', '#2F3946', '#6B7180', '#4A3F55'],
-      paper: '#FFFCF2', red: '#D9534F', blue: '#4C7FD1', soft: '#F7E3C8'
+    var BG = 'images/fox-office-bg.webp?v=1206px2';
+    /* 그림 속 방 사각형 — %, 왼쪽 위 기준 (좌열 4.9~42.4% · 복도 42.5~51.5% · 우열 51.7~94.8%) */
+    var ROOM = {
+      secretary: { l: 5.0, t: 14.8, w: 37.2, h: 15.6 },   /* 좌1 인사팀 — 회의 테이블·서류함 */
+      tech: { l: 5.0, t: 32.1, w: 37.2, h: 15.4 },        /* 좌2 인재개발팀 — 교육용 책상·화이트보드 */
+      research: { l: 5.0, t: 49.7, w: 37.2, h: 16.7 },    /* 좌3 트렌드 조사팀 — 스크랩 보드·차트 */
+      content: { l: 5.0, t: 68.2, w: 37.2, h: 11.9 },     /* 좌4 미디어 기획팀 — 스토리보드·메모 */
+      economy: { l: 51.8, t: 14.8, w: 42.8, h: 15.6 },    /* 우1 금융분석팀 — 차트 벽·모니터 */
+      sales: { l: 51.8, t: 32.1, w: 42.8, h: 15.4 },      /* 우2 영업부 — 응접 카운터·상담 */
+      deep: { l: 51.8, t: 49.7, w: 42.8, h: 16.7 },       /* 우3 심층 분석팀 — 서가·현미경 */
+      verify: { l: 51.8, t: 68.2, w: 42.8, h: 11.9 }      /* 우4 품질검증팀 — 점검표·도장 */
     };
-    var S_ATTR = ' stroke="' + C.ol + '" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"';
-
-    /* ── 작은 조각들 ─────────────────────────────────────────── */
-    function r(x, y, w, h, fill, extra) {
-      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + fill + '"' + (extra || '') + S_ATTR + '/>';
-    }
-    function rr(x, y, w, h, rx, fill, extra) {
-      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + rx + '" fill="' + fill + '"' + (extra || '') + S_ATTR + '/>';
-    }
-    function line(x1, y1, x2, y2, stroke, wdt) {
-      return '<path d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" stroke="' + stroke + '" stroke-width="' + (wdt || 1) + '" stroke-linecap="round" fill="none"/>';
-    }
-    function circle(cx, cy, r0, fill, extra) {
-      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r0 + '" fill="' + fill + '"' + (extra || '') + S_ATTR + '/>';
-    }
-    /* 팔·다리 — 외곽선 패스 위에 색 패스를 겹쳐 그린다 */
-    function limb(d, color, w) {
-      return '<path d="' + d + '" fill="none" stroke="' + C.ol + '" stroke-width="' + (w + 1.3) + '" stroke-linecap="round"/>' +
-        '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="' + w + '" stroke-linecap="round"/>';
-    }
-    /* 머리카락 — 뒤통수(hairBack)와 앞머리(hairTop)로 나눠 얼굴을 가리지 않는다 */
-    function hairBack(style, hr) {
-      function locks(top, len) {
-        var w = 2.8;
-        return '<rect x="-6.2" y="' + top + '" width="' + w + '" height="' + len + '" rx="' + (w / 2) + '" fill="' + hr + '"' + S_ATTR + '/>' +
-          '<rect x="3.4" y="' + top + '" width="' + w + '" height="' + len + '" rx="' + (w / 2) + '" fill="' + hr + '"' + S_ATTR + '/>';
-      }
-      if (style === 'long') return '<ellipse cx="0" cy="-27.6" rx="5.6" ry="6.4" fill="' + hr + '"' + S_ATTR + '/>' + locks(-30.6, 11.4);
-      if (style === 'bob') return '<ellipse cx="0" cy="-27.8" rx="5.4" ry="5.8" fill="' + hr + '"' + S_ATTR + '/>' + locks(-30, 6.6);
-      if (style === 'pony') return '<ellipse cx="0" cy="-28" rx="4.8" ry="5.4" fill="' + hr + '"' + S_ATTR + '/>' +
-        '<path d="M4.2 -31 Q9 -30 8.4 -25.4 Q8 -22.6 5.4 -23 Q7.2 -26.4 5 -30 Z" fill="' + hr + '"' + S_ATTR + '/>';
-      return '';
-    }
-    function hairTop(style, hr) {
-      var cap = '<path d="M-4.4 -28.8 Q-5.1 -34 0 -34 Q5.1 -34 4.4 -28.8 Q3.6 -31.6 1.8 -32.1 Q-.6 -32.8 -2.4 -31.4 Q-3.6 -30.7 -4.4 -28.8 Z" fill="' + hr + '"/>';
-      if (style === 'bun') return cap + '<circle cx="-2.8" cy="-33.4" r="2" fill="' + hr + '"' + S_ATTR + '/>';
-      if (style === 'wave') return cap + '<path d="M3.6 -30.6 Q5.8 -28.6 4.8 -26.4 Q6 -25.2 4.8 -24 Q3.4 -25.4 3.8 -27.2 Z" fill="' + hr + '"' + S_ATTR + '/>';
-      return cap;
-    }
-    /* 사람 — pose: stand | sit | board | carry | point | walk | talk
-       o: {x,y,s,skin,hair,hairS,shirt,bot,glasses,tie,skirt,pose,flip,beard,item} */
-    function P(o) {
-      var s = o.s || 1, sk = o.skin || C.skin[0], hr = o.hair || C.hair[1];
-      var sh = o.shirt || C.shirt[1], bt = o.bot || C.bot[0];
-      var g = '<g data-p="1" transform="translate(' + o.x + ',' + o.y + ') scale(' + (o.flip ? -s : s) + ',' + s + ')"' + S_ATTR + '>';
-      var eyes = '<circle cx="-1.5" cy="-27.3" r=".58" fill="' + C.ol + '" stroke="none"/>' +
-        '<circle cx="1.5" cy="-27.3" r=".58" fill="' + C.ol + '" stroke="none"/>' +
-        '<path d="M-.7 -25.4 Q0 -24.9 .7 -25.4" fill="none" stroke-width=".7"/>';
-      var glasses = o.glasses ? '<g fill="none" stroke-width=".9"><rect x="-3.3" y="-28.6" width="2.8" height="2.2" rx=".8" fill="#CDEAF4" fill-opacity=".45"/><rect x=".5" y="-28.6" width="2.8" height="2.2" rx=".8" fill="#CDEAF4" fill-opacity=".45"/><path d="M-.5 -27.5 H.5"/></g>' : '';
-      var beard = o.beard ? '<path d="M-3 -25.8 Q0 -21.6 3 -25.8 Q2.6 -23.4 0 -22.8 Q-2.6 -23.4 -3 -25.8 Z" fill="' + hr + '"/>' : '';
-      var head = '<rect x="-1.6" y="-25.4" width="3.2" height="3.6" fill="' + sk + '"/>' +
-        '<ellipse cx="0" cy="-27.9" rx="3.95" ry="4.2" fill="' + sk + '"/>' +
-        '<circle cx="-3.7" cy="-28.2" r=".7" fill="' + sk + '"/><circle cx="3.7" cy="-28.2" r=".7" fill="' + sk + '"/>' +
-        beard + eyes + glasses + hairTop(o.hairS, hr);
-      var collar = '<path d="M-2.1 -23.2 L0 -20.4 L2.1 -23.2" fill="none" stroke="#FFFFFF" stroke-width="1.2"/>';
-      var tie = o.tie ? '<path d="M0 -22.4 L-1.1 -21.2 L0 -17.4 L1.1 -21.2 Z" fill="' + (o.tieC || C.red) + '"/>' : '';
-      var torso = '<path d="M-5.2 -20.4 Q-5.4 -23.4 0 -23.4 Q5.4 -23.4 5.2 -20.4 L4.7 -11.8 Q0 -10.8 -4.7 -11.8 Z" fill="' + sh + '"/>' + collar + tie;
-
-      if (o.pose === 'sit') {
-        var skirt = rr(-4.6, -11.8, 9.2, 11.4, 1.2, bt) + '<path d="M-4.6 -9.4 Q0 -8.2 4.6 -9.4" fill="none" stroke="' + C.ol + '" stroke-width=".7" opacity=".5"/>';
-        g += skirt +
-          limb('M-5.2 -20 Q-7.4 -16.6 -6.6 -12.2', sh, 2.5) +
-          limb('M5.2 -20 Q7.4 -16.6 6.6 -12.2', sh, 2.5) +
-          hairBack(o.hairS, hr) + torso + head;
-        if (o.item === 'coffee') g += '<g transform="translate(7.2,-11.4)">' + rr(-1.7, -2.4, 3.4, 3.2, .6, '#FFFDF8') + '<path d="M1.7 -1.8 q1.5 .2 1.3 1.3 q-.2 .9 -1.3 .8" fill="none" stroke-width=".8"/></g>';
-        if (o.item === 'pad') g += '<g transform="translate(0,-8.6)">' + rr(-4.2, -2.6, 8.4, 4.8, .6, C.paper) + line(-3, -1.2, 3, -1.2, C.metalD, .55) + line(-3, .5, 2, .5, C.metalD, .55) + '</g>';
-      } else {
-        var legL = rr(-3.7, -11.8, 3, 9.6, 1, bt), legR = rr(.7, -11.8, 3, 9.6, 1, bt);
-        if (o.pose === 'walk') {
-          legL = '<rect x="-4.6" y="-11.8" width="3" height="9.6" rx="1" fill="' + bt + '" transform="rotate(13 -3.1 -7)"' + S_ATTR + '/>';
-          legR = '<rect x="1.4" y="-11.8" width="3" height="9.6" rx="1" fill="' + bt + '" transform="rotate(-13 2.9 -7)"' + S_ATTR + '/>';
-        }
-        var feet = '<rect x="-4.6" y="-2.4" width="4" height="2.4" rx="1" fill="' + C.darker + '"' + S_ATTR + '/>' +
-          '<rect x=".6" y="-2.4" width="4" height="2.4" rx="1" fill="' + C.darker + '"' + S_ATTR + '/>';
-        if (o.skirt) {
-          legL = limb('M-2.2 -8.2 L-2.6 -2.6', C.skin[0], 2.2); legR = limb('M2.2 -8.2 L2.6 -2.6', C.skin[0], 2.2);
-          feet = '<rect x="-4.4" y="-2.4" width="3.8" height="2.4" rx="1" fill="' + C.darker + '"' + S_ATTR + '/>' +
-            '<rect x=".6" y="-2.4" width="3.8" height="2.4" rx="1" fill="' + C.darker + '"' + S_ATTR + '/>';
-          g += legL + legR + feet + '<path d="M-5.4 -11.8 L-3.5 -21.8 Q0 -22.6 3.5 -21.8 L5.4 -11.8 Z" fill="' + bt + '"/>';
-        } else {
-          g += legL + legR + feet;
-        }
-        if (o.pose === 'board' || o.pose === 'point') {
-          g += limb('M-5.2 -20 Q-7.6 -16 -6.8 -11.6', sh, 2.5) +
-            limb('M5 -20.4 Q8.8 -21.4 9.2 -25.2', sh, 2.5) +
-            '<circle cx="9.3" cy="-26" r="1.35" fill="' + sk + '"/>';
-        } else if (o.pose === 'carry') {
-          g += limb('M-5.2 -20 Q-8.2 -17.4 -5.4 -15.2', sh, 2.5) +
-            limb('M5.2 -20 Q8.2 -17.4 5.4 -15.2', sh, 2.5) +
-            '<g transform="translate(0,-13.2)">' + rr(-5.2, -3.6, 10.4, 6.8, .7, C.woodL) + line(-3.8, -.6, 3.8, -.6, C.woodD, .7) + '</g>';
-        } else if (o.pose === 'talk') {
-          g += limb('M-5.2 -20 Q-7.6 -16.4 -7 -12.4', sh, 2.5) +
-            limb('M5.2 -20 Q8.2 -17 7.4 -14.4', sh, 2.5) +
-            '<g transform="translate(7.6,-13.2)">' + rr(-1.6, -2.2, 3.2, 3, .5, '#FFFDF8') + '</g>';
-        } else {
-          g += limb('M-5.2 -20 Q-7.2 -16.4 -6.8 -12.4', sh, 2.5) +
-            limb('M5.2 -20 Q7.2 -16.4 6.8 -12.4', sh, 2.5);
-          if (o.item === 'coffee') g += '<g transform="translate(7,-12.6)">' + rr(-1.6, -2.4, 3.2, 3.2, .6, '#FFFDF8') + '</g>';
-          if (o.item === 'folder') g += '<g transform="translate(6.4,-11.4)">' + rr(-2.4, -4.4, 5.2, 6.4, .6, C.blue) + '</g>';
-          if (o.item === 'note') g += '<g transform="translate(6.6,-12)">' + rr(-2.2, -3, 4.8, 5, .5, C.paper) + line(-1.2, -1.2, 2.2, -1.2, C.metalD, .5) + line(-1.2, .3, 1.4, .3, C.metalD, .5) + '</g>';
-        }
-        g += hairBack(o.hairS, hr) + torso + head;
-      }
-      return g + '</g>';
-    }
-
-    /* ── 가구·소품 ──────────────────────────────────────────── */
-    function monitor(x, y, w, h, bright) {
-      var bez = rr(x - 1.2, y - 1.2, w + 2.4, h + 2.4, 1.2, C.dark);
-      var scr = '<rect class="oscreen" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx=".6" fill="' + (bright ? C.screenWarm : C.screen) + '"/>' +
-        '<path d="M' + (x + 2) + ' ' + (y + h - 3) + ' l3 -4 l2.4 2.6 l2.4 -3.6 l2.6 5" fill="none" stroke="#3D7C8C" stroke-width=".8" opacity=".65"/>';
-      var stand = line(x + w / 2, y + h + 1.2, x + w / 2, y + h + 3.6, C.metalD, 1.5) +
-        line(x + w / 2 - 2.6, y + h + 3.6, x + w / 2 + 2.6, y + h + 3.6, C.metalD, 1.3);
-      return bez + scr + stand;
-    }
-    function desk(x, y, w, o) {
-      o = o || {};
-      var out = rr(x, y - 12, w, 6, 1.4, C.woodL) +
-        '<path d="M' + x + ' ' + (y - 6) + ' L' + (x + w) + ' ' + (y - 6) + ' L' + (x + w) + ' ' + (y - 9) + ' L' + x + ' ' + (y - 9) + ' Z" fill="' + C.woodD + '" stroke="' + C.ol + '" stroke-width="1"/>' +
-        rr(x + 3, y - 6, w - 6, 4.4, .8, C.wood) +
-        line(x + 6, y - 1.6, x + 6, y, C.woodD, 1.6) + line(x + w - 6, y - 1.6, x + w - 6, y, C.woodD, 1.6);
-      if (o.mon) out += monitor(x + (o.monX != null ? o.monX : w * 0.62), y - 25, 15, 10, o.bright);
-      if (o.laptop) {
-        var lx = x + (o.lapX != null ? o.lapX : w * 0.66);
-        out += rr(lx, y - 19, 12, 7.4, 1, C.metal) +
-          '<path d="M' + (lx - 1) + ' ' + (y - 11.6) + ' L' + (lx + 13) + ' ' + (y - 11.6) + ' L' + (lx + 11.4) + ' ' + (y - 8.6) + ' L' + (lx + .6) + ' ' + (y - 8.6) + ' Z" fill="' + C.metalD + '"' + S_ATTR + '/>';
-      }
-      if (o.papers !== false) out += '<g transform="translate(' + (x + 9) + ',' + (y - 12.6) + ')">' + rr(-3.4, -2.4, 8, 2.6, .4, C.paper) + '</g>';
-      if (o.mug) out += '<g transform="translate(' + (x + w - 9) + ',' + (y - 13) + ')">' + rr(-1.7, -2.8, 3.4, 3, .5, o.mug) + '</g>';
-      if (o.phone) out += '<g transform="translate(' + (x + w - 17) + ',' + (y - 13.2) + ')">' + rr(-3, -2, 6, 2.2, .6, C.darker) + '</g>';
-      return out;
-    }
-    function chair(x, y) {
-      return rr(x - 4.8, y - 14.4, 9.6, 7, 1.6, C.bot[2]) +
-        line(x - 3.8, y - 7.4, x - 4.4, y - 1, C.metalD, 1.2) + line(x + 3.8, y - 7.4, x + 4.4, y - 1, C.metalD, 1.2) +
-        line(x - 5.4, y - 1, x + 5.4, y - 1, C.metalD, 1.2);
-    }
-    function plant(x, y, s) {
-      s = s || 1;
-      return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')">' +
-        '<path d="M-3.2 -5.6 L3.2 -5.6 L2.4 1.6 L-2.4 1.6 Z" fill="' + C.pot + '"' + S_ATTR + '/>' +
-        '<path d="M0 -5.6 Q-1.4 -11 -6 -13 Q-3 -6 0 -5.6 Z" fill="' + C.plantD + '"' + S_ATTR + '/>' +
-        '<path d="M0 -5.6 Q1.4 -12 6 -14 Q3 -7 0 -5.6 Z" fill="' + C.plant + '"' + S_ATTR + '/>' +
-        '<path d="M0 -5.6 Q-.6 -14 0 -16 Q1.8 -10 0 -5.6 Z" fill="' + C.plant + '"' + S_ATTR + '/>' +
-        '</g>';
-    }
-    function cooler(x, y) {
-      return '<g transform="translate(' + x + ',' + y + ')">' +
-        rr(-5.4, -19, 10.8, 19, 1.6, '#EFF4F7') +
-        rr(-4.4, -15.6, 8.8, 8, 1, '#DCE7EE') +
-        rr(-5.4, -25.6, 10.8, 7, 1.6, '#BFE0EE') +
-        rr(-2.6, -18.6, 5.2, 2.6, .8, C.metalD) + rr(-2.6, -14.8, 5.2, 2.6, .8, C.metalD) +
-        rr(-7.2, -2.6, 14.4, 2.6, .8, '#C9D3DC') + '</g>';
-    }
-    function shelf(x, y, w, h, books) {
-      var out = rr(x, y - h, w, h, 1.2, C.wood);
-      var rows = 3, rh = (h - 4) / rows;
-      for (var i = 0; i < rows; i++) {
-        var yy = y - h + 2 + i * rh;
-        out += line(x + 1.4, yy + rh - 1, x + w - 1.4, yy + rh - 1, C.woodD, 1);
-        var bx = x + 3;
-        var cols = books || [C.shirt[0], C.shirt[1], C.shirt[3], C.shirt[2], C.shirt[4], C.shirt[6]];
-        for (var b = 0; b < 6 && bx < x + w - 5; b++) {
-          var bw = 2.4 + (b % 2) * .9, bh = Math.max(2.2, rh - 4.4 - (b % 3) * 1.1);
-          out += '<rect x="' + bx + '" y="' + (yy + rh - 1 - bh) + '" width="' + bw + '" height="' + bh + '" fill="' + cols[(b + i) % cols.length] + '"' + S_ATTR + '/>';
-          bx += bw + 1.1;
-        }
-        if (i === rows - 1) out += '<g transform="translate(' + (x + w - 8) + ',' + (yy + rh - 1) + ')">' + rr(-3.4, -3.4, 6.8, 3.4, .4, '#F1E4C8') + '</g>';
-      }
-      return out;
-    }
-    function cabinet(x, y, w, h) {
-      var out = rr(x, y - h, w, h, 1.4, '#D7DFE7');
-      for (var i = 0; i < 3; i++) {
-        var yy = y - h + 2.6 + i * ((h - 5) / 3);
-        out += rr(x + 2.4, yy, w - 4.8, (h - 6.4) / 3, .8, '#E7EDF2') +
-          line(x + w / 2 - 3, yy + (h - 6.4) / 6, x + w / 2 + 3, yy + (h - 6.4) / 6, C.metalD, 1.2) +
-          '<rect x="' + (x + w / 2 - 1.6) + '" y="' + (yy + (h - 6.4) / 3 - 2.6) + '" width="3.2" height="1.4" rx=".5" fill="' + C.metalD + '" stroke="none"/>';
-      }
-      return out;
-    }
-    function whiteboard(x, y, w, h, kind) {
-      var out = rr(x - 1.4, y - 1.4, w + 2.8, h + 2.8, 1.2, C.metalD) + r(x, y, w, h, '#FFFDF6');
-      if (kind === 'chart') {
-        var bx = x + 5;
-        for (var i = 0; i < 7; i++) {
-          var hh = 4 + ((i * 7) % 13);
-          out += '<rect x="' + bx + '" y="' + (y + h - 5 - hh) + '" width="3.2" height="' + hh + '" fill="' + (i % 2 ? '#E07B72' : '#6E8FD6') + '"' + S_ATTR + '/>';
-          bx += 5.2;
-        }
-        out += line(x + 4, y + h - 4, x + w - 4, y + h - 4, C.metalD, .8);
-      } else if (kind === 'check') {
-        for (var k = 0; k < 4; k++) {
-          var yy = y + 5 + k * 6.2;
-          out += '<rect x="' + (x + 4) + '" y="' + yy + '" width="3" height="3" fill="none"/>' +
-            '<path d="M' + (x + 4) + ' ' + (yy + 1.6) + ' l1 1.2 l2.2 -2.6" stroke="#3F7A52" stroke-width="1.1" fill="none"/>' +
-            line(x + 10, yy + 1.4, x + w - 5 - (k % 2) * 7, yy + 1.4, '#B9C2CC', 1);
-        }
-      } else if (kind === 'story') {
-        for (var f = 0; f < 3; f++) {
-          out += rr(x + 4 + f * ((w - 8) / 3), y + 4, (w - 12) / 3, h - 12, .6, '#FFF6DE') +
-            line(x + 6 + f * ((w - 8) / 3), y + h - 6, x + 6 + f * ((w - 8) / 3) + 8, y + h - 6, C.metalD, .7);
-        }
-      } else if (kind === 'idea') {
-        out += '<circle cx="' + (x + w / 2) + '" cy="' + (y + h / 2 - 2) + '" r="5" fill="#FFE7A9" stroke="#C9A22E"/>' +
-          line(x + w / 2, y + h / 2 + 4, x + w / 2, y + h / 2 + 7, C.metalD, 1) +
-          line(x + 6, y + h - 6, x + w - 6, y + h - 6, '#B9C2CC', .8);
-      } else {
-        for (var l = 0; l < 5; l++) out += line(x + 4, y + 5 + l * 4.4, x + w - 5 - (l % 2) * 9, y + 5 + l * 4.4, '#9AA6B2', 1);
-      }
-      out += line(x + 4, y + h + 2.6, x + w - 4, y + h + 2.6, C.metalD, 2);
-      return out;
-    }
-    function windowBox(x, y, w, h) {
-      return rr(x - 2, y - 2, w + 4, h + 4, 2, '#F3E7D3') +
-        r(x, y, w, h, '#CFEAF7') +
-        '<ellipse cx="' + (x + w * 0.3) + '" cy="' + (y + h * 0.32) + '" rx="9" ry="4" fill="#FFFFFF" stroke="none"/>' +
-        '<ellipse cx="' + (x + w * 0.68) + '" cy="' + (y + h * 0.55) + '" rx="11" ry="4.4" fill="#FFFFFF" stroke="none"/>' +
-        line(x + w / 2, y, x + w / 2, y + h, '#F3E7D3', 2.2) + line(x, y + h / 2, x + w, y + h / 2, '#F3E7D3', 2.2) +
-        r(x - 4, y + h + 1.4, w + 8, 2.6, '#EFE0C8');
-    }
-    function clock(x, y) {
-      return circle(x, y, 5.2, '#FFFDF6') + '<path d="M' + x + ' ' + y + ' V' + (y - 3.2) + '" stroke="' + C.ol + '" stroke-width="1"/><path d="M' + x + ' ' + y + ' L' + (x + 2.4) + ' ' + (y + 1.4) + '" stroke="' + C.ol + '" stroke-width="1"/>';
-    }
-    function rug(x, y, w, h, fill) {
-      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (h / 2) + '" fill="' + fill + '" stroke="' + C.ol + '" stroke-opacity=".16" stroke-width="1"/>' +
-        '<rect x="' + (x + 3) + '" y="' + (y + 2) + '" width="' + (w - 6) + '" height="' + (h - 4) + '" rx="' + ((h - 4) / 2) + '" fill="none" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="1"/>';
-    }
-    function lamp(x, y, warm) {
-      return '<path d="M' + x + ' 0 V' + (y - 4) + '" stroke="' + C.ol + '" stroke-width="1"/>' +
-        '<path d="M' + (x - 6.4) + ' ' + (y + 2) + ' Q' + x + ' ' + (y - 6) + ' ' + (x + 6.4) + ' ' + (y + 2) + ' Z" fill="' + (warm ? '#FFD79A' : '#F6E6C8') + '"' + S_ATTR + '/>' +
-        '<ellipse cx="' + x + '" cy="' + (y + 6) + '" rx="15" ry="8" fill="#FFD79A" stroke="none" opacity="' + (warm ? '.18' : '.09') + '"/>';
-    }
-    function poster(x, y, w, h, kind, c1) {
-      var out = rr(x - 1, y - 1, w + 2, h + 2, 1, C.woodD) + r(x, y, w, h, '#FFFDF6');
-      if (kind === 'map') {
-        out += '<path d="M' + (x + 2) + ' ' + (y + h * .55) + ' q' + (w * .3) + ' -6 ' + (w * .58) + ' -2 q' + (w * .2) + ' 2 ' + (w * .36) + ' 0" fill="' + (c1 || '#A8D5B5') + '" stroke="' + C.ol + '" stroke-width=".6"/>' +
-          '<circle cx="' + (x + w * .42) + '" cy="' + (y + h * .46) + '" r="1.4" fill="#D9534F" stroke="' + C.ol + '" stroke-width=".5"/>';
-      } else if (kind === 'flask') {
-        out += '<path d="M' + (x + w / 2 - 2) + ' ' + (y + 3) + ' v4 l-3.6 6 h7.2 l-3.6 -6 v-4 z" fill="' + (c1 || '#A87BD6') + '"' + S_ATTR + '/>';
-      } else if (kind === 'news') {
-        out += r(x + 2, y + 2, w - 4, h - 4, '#EFEAE0') + line(x + 3.4, y + 4, x + w - 4, y + 4, C.ol, 1.6) +
-          line(x + 3.4, y + 7, x + w - 4, y + 7, '#B9C2CC', .7) + line(x + 3.4, y + 9, x + w - 4, y + 9, '#B9C2CC', .7) +
-          line(x + 3.4, y + 11, x + w - 6, y + 11, '#B9C2CC', .7);
-      } else {
-        out += r(x + 2, y + 2, w - 4, h - 8, c1 || '#F3C77B') + line(x + 3, y + h - 4, x + w - 3, y + h - 4, C.metalD, .8);
-      }
-      return out;
-    }
-    function stackPapers(x, y) {
-      return '<g transform="translate(' + x + ',' + y + ')">' + rr(-6, -3, 12, 3, .4, C.paper) + rr(-5.4, -5.6, 11, 3, .4, C.paper) + rr(-4.6, -8, 9.2, 3, .4, '#F7F0DE') + '</g>';
-    }
-    function table(x, y, w) {
-      return rr(x, y - 12, w, 6, 1.4, C.woodL) +
-        line(x + 4, y - 6, x + 6, y, C.woodD, 2) + line(x + w - 4, y - 6, x + w - 6, y, C.woodD, 2) +
-        rr(x + 6, y - 16, 10, 4, .6, C.paper) + rr(x + w - 20, y - 15.4, 9, 3.4, .6, '#F7F0DE');
-    }
-    function sofa(x, y, w) {
-      return rr(x, y - 16, w, 10, 2, '#8FA3B8') + rr(x + 1, y - 7, w - 2, 7, 1.4, '#A9BACB') +
-        rr(x - 2, y - 13, 4, 12, 1.6, '#8FA3B8') + rr(x + w - 2, y - 13, 4, 12, 1.6, '#8FA3B8') +
-        '<ellipse cx="' + (x + w * .3) + '" cy="' + (y - 15) + '" rx="6" ry="4" fill="#F3C77B"' + S_ATTR + '/>';
-    }
-    function armchair(x, y, flip) {
-      var g = '<g transform="translate(' + x + ',' + y + ') scale(' + (flip ? -1 : 1) + ',1)">' +
-        rr(-9, -18, 18, 11, 3, '#C7B39A') + rr(-8, -8.4, 16, 8.4, 2, '#D8C7B0') +
-        rr(-10.4, -15, 3.4, 13, 1.6, '#C7B39A') + rr(-6, -20.4, 12, 6, 2.4, '#E3D3BC') + '</g>';
-      return g;
-    }
-    function camera(x, y) {
-      return '<g transform="translate(' + x + ',' + y + ')">' + line(0, 0, 0, -13, C.darker, 1.6) +
-        rr(-4.4, -20, 12, 7, 1, C.darker) + rr(7.4, -18.4, 3.4, 4, .6, C.metalD) + circle(1.4, -16.4, 2, '#9BDCEE') +
-        line(-6, 0, 6, 0, C.darker, 1.6) + line(0, -7.6, -4, -10, C.darker, 1.2) + '</g>';
-    }
-    function microscope(x, y) {
-      return '<g transform="translate(' + x + ',' + y + ')">' + rr(-5, -3, 11, 3, .8, C.dark) +
-        '<path d="M-1 -3 L-1 -9 Q-1 -13 2 -14 L4 -16" fill="none" stroke="' + C.metalD + '" stroke-width="2"/>' +
-        rr(-3.4, -11, 4.4, 3, .6, C.metal) + rr(-6, -9, 4, 1.6, .4, C.metalD) + '</g>';
-    }
-    function box(x, y, s) {
-      return '<g transform="translate(' + x + ',' + y + ') scale(' + (s || 1) + ')">' + rr(-5, -10, 10, 10, .8, '#E3C79A') + line(-5, -7, 5, -7, C.woodD, .8) + line(0, -10, 0, -7, C.woodD, .8) + '</g>';
-    }
-    function tricycle(x, y) {
-      return '<g transform="translate(' + x + ',' + y + ')">' + circle(-5, -3, 3.2, C.metalD) + circle(5, -3, 3.2, C.metalD) +
-        rr(-6, -12, 9, 8, 1, '#D9B98C') + line(3, -10, 7, -12, C.metalD, 1.4) + line(7, -12, 7, -6, C.metalD, 1.2) + '</g>';
-    }
-
-    /* ── 방 ─────────────────────────────────────────────────── */
     var R = {
-      secretary: { name: '인사팀', icon: '📋', wall: '#FCF2E1', floor: 'wood' },
-      economy: { name: '금융분석팀', icon: '📈', wall: '#EEF1F9', floor: 'carpet' },
-      tech: { name: '인재개발팀', icon: '🧪', wall: '#F7EFF9', floor: 'tile' },
-      sales: { name: '영업부', icon: '🤝', wall: '#FDF1E3', floor: 'wood' },
-      research: { name: '트렌드 조사팀', icon: '🔎', wall: '#EAF4F3', floor: 'tile' },
-      deep: { name: '심층 분석팀', icon: '🔬', wall: '#EEF0F9', floor: 'carpet' },
-      content: { name: '미디어 기획팀', icon: '✍️', wall: '#FDEEF1', floor: 'wood' },
-      verify: { name: '품질검증팀', icon: '🔍', wall: '#F2F3EE', floor: 'tile' }
+      secretary: { name: '인사팀', icon: '📋' },
+      economy: { name: '금융분석팀', icon: '📈' },
+      tech: { name: '인재개발팀', icon: '🧪' },
+      sales: { name: '영업부', icon: '🤝' },
+      research: { name: '트렌드 조사팀', icon: '🔎' },
+      deep: { name: '심층 분석팀', icon: '🔬' },
+      content: { name: '미디어 기획팀', icon: '✍️' },
+      verify: { name: '품질검증팀', icon: '🔍' }
     };
-    function floorOf(k) {
-      var r0 = R[k], out = '';
-      if (r0.floor === 'wood') {
-        out += '<rect x="0" y="46" width="200" height="24" fill="' + C.floor + '"/>';
-        for (var i = 0; i < 3; i++) out += line(0, 52 + i * 7, 200, 52 + i * 7, C.floorLine, .55);
-        for (var j = 0; j < 7; j++) {
-          var xx = (j * 31 + (j % 2) * 13) % 196 + 2;
-          out += line(xx, 46 + (j % 3) * 7, xx, 46 + (j % 3) * 7 + 7, C.floorLine, .5);
-        }
-        out += '<rect x="0" y="46" width="200" height="6" fill="#000" opacity=".035" stroke="none"/>';
-      } else if (r0.floor === 'tile') {
-        out += '<rect x="0" y="46" width="200" height="24" fill="' + C.tile + '"/>';
-        for (var a = 0; a < 4; a++) out += line(0, 51 + a * 6.4, 200, 51 + a * 6.4, C.tile2, 1.1);
-        for (var b = 0; b < 10; b++) out += line(b * 20 + 10, 46, b * 20 + 10, 70, C.tile2, 1);
-      } else {
-        out += '<rect x="0" y="46" width="200" height="24" fill="' + C.carpet + '"/>';
-        for (var c = 0; c < 30; c++) out += '<circle cx="' + ((c * 37) % 198 + 1) + '" cy="' + (48 + (c * 13) % 20) + '" r=".7" fill="' + C.carpet2 + '" stroke="none"/>';
-      }
-      out += '<rect x="0" y="44.2" width="200" height="2.4" fill="' + C.base + '"/>';
-      return out;
-    }
-    function baseOf(k) {
-      var r0 = R[k], out = '';
-      out += '<rect width="200" height="46" fill="' + r0.wall + '"/>';
-      for (var i = 0; i < 20; i++) if (i % 2 === 0) out += '<rect x="' + (i * 10) + '" y="0" width="4" height="46" fill="#fff" opacity=".2" stroke="none"/>';
-      out += '<rect width="200" height="3.6" fill="' + C.ceil + '"/>' + line(0, 3.6, 200, 3.6, C.base, .8);
-      out += floorOf(k);
-      return out;
-    }
-    function scene(k) {
-      var b = baseOf(k);
-      if (k === 'secretary') {
-        b += lamp(100, 8, false) +
-          /* 사원증·공지 보드 */
-          rr(14, 12, 40, 24, 1.2, C.metalD) + r(15.4, 13.4, 37.2, 21.2, '#FFFDF6') +
-          line(17, 16.6, 51, 16.6, C.metalD, .9) +
-          ['#E8795F', '#5B8DEF', '#E5B352'].map(function (c, i) {
-            return rr(18.5 + i * 11, 19.6, 8, 13, .8, c) + '<circle cx="' + (22.5 + i * 11) + '" cy="23.4" r="1.8" fill="#F8DCC0"' + S_ATTR + '/>' + line(20.5 + i * 11, 27.4, 24.5 + i * 11, 27.4, '#FFFFFF', .7);
-          }).join('') +
-          clock(60, 14) + poster(72, 9, 16, 12, 'news', '#F3C77B') + plant(96, 62, .75) +
-          shelf(172, 44, 26, 18) + cooler(150, 62) +
-          rug(12, 54, 46, 12, '#EFD9B4') +
-          chair(40, 60) + P({ x: 40, y: 49, pose: 'sit', skin: C.skin[1], hair: C.hair[2], hairS: 'bob', shirt: C.shirt[9], bot: C.bot[0], skirt: true }) +
-          desk(18, 62, 54, { mon: true, monX: 30, mug: '#F2F0EA' }) +
-          '<g transform="translate(96,62)">' + stackPapers(0, 0) + '</g>' +
-          table(96, 62, 26) +
-          P({ x: 116, y: 62, pose: 'carry', skin: C.skin[0], hair: C.hair[0], hairS: 'short', shirt: C.shirt[2], bot: C.bot[1], glasses: true, skirt: false, item: 'note' }) +
-          chair(146, 60) + P({ x: 146, y: 49, pose: 'sit', skin: C.skin[3], hair: C.hair[4], hairS: 'bun', shirt: C.shirt[8], bot: C.bot[2], tie: true, tieC: '#4A5D75' }) +
-          desk(124, 62, 48, { mon: true, monX: 24, papers: true });
-      } else if (k === 'economy') {
-        b += lamp(100, 8, false) +
-          whiteboard(10, 12, 60, 24, 'chart') + clock(84, 13) +
-          poster(160, 12, 26, 15, 'map', '#A8D5B5') +
-          rug(100, 54, 44, 12, '#E6E9F3') +
-          chair(46, 60) + P({ x: 46, y: 49, pose: 'sit', skin: C.skin[2], hair: C.hair[0], hairS: 'short', shirt: C.shirt[1], bot: C.bot[2], tie: true, tieC: '#C0392B', glasses: true }) +
-          desk(20, 62, 56, { mon: true, monX: 34, bright: true, mug: '#D9534F' }) +
-          P({ x: 102, y: 62, pose: 'point', skin: C.skin[1], hair: C.hair[3], hairS: 'pony', shirt: C.shirt[2], bot: C.bot[0], skirt: true }) +
-          chair(150, 60) + P({ x: 150, y: 49, pose: 'sit', skin: C.skin[0], hair: C.hair[4], hairS: 'wave', shirt: C.shirt[8], bot: C.bot[0], beard: true }) +
-          desk(124, 62, 56, { mon: true, monX: 30, bright: true }) +
-          plant(190, 62, 1) + '<g transform="translate(96,62)">' + stackPapers(0, 0) + '</g>';
-      } else if (k === 'tech') {
-        b += lamp(100, 8, false) +
-          shelf(6, 44, 26, 18) +
-          poster(40, 12, 15, 12, 'flask', '#A87BD6') + clock(62, 13) +
-          whiteboard(88, 12, 52, 24, 'idea') +
-          rug(120, 54, 50, 12, '#EFE4F3') +
-          chair(38, 60) + P({ x: 38, y: 49, pose: 'sit', skin: C.skin[1], hair: C.hair[2], hairS: 'long', shirt: C.shirt[4], bot: C.bot[4], skirt: true, glasses: true }) +
-          desk(16, 62, 48, { mon: true, monX: 26 }) +
-          P({ x: 118, y: 62, pose: 'board', skin: C.skin[0], hair: C.hair[1], hairS: 'short', shirt: C.shirt[3], bot: C.bot[1] }) +
-          chair(158, 60) + P({ x: 158, y: 49, pose: 'sit', skin: C.skin[3], hair: C.hair[0], hairS: 'bun', shirt: C.shirt[6], bot: C.bot[0] }) +
-          desk(140, 62, 48, { mon: true, monX: 26, mug: '#FFFFFF' }) +
-          plant(196, 62, 1.05) + '<g transform="translate(72,62)">' + stackPapers(0, 0) + '</g>';
-      } else if (k === 'sales') {
-        b += lamp(100, 8, true) +
-          poster(10, 12, 18, 13, 'news', '#F3C77B') + clock(34, 14) +
-          whiteboard(48, 12, 38, 22, 'chart') +
-          rug(96, 54, 64, 13, '#F3E2CB') +
-          table(100, 62, 52) +
-          chair(52, 60) + P({ x: 52, y: 49, pose: 'sit', skin: C.skin[2], hair: C.hair[0], hairS: 'short', shirt: C.shirt[7], bot: C.bot[1], tie: true, tieC: '#3E4A5C', glasses: true }) +
-          desk(18, 62, 52, { mon: true, monX: 30, phone: true }) +
-          P({ x: 116, y: 62, pose: 'carry', skin: C.skin[1], hair: C.hair[3], hairS: 'pony', shirt: C.shirt[0], bot: C.bot[0], skirt: true }) +
-          desk(150, 62, 46, { mon: false, papers: true }) +
-          P({ x: 176, y: 62, pose: 'point', skin: C.skin[0], hair: C.hair[6], hairS: 'gray', shirt: C.shirt[5], bot: C.bot[2], glasses: true, flip: true }) +
-          '<g transform="translate(168,62)">' + box(0, 0, 1) + '</g>' +
-          '<g transform="translate(186,62)">' + box(0, 0, .8) + '</g>' +
-          plant(196, 62, .95) + cooler(66, 62);
-      } else if (k === 'research') {
-        b += lamp(100, 8, false) +
-          windowBox(70, 12, 60, 24) +
-          poster(10, 13, 18, 13, 'news', '#59AFA8') + poster(32, 13, 15, 11, 'news', '#F3C77B') + clock(56, 12) +
-          poster(140, 13, 15, 11, 'flask', '#59AFA8') +
-          rug(16, 54, 46, 12, '#E4F0EE') +
-          chair(35, 60) + P({ x: 35, y: 49, pose: 'sit', skin: C.skin[1], hair: C.hair[2], hairS: 'bob', shirt: C.shirt[3], bot: C.bot[0], glasses: true }) +
-          desk(16, 62, 46, { laptop: true, lapX: 26 }) +
-          P({ x: 144, y: 62, pose: 'walk', skin: C.skin[0], hair: C.hair[1], hairS: 'short', shirt: C.shirt[2], bot: C.bot[1], flip: true, item: 'note' }) +
-          chair(180, 60) + P({ x: 180, y: 49, pose: 'sit', skin: C.skin[3], hair: C.hair[4], hairS: 'long', shirt: C.shirt[9], bot: C.bot[4] }) +
-          desk(160, 62, 38, { laptop: true, lapX: 22 }) +
-          plant(54, 62, .85) + '<g transform="translate(64,62)">' + stackPapers(0, 0) + '</g>';
-      } else if (k === 'deep') {
-        b += lamp(100, 8, true) +
-          whiteboard(10, 12, 46, 24, 'chart') + clock(68, 13) +
-          poster(80, 12, 18, 13, 'lines', '#5F6BA8') +
-          shelf(176, 42, 22, 16) +
-          rug(22, 54, 46, 12, '#E4E6F1') +
-          chair(44, 60) + P({ x: 44, y: 49, pose: 'sit', skin: C.skin[2], hair: C.hair[5], hairS: 'short', shirt: C.shirt[1], bot: C.bot[2], glasses: true }) +
-          desk(18, 62, 52, { mon: true, monX: 30 }) +
-          table(96, 62, 34) + microscope(104, 62) + '<g transform="translate(126,62)">' + stackPapers(0, 0) + '</g>' +
-          P({ x: 144, y: 62, pose: 'carry', skin: C.skin[1], hair: C.hair[2], hairS: 'long', shirt: C.shirt[9], bot: C.bot[4], skirt: true }) +
-          chair(184, 60) + P({ x: 184, y: 49, pose: 'sit', skin: C.skin[0], hair: C.hair[3], hairS: 'bun', shirt: C.shirt[4], bot: C.bot[0], item: 'pad' }) +
-          desk(162, 62, 36, { laptop: true, lapX: 20 }) +
-          plant(84, 62, .8);
-      } else if (k === 'content') {
-        b += lamp(100, 8, false) +
-          whiteboard(14, 13, 58, 24, 'story') +
-          poster(76, 12, 16, 12, 'news', '#D98098') + clock(98, 12) +
-          poster(132, 12, 22, 14, 'map', '#F3C77B') +
-          camera(166, 62) +
-          rug(120, 54, 56, 12, '#F6E4E8') +
-          P({ x: 40, y: 62, pose: 'board', skin: C.skin[1], hair: C.hair[3], hairS: 'long', shirt: C.shirt[5], bot: C.bot[0], skirt: true }) +
-          chair(150, 60) + P({ x: 150, y: 49, pose: 'sit', skin: C.skin[0], hair: C.hair[1], hairS: 'short', shirt: C.shirt[8], bot: C.bot[2], glasses: true }) +
-          desk(122, 62, 56, { mon: true, monX: 26, mug: '#FFFFFF' }) +
-          P({ x: 92, y: 62, pose: 'talk', skin: C.skin[2], hair: C.hair[4], hairS: 'bun', shirt: C.shirt[2], bot: C.bot[1] }) +
-          '<g transform="translate(72,62)">' + stackPapers(0, 0) + '</g>' +
-          plant(190, 62, .95) + plant(100, 62, .7);
-      } else {
-        b += lamp(100, 8, false) +
-          whiteboard(16, 12, 50, 24, 'check') +
-          poster(74, 12, 17, 12, 'news', '#7F8C7A') + clock(98, 12) +
-          shelf(178, 40, 20, 14) +
-          rug(120, 54, 56, 12, '#EAEDE6') +
-          chair(44, 60) + P({ x: 44, y: 49, pose: 'sit', skin: C.skin[0], hair: C.hair[0], hairS: 'short', shirt: C.shirt[7], bot: C.bot[2], tie: true, tieC: '#7F8C7A' }) +
-          desk(20, 62, 52, { mon: true, monX: 32 }) +
-          P({ x: 106, y: 62, pose: 'carry', skin: C.skin[1], hair: C.hair[2], hairS: 'bob', shirt: C.shirt[6], bot: C.bot[0], skirt: true, glasses: true }) +
-          '<g transform="translate(88,62)">' + stackPapers(0, 0) + '</g>' +
-          chair(186, 60) + P({ x: 186, y: 49, pose: 'sit', skin: C.skin[3], hair: C.hair[5], hairS: 'pony', shirt: C.shirt[9], bot: C.bot[4] }) +
-          desk(162, 62, 36, { mon: true, monX: 22 }) +
-          plant(150, 62, .8) + '<g transform="translate(136,62)">' + stackPapers(0, 0) + '</g>';
-      }
-      return '<svg class="oscene" viewBox="0 0 200 70" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + b + '</svg>';
-    }
-
-    /* ── 로비 ───────────────────────────────────────────────── */
-    function fox(x, y, s) {
-      s = s || 1;
-      return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')"' + S_ATTR + '>' +
-        '<path d="M-8.4 -10 Q-10.4 -25 -6.8 -29.4 L-3.8 -21.6 Q0 -23.4 3.8 -21.6 L6.8 -29.4 Q10.4 -25 8.4 -10 Q5.8 1.6 0 1.6 Q-5.8 1.6 -8.4 -10 Z" fill="#E8792F"/>' +
-        '<path d="M-6.6 -25.6 L-5 -20.4 L-2.4 -22.8 Z" fill="#B0521C"/>' +
-        '<path d="M6.6 -25.6 L5 -20.4 L2.4 -22.8 Z" fill="#B0521C"/>' +
-        '<path d="M-4.8 -11.6 Q0 -7.4 4.8 -11.6 Q3.8 -4 0 -2.4 Q-3.8 -4 -4.8 -11.6 Z" fill="#FFF6E6"/>' +
-        '<circle cx="-3" cy="-16.6" r="1" fill="' + C.ol + '" stroke="none"/><circle cx="3" cy="-16.6" r="1" fill="' + C.ol + '" stroke="none"/>' +
-        '<path d="M-1.4 -13.2 Q0 -12.2 1.4 -13.2" fill="none" stroke-width="1"/>' +
-        '</g>';
-    }
-    function topLobby() {
-      return '<svg class="oscene" viewBox="0 0 200 58" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' +
-        '<rect width="200" height="58" fill="#FDF3E2"/>' +
-        '<rect width="200" height="34" fill="#FAEDD6"/>' +
-        forStat() +
-        '<rect y="34" width="200" height="24" fill="' + C.floor + '"/>' +
-        line(0, 39, 200, 39, C.floorLine, .55) + line(0, 47, 200, 47, C.floorLine, .5) +
-        '<rect y="32" width="200" height="2.6" fill="' + C.base + '"/>' +
-        windowBox(12, 8, 30, 16) + poster(48, 9, 14, 11, 'map', '#A8D5B5') + clock(70, 12) +
-        rug(84, 40, 70, 15, '#EAD6B4') +
-        /* 대표 여우 책상 + 비서 */
-        rr(6, 40, 66, 6, 1.4, C.woodL) + '<path d="M6 46 h66 v-3 h-66 z" fill="' + C.woodD + '" stroke="' + C.ol + '" stroke-width="1"/>' +
-        monitor(52, 28, 14, 9, true) + fox(24, 40, 1.05) +
-        rr(34, 34, 9, 5.4, .6, C.paper) + plant(70, 40, .5) + '<g transform="translate(66,40)">' + rr(-1.8, -2.6, 3.6, 3, .5, '#FFFDF8') + '</g>' +
-        plant(88, 58, .8) +
-        /* 비서 + 안내 데스크 */
-        P({ x: 62, y: 58, pose: 'talk', skin: C.skin[1], hair: C.hair[2], hairS: 'bob', shirt: C.shirt[2], bot: C.bot[0], skirt: true }) +
-        table(112, 58, 30) + '<g transform="translate(124,58)">' + rr(-4, -14.4, 8, 3, .4, C.paper) + '</g>' +
-        clock(158, 12) + poster(168, 9, 15, 11, 'news', '#F3C77B') +
-        plant(190, 58, .8) +
-        '</svg>';
-    }
-    function forStat() { return ''; }
-    function doorCell() {
-      return '<svg class="oscene" viewBox="0 0 60 58" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' +
-        '<rect width="60" height="58" fill="#F6E7CD"/>' +
-        '<rect x="8" y="10" width="44" height="42" rx="2" fill="' + C.corr + '"/>' +
-        '<rect x="11" y="12" width="38" height="38" rx="1.4" fill="#CFE9F3" stroke="' + C.ol + '" stroke-width="1.2"/>' +
-        line(30, 12, 30, 50, C.metalD, 1.2) + line(11, 31, 49, 31, C.metalD, 1) +
-        '<rect x="27" y="29" width="2.4" height="4" rx="1" fill="' + C.metalD + '"' + S_ATTR + '/>' +
-        '<rect x="15" y="46" width="30" height="8" rx="1.4" fill="#8B5E3C" stroke="' + C.ol + '"/>' +
-        '<text x="30" y="52" font-size="4.4" text-anchor="middle" fill="#FFF6E4" font-family="system-ui" font-weight="700">OPEN</text>' +
-        plant(5, 58, .66) + plant(55, 58, .66) +
-        '</svg>';
-    }
-    function mindRoom() {
-      return '<svg class="oscene" viewBox="0 0 400 70" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' +
-        '<rect width="400" height="46" fill="#F0F6EA"/>' +
-        '<rect width="400" height="4" fill="#FBFCF4"/>' + line(0, 4, 400, 4, C.base, .8) +
-        '<rect y="46" width="400" height="24" fill="#E1EBD5"/>' +
-        line(0, 51, 400, 51, '#CEDCC0', .7) + line(0, 59, 400, 59, '#CEDCC0', .6) +
-        '<rect y="44" width="400" height="2.4" fill="#E3D3B4"/>' +
-        windowBox(268, 7, 54, 23) +
-        poster(18, 9, 20, 14, 'lines', '#A8D5B5') + clock(52, 12) +
-        rr(62, 10, 30, 18, 1.2, C.metalD) + r(63.4, 11.4, 27.2, 15.2, '#FFFDF6') +
-        '<text x="77" y="21" font-size="4.6" text-anchor="middle" fill="#4A7A5C" font-family="system-ui" font-weight="700">마음 상담</text>' +
-        line(66, 24, 88, 24, '#B9C2CC', .8) + line(66, 26.6, 84, 26.6, '#B9C2CC', .8) +
-        whiteboard(338, 8, 46, 22, 'lines') +
-        rug(104, 46, 104, 19, '#EADCC0') +
-        shelf(8, 42, 26, 16) + plant(44, 62, 1) +
-        sofa(104, 62, 44) + armchair(170, 62, false) + armchair(200, 62, true) +
-        table(178, 62, 24) + '<g transform="translate(188,62)">' + rr(-3.4, -15.4, 6.8, 3.4, .5, C.paper) + rr(-1, -17, 2.4, 1.8, .4, '#FFFDF8') + '</g>' +
-        P({ x: 232, y: 62, pose: 'talk', skin: C.skin[1], hair: C.hair[2], hairS: 'long', shirt: C.shirt[2], bot: C.bot[0], skirt: true, item: 'coffee', flip: true }) +
-        '<g transform="translate(318,62)">' + rr(-8, -14, 16, 14, 1, C.metal) + rr(-6, -12, 12, 5, .6, '#EAF2F6') + rr(-6, -5, 12, 4, .6, '#EAF2F6') + '</g>' +
-        cooler(300, 62) + plant(388, 62, 1) +
-        plant(352, 62, .85) +
-        '</svg>';
-    }
 
     /* ── 방 상태·말풍선 ─────────────────────────────────────── */
     function stOf(k) {
@@ -4592,7 +4091,7 @@
     var FUN = {
       secretary: ['결재 서류 어디 갔지…', '오늘도 화이팅!', '커피 수혈 중☕', '집에 가고 싶다...'],
       economy: ['이거 대박인데?', '지수 보는 중📈', '오늘 마감 화이팅!', '숫자가 안 맞아…'],
-      tech: ['이 논문 대박이다!', '실험 또 실패…', '집중! 집중!', '잠깐 스트레칭~'],
+      tech: ['새 교재 좋은데?', '실습 또 실패…', '집중! 집중!', '잠깐 스트레칭~'],
       sales: ['영업은 발로 뛴다!', '이번엔 될 거야', '커피 한 잔 더☕', '집에 가고 싶다...'],
       research: ['기사 하나 더 찾자', '이 키워드 뜬다!', '스크랩 완료~', '눈이 침침해…'],
       deep: ['근거가 부족해', '자료 다시 봐야지', '집중 모드 ON', '숫자 다시 확인'],
@@ -4603,74 +4102,56 @@
     };
     var ORDER = ['secretary', 'economy', 'tech', 'sales', 'research', 'deep', 'content', 'verify'];
 
+    /* ── 복도 여우 (픽셀 스프라이트) ─────────────────────────── */
+    function foxSvg() {
+      return '<svg viewBox="0 0 26 30" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' +
+        '<rect x="0" y="15" width="4" height="9" fill="#241C14"/><rect x="0" y="16" width="3" height="7" fill="#E4863B"/>' +
+        '<rect x="0" y="12" width="4" height="4" fill="#241C14"/><rect x="1" y="13" width="2" height="2" fill="#FFF1D6"/>' +
+        '<rect x="4" y="3" width="4" height="6" fill="#241C14"/><rect x="12" y="3" width="4" height="6" fill="#241C14"/>' +
+        '<rect x="5" y="4" width="2" height="4" fill="#E8996B"/><rect x="13" y="4" width="2" height="4" fill="#E8996B"/>' +
+        '<rect x="3" y="7" width="14" height="10" fill="#241C14"/><rect x="4" y="8" width="12" height="8" fill="#E4863B"/>' +
+        '<rect x="5" y="11" width="10" height="5" fill="#FFF1D6"/>' +
+        '<rect x="6" y="9" width="2" height="2" fill="#241C14"/><rect x="12" y="9" width="2" height="2" fill="#241C14"/>' +
+        '<rect x="9" y="12" width="2" height="2" fill="#241C14"/>' +
+        '<rect x="5" y="16" width="12" height="8" fill="#241C14"/><rect x="6" y="17" width="10" height="6" fill="#E4863B"/>' +
+        '<rect x="8" y="18" width="6" height="4" fill="#FFF1D6"/>' +
+        '<rect x="2" y="16" width="3" height="7" fill="#241C14"/><rect x="3" y="17" width="1" height="5" fill="#CE7430"/>' +
+        '<rect x="6" y="23" width="4" height="4" fill="#241C14"/><rect x="12" y="23" width="4" height="4" fill="#241C14"/>' +
+        '<rect x="5" y="26" width="5" height="2" fill="#241C14"/><rect x="12" y="26" width="5" height="2" fill="#241C14"/>' +
+        '</svg>';
+    }
+
     function roomHtml(k) {
-      var r0 = R[k], s = stOf(k);
+      var r0 = R[k], g = ROOM[k], s = stOf(k);
       return '<button type="button" class="oroom" data-act="go" data-tab="' + k + '" data-k="' + k + '" data-st="' + s.st + '"' +
-        ' aria-label="' + esc(r0.name) + ' 방 — 누르면 ' + esc(r0.name) + ' 탭으로 이동" title="' + esc(r0.name) + ' · ' + esc(s.tx || '대기') + '">' +
-        '<span class="oname"><i>' + r0.icon + '</i>' + esc(r0.name) + '</span>' +
-        '<span class="ostate"><i></i>' + esc(shortState(s.tx)) + '</span>' +
-        scene(k) +
+        ' style="left:' + g.l + '%;top:' + g.t + '%;width:' + g.w + '%;height:' + g.h + '%"' +
+        ' aria-label="' + esc(r0.name) + ' 방 — 누르면 ' + esc(r0.name) + ' 탭으로 이동"' +
+        ' title="' + esc(r0.name) + ' · ' + esc(s.tx || '대기') + '">' +
+        '<span class="oname"><i>' + r0.icon + '</i>' + esc(r0.name) + '<b class="odot"></b></span>' +
         '<span class="obub" data-bub="' + k + '"></span>' +
         '</button>';
     }
-    function shortState(tx) {
-      if (!tx) return '대기';
-      return tx.length > 13 ? tx.slice(0, 12) + '…' : tx;
-    }
+
     function html() {
       var left = ['secretary', 'tech', 'research', 'content'], right = ['economy', 'sales', 'deep', 'verify'];
       var pend = 0; try { pend = OFENV.pending() || 0; } catch (e) { pend = 0; }
       return '<div class="ofwrap" id="foxOffice">' +
+        '<div class="ofstage">' +
+        '<img class="ofbg" src="' + BG + '" width="1254" height="1254" decoding="async" draggable="false"' +
+        ' alt="폭스 컴퍼니 16비트 픽셀 오피스 단면도 — 좌우 4층 여덟 개 부서 방과 가운데 복도" />' +
         '<div class="ofsign"><span>🦊 FOX COMPANY · 24시간 AI 오피스</span></div>' +
-        '<div class="ofbld">' +
-        '<div class="oftop">' +
-        '<button type="button" class="oflob ofceo" data-act="go" data-tab="manual" aria-label="AI 비서 — 매뉴얼로 이동" title="AI 비서 · 대표 여우 (누르면 매뉴얼)">' +
-        '<span class="oname"><i>🦊</i>AI 비서</span>' + topLobby() + '<span class="obub" data-bub="ceo"></span></button>' +
-        '<div class="ofdoor">' + doorCell() + '</div>' +
-        '<button type="button" class="oflob ofinbox" data-act="go" data-tab="inbox" aria-label="결재함 — 대기 ' + pend + '건" title="결재함">' +
-        '<span class="oname"><i>🗂</i>결재함' + (pend ? '<b class="onum">' + pend + '</b>' : '') + '</span>' +
-        '<span class="ostate"><i></i>' + (pend ? '결재 ' + pend + '건 대기' : '대기 없음') + '</span>' +
-        '<svg class="oscene" viewBox="0 0 200 58" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' +
-        '<rect width="200" height="58" fill="#FCF1DE"/><rect width="200" height="34" fill="#F8EAD0"/>' +
-        '<rect y="34" width="200" height="24" fill="' + C.floor + '"/>' +
-        line(0, 39, 200, 39, C.floorLine, .55) + line(0, 47, 200, 47, C.floorLine, .5) +
-        '<rect y="32" width="200" height="2.6" fill="' + C.base + '"/>' +
-        cabinet(30, 34, 38, 24) +
-        rr(74, 12, 46, 20, 1.2, C.woodD) + rr(76, 14, 42, 7, .8, '#F3E3C8') + rr(76, 23, 42, 7, .8, '#F3E3C8') +
-        '<g transform="translate(82,20)">' + rr(-4, -5, 12, 5, .6, '#FFF6E4') + '</g>' +
-        '<g transform="translate(102,20)">' + rr(-4, -5, 12, 5, .6, '#FFF6E4') + '</g>' +
-        '<g transform="translate(82,29)">' + rr(-4, -5, 12, 5, .6, '#FFF6E4') + '</g>' +
-        '<g transform="translate(102,29)">' + rr(-4, -5, 12, 5, .6, '#FFF6E4') + '</g>' +
-        clock(146, 12) + poster(164, 8, 18, 11, 'news', '#F3C77B') + plant(190, 58, .8) +
-        '<g transform="translate(130,58)">' + tricycle(0, 0) + '</g>' +
-        rr(60, 48, 9, 11, 1, '#C0392B') + rr(61.6, 45.6, 5.8, 4, .8, '#A93226') +
-        '</svg></button>' +
-        '</div>' +
-        '<div class="ofmid">' +
-        '<div class="ofcol">' + left.map(roomHtml).join('') + '</div>' +
-        '<div class="ocorr" aria-hidden="true">' +
-        '<span class="odoor l" style="top:11%"></span><span class="odoor r" style="top:11%"></span>' +
-        '<span class="odoor l" style="top:36%"></span><span class="odoor r" style="top:36%"></span>' +
-        '<span class="odoor l" style="top:61%"></span><span class="odoor r" style="top:61%"></span>' +
-        '<span class="odoor l" style="top:86%"></span><span class="odoor r" style="top:86%"></span>' +
-        '<span class="owalk w1"><i>' + walkerSvg(C.shirt[0], C.hair[2], 'long') + '</i></span>' +
-        '<span class="owalk w2"><i>' + walkerSvg(C.shirt[1], C.hair[0], 'short') + '</i></span>' +
-        '<span class="owalk w3"><i>' + walkerSvg(C.shirt[3], C.hair[3], 'pony') + '</i></span>' +
+        left.map(roomHtml).join('') + right.map(roomHtml).join('') +
+        '<span class="owalk" aria-hidden="true">' + foxSvg() + '</span>' +
         '<span class="obub corr" data-bub="corridor"></span>' +
+        '<span class="obub mind" data-bub="mind"></span>' +
         '</div>' +
-        '<div class="ofcol">' + right.map(roomHtml).join('') + '</div>' +
-        '</div>' +
-        '<button type="button" class="ofmind" data-act="go" data-tab="mind" aria-label="마음건강센터로 이동" title="마음건강센터 · 1:1 상담 (내 기기에만)">' +
-        '<span class="oname"><i>💚</i>마음건강센터</span>' +
-        '<span class="ostate"><i></i>' + esc(shortState(stOf('mind').tx || '1:1 상담 · 서버 저장 없음')) + '</span>' +
-        mindRoom() +
-        '<span class="obub" data-bub="mind"></span>' +
-        '</button>' +
+        '<div class="ofbar">' +
+        '<button type="button" class="ofbtn" data-act="go" data-tab="manual" aria-label="AI 비서 — 매뉴얼로 이동" title="AI 비서 · 매뉴얼">🦊<span>AI 비서</span></button>' +
+        '<button type="button" class="ofbtn" data-act="go" data-tab="inbox" aria-label="결재함 — 대기 ' + pend + '건" title="결재함">📥<span>결재함</span>' +
+        (pend ? '<b class="onum">' + pend + '</b>' : '<em class="ozero">0</em>') + '</button>' +
+        '<button type="button" class="ofbtn" data-act="go" data-tab="mind" aria-label="마음건강센터로 이동" title="마음건강센터 · 1:1 상담 (내 기기에만)">💚<span>마음건강센터</span>' +
+        '<em class="ozero">상담</em></button>' +
         '</div></div>';
-    }
-    function walkerSvg(shirt, hairC, hs) {
-      return '<svg viewBox="0 0 26 42" aria-hidden="true" focusable="false">' +
-        '<g transform="translate(13,40)">' + P({ x: 0, y: 0, s: .95, pose: 'walk', skin: C.skin[1], hair: hairC, hairS: hs, shirt: shirt, bot: C.bot[0], skirt: hs === 'long' || hs === 'pony' }) + '</g></svg>';
     }
 
     /* ── 말풍선 — 한 번에 3개 이하로 돌린다 ─────────────────── */
@@ -4684,21 +4165,15 @@
       var host = document.getElementById('foxOffice'); if (!host) return;
       step++;
       /* 한 번에 3개만 — 지난 턴 말풍선을 모두 끄고 다시 고른다 */
-      ORDER.concat(['corridor', 'ceo', 'mind']).forEach(function (k) { setBub(host, k, ''); });
+      ORDER.concat(['corridor', 'mind']).forEach(function (k) { setBub(host, k, ''); });
       var i1 = (step * 2) % 8, i2 = (step * 2 + 1) % 8;
       var k1 = ORDER[i1], k2 = ORDER[i2];
       var s1 = stOf(k1);
-      /* ① 방1 — 실제 상태(작업·결재면), 아니면 위트 ② 방2 — 위트 ③ 세 번째 칸은 복도/대표/마음건강 순환 */
+      /* ① 방1 — 실제 상태(작업·결재면), 아니면 위트 ② 방2 — 위트 ③ 세 번째 칸은 복도/마음건강 순환 */
       setBub(host, k1, (s1.st === 'working' || s1.need) && s1.tx ? s1.tx : FUN[k1][step % FUN[k1].length]);
       setBub(host, k2, FUN[k2][(step + 1) % FUN[k2].length]);
-      var third = step % 4 === 0 ? 'mind' : (step % 4 === 2 ? 'ceo' : 'corridor');
-      if (third === 'mind') setBub(host, 'mind', FUN.mind[step % FUN.mind.length]);
-      else if (third === 'ceo') setBub(host, 'ceo', pendText() || '오늘도 잘 부탁해~');
+      if (step % 3 === 0) setBub(host, 'mind', FUN.mind[step % FUN.mind.length]);
       else setBub(host, 'corridor', FUN.corridor[step % FUN.corridor.length]);
-    }
-    function pendText() {
-      var p = 0; try { p = OFENV.pending() || 0; } catch (e) { }
-      return p ? '결재 ' + p + '건 올라왔네' : '';
     }
     function start() {
       if (tmr) return;
@@ -4707,7 +4182,7 @@
     }
     function stop() { clearInterval(tmr); tmr = null; }
 
-    return { html: html, tick: tick, start: start, stop: stop, R: R, P: P, scene: scene };
+    return { html: html, tick: tick, start: start, stop: stop, R: R, ROOM: ROOM };
   })();
 
   /* ══════════════════════ 🗺️ 파이프라인 맵 ══════════════════════ */
@@ -4857,7 +4332,7 @@
     var hub = hubInfo(), mode = mapMode();
     var head = '<div class="map-top"><b>' + (mode === 'office' ? '🏢 폭스 컴퍼니 사무실' : '🗺️ AI 비서 허브') + '</b>' +
       '<span class="hint">' + (mode === 'office'
-        ? '방을 누르면 그 부서 탭으로 · 복도 직원이 왔다 갑니다'
+        ? '방을 누르면 그 부서 탭으로 · 복도에 여우가 오갑니다'
         : '부서를 누르면 그 탭으로 · 일을 시키면 선에 빛이 흐릅니다') + '</span>' +
       '<span class="spacer"></span>' +
       '<span class="chip ' + (hub.st === 'need' ? 'stale' : (hub.st === 'working' ? 'live' : '')) + '">' + esc(hub.tx) + '</span></div>';
