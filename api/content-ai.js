@@ -5054,7 +5054,9 @@ async function callModel(model, prompt, attemptDeadline, thinkingOff) {
   /* plain: JSON 스키마 없이 자유 텍스트로 받는다 — Google Search 그라운딩(tools)과 함께 쓸 때 */
   if (!prompt.plain) {
     gen.responseMimeType = 'application/json';
-    gen.responseSchema = prompt.schema;
+    /* 스키마 없는 JSON 모드도 정상 — responseSchema 를 비워 보내면 Gemini 가 'JSON 객체 하나'만 낸다.
+       (스키마가 있을 때만 실어 보낸다 · undefined 키는 JSON.stringify 가 어차피 지우지만 명시적으로 막는다) */
+    if (prompt.schema && typeof prompt.schema === 'object') gen.responseSchema = prompt.schema;
   }
   const wantThinkingOff = thinkingOff !== false && THINKING_UNSUPPORTED.indexOf(model) < 0;
   if (wantThinkingOff) gen.thinkingConfig = THINKING_OFF;
@@ -7783,6 +7785,10 @@ const NEWSROOM_OPS = {
     tokens: 8192,
     temp: 0.5,
     deadline: 52000,
+    /* 🧩 JSON 전용 모드(responseMimeType: 'application/json') — plain:true 로 두면 모델이
+       마크다운 머리말·설명을 섞어 extractJson() 이 null 이 되고, 클라이언트가
+       '서버 AI 응답 형식 오류'로 초안을 통째로 잃는다(2026-12-07 수리). */
+    plain: false,
     system:
       '너는 폭스 뉴스룸의 부서 기자·작가다. 사용자가 준 지시와 [자료]에 있는 사실만 근거로 한국어 초안을 쓴다. ' +
       '자료에 없는 수치·사건·고유명사를 지어내지 않고, 확인되지 않은 값은 [확인 필요]로 적는다. ' +
@@ -7792,6 +7798,7 @@ const NEWSROOM_OPS = {
     tokens: 8192,
     temp: 0.4,
     deadline: 52000,
+    plain: false,
     system:
       '너는 폭스 뉴스룸 품질검증팀 편집자다. 지시된 분야 양식 순서로 초안을 다시 써서 85점 이상으로 만든다. ' +
       '사실·수치는 초안과 [자료]에 있는 것만 쓰고 새로 만들지 않는다. 확인되지 않은 값은 [확인 필요]로 적는다. ' +
@@ -7801,6 +7808,8 @@ const NEWSROOM_OPS = {
     tokens: 2048,
     temp: 0.6,
     deadline: 36000,
+    /* 🗣️ 사우비서·마음건강센터는 평문 응답 — 반드시 plain:true 유지 */
+    plain: true,
     system:
       '너는 이태수 님의 사주비서 겸 마음 상담 보조다. 앱이 계산해 준 명식·일진 값 밖의 글자·사건을 지어내지 않고, ' +
       '단정·예언·매수매도 지시·질병 진단을 하지 않는다. 쉬운 한국어 존댓말로, 추상적 위로 대신 오늘 할 수 있는 행동을 적는다.',
@@ -7809,9 +7818,17 @@ const NEWSROOM_OPS = {
     tokens: 300,
     temp: 0.1,
     deadline: 20000,
+    plain: true,   /* 기존 호환 유지 — 연결 확인은 평문 그대로 */
     system: '연결 확인용 응답이다. 사용자가 요청한 형식만 그대로 출력한다.',
   },
 };
+
+/* 뉴스룸 draft·repair 응답에서 JSON 객체만 꺼낸다 — 배열·빈 객체는 형식 오류로 본다. */
+function newsroomJsonData(text) {
+  const j = extractJson(text);
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
+  return Object.keys(j).length ? j : null;
+}
 
 async function handleNewsroom(res, body, keyConfigured) {
   const op = s(body && body.op, 12) || 'draft';
@@ -7840,15 +7857,17 @@ async function handleNewsroom(res, body, keyConfigured) {
     });
   }
   const started = Date.now();
+  const jsonOp = conf.plain === false;
+  const callNewsroom = (user, endAt) => generate({
+    system: conf.system,
+    user,
+    plain: conf.plain !== false,
+    maxTokens: conf.tokens,
+    temperature: conf.temp,
+  }, endAt);
   let out;
   try {
-    out = await generate({
-      system: conf.system,
-      user: prompt,
-      plain: true,
-      maxTokens: conf.tokens,
-      temperature: conf.temp,
-    }, started + conf.deadline);
+    out = await callNewsroom(prompt, started + conf.deadline);
   } catch (err) {
     const status = err.code === 'quota_exceeded' ? 429 : 503;
     const message =
@@ -7865,11 +7884,38 @@ async function handleNewsroom(res, body, keyConfigured) {
       retryDelaySec: err && err.retryDelaySec ? err.retryDelaySec : undefined,
     });
   }
-  const text = String((out && out.text) || '').trim();
+  let text = String((out && out.text) || '').trim();
   if (!text) {
     return send(res, 200, {
       ok: false, action: 'newsroom', op, reason: 'empty_result',
       message: '응답이 비어 왔습니다. 한 번 더 실행해 주세요.', model: out && out.model, keyConfigured: true,
+    });
+  }
+  let data = jsonOp ? newsroomJsonData(text) : extractJson(text);
+  let retried = false;
+  /* 🧩 JSON 모드인데도 형식이 어긋나면 1회만 다시 묻는다 — 클라이언트 70초 상한을 넘지 않게
+     앞 시도가 빨리 끝났을 때(22초 이내)만 재시도하고, 재시도 응답은 60초에서 끊는다. */
+  if (jsonOp && !data && Date.now() - started < 22000) {
+    const retryEnd = Math.min(started + 60000, Math.max(Date.now() + 15000, started + conf.deadline));
+    try {
+      const out2 = await callNewsroom(
+        prompt + '\n\n[형식 다시 요청] 앞선 응답이 JSON 객체 하나로 읽히지 않았습니다. 설명·머리말·코드펜스 없이 요청한 JSON 객체 하나만 출력하세요.',
+        retryEnd
+      );
+      const t2 = String((out2 && out2.text) || '').trim();
+      const d2 = newsroomJsonData(t2);
+      if (t2) { out = out2; text = t2; retried = true; }
+      if (d2) data = d2;
+    } catch (err2) {
+      /* 재시도 실패는 첫 응답을 살린다 — 아래에서 invalid_json 으로 정직하게 알린다 */
+    }
+  }
+  if (jsonOp && !data) {
+    return send(res, 200, {
+      ok: false, action: 'newsroom', op, reason: 'invalid_json',
+      message: 'AI 응답이 JSON 형식이 아니었습니다. 한 번 더 실행해 주세요.',
+      text: text.slice(0, 2000), model: out && out.model, primaryModel: PRIMARY_MODEL,
+      fellBack: !!out.fellBack, retried, keyConfigured: true, elapsedMs: Date.now() - started,
     });
   }
   return send(res, 200, {
@@ -7877,10 +7923,11 @@ async function handleNewsroom(res, body, keyConfigured) {
     action: 'newsroom',
     op,
     text,
-    data: extractJson(text),
+    data,
     model: out.model,
     primaryModel: PRIMARY_MODEL,
     fellBack: !!out.fellBack,
+    retried,
     elapsedMs: Date.now() - started,
   });
 }
