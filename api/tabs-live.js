@@ -123,9 +123,9 @@ try {
 } catch (e) {
   RNZONE_DATA = null;
 }
-/* 🎯 남석관(5일선·N형) — scan_namseok.py 산출물. 기준일만 API 에 실어 신선도를 검사한다(2026-12-07). */
+/* 🎯 남석관(5일선·N형) — scan_namseok.py 가 쓰는 작은 요약(기준일·건수). 카드 목록은 탭이 직접 읽는다. */
 try {
-  NAMSEOK_DATA = require('../public/data/namseok-latest.json');
+  NAMSEOK_DATA = require('../public/data/namseok-summary.json');
 } catch (e) {
   NAMSEOK_DATA = null;
 }
@@ -4873,7 +4873,7 @@ async function buildStrategyLive(map, phase, ctx) {
     basisLabel: NAMSEOK_DATA.basisLabel || null,
     dayNo: dayNoOf(NAMSEOK_DATA),
     counts: NAMSEOK_DATA.counts || null,
-    total: Array.isArray(NAMSEOK_DATA.stocks) ? NAMSEOK_DATA.stocks.length : 0,
+    total: NAMSEOK_DATA.total || 0,
     generatedAt: NAMSEOK_DATA.generatedAt || null,
   } : null;
   /* 🗓️ 기준일 신선도 요약 — 화면이 '기준일 12/02 · 오늘(12/03) 반영 대기'를 바로 보여 준다 */

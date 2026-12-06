@@ -492,6 +492,20 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
 
 def save(payload, dry=False):
     js = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    # API(strategyLive)가 읽는 작은 요약 — 큰 목록과 분리해 워커 번들 의존을 줄인다.
+    summary = {
+        "basisDate": payload.get("basisDate"), "basisLabel": payload.get("basisLabel"),
+        "generatedAt": payload.get("generatedAt"), "counts": payload.get("counts"),
+        "total": len(payload.get("stocks") or []),
+    }
+    sj = json.dumps(summary, ensure_ascii=False, separators=(",", ":"))
+    for pth in (os.path.join(DATA_DIR, "namseok-summary.json"),
+                os.path.join(REPO_ROOT, "deploy_repo", "data", "namseok-summary.json")):
+        try:
+            if os.path.isdir(os.path.dirname(pth)):
+                open(pth, "w", encoding="utf-8").write(sj)
+        except Exception:      # noqa: BLE001
+            pass
     paths = [OUT_PATH, STATIC_OUT]
     if dry:
         return paths
