@@ -23,6 +23,7 @@
     { k: 'economy', label: '경제', icon: '💰' }, { k: 'policy', label: '정책', icon: '🏛️' },
     { k: 'travel', label: '여행', icon: '🧳' }, { k: 'living', label: '생활', icon: '🏠' },
     { k: 'revu', label: '체험단', icon: '🎁' }, { k: 'deals', label: '특가', icon: '🏷️' },
+    { k: 'shopping', label: '쇼핑 커넥트', icon: '🛍️' },
     { k: 'stock', label: '증시', icon: '📊' }
   ];
   /* ⏰ '다음 순번' 은 지금 시각 기준으로 계산한다.
@@ -424,7 +425,7 @@
     ticker: null, tickerAt: 0, tickerErr: '',
     fin: null, finAt: 0, finErr: '', finOpen: null,
     picks: {}, pickCard: '',
-    deepInput: null, deepLive: null, deepBusy: false,
+    deepInput: null, deepLive: null, deepBusy: false, deepPick: {}, deepSend: null,
     batt: null, battQ: '', battHits: null, battPapers: null, battAsk: null, battBusy: false, battErr: '',
     routine: null, routineSavedAt: 0, routineMsg: '', routineBusy: false,
     salesTab: 'campaign', revu: null, revuErr: '', revuAt: 0, revuPick: '', revuDraft: {}, revuQ2: '', revuBusy: false
@@ -1663,7 +1664,7 @@
     if (items.length > 5) toast('3~5개를 권합니다 — 지금 ' + items.length + '개로 진행합니다.', 3000);
     state.deepInput = { keyword: state.pickKw || '', topicLabel: state.pickLabel || '', cat: state.pickCat || 'economy', items: items, at: new Date().toISOString(), fromCard: cardId };
     lsJsonSet(LS.deepInput, state.deepInput);
-    state.deepLive = null; state.deepBusy = true;
+    state.deepLive = null; state.deepBusy = true; state.deepPick = {}; state.deepSend = null; state.deepPack = null;
     state.tab = 'deep'; lsSet(LS.tab, 'deep'); render(); window.scrollTo({ top: 0 });
     deepCollect();
   }
@@ -1674,7 +1675,7 @@
     state.deepBusy = true; render();
     liveSearch(di.cat, di.keyword, 'both').then(function (live) {
       state.deepLive = live ? { news: live.news || [], blogs: live.blogs || [], at: live.at || '', notes: live.notes || [] } : { news: [], blogs: [], error: '실시간 재수집이 막혀 선택 항목만으로 진행합니다.' };
-      state.deepBusy = false;
+      state.deepBusy = false; state.deepPick = {};   /* 다시 모은 자료는 번호가 바뀌므로 체크를 초기화 */
       if (state.tab === 'deep') render();
     });
   }
@@ -1728,17 +1729,26 @@
     fetch('./data/hot-items-latest.json', { cache: 'no-store' }).then(function (x) { return x.ok ? x.json() : null; }).catch(function () { return null; }).then(function (hot) {
       var rows = [];
       var hItems = (hot && (hot.items || hot.products)) || [];
-      hItems.slice(0, 6).forEach(function (p) {
+      var ql = q.toLowerCase();
+      var hUse = q ? hItems.filter(function (p) {
+        var hay = [p.title, p.name, (p.tags || []).join(' '), (p.pros || []).join(' '), p.cat, p.store].join(' ').toLowerCase();
+        return hay.indexOf(ql) >= 0;
+      }) : hItems;
+      /* 키워드를 넣었는데 핫템 실측에 없으면 다른 제품을 섮바꿔 놓지 않는다 — 특가만 보여 주고 본문에 밝힌다 */
+      var hotMiss = (q && !hUse.length);
+      hUse.slice(0, 6).forEach(function (p) {
         var nm = p.title || p.name || '';
         var img = p.img || p.image || p.thumbnail || '';
-        rows.push({ title: nm, url: p.url || p.link || (p.links && p.links.naver) || '', meta: ['핫템', p.price ? p.price + '원' : '', p.store || p.source || ''].filter(Boolean),
+        var pr = ((p.compare || {}).domestic || {}).price || p.price;
+        rows.push({ title: nm, url: (((p.compare || {}).domestic || {}).mallUrl) || p.url || p.link || (p.links && p.links.naver) || '',
+          meta: ['핫템', pr ? String(pr).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '원' : '', p.store || p.source || ''].filter(Boolean),
           img: /^https?:\/\//.test(String(img)) ? String(img) : '', imgTitle: nm });
       });
       deals.forEach(function (x) { rows.push({ title: x.title, url: x.url, meta: ['특가', x.price ? x.price + '원' : '', x.place || '', x.source || ''].filter(Boolean),
         img: /^https?:\/\//.test(String(x.img || x.image || '')) ? String(x.img || x.image) : '', imgTitle: x.title }); });
       var sc = mkCard({
         dept: 'research', title: '🛍️ 쇼핑 커넥트 — ' + (q || '오늘 핫템'), subtitle: rows.length + '개 후보',
-        body: '**쿠팡·핫템·특가 실측에서 모은 후보입니다.**\n\n- 키워드: ' + (q || '전체') + '\n- 가격·판매처는 수집 시점 값입니다 — 결제 전에 다시 확인하세요.\n- 이미지 저장 버튼은 판매처가 제공한 실상품 썸네일을 내려받습니다(출처를 밝혀 주세요).\n- 왜 실측만 쓰나: 시세를 지어내면 비교가 무의미해집니다.',
+        body: '**쿠팡·핫템·특가 실측에서 모은 후보입니다.**\n\n- 키워드: ' + (q || '전체') + (hotMiss ? ' — 핫템 실측에 아직 없어 특가만 보여 줍니다' : '') + '\n- 가격·판매처는 수집 시점 값입니다 — 결제 전에 다시 확인하세요.\n- 이미지 저장 버튼은 판매처가 제공한 실상품 썸네일을 내려받습니다(출처를 밝혀 주세요).\n- 왜 실측만 쓰나: 시세를 지어내면 비교가 무의미해집니다.',
         badge: '실측', badgeTone: 'ok', items: rows, imgKind: 'shop'
       });
       attachImages(sc.id, 'shop', '');
@@ -1804,19 +1814,74 @@
     };
   }
 
+  /* 🧲 심층 자료 직접 고르기 — 기사·블로그에 체크해 그 자료만 미디어 기획팀으로 넘긴다.
+     키는 화면 안에서만 쓰는 P1/N1/B1 — 자료를 다시 모으면(state.deepPick 초기화) 다초 비운다. */
+  function deepRowsOf() {
+    var rows = [], di = state.deepInput, pk;
+    if (di) {
+      var live = state.deepLive || {};
+      (di.items || []).forEach(function (x, i) {
+        rows.push({ k: 'P' + (i + 1), kind: (x.kind === 'blog' || x.kind === 'web') ? 'blog' : 'news',
+          item: { title: x.title, url: x.url, publisher: (x.meta || [])[1] || '선택 항목', publishedDate: '', ageDays: null, picked: 1 } });
+      });
+      (live.news || []).forEach(function (x, i) { rows.push({ k: 'N' + (i + 1), kind: 'news', item: x }); });
+      (live.blogs || []).forEach(function (x, i) { rows.push({ k: 'B' + (i + 1), kind: 'blog', item: x }); });
+      return rows;
+    }
+    pk = packOf(state.deepSel) || {};
+    (pk.news || []).forEach(function (x, i) { rows.push({ k: 'N' + (i + 1), kind: 'news', item: x }); });
+    (pk.blogs || []).forEach(function (x, i) { rows.push({ k: 'B' + (i + 1), kind: 'blog', item: x }); });
+    return rows;
+  }
+  function deepPickCount() {
+    var p = state.deepPick || {};
+    return Object.keys(p).filter(function (k) { return p[k]; }).length;
+  }
+  function deepRowHtml(r) {
+    var x = r.item, u = safeUrl(x.url), on = !!((state.deepPick || {})[r.k]);
+    return '<div class="item pkrow' + (on ? ' on' : '') + '">' +
+      '<button type="button" class="pk" data-act="deepPickToggle" data-k="' + esc(r.k) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="이 자료를 미디어 기획팀 자료로 고르기"><span aria-hidden="true">' + (on ? '✓' : '') + '</span></button>' +
+      '<div class="idx">' + esc(r.k) + '</div><div class="it">' +
+      (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(x.title || u) + '</a>' : '<b>' + esc(x.title || '') + '</b>') +
+      '<div class="im">' + [x.picked ? '✓ 내가 고름' : '재수집', x.publisher || x.blogger, mmdd(x.publishedDate), ageText(x.ageDays)].filter(Boolean).map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('<span aria-hidden="true">·</span>') + '</div></div></div>';
+  }
+  function deepListHtml(rows) {
+    if (!rows || !rows.length) return '<div class="small muted">없음</div>';
+    return '<div class="items" style="margin-top:4px">' + rows.map(deepRowHtml).join('') + '</div>';
+  }
+  function deepPickBar(total, plain) {
+    var n = deepPickCount();
+    return '<div class="pickbar' + (plain ? ' plain' : '') + '"><span class="pk-n"><b>' + n + '</b> / ' + total + ' 선택</span>' +
+      '<span class="small muted">' + (n ? '고른 자료만 초안 근거로 씁니다' : '아무것도 안 고르면 전체 자료로 넘깁니다') + '</span><span class="spacer"></span>' +
+      '<button type="button" class="btn sm" data-act="deepPickAll">전체</button>' +
+      '<button type="button" class="btn sm" data-act="deepPickClear">해제</button>' +
+      '<button type="button" class="btn sm primary" data-act="deepToContent">✍️ 미디어 기획팀으로' + (n ? ' (' + n + '건)' : ' (전체)') + '</button></div>';
+  }
+  /* 고른 자료만 담은 팩 — 아무것도 안 골랐으면 원래 팩 그대로 */
+  function deepSendPack() {
+    var rows = deepRowsOf(), pick = state.deepPick || {};
+    var chosen = rows.filter(function (r) { return pick[r.k]; });
+    var base = state.deepInput ? (state.deepPack || deepPackFromInput()) : packOf(state.deepSel);
+    if (!base) return null;
+    if (!chosen.length) return { pack: base, n: rows.length, all: true, total: rows.length };
+    var news = chosen.filter(function (r) { return r.kind === 'news'; }).map(function (r) { return r.item; });
+    var blogs = chosen.filter(function (r) { return r.kind === 'blog'; }).map(function (r) { return r.item; });
+    var p = Object.assign({}, base);
+    p.news = news; p.blogs = blogs;
+    p.counts = Object.assign({}, base.counts || {}, { news: news.length, blogs: blogs.length });
+    p.picks = chosen.map(function (r) { return r.k; });
+    p.note = '내가 고른 ' + chosen.length + '건만 사용 · 기사 ' + news.length + ' · 블로그 ' + blogs.length;
+    p.pickedOnly = true;
+    return { pack: p, n: chosen.length, all: false, total: rows.length };
+  }
   function deepSelectedHtml() {
     var di = state.deepInput; if (!di) return '';
     var live = state.deepLive || {};
     var pack = state.deepPack || deepPackFromInput();
-    var list = function (arr, tag) {
-      if (!arr || !arr.length) return '<div class="small muted">없음</div>';
-      return '<div class="items" style="margin-top:4px">' + arr.map(function (x, i) {
-        var u = safeUrl(x.url);
-        return '<div class="item' + (x.picked ? '' : '') + '"><div class="idx">' + tag + (i + 1) + '</div><div class="it">' +
-          (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(x.title || u) + '</a>' : '<b>' + esc(x.title || '') + '</b>') +
-          '<div class="im">' + [x.picked ? '✓ 내가 고름' : '재수집', x.publisher || x.blogger, mmdd(x.publishedDate), ageText(x.ageDays)].filter(Boolean).map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('<span aria-hidden="true">·</span>') + '</div></div></div>';
-      }).join('') + '</div>';
-    };
+    var rows = deepRowsOf();
+    var rowsP = rows.filter(function (r) { return r.k.charAt(0) === 'P'; });
+    var rowsN = rows.filter(function (r) { return r.k.charAt(0) === 'N'; });
+    var rowsB = rows.filter(function (r) { return r.k.charAt(0) === 'B'; });
     return '<section class="panel pad" style="margin-top:10px">' +
       '<div class="row" style="justify-content:space-between"><b>🔬 선택한 항목 ' + di.items.length + '건 → 심층 근거 팩</b>' +
       '<button type="button" class="btn sm" data-act="deepRecollect">🔄 다시 수집</button></div>' +
@@ -1825,10 +1890,10 @@
       '<div class="kpis"><div class="kpi"><div class="k">내가 고른 항목</div><div class="v">' + di.items.length + '건</div><div class="s">체크</div></div>' +
       '<div class="kpi"><div class="k">기사</div><div class="v">' + (pack.counts.news) + '건</div><div class="s">선택+재수집</div></div>' +
       '<div class="kpi"><div class="k">블로그·웹</div><div class="v">' + (pack.counts.blogs) + '건</div><div class="s">선택+재수집</div></div></div>' +
-      '<h4 style="margin:10px 0 2px">내가 고른 항목</h4>' + list(di.items.map(function (x) { return { title: x.title, url: x.url, publisher: (x.meta || [])[1], picked: 1 }; }), 'P') +
-      '<h4 style="margin:12px 0 2px">같은 주제 재수집 · 기사</h4>' + list(live.news, 'N') +
-      '<h4 style="margin:12px 0 2px">같은 주제 재수집 · 블로그</h4>' + list(live.blogs, 'B') +
-      '<div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn primary" data-act="deepToContent">✍️ 미디어 기획팀으로</button></div>' +
+      deepPickBar(rows.length) +
+      '<h4 style="margin:10px 0 2px">내가 고른 항목</h4>' + deepListHtml(rowsP) +
+      '<h4 style="margin:12px 0 2px">같은 주제 재수집 · 기사</h4>' + deepListHtml(rowsN) +
+      '<h4 style="margin:12px 0 2px">같은 주제 재수집 · 블로그</h4>' + deepListHtml(rowsB) +
       '</section>';
   }
 
@@ -1879,21 +1944,15 @@
         '<div class="kpi"><div class="k">심층 블로그</div><div class="v">' + pack.counts.blogs + '건</div><div class="s">재수집</div></div>' +
         '<div class="kpi"><div class="k">수집 시도</div><div class="v">' + pack.counts.collected + '건</div><div class="s">중 ' + pack.counts.news + '+' + pack.counts.blogs + ' 채택</div></div>' +
         '</div>' +
-        '<div class="items" style="margin-top:10px">' + (pack.news || []).map(function (x, i) {
-          return '<div class="item"><div class="idx">N' + (i + 1) + '</div><div class="it"><a href="' + esc(safeUrl(x.url)) + '" target="_blank" rel="noopener">' + esc(x.title) + '</a>' +
-            '<div class="im"><span>' + esc(x.publisher) + '</span><span>' + esc(mmdd(x.publishedDate)) + '</span>' + (x.ageDays != null ? '<span>' + (x.ageDays === 0 ? '오늘' : x.ageDays + '일 전') + '</span>' : '') + '</div></div></div>';
-        }).join('') + (pack.blogs || []).map(function (x, i) {
-          return '<div class="item"><div class="idx">B' + (i + 1) + '</div><div class="it"><a href="' + esc(safeUrl(x.url)) + '" target="_blank" rel="noopener">' + esc(x.title) + '</a>' +
-            '<div class="im"><span>' + esc(x.blogger || x.publisher) + '</span><span>' + esc(mmdd(x.publishedDate)) + '</span></div></div></div>';
-        }).join('') + '</div>' +
+        deepPickBar((pack.news || []).length + (pack.blogs || []).length) +
+        deepListHtml(deepRowsOf()) +
         '<h4 style="margin:12px 0 4px">🔢 핵심 수치</h4>' + ((pack.numbers || []).length ?
           '<div class="tw"><table><tr><th>값</th><th>나온 문장</th><th>출처 · 기준일</th></tr>' +
           pack.numbers.map(function (n) { return '<tr><td class="num">' + esc(n.value) + '</td><td>' + esc(n.context || '') + '</td><td>' + esc([n.source, n.date].filter(Boolean).join(' · ')) + '</td></tr>'; }).join('') + '</table></div>'
           : '<div class="small muted">자료에 숫자가 적혀 있지 않습니다.</div>') +
         '<h4 style="margin:12px 0 4px">🔀 달라진 점</h4><ul>' + (pack.changes || []).map(function (c) { return '<li>' + esc(c.text) + (c.date ? ' <span class="muted">(' + esc(c.date) + ')</span>' : '') + '</li>'; }).join('') + '</ul>' +
         '<h4 style="margin:12px 0 4px">✅ 체크리스트</h4><ul>' + (pack.checklist || []).map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' +
-        '<div class="row" style="margin-top:12px;justify-content:flex-end">' +
-        '<button type="button" class="btn primary" data-act="toContent" data-id="' + esc(pack.candidate.id) + '">✍️ 이 주제로 초안 만들기</button></div>' +
+        deepPickBar((pack.news || []).length + (pack.blogs || []).length, 1) +
         '</section>';
     }
     var hist = ((d.history || {}).recent || []).slice(-5).reverse();
@@ -1906,6 +1965,8 @@
 
   /* ────────────────────────── 미디어 기획팀 (+품질검증팀) ────────────────────────── */
   function topicPack() {
+    /* 사용자가 심층팀에서 체크해 보낸 팩이 있으면 그것만 — 초안 프롬프트·근거도 그 자료만 쓴다 */
+    if (state.deepSend && state.deepSend.pack) return state.deepSend.pack;
     if (state.deepPack) return state.deepPack;
     var t = state.topic;
     if (t && t.candidateId) {
@@ -4216,6 +4277,43 @@
     var r = ((state.data || {}).research || {}).revu || {};
     return (r.items || []).map(function (x) { return Object.assign({ platformName: x.platform, ddayNum: x.dday != null ? x.dday : null }, x); });
   }
+  /* 🎁 같은 상품을 모집 채널만 바꿔(블로그·인스타그램·클립) 따로 등록한 건이 있다 —
+     한 장으로 묶고, 대표는 사용자가 주로 쓰는 '블로그' 채널(없으면 마감이 빠른 쪽)로 둔다. */
+  var REVU_CH_RE = /(블로그|인스타그램|인스타|클립|유튜브|틱톡|릴스)/;
+  function revuChannelOf(c) {
+    var m = REVU_CH_RE.exec(String((c && (c.media || c.channel)) || ''));
+    if (!m) m = REVU_CH_RE.exec(String((c && (c.note || '')) || ''));
+    if (!m) return '';
+    return /인스타/.test(m[1]) ? '인스타' : m[1];
+  }
+  function revuTitleKey(t) {
+    return String(t || '').toLowerCase()
+      .replace(/\[[^\]]*\]/g, ' ').replace(/\([^)]*\)/g, ' ')
+      .replace(/[^0-9a-z가-힣]+/g, '');
+  }
+  function revuDedupe(list) {
+    var order = [], map = {};
+    (list || []).forEach(function (c) {
+      if (!c) return;
+      var k = String(c.platform || c.platformName || '') + '|' + revuTitleKey(c.title);
+      var g = map[k];
+      if (!g) { g = map[k] = { items: [], channels: [] }; order.push(k); }
+      g.items.push(c);
+      var ch = revuChannelOf(c);
+      if (ch && g.channels.indexOf(ch) < 0) g.channels.push(ch);
+    });
+    return order.map(function (k) {
+      var g = map[k];
+      var pick = g.items.filter(function (c) { return revuChannelOf(c) === '블로그'; })[0] || g.items.slice().sort(function (a, b) {
+        return String(a.deadline || '9999').localeCompare(String(b.deadline || '9999'));
+      })[0];
+      var out = Object.assign({}, pick);
+      out.channels = g.channels.slice().sort(function (a, b) { return (a === '블로그' ? 0 : 1) - (b === '블로그' ? 0 : 1); });
+      if (!out.channels.length) { var ch0 = revuChannelOf(pick); if (ch0) out.channels = [ch0]; }
+      out.dupCount = g.items.length;
+      return out;
+    });
+  }
   function revuLoadIndex(force) {
     if (state.revu && !force) return;
     if (state.revuLoading) return;
@@ -4424,7 +4522,7 @@
   function salesCampaignHtml() {
     var q = String(state.revuQ2 || '').trim().toLowerCase();
     var type = sel('sales', 'type', 'all');
-    var list = revuCampaigns().filter(function (c) {
+    var list = revuDedupe(revuCampaigns()).filter(function (c) {
       var hay = [c.title, c.brand, c.category, c.offer, c.platformName, c.platform].join(' ').toLowerCase();
       if (q && hay.indexOf(q) < 0) return false;
       if (type !== 'all' && String(c.type || '').indexOf(type) < 0) return false;
@@ -4436,7 +4534,9 @@
       var n = ddayOf(c.deadline), rate = (c.applicants != null && c.capacity) ? (c.applicants / c.capacity).toFixed(1) + ':1' : '';
       return '<div class="item sales-item"><div class="it">' +
         '<a href="' + esc(safeUrl(c.url)) + '" target="_blank" rel="noopener">' + esc(c.title) + '</a>' +
-        '<div class="im"><span>' + esc(c.platformName || c.platform || '') + '</span><span>' + esc(c.type || '') + '</span><span>' + esc(c.category || '') + '</span>' +
+        '<div class="im"><span>' + esc(c.platformName || c.platform || '') + '</span>' +
+        ((c.channels || []).length ? '<span class="ch">' + esc(c.channels.join(' · ')) + '</span>' : '') +
+        '<span>' + esc(c.type || '') + '</span><span>' + esc(c.category || '') + '</span>' +
         (c.applicants != null ? '<span>신청 ' + nfmt(c.applicants) + (c.capacity ? '/' + c.capacity : '') + '</span>' : '') + (rate ? '<span>경쟁 ' + rate + '</span>' : '') + '</div>' +
         '<div class="im"><span>' + esc(short(c.offer || '', 44)) + '</span>' + (c.missionSummary ? '<span>' + esc(short(c.missionSummary, 50)) + '</span>' : '') + '</div></div>' +
         '<div class="sales-act">' + ddayBadge(n, '마감') + '<button type="button" class="btn sm primary" data-act="support" data-id="' + esc(c.id) + '">✍️ 지원 한마디</button>' +
@@ -4710,10 +4810,43 @@
       '<div class="small muted" style="margin-top:5px">저장한 시간표는 scripts/newsroom_routine.py 가 읽어 자동 조사→초안→검수→결재함 대기까지 실행합니다.</div></section>';
   }
 
+  /* ⏰ 시·분은 시계 다이얼(input[type=time]) 대신 드롭다운 2개로 — 폰에서 다이얼이 떠 시간을 고치기 불편하다는 지적(12/6) */
+  var RT_MIN_STEP = 5;
+  function rtSplit(t) {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || ''));
+    var h = m ? Math.max(0, Math.min(23, +m[1])) : 9;
+    var mi = m ? Math.max(0, Math.min(59, +m[2])) : 0;
+    return { h: h, m: mi };
+  }
+  function rtHourOpts(cur) {
+    var out = '';
+    for (var i = 0; i < 24; i++) {
+      var v = (i < 10 ? '0' : '') + i;
+      out += '<option value="' + v + '"' + (i === cur ? ' selected' : '') + '>' + v + '</option>';
+    }
+    return out;
+  }
+  /* 5분 단위 + 이미 저장된 값이 5분 단위가 아니면(예: 17:34) 그 분도 넣는다 */
+  function rtMinOpts(cur) {
+    var vals = [];
+    for (var i = 0; i < 60; i += RT_MIN_STEP) vals.push(i);
+    if (vals.indexOf(cur) < 0) { vals.push(cur); vals.sort(function (a, b) { return a - b; }); }
+    return vals.map(function (i) {
+      var v = (i < 10 ? '0' : '') + i;
+      return '<option value="' + v + '"' + (i === cur ? ' selected' : '') + '>' + v + '</option>';
+    }).join('');
+  }
+  function rtTimeHtml(t, i) {
+    var p = rtSplit(t);
+    return '<span class="rt-time"><select data-rt="th" data-i="' + i + '" aria-label="시">' + rtHourOpts(p.h) + '</select>' +
+      '<span class="rt-col" aria-hidden="true">:</span>' +
+      '<select data-rt="tm" data-i="' + i + '" aria-label="분">' + rtMinOpts(p.m) + '</select></span>';
+  }
+
   function openRoutine() {
     if (!state.routine) state.routine = { slots: routineDefault(), savedAt: 0 };
     var rows = state.routine.slots.map(function (s, i) {
-      return '<div class="rt-edit"><input type="time" value="' + esc(s.t) + '" data-rt="t" data-i="' + i + '" />' +
+      return '<div class="rt-edit">' + rtTimeHtml(s.t, i) +
         '<select data-rt="cat" data-i="' + i + '">' + ROUTINE_CATS.map(function (c) {
           return '<option value="' + esc(c.k) + '"' + (c.k === s.cat ? ' selected' : '') + '>' + c.icon + ' ' + esc(c.label) + '</option>';
         }).join('') + '</select>' +
@@ -4731,16 +4864,31 @@
   function routineCollectModal() {
     var rows = $$('#rtRows .rt-edit');
     var slots = rows.map(function (r) {
-      var t = ($('[data-rt="t"]', r) || {}).value || '';
+      var h = ($('[data-rt="th"]', r) || {}).value || '';
+      var mi = ($('[data-rt="tm"]', r) || {}).value || '';
+      var t = (/^\d{1,2}$/.test(h) && /^\d{2}$/.test(mi)) ? (('0' + h).slice(-2) + ':' + mi) : '';
       var cat = ($('[data-rt="cat"]', r) || {}).value || 'books';
       var note = ($('[data-rt="note"]', r) || {}).value || '';
       return { t: t, cat: cat, note: note };
     }).filter(function (s) { return /^\d{2}:\d{2}$/.test(s.t); });
     state.routine = routineNormalize({ slots: slots, savedAt: state.routineSavedAt || 0 });
   }
+  /* 메모 칸은 자유 입력이라 '쇼핑 커넥트' 같은 라벨이 들어올 수 있다 — 그런 말은 키워드로 쓰지 않는다 */
+  function shopKwFromNote(n) {
+    n = String(n || '').trim();
+    if (!n || /쇼핑|커넥트|특가|핫템/.test(n)) return '';
+    return n;
+  }
   function routineRun(i) {
     var s = ((state.routine || {}).slots || [])[i]; if (!s) return;
     var c = routineCat(s.cat);
+    if (s.cat === 'shopping') {
+      state.shopQ = shopKwFromNote(s.note);
+      setSel('research', 'cat', 'shop');
+      state.tab = 'research'; lsSet(LS.tab, 'research'); render(); window.scrollTo({ top: 0 });
+      toast('⏰ 루틴 — 🛍️ 쇼핑 커넥트' + (state.shopQ ? ' 「' + state.shopQ + '」' : '') + ' 후보를 모읍니다.');
+      setTimeout(function () { runShop(); }, 300); return;
+    }
     if (s.cat === 'stock') { state.tab = 'economy'; state.finOpen = 'brief'; lsSet(LS.tab, 'economy'); render(); toast('⏰ 루틴 — 금융분석팀 실시간 브리핑을 엽니다.'); finLoad(true); return; }
     if (s.cat === 'revu') { state.tab = 'sales'; state.salesTab = 'campaign'; lsSet(LS.tab, 'sales'); render(); toast('⏰ 루틴 — 영업부 체험단을 엽니다.'); return; }
     if (s.cat === 'deals') { setSel('research', 'cat', 'deals'); state.tab = 'research'; lsSet(LS.tab, 'research'); render(); setTimeout(function () { runResearch('deals', '3'); }, 300); return; }
@@ -4835,6 +4983,7 @@
       else if (act === 'retry') { openRetry(id); }
       else if (act === 'deepPick') {
         state.deepSel = id; lsSet(LS.deepSel, id);
+        state.deepPick = {}; state.deepSend = null;   /* 다른 주제로 바뀌면 체크·보낸 팩을 비운다 */
         if (state.deepInput) { state.deepInput = null; state.deepPack = null; state.deepLive = null; lsJsonSet(LS.deepInput, null); }
         render(); window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -4863,6 +5012,7 @@
         toast('⭐ 결재 — 이 주제로 심층 결과를 폅니다.');
       }
       else if (act === 'toContent') {
+        state.deepSend = null; state.deepPick = {};
         var cand2 = candOf(id); var p = packOf(id);
         if (cand2) { state.topic = { title: cand2.title, keyword: cand2.keyword, candidateId: cand2.id }; lsJsonSet(LS.topic, state.topic); }
         state.tab = 'content'; lsSet(LS.tab, 'content'); render(); window.scrollTo({ top: 0 });
@@ -4971,19 +5121,42 @@
       }
       else if (act === 'pickClear') { state.picks = {}; var y1 = window.scrollY; render(); window.scrollTo(0, y1); }
       else if (act === 'toDeepSelected') { toDeepSelected(id); }
-      else if (act === 'deepRecollect') { deepCollect(); }
+      else if (act === 'deepRecollect') { state.deepPick = {}; state.deepSend = null; deepCollect(); }
+      else if (act === 'deepPickToggle') {
+        var pk0 = b.getAttribute('data-k');
+        if (!state.deepPick) state.deepPick = {};
+        state.deepPick[pk0] = !state.deepPick[pk0];
+        var yp = window.scrollY; render(); window.scrollTo(0, yp);
+      }
+      else if (act === 'deepPickAll') {
+        state.deepPick = {};
+        deepRowsOf().forEach(function (r) { state.deepPick[r.k] = true; });
+        var ya = window.scrollY; render(); window.scrollTo(0, ya);
+      }
+      else if (act === 'deepPickClear') {
+        state.deepPick = {};
+        var yc = window.scrollY; render(); window.scrollTo(0, yc);
+      }
       else if (act === 'deepClear') {
         var hadInput = !!state.deepInput;
-        state.deepInput = null; state.deepPack = null; state.deepLive = null; lsJsonSet(LS.deepInput, null);
+        state.deepInput = null; state.deepPack = null; state.deepLive = null; state.deepPick = {}; state.deepSend = null;
+        lsJsonSet(LS.deepInput, null);
         render(); toast(hadInput ? '내가 넘긴 주제를 비웠습니다 — 정기 후보로 돌아왔습니다.' : '정기 후보로 돌아왔습니다.');
       }
       else if (act === 'deepToContent') {
-        if (!state.deepPack) state.deepPack = deepPackFromInput();
+        var send = deepSendPack();
+        if (!send || !send.pack) { toast('넘길 자료가 없습니다 — 먼저 기사·블로그를 모아 주세요.'); return; }
+        state.deepSend = { pack: send.pack, n: send.n, all: send.all, at: Date.now() };
+        state.deepPack = send.pack;
         var di0 = state.deepInput || { items: [] };
-        state.topic = { title: (di0.items[0] || {}).title || di0.keyword, keyword: di0.keyword, candidateId: null };
+        state.topic = { title: (di0.items[0] || {}).title || send.pack.keyword || ((send.pack.candidate || {}).title || ''),
+          keyword: send.pack.keyword || ((send.pack.candidate || {}).keyword || ''),
+          candidateId: state.deepInput ? null : state.deepSel };
         lsJsonSet(LS.topic, state.topic);
         state.tab = 'content'; lsSet(LS.tab, 'content'); render(); window.scrollTo({ top: 0 });
-        toast('✍️ 미디어 기획팀로 넘겼습니다 — 결과 형태를 고르고 [▶ 실행]을 누르세요.');
+        toast(send.all
+          ? ('✍️ 전체 자료 ' + send.total + '건으로 넘겼습니다 — 결과 형태를 고르고 [▶ 실행]을 누르세요.')
+          : ('✍️ 고른 ' + send.n + '건(기사 ' + (send.pack.news || []).length + ' · 블로그 ' + (send.pack.blogs || []).length + ')만 담아 넘겼습니다.'), 4200);
       }
       else if (act === 'toVerify') { runVerifyJob(id); }
       else if (act === 'salesTab') { state.salesTab = b.getAttribute('data-v') === 'review' ? 'review' : 'campaign'; render(); if (state.salesTab === 'review') revuSyncLoad(); }
