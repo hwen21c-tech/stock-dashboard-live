@@ -40,6 +40,9 @@ from pathlib import Path
 KST = timezone(timedelta(hours=9))
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+# 같은 폴더의 newsroom_pipeline(수집·Gemini)을 어디서 불러도 찾게 한다(루틴이 importlib 로 불릴 때 대비)
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 DATA = ROOT / "data"
 LATEST = DATA / "newsroom_latest.json"
 PENDING = DATA / "newsroom_pending.json"
@@ -424,6 +427,7 @@ MONEY_PROMPT = """너는 네이버 블로그 '폭스 생활정보'에 쓰는 기
 - '무조건', '100%', '반드시 오른다' 같은 단정과 매수·매도 권유 금지. 부드러운 권고형.
 - 이모지 금지(🦊 포함). 과장·낚시 금지. 초보자 눈높이로 쉬운 말 + 한 줄 풀이.
 - 분량 1,400~2,200자(공백 제외 1,100자 이상). 제목은 검색어를 앞에 둔 32자 이내.
+- 제목에 수식어를 나열하지 않는다(예: '연말정산 조건 가격 신청 비교 완벽 정리' ✗ → '연말정산 환급, 12월에 챙길 3가지' ○).
 - 질문 소제목 3개 이상, 소제목마다 3문단 이상. 표를 빼먹으면 안 된다.
 - 서로 다른 출처 번호를 최소 3개 이상 인용한다([S1]·[S2]·[S3] …). 한 출처만 반복 인용하지 않는다.
 - 인용은 문장 끝에 [S2]처럼 붙인다. '출처 [S3]' 같은 줄을 따로 만들지 않는다.
@@ -488,8 +492,8 @@ def money_sources(keyword: str, cand=None):
                 rows.append(dict(title=x.get("title") or "", url=x.get("url") or "",
                                  publisher="네이버 블로그" + (" · " + x["blogger"] if x.get("blogger") else ""),
                                  publishedDate=x.get("publishedDate") or "", summary=x.get("summary") or "", kind="blog"))
-        except Exception:                                           # noqa: BLE001
-            pass
+        except Exception as e:                                      # noqa: BLE001
+            print(f"  ! 근거 수집 실패: {str(e)[:120]}", file=sys.stderr)
     seen, out = set(), []
     for x in rows:
         if not x["url"] or x["url"] in seen:
