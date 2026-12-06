@@ -28,9 +28,11 @@ const PRIMARY_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const FALLBACK_MODELS = ['gemini-3.6-flash', 'gemini-flash-lite-latest', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 // thinkingConfig 를 400 INVALID_ARGUMENT 로 거절하는 모델 (실측 2026-11-17)
 const THINKING_UNSUPPORTED = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
-// 🎙️ 오디오(녹음) 입력은 lite 계열이 사실상 듣지 못한다(실측 2026-12-06: heard·pronunciation 빈 값).
-//   → 오디오가 실린 요청은 lite 모델을 순서에서 빼고 정식 모델만 시도한다(generate 참고).
-const AUDIO_MODEL_EXCLUDE = /lite/i;
+// 🎙️ 오디오(녹음)를 듣지 못하는 모델은 순서에서 뺀다(실측 2026-12-06).
+//   · gemini-flash-lite-latest · gemini-2.5-flash-lite → 소리를 못 들어 heard 가 빈 값(원래 사고)
+//   · gemini-3.1-flash-lite → 실측으로 en/ko/zh 받아쓰기 정상. 정식 모델이 모두 막혔을 때만 쓰도록 순서 맨 뒤로 보낸다.
+const AUDIO_DEAF_MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+const AUDIO_LITE_LAST = 'gemini-3.1-flash-lite';
 // 응답 속도를 3~5초대로 낮추기 위한 thinking 예산 (3.8 Flash 는 기본 thinking 때문에 첫 토큰이 10초+ 걸린다)
 const THINKING_OFF = { thinkingBudget: 0 };
 const DEADLINE_MS = 50000; // Vercel maxDuration 60s 안에서 안전하게(직렬화·네트워크 여유 10초)
@@ -5221,9 +5223,11 @@ async function generate(prompt, deadline, locRetry) {
   let order = modelOrder().filter((m, i, a) => m && a.indexOf(m) === i);
   const audioIn = promptHasAudio(prompt);
   if (audioIn) {
-    // 오디오는 lite 계열이 듣지 못한다 → 정식 모델만. (전부 걸러지면 원래 순서로 방어)
-    const capable = order.filter((m) => !AUDIO_MODEL_EXCLUDE.test(m));
+    // 소리를 못 듣는 모델은 오디오 요청에서 제외(전부 걸러지면 원래 순서로 방어)
+    const capable = order.filter((m) => AUDIO_DEAF_MODELS.indexOf(m) < 0);
     if (capable.length) order = capable;
+    // 소리를 듣는 lite 모델은 '정식 모델이 전부 막혔을 때의 마지막 폴백'으로만 쓴다.
+    if (order.indexOf(AUDIO_LITE_LAST) >= 0) order = order.filter((m) => m !== AUDIO_LITE_LAST).concat([AUDIO_LITE_LAST]);
   }
   // 같은 요청 재시도에서 방금 소리를 못 들은 모델은 건너뛴다(audio_unheard 재시도용)
   if (prompt && Array.isArray(prompt.avoidModels) && prompt.avoidModels.length) {
@@ -7406,6 +7410,34 @@ const SCHEMA_TALK_EXAM = {
   required: ['verdict', 'speech_detected'],
 };
 
+const SCHEMA_TALK_TRANSCRIBE = {
+  type: 'object',
+  properties: {
+    speech_detected: { type: 'boolean', description: '오디오에 사람 말소리가 실제로 들렸는지(무음·잡음뿐이면 false)' },
+    heard: { type: 'string', description: '실제로 들린 말을 들린 그대로 받아쓴 것. 말소리가 없으면 빈 문자열' },
+  },
+  required: ['speech_detected', 'heard'],
+};
+
+/* 🎙️ 1단계 전용 — 받아쓰기만. 질문도 첨삭 지시도 넣지 않는다(무음에서 답을 지어내지 않게). */
+function talkExamTranscribePrompt() {
+  return {
+    system: [
+      '너는 받아쓰기(전사) 엔진이다. 오디오에 실제로 들린 말소리만 글자로 옮긴다.',
+      '한국어·영어·일본어·중국어가 섞여 있어도 들린 그대로 적는다.',
+      '문법·철자를 고치거나 말투를 다듬지 않는다. 들리지 않은 말을 추측해 채우지 않는다.',
+      '무음·잡음뿐이거나 사람 말소리가 없으면 speech_detected=false, heard="" 로 답한다. 질문에 맞는 답을 대신 만들지 않는다.',
+      '출력은 JSON 하나뿐이다.',
+    ].join('\n'),
+    user: '[녹음] 학습자의 답변 녹음이다. 실제로 들린 말만 받아쓰고, 사람 말소리가 있었는지 판정해 JSON 으로만 답한다.',
+    schema: SCHEMA_TALK_TRANSCRIBE,
+    maxTokens: 500,
+    temperature: 0,
+    fastFirst: false,
+    audioInput: true,
+  };
+}
+
 function talkExamPrompt(body) {
   const lang = s(body.lang, 4);
   const ja = lang === 'ja';
@@ -7439,7 +7471,9 @@ function talkExamPrompt(body) {
     '[질문] ' + question,
     (answer ? '[학습자가 직접 적어 둔 답변] ' + answer : '[학습자가 직접 적어 둔 답변] (없음)'),
     body && body.__hasAudio
-      ? '[녹음] 학습자가 이 문항에 대답한 녹음이다(무음이나 잡음뿐일 수도 있다). 실제로 들린 말만 heard 에 받아쓰고, 들리지 않으면 heard 는 빈 문자열로 둔 뒤 verdict 에 들리지 않았다고 적는다. 질문과 어울리는 그럴듯한 답변을 지어내지 말 것.'
+      ? (s(body.__heard, 600)
+          ? '[받아쓴 말(확인됨)] ' + s(body.__heard, 600) + '\n[녹음] 첨부한 오디오가 이 문항에 대한 학습자의 답변이다. heard 는 위 받아쓴 말을 그대로 쓴다(고치지 않는다). 이 낱말들을 근거로 발음·억양을 짚고, 첨삭·교정문만 새로 쓴다.'
+          : '[녹음] 학습자가 이 문항에 대답한 녹음이다. 실제로 들린 말만 heard 에 받아쓰고, 들리지 않으면 heard 는 빈 문자열로 둔다. 질문과 어울리는 그럴듯한 답변을 지어내지 말 것.')
       : '[녹음] (없음 — 적어 둔 답변 글로만 본다. heard·pronunciation 은 빈 문자열)',
   ].join('\n');
   return {
@@ -7498,15 +7532,9 @@ async function handleTalkExam(res, body, keyConfigured) {
   const started = Date.now();
   const talkKey = process.env.GEMINI_API_KEY_TALK || process.env.GEMINI_API_KEY;
   const talkKeySource = process.env.GEMINI_API_KEY_TALK ? 'talk' : 'default';
-  const prompt = Object.assign(talkExamPrompt(Object.assign({}, body, { __hasAudio: !!media })), {
-    apiKey: talkKey, keySource: talkKeySource,
-  });
-  if (media) prompt.media = media;
-  let out;
   const hardDeadline = started + (media ? 52000 : 32000);
-  try {
-    out = await generate(prompt, hardDeadline);
-  } catch (err) {
+  const clean = (v, n) => s(v, n).replace(/^["'“”‘’\s]+|["'“”‘’\s]+$/g, '');
+  const failSend = (err) => {
     const message =
       err.code === 'quota_exceeded'
         ? 'Gemini 무료 티어의 모델별 하루 요청 한도를 다 썼습니다. 잠시 뒤 다시 시도해 주세요.'
@@ -7520,48 +7548,64 @@ async function handleTalkExam(res, body, keyConfigured) {
     return send(res, 200, {
       ok: false, action: 'talk_exam', reason: err.code || 'gemini_unavailable',
       message, keyConfigured: true, keySource: talkKeySource, quota: err.code === 'quota_exceeded' ? { retryDelaySec: err.retryDelaySec } : undefined,
+      /* 어느 모델이 왜 막혔는지 남긴다(원인 진단용, 값은 짧게) */
+      tries: (err.tries || []).slice(0, 12).map((t) => ({ model: t.model, status: t.status, code: t.code, msg: String(t.message || '').slice(0, 90) })),
     });
-  }
-  let parsed = extractJson(out.text) || {};
-  /* 🎙️ 모델이 스스로 '말소리가 없었다'고 했으면 지어낸 received 값을 믿지 않는다 */
-  const speechDetected = parsed.speech_detected !== false;
-  if (media && !speechDetected) parsed = Object.assign({}, parsed, { heard: '', pronunciation: '' });
-  /* 🎙️ 오디오를 보냈는데 정상 모델이 소리를 못 들었다면, 방금 답한 모델은 건너뛰고 다른 정식 모델에게 한 번 더 듣게 한다(시간이 남을 때만). */
-  let audioRetried = false;
-  if (media && !s(parsed.heard, 600) && hardDeadline - Date.now() > 18000) {
-    const retryPrompt = Object.assign({}, prompt, {
-      avoidModels: [out.model].concat(Array.isArray(prompt.avoidModels) ? prompt.avoidModels : []),
-      user: prompt.user + '\n[재확인] 위 첨부 오디오를 처음부터 끝까지 한 번 더 들어라. 들린 말을 heard 에 그대로 받아쓴다.',
-    });
+  };
+
+  /* 🎙️ 1단계 — 오디오는 먼저 '받아쓰기'만 시킨다.
+     첨삭을 한 번에 시키면 무음에서 질문에 맞는 그럴듯한 답을 지어내 heard 를 채우는 사례가 실측됐다
+     (2026-12-06: 2초 무음 → "I go to Jeju island…" 조작). 받아쓴 글이 없으면 첨삭하지 않고 정직하게 돌려준다. */
+  let heardText = '';
+  let sttModel = '';
+  if (media) {
+    const sttPrompt = talkExamTranscribePrompt();
+    sttPrompt.media = media;
+    sttPrompt.apiKey = talkKey;
+    sttPrompt.keySource = talkKeySource;
+    let sttOut;
     try {
-      const out2 = await generate(retryPrompt, hardDeadline);
-      audioRetried = true;
-      const p2 = extractJson(out2.text) || {};
-      if (s(p2.heard, 600) && p2.speech_detected !== false) { out = out2; parsed = p2; }
-    } catch (e2) {
-      /* 재시도 불발 — 첫 응답을 그대로 두고 아래 정직한 실패 응답을 준다 */
+      sttOut = await generate(sttPrompt, Math.min(hardDeadline, started + 30000));
+    } catch (err) {
+      return failSend(err);
+    }
+    const p = extractJson(sttOut.text) || {};
+    sttModel = sttOut.model || '';
+    heardText = clean(p.heard, 600);
+    if (p.speech_detected === false || !heardText) {
+      const message = p.speech_detected === false
+        ? '녹음에서 사람 말소리가 거의 들리지 않았어요(무음·잡음). 마이크 가까이에서 한 번 더 또렷하게 말해 주세요.'
+        : '녹음은 도착했는데 AI가 말소리를 알아듣지 못했습니다. 한 번 더 녹음해 주세요(짧고 또렷하게, 주변 소음을 줄여서).';
+      return send(res, 200, {
+        ok: false, action: 'talk_exam', reason: 'audio_unheard', keyConfigured: true,
+        message, model: sttModel, heardModel: sttModel, elapsedMs: Date.now() - started,
+        data: { heard: '', pronunciation: '', verdict: '', fixed: '', tip: '' },
+        __raw: String(sttOut.text || '').slice(0, 300),
+      });
     }
   }
-  const clean = (v, n) => s(v, n).replace(/^["'“”‘’\s]+|["'“”‘’\s]+$/g, '');
-  const heard = media ? clean(parsed.heard, 600) : '';
+
+  /* 🎙️ 2단계 — 확인된 받아쓰기 + (오디오)로 발음·표현 첨삭. heard 는 1단계 결과를 그대로 쓴다. */
+  const prompt = Object.assign(talkExamPrompt(Object.assign({}, body, { __hasAudio: !!media, __heard: heardText })), {
+    apiKey: talkKey, keySource: talkKeySource,
+  });
+  if (media) prompt.media = media;
+  let out;
+  try {
+    out = await generate(prompt, hardDeadline);
+  } catch (err) {
+    return failSend(err);
+  }
+  const parsed = extractJson(out.text) || {};
+  const heard = media ? heardText : '';
   const pronunciation = media ? clean(parsed.pronunciation, 600) : '';
   const verdict = clean(parsed.verdict, 600);
   const fixed = clean(parsed.fixed, 600);
   const tip = clean(parsed.tip, 200);
-  /* 🎙️ 오디오를 보냈는데 정상 모델(재시도 포함)이 끝내 소리를 못 들었다 — 빈 값을 성공처럼 돌려주지 않는다. */
-  if (media && !heard) {
-    return send(res, 200, {
-      ok: false, action: 'talk_exam', reason: 'audio_unheard', keyConfigured: true,
-      message: '녹음은 도착했는데 AI가 말소리를 알아듣지 못했습니다. 한 번 더 녹음해 주세요(짧고 또렷하게, 주변 소음을 줄여서).',
-      model: out.model, fellBack: !!out.fellBack, audioRetried, elapsedMs: Date.now() - started,
-      data: { heard: '', pronunciation: '', verdict, fixed, tip },
-      __raw: String(out.text || '').slice(0, 400),
-    });
-  }
   if (!verdict && !pronunciation && !fixed) {
     return send(res, 200, {
       ok: false, action: 'talk_exam', reason: 'empty_result', keyConfigured: true,
-      message: '첨삭 결과가 비어 왔습니다. 한 번 더 시도해 주세요.',
+      message: media ? '받아쓰기는 됐는데 첨삭 결과가 비어 왔습니다. 한 번 더 시도해 주세요.' : '첨삭 결과가 비어 왔습니다. 한 번 더 시도해 주세요.',
       model: out.model, __raw: String(out.text || '').slice(0, 400),
     });
   }
@@ -7571,9 +7615,9 @@ async function handleTalkExam(res, body, keyConfigured) {
     keySource: talkKeySource,
     parsed: !!extractJson(out.text),
     model: out.model,
+    heardModel: sttModel || undefined,
     primaryModel: PRIMARY_MODEL,
     fellBack: !!out.fellBack,
-    audioRetried,
     elapsedMs: Date.now() - started,
     data: { heard, pronunciation, verdict, fixed, tip },
   });
