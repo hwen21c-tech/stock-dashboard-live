@@ -4679,17 +4679,18 @@
     function tick() {
       var host = document.getElementById('foxOffice'); if (!host) return;
       step++;
+      /* 한 번에 3개만 — 지난 턴 말풍선을 모두 끄고 다시 고른다 */
+      ORDER.concat(['corridor', 'ceo', 'mind']).forEach(function (k) { setBub(host, k, ''); });
       var i1 = (step * 2) % 8, i2 = (step * 2 + 1) % 8;
       var k1 = ORDER[i1], k2 = ORDER[i2];
-      var s1 = stOf(k1), s2 = stOf(k2);
-      setBub(host, ORDER[(i1 + 2) % 8], '');
-      setBub(host, ORDER[(i2 + 2) % 8], '');
-      /* 방1 — 실제 상태(작업·결재면), 아니면 위트 */
+      var s1 = stOf(k1);
+      /* ① 방1 — 실제 상태(작업·결재면), 아니면 위트 ② 방2 — 위트 ③ 세 번째 칸은 복도/대표/마음건강 순환 */
       setBub(host, k1, (s1.st === 'working' || s1.need) && s1.tx ? s1.tx : FUN[k1][step % FUN[k1].length]);
       setBub(host, k2, FUN[k2][(step + 1) % FUN[k2].length]);
-      setBub(host, 'corridor', FUN.corridor[step % FUN.corridor.length]);
-      setBub(host, 'ceo', step % 3 === 0 ? (pendText() || '오늘도 잘 부탁해~') : '');
-      setBub(host, 'mind', step % 5 === 0 ? FUN.mind[step % FUN.mind.length] : '');
+      var third = step % 4 === 0 ? 'mind' : (step % 4 === 2 ? 'ceo' : 'corridor');
+      if (third === 'mind') setBub(host, 'mind', FUN.mind[step % FUN.mind.length]);
+      else if (third === 'ceo') setBub(host, 'ceo', pendText() || '오늘도 잘 부탁해~');
+      else setBub(host, 'corridor', FUN.corridor[step % FUN.corridor.length]);
     }
     function pendText() {
       var p = 0; try { p = OFENV.pending() || 0; } catch (e) { }
