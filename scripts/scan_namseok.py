@@ -428,7 +428,7 @@ def build(cache, basis, uni=None, themes=None, names=None, limit=0):
         #   · 5일선 또는 10일선 ±3% 부근에서 지지(그 선을 깨지 않음)
         sup5 = abs(dist5) <= N_NEAR and price >= ma5 * 0.97
         sup10 = abs(dist10) <= N_NEAR and price >= ma10 * 0.97
-        n_ok = (pj >= N_MIN_PCT
+        n_ok = (pj >= N_MIN_PCT - 1e-9
                 and N_DAYS_MIN <= days <= N_DAYS_MAX
                 and price < closes[j]
                 and (sup5 or sup10))
