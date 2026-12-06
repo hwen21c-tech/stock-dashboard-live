@@ -7431,7 +7431,7 @@ const TALK_EXAM_HARD_MS = 52000;
 /* 서버 쪽 무음 가드 — WAV(PCM)은 여기서 피크·길이를 직접 재어, 무음이면 모델을 아예 부르지 않는다.
    (무음에서 그럴듯한 문장을 지어내는 사고를 원천 차단 + 크레딧·시간 절약. webm/opus는 브라우저가 미리 잰다.) */
 const TALK_AUDIO_MIN_SEC = 0.4;
-const TALK_AUDIO_SILENT_PEAK = 0.004; /* 약 -48 dBFS — 디지털 무음·거의 무음을 잡는다(작은 목소리는 통과) */
+const TALK_AUDIO_SILENT_PEAK = 0.002; /* 약 -54 dBFS — 디지털 무음·완전한 정적을 잡고, 작은 목소리는 통과시킨다(브라우저 가드 0.001보다 살짝 위) */
 function wavQuickStats(b64) {
   try {
     const bin = atob(b64);
