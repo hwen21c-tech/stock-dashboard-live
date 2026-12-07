@@ -493,6 +493,43 @@
       "score": 2
      }
     ]
+   },
+   "17:30": {
+    "mode": "after1",
+    "at": "17:31",
+    "measured": "17:30",
+    "message_id": 159,
+    "generator": "gemini",
+    "chars": 1626,
+    "candidates": [
+     {
+      "code": "011200",
+      "name": "HMM",
+      "am_pct": 4.93,
+      "am_price": 24500.0,
+      "am_value_eok": 359.95,
+      "total_value_eok": 890.45,
+      "score": 7
+     },
+     {
+      "code": "105560",
+      "name": "KB금융",
+      "am_pct": 0.13,
+      "am_price": 149500.0,
+      "am_value_eok": 92.48,
+      "total_value_eok": 871.94,
+      "score": 7
+     },
+     {
+      "code": "078930",
+      "name": "GS",
+      "am_pct": 13.88,
+      "am_price": 91100.0,
+      "am_value_eok": 170.39,
+      "total_value_eok": 967.81,
+      "score": 4
+     }
+    ]
    }
   }
  }
