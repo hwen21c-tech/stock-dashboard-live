@@ -4928,6 +4928,13 @@ e) 숫자: spoken 안의 숫자는 자막과 똑같이 숫자로 쓴다(예: "5,
     - 호기심형: 궁금증을 남기는 질문·반전 (예: "왜 10시엔 아무도 안 사는 걸까")
     - 숫자 직격형: 가장 센 숫자 1개를 앞세운다 (예: "5,000 깨졌다, 오늘 남은 1시간")
     - 비교형: A vs B 구도를 제목에 드러낸다 (예: "엔터 vs 반도체, 오늘 돈은 어디로")
+
+[한 덩어리 스토리 먼저 → 그다음 컷 분할 — 이기는 작법]
+- 처음부터 컷별로 단문을 따로 지어내지 않는다. 먼저 전체를 한 덩어리의 짧은 구어체 스토리로 짠다:
+  "이유(왜 움직였나) → 자금 이동 → 과열·위험(투자경고 등) → 대안·눌림자리".
+- 그 스토리를 컷으로 나눈다. 컷이 나눠졌어도 읽으면 하나의 이야기여야 한다 — 컷을 건너뛰어도 문맥이 끊기지 않는다.
+- 꼬리물기: 각 컷의 끝마디가 다음 컷의 질문·이유를 물고 들어간다. 연결어("그런데 문제는…", "그래서 대신…", "그 돈이 옮겨 앉은 곳에서…")로 이어 쓴다.
+- 이유가 원문에 없으면 지어내지 않는다 — 자료 안의 사실로만 이고, 모르면 "[확인 필요]"로 둔다.
 ${v3Block}
 [출력] title · titleOptions · hook · hookCaption · hookTitle · highlightWords · bgmMood · beats · ending · captionGuide · seriesBadge · ttsVoice · hookAB · loopEnding · commentQuestion · pinnedComment · reelsCaption · reelsHashtags · clipCaption · clipHashtags · warnings JSON.`,
   ]
@@ -5011,6 +5018,8 @@ function promptProofreadShorts(b) {
 [스토리 연결 — 1~6컷이 하나의 인과 흐름으로 이어져야 한다]
 - 팩트를 뚝뚝 끊어 나열하지 않는다. 컷마다 '왜 그런지(원인)'가 남고, 그 이유가 다음 컷으로 이어져야 한다.
 - 기본 흐름: 어떤 이유로 → 어디로 돈이 몰렸고 → 많이 올라 어떤 위험(투자경고·과열 등)이 생겼는지 → 그래서 위험한 추격 대신 어떤 눌림자리·대안을 보는지.
+- 컷별 단문을 따로 고치지 않는다. 먼저 전체를 한 덩어리 스토리로 읽는다 — "이유 → 자금 이동 → 과열·위험 → 대안·눌림자리". 그 흐름에서 벗어난 컷이 있으면 이어 붙인다.
+- 꼬리물기: 각 컷의 끝마디가 다음 컷의 질문·이유를 물고 들어간다. 연결어("그런데 문제는…", "그래서 대신…", "그 돈이 옮겨 앉은 곳에서…")를 살린다.
 - 컷을 넘길 때 앞 컷의 결론을 한 조각 받아 시작한다. 예) "그 반도체에서 빠진 돈이 …", "그렇게 몰린 대장에 …", "그래서 오늘 볼 자리는 …" — 접속·지시어로 앞뒤를 묶는다.
 - 컷마다 나레이션은 2문장 이상. 사실만 던지지 말고 "그래서/그런데/그 덕에"로 이유를 붙인다. 단문 나열("A. B. C.")·키워드 낙서는 고친다.
 - 인과가 원문에 없으면 지어내지 않는다 — 원문 사실 안에서 이유를 잇고, 모르면 이유를 단정하지 않고 "[확인 필요]"로 둔다.
@@ -6716,6 +6725,24 @@ function normProof(data, banPhrases) {
   const warnings = arr(data && data.warnings, 10).map((x) => s(x, 200)).filter(Boolean);
   const banHits = scanBans(body, banPhrases);
   if (!body) warnings.push('본문이 비어 있습니다. 다시 시도해 주세요.');
+  /* 🎬 쇼츠 2차 검수 — 서버가 직접 1컷을 채점해 내려준다(화면 shHookRender 와 같은 잣대).
+     화면 점수판은 이 값을 그대로 보여 주므로 AI가 형식만 살짝 바꿔도 점수가 흔들리지 않는다. */
+  const cuts = proofCuts(body);
+  const first = cuts[0] || null;
+  const hook =
+    first &&
+    (() => {
+      const subLen = Array.from(first.sub || '').length;
+      const txt = (first.sub || '') + ' ' + (first.nar || '');
+      const rows = [
+        { k: 'num', t: '숫자 포함', ok: /\d/.test(txt) },
+        { k: 'loss', t: '손실·위험 제시', ok: /(급락|폭락|하락|손실|손해|위험|리스크|경고|놓치|후회|마이너스|빠지|빠져|밀리|밀려|꺾|깨졌|이탈|무너|물리|주의|손절|휘청|흔들|떨어|털렸|날아)/.test(txt) },
+        { k: 'q', t: '궁금증 격차', ok: /(\?|？|왜|이유|비밀|정체|알고 ?보면|사실은|뭐가|무엇이|어떻게|…|\.\.\.|그런데|뭘까|뭐지)/.test(txt) },
+        { k: 'sub12', t: '자막 12자 이내', ok: subLen > 0 && subLen <= 12 },
+        { k: 'twist', t: '반전 예고', ok: /(반전|그런데|근데|하지만|결국|사실|알고 ?보면|이게|그랬더니|진짜|오히려|반대로|정작|뜻밖|그렇지만|다만)/.test(txt) },
+      ];
+      return { score: rows.filter((r) => r.ok).length * 20, rows, subLen, cuts: cuts.length };
+    })();
   return {
     body,
     fixes,
@@ -6726,7 +6753,29 @@ function normProof(data, banPhrases) {
     photoSlots: (body.match(/\[(?:📸|📷)\s*사진[^\]]*\]/g) || []).length,
     headings: (body.match(/^##\s+/gm) || []).length,
     tables: (body.match(/^\|[^\n]*\|\s*$/gm) || []).length,
+    hook: hook || undefined,
   };
+}
+
+/* 쇼츠 대본의 컷을 읽는다 — preview-content-v2 parseCuts 와 같은 규칙(자막·나레이션/말 라벨) */
+function proofCuts(body) {
+  const cuts = [];
+  let cur = null;
+  String(body || '')
+    .split('\n')
+    .forEach((raw) => {
+      const line = String(raw || '').trim();
+      if (/^\[\s*\d+(?:\.\d+)?\s*[~\-–]\s*\d+(?:\.\d+)?\s*초/.test(line)) {
+        cur = { head: line, sub: '', nar: '' };
+        cuts.push(cur);
+        return;
+      }
+      if (!cur) return;
+      if (/^자막\s*2\s*[:：]?/.test(line) || /^자막2/.test(line)) return;
+      if (/^자막\s*[:：]/.test(line)) { cur.sub = line.replace(/^자막\s*[:：]\s*/, ''); return; }
+      if (/^(?:나레이션|말)\s*[:：]/.test(line)) { cur.nar = (cur.nar + ' ' + line.replace(/^(?:나레이션|말)\s*[:：]\s*/, '')).trim(); return; }
+    });
+  return cuts;
 }
 
 function normShortsStyle(data) {
