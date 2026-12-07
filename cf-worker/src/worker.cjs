@@ -67,6 +67,8 @@ const ALLOWED_ORIGINS = [
   /^https:\/\/fox-emoticon\.pages\.dev$/i,
   /^https:\/\/fox-shorts\.pages\.dev$/i,
   /^https:\/\/fox-aura\.pages\.dev$/i,
+  /* 2026-12-08 — 쇼츠·이모티콘·AURA 3종을 fox-studio 한 프로젝트의 하위 경로(/shorts·/emoticon·/aura)로 통합 */
+  /^https:\/\/fox-studio\.pages\.dev$/i,
   /^https:\/\/stock-dashboard-live(-[a-z0-9-]+)?\.vercel\.app$/i,
   /^http:\/\/localhost(:\d{1,5})?$/i,
   /^http:\/\/127\.0\.0\.1(:\d{1,5})?$/i,
