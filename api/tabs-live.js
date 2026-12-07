@@ -885,10 +885,19 @@ function mapStaticThemes(map, premarket) {
  *  · 15초 안에 같은 키를 다시 찾으면 그 약속(Promise)을 그대로 돌려준다 — 실패한 약속은 재시도가
  *    가능하도록 캐시에서 지운다(실패를 15초 동안 굳히지 않는다). */
 const THEME_SHARED_TTL_MS = 15000;
+/* 2026-12-07 — 테마 '구성종목' 목록은 테마 랭킹과 달리 15초마다 바뀌지 않는다.
+   무료 Worker 는 호출당 외부 요청 50개가 한도인데, 15초 캐시로는 폴링마다
+   상위 테마 20+10개의 구성종목을 다시 받아 30건 가까운 요청을 그대로 썼다.
+   → 랭킹(어떤 테마가 강한가)은 15초 그대로, 구성종목 '목록'만 90초 재사용한다.
+     카드의 등락률·거래대금은 예전처럼 매 폴링 polling 실시간 값이다(목록만 재사용). */
+const THEME_STOCKS_TTL_MS = 90 * 1000;
 const themeSharedMemo = new Map();
+function themeSharedTtl(key) {
+  return /^stocks:/.test(String(key || '')) ? THEME_STOCKS_TTL_MS : THEME_SHARED_TTL_MS;
+}
 function themeSharedFetch(key, fn) {
   const hit = themeSharedMemo.get(key);
-  if (hit && Date.now() - hit.at < THEME_SHARED_TTL_MS) return hit.promise;
+  if (hit && Date.now() - hit.at < themeSharedTtl(key)) return hit.promise;
   const promise = fn();
   themeSharedMemo.set(key, { at: Date.now(), promise });
   promise.catch(() => {
@@ -2497,8 +2506,14 @@ function afKstStamp(iso) {
   return `${g('hour')}:${g('minute')}`;
 }
 
-/** Supabase family_sync 한 행 읽기 — 상태 판별은 tvReadDoc 과 같은 규칙(status). */
+/** Supabase family_sync 한 행 읽기 — 상태 판별은 tvReadDoc 과 같은 규칙(status).
+ *  🔋 2026-12-07 — 30초 짜리 인스턴스 캐시. 같은 폴링 주기 안에서 재요청하지 않는다. */
+const AF_DOC_TTL_MS = 30 * 1000;
+let AF_DOC_CACHE = null;
 async function afDocRead(code) {
+  if (AF_DOC_CACHE && AF_DOC_CACHE.code === code && Date.now() - AF_DOC_CACHE.at < AF_DOC_TTL_MS) {
+    return AF_DOC_CACHE.value;
+  }
   const url =
     `${TV_SUPABASE.url}/rest/v1/${TV_SUPABASE.table}?code=eq.${encodeURIComponent(code)}` +
     '&select=code,data';
@@ -2510,7 +2525,9 @@ async function afDocRead(code) {
     const rows = await r.json();
     if (!Array.isArray(rows) || !rows.length) return { status: 'missing', doc: null };
     const doc = rows[0] && rows[0].data;
-    return doc && typeof doc === 'object' ? { status: 'ok', doc } : { status: 'missing', doc: null };
+    const out = doc && typeof doc === 'object' ? { status: 'ok', doc } : { status: 'missing', doc: null };
+    AF_DOC_CACHE = { code, at: Date.now(), value: out };
+    return out;
   } catch (e) {
     return { status: 'error', doc: null };
   } finally {
@@ -2785,6 +2802,7 @@ async function buildAfterFlow(am, futuresPromise, opts) {
     bands.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
     bands = bands.slice(-AF_FLOW_KEEP);
     if (docRead && docRead.status !== 'error') {
+      AF_DOC_CACHE = null;   /* 방금 썼으니 30초 캐시는 버린다 */
       afDocWrite(AF_FLOW_CODE, { date: todayIso, bands, updatedAt: new Date().toISOString() });
     } else {
       out.notes.push('시간대 기록 저장소를 읽지 못해 이번 칸은 저장하지 않았습니다.');
@@ -3193,6 +3211,9 @@ const FK_RULES = {
   maxCodes: 14,       // 두 섹션 합계 최대 종목(분봉 조회 예산 · 14종목 병렬 실측 ≈0.6초)
   minuteBudgetMs: 5000,
   ttlMs: 60000,
+  /* 2026-12-07 — 본 호출(/api/tabs-live)은 subrequest 예산이 빠듯해 이번 계산을 새로 하지 않고,
+     경량 경로(?only=fkZone)가 방금 만든 값을 이 시간까지 그대로 재사용한다. */
+  cacheOnlyMaxAgeMs: 10 * 60 * 1000,
 };
 let FK_CACHE = null;
 let FK_PREV_DOC = null;
@@ -3461,6 +3482,32 @@ async function buildFkZone(ctx) {
   const c = ctx || {};
   const p0 = kstParts(new Date());
   const todayKey = `${p0.y}${pad2(p0.m)}${pad2(p0.d)}`;
+  /* ------------------------------------------------------------------
+   * 2026-12-07 — cacheOnly(본 호출 전용)
+   *   무료 플랜 Worker 는 호출 1회에 외부 요청 50개까지만 보낼 수 있다. tabs-live 본 호출은
+   *   테마맵·목록 4종·뉴스·검색·선물·종가베팅·햄버거까지 한 번에 돌아 한도를 넘기고,
+   *   그 뒤에 도는 F존 1분봉(최대 14건)이 전 종목 'Too many subrequests' 로 죽었다.
+   *   → 본 호출에서는 1분봉을 새로 조회하지 않고, 경량 경로(?only=fkZone)가 만든 값을 재사용한다.
+   *     값이 아직 없으면 '이번 호출에서는 조회하지 않았다'는 사실만 내려보낸다(값을 지어내지 않는다).
+   * ------------------------------------------------------------------ */
+  if (c.cacheOnly) {
+    if (FK_CACHE && Date.now() - FK_CACHE.at < FK_RULES.cacheOnlyMaxAgeMs) {
+      return Object.assign({}, FK_CACHE.value, { cached: true, cacheOnly: true });
+    }
+    const at = `${pad2(p0.hh)}:${pad2(p0.mi)}`;
+    return {
+      ok: false,
+      deferred: true,
+      cacheOnly: true,
+      generatedAtKst: at,
+      prev: { label: '전일 강세주', asOf: null, asOfLabel: null, isToday: false, themes: [], count: 0 },
+      today: { label: '오늘 강세주', asOf: todayKey, themes: [], count: 0 },
+      items: [],
+      errors: [],
+      note: 'F존·K존은 별도 경량 경로(/api/tabs-live?only=fkZone)에서 조회합니다 — 이 응답에는 싣지 않았습니다(값을 지어내지 않습니다).',
+      sourceLabel: '/api/tabs-live?only=fkZone',
+    };
+  }
   const out = {
     ok: true,
     generatedAtKst: `${pad2(p0.hh)}:${pad2(p0.mi)}`,
@@ -3593,6 +3640,21 @@ async function buildFkZone(ctx) {
     } else {
       out.items = withZone;
     }
+  }
+  /* 2026-12-07 — 1분봉이 '누락'이 아니라 '한도 초과'로 실패한 경우는 사실대로 남기고
+     성공 캐시(FK_CACHE)에 넣지 않는다. 예전에는 이 실패가 errors 에 안 남아
+     실패한 응답이 60초 캐시에 굳어 화면이 계속 '1분봉 미수신'을 보여 줬다. */
+  if (out.items.length) {
+    const missing = out.items.filter((x) => x && 'minuteOk' in x && !x.minuteOk);
+    const budget = missing.filter((x) => /too many subrequests|subrequest/i.test(String(x.minuteReason || '')));
+    if (budget.length) {
+      out.minuteBudgetHit = budget.length;
+      out.errors.push(
+        'minute: subrequest 한도 초과로 1분봉 미수신 ' + budget.length + '/' + out.items.length +
+        '종목 — 경량 경로(/api/tabs-live?only=fkZone)에서 다시 조회합니다',
+      );
+    }
+    if (missing.length) out.minuteMissing = missing.length;
   }
 
   /* 오늘 강세주는 '지금' 강한 종목이어야 한다 — 테마 구성종목 행은 몇 분 늦게 갱신될 수 있어,
@@ -3860,7 +3922,18 @@ async function buildHamburger(ctx) {
   /* 종목마다 180ms 씩 시작을 늦춘다 — 8종목 × (기준+오늘) 분봉 페이지가 한꺼번에 나가면
      KIS 초당 한도(EGW00201)에 걸려 페이지가 비고, 그 종목만 값이 작아진다(2026-11-28). */
   const work = pick.items.map((cand, i) => new Promise((resolve) => setTimeout(resolve, i * 180))
-    .then(() => hamItem(cand, { allowCompute: i < HAM_RULES.lazyBaseCodes }))
+    .then(() => {
+      /* 🔋 2026-12-07 무료 Worker subrequest 한도(50) — 남은 예산이 없으면 이 종목은
+         값을 지어내지 않고 '다음 폴링'으로 넘긴다(앞 종목까지는 그대로 계산). */
+      if (budgetLeft(6) <= 0) {
+        return Object.assign({}, cand, {
+          base: { ok: false, reason: 'budget', message: '이번 호출 subrequest 예산 소진' },
+          today: { ok: false, reason: 'budget', message: '다음 폴링에서 분봉 조회' },
+          verdict: { pass: false, tag: '조회 대기', tagKind: 'wait', reasons: ['이번 호출 예산을 넘어 다음 폴링에서 다시 계산합니다'], blocks: [] },
+        });
+      }
+      return hamItem(cand, { allowCompute: i < HAM_RULES.lazyBaseCodes });
+    })
     .then((row) => { done[i] = row; return row; })
     .catch(() => null));
   const raced = await Promise.race([
@@ -4546,6 +4619,10 @@ let STRAT_QUOTE_MAP = null;
  *  판정 규칙(judgeMover)·한도(STRAT_MAX_CANDLES)는 하나도 바꾸지 않는다. */
 async function buildStrategyUniverse(ctx) {
   const tStrat = Date.now();
+  /* 🔋 2026-12-07 — 이 함수가 호출되는 '지금'의 남은 subrequest 예산.
+     유니버스 계산(KRX 랭킹·테마 구성종목·polling)이 끝난 뒤에는 예산이 이미 얇아
+     여기서 재계산하면 일봉을 전부 미루게 된다 — 직전 값을 쓴다. */
+  const barBudgetAtStart = budgetLeft(14);
   const errors = [];
   /* ⚡ KRX 등락률·거래대금 상위는 핸들러가 미리 띄워 둔 Promise 로 받는다(없으면 여기서 조회) */
   const [upR, valR] = ctx && ctx.krxRank
@@ -4592,7 +4669,15 @@ async function buildStrategyUniverse(ctx) {
       Math.max(b.pct || -99, b.bodyRate || -99) - Math.max(a.pct || -99, a.bodyRate || -99) ||
       (b.q.value || 0) - (a.q.value || 0),
   );
-  const need = cands.slice(0, STRAT_MAX_CANDLES);
+  const needAll = cands.slice(0, STRAT_MAX_CANDLES);
+  /* 🔋 2026-12-07 — 남은 subrequest 예산 안에서만 일봉을 조회한다.
+     일봉은 10분 캐시라, 이번에 건너뛴 종목은 다음 폴링에서 바로 채워진다.
+     유니버스 계산(테마 랭킹·구성종목·KRX 랭킹·polling)이 끝난 뒤 예산은 이미 얇다 —
+     그래서 유니버스를 기다리기 '직전'에 잰 값을 쓴다(계산 중에 쓰는 요청은 어차피 필요한 것들). */
+  const barBudget = Math.min(barBudgetAtStart, budgetLeft(0));
+  const need = needAll.slice(0, Math.max(0, Math.min(needAll.length, barBudget)));
+  const deferredCandles = needAll.length - need.length;
+  if (PROF_ON) console.error('[prof] strategy.barBudget(start=' + barBudgetAtStart + ' now=' + budgetLeft(0) + ' bars=' + need.length + ')');
 
   // 후보는 개별 polling 으로 다시 받아 통합(KRX+NXT) 거래대금·시고저를 판정에 쓴다.
   //  (KRX 랭킹의 tradeAmount 는 정규장 단독이라 300억 문턱에서 과소 계상된다)
@@ -4660,6 +4745,8 @@ async function buildStrategyUniverse(ctx) {
     ok: byPct.length + byVal.length > 0,
     byPct, byVal, pool, need, valueRank,
     bijFresh, bijNear, hongFresh, hongNear, d0Pool, scanned,
+    /* 이번 호출 예산에 걸려 일봉을 미룬 후보 수 — 다음 폴링에서 이어서 판정한다. */
+    deferredCandles,
     errors,
   };
 }
@@ -4741,9 +4828,12 @@ function labelYmd(ymd) {
  */
 async function buildStrategyLive(map, phase, ctx) {
   const tStrat = Date.now();
+  /* 🔋 2026-12-07 — 유니버스 Promise 를 기다리는 '지금'이 조회 개시 시점이다.
+     (아래 await 로는 유니버스가 다 끝난 뒤 예산을 재계산하게 된다) */
+  const barBudgetAtStart = budgetLeft(14);
   const U = ctx && ctx.universePromise ? await ctx.universePromise : await buildStrategyUniverse(ctx || {});
   const errors = U.errors;
-  const { byPct, byVal, valueRank, bijFresh, bijNear, hongFresh, hongNear, d0Pool, scanned, need, pool } = U;
+  const { byPct, byVal, valueRank, bijFresh, bijNear, hongFresh, hongNear, d0Pool, scanned, need, pool, deferredCandles } = U;
   const today = kstTodayYmd();
   /* 🗓️ 기대 기준일 — 재스캔 JSON 이 하루라도 뒤처지면 화면에 그 사실을 드러낸다(값은 그대로) */
   let basisExpect = { ymd: null, label: null, reason: 'unknown', today, confirmed: false };
@@ -4917,7 +5007,10 @@ async function buildStrategyLive(map, phase, ctx) {
       valueTop: byVal.length,
       pool: pool.length,
       candleChecks: need.length,
+      dailyChecks: need.length,
       judged: scanned,
+      /* 이번 호출 예산에 걸려 일봉을 미룬 후보 수 — 다음 폴링에서 이어서 판정한다. */
+      deferredCandles: deferredCandles || 0,
     },
     thresholds: {
       bij: {
@@ -6334,8 +6427,12 @@ async function buildChimchakhae(ctx) {
       '재료(주도 테마·당일 특징/호재 뉴스·호재 공시)가 확인된 종목이 없습니다 — 재료 없는 종목으로 채우지 않았습니다.',
     );
   }
-  /* ②-d 프로그램 조회 대상 — 재료 확인 종목 중 거래대금 상위 */
-  const targets = materialPool.slice(0, CP_CHIM_POOL_MAX);
+  /* ②-d 프로그램 조회 대상 — 재료 확인 종목 중 거래대금 상위
+     🔋 2026-12-07 — 무료 Worker 는 호출당 외부 요청 50개가 한도다. KIS 프로그램 조회는
+     종목마다 1회씩이므로, 남은 예산에서 이 조회에 쓸 만큼(8+2)을 미리 떼어 놓고
+     그 안에서만 대상을 뽑는다. 예산이 모자라면 후보를 줄인다(값을 지어내지 않는다). */
+  const chimBudget = Math.max(0, Math.min(CP_CHIM_POOL_MAX, budgetLeft(10)));
+  const targets = materialPool.slice(0, chimBudget);
   /* ③ 프로그램 수급 조회 — DART는 풀 전체 코드로 이미 띄워 두었다(동시에 기다린다) */
   const progMap = await fetchProgramBatch(
     targets.map((t) => t.code),
@@ -6605,9 +6702,11 @@ async function buildChimchakhae(ctx) {
   });
 
   /* ⑥-b 상위 카드 KIS 시세로 실시간 지정·단기과열·투자유의 확인(호출 3건 — 초당 제한 보호)
-   *  후보를 8개까지 넓게 잡은 뒤 경보로 후순위를 만들고 최종 6개를 고른다. */
+   *  후보를 8개까지 넓게 잡은 뒤 경보로 후순위를 만들고 최종 6개를 고른다.
+   *  🔋 2026-12-07 — subrequest 예산이 남을 때만 조회한다(0이면 이 배지는 이번 폴링에 생략). */
   const top = prelim.slice(0, Math.max(CP_CHIM_MAX_ROWS, CP_CHIM_WARN_MAX) + 2);
-  const warnTargets = top.slice(0, CP_CHIM_WARN_MAX);
+  const warnBudget = Math.max(0, Math.min(CP_CHIM_WARN_MAX, budgetLeft(4)));
+  const warnTargets = top.slice(0, warnBudget);
   try {
     const settled = await Promise.allSettled(warnTargets.map((r) => kisLib.fetchKisQuote(r.code)));
     settled.forEach((s, i) => {
@@ -6923,9 +7022,11 @@ async function buildClosingPicks(ctx) {
   }));
 
   /* ⚠️ 단기과열 — 테마 카드도 최근 3~5거래일 누적 상승률을 같이 본다(사용자 지시 2026-11-30).
-   *  수급 트랙의 네이버 조회와 캐시를 공유하므로 요청이 겹쳐도 실제 호출은 종목당 1회다. */
+   *  수급 트랙의 네이버 조회와 캐시를 공유하므로 요청이 겹쳐도 실제 호출은 종목당 1회다.
+   *  🔋 2026-12-07 — 호출당 subrequest 한도(50)에 맞춰 이 트랙에 쓸 예산을 먼저 떼어 둔다. */
+  const ohBudget = Math.max(0, budgetLeft(16));
   const overheatThemePromise = supplyContinuity
-    .enrichThemeOverheat(out.themeTrack)
+    .enrichThemeOverheat(out.themeTrack, { maxCodes: ohBudget })
     .catch((e) => ({ ok: false, map: new Map(), meta: { ok: false, error: String((e && e.message) || e) } }));
 
   /* ---------------- 💰 트랙 2: 수급주도주 ---------------- */
@@ -7012,13 +7113,15 @@ async function buildClosingPicks(ctx) {
 
   /* 🔗 수급 연속성(5일) + 오늘 단기과열 — 네이버 일별 확정 수급/종가 병렬 조회.
    *  바로 아래 침착해 계산과 겹쳐 기다린다(응답 시간 거의 그대로). 실패하면 필드만 빠진다.
-   *  · 카드 수급이 확정치(장전·휴장·마감후)면 그 기준일을 '오늘 칸'으로 넘겨 5일 띠를 카드와 맞춘다. */
+   *  · 카드 수급이 확정치(장전·휴장·마감후)면 그 기준일을 '오늘 칸'으로 넘겨 5일 띠를 카드와 맞춘다.
+   *  🔋 2026-12-07 — 침착해 프로그램 조회(KIS)에 쓸 예산(10+2)을 먼저 떼어 두고 남은 만큼만 조회한다. */
   const supBasisIso = (() => {
     const bd = String(sup.basisDate || '').replace(/[^0-9]/g, '');
     return bd.length === 8 ? bd.slice(0, 4) + '-' + bd.slice(4, 6) + '-' + bd.slice(6, 8) : null;
   })();
+  const contBudget = Math.max(0, budgetLeft(12));
   const continuityPromise = supplyContinuity
-    .enrichSupplyTrack(out.supplyTrack, { confirmed: Boolean(sup.confirmed), basisIso: supBasisIso })
+    .enrichSupplyTrack(out.supplyTrack, { confirmed: Boolean(sup.confirmed), basisIso: supBasisIso, maxCodes: contBudget })
     .catch((e) => ({ ok: false, map: new Map(), meta: { ok: false, error: String((e && e.message) || e) } }));
 
   /* ---------------- 📘 침착해 종가베팅 (프로그램 수급·오후장 방어) — 3번째 탭 ---------------- */
@@ -7088,6 +7191,34 @@ async function buildClosingPicks(ctx) {
   }
   out.elapsedMs = Date.now() - started;
   return out;
+}
+
+/* ============================================================================
+ * 🔋 subrequest 예산 (2026-12-07)
+ *  Cloudflare Workers 무료 플랜은 **호출 1회당 외부 요청 50개**가 한도다.
+ *  이 한도를 넘기면 그 뒤에 시작한 조회가 전부
+ *  'Too many subrequests by single Worker invocation' 으로 죽는다 — 어느 단계가
+ *  먼저 끝나느냐에 따라 '때때로' 실패하는 이유이기도 하다.
+ *  → 워커가 노출한 카운터(globalThis.__FOX_SUBREQ_TOTAL__)로 지금까지 쓴 수를 읽고,
+ *    무거운 조회(일봉·분봉)는 남은 예산 안에서만 시작한다.
+ *  · Vercel·로컬처럼 카운터가 없으면 null → 제한 없음(예전 동작 그대로).
+ *  · 예산이 없어 건너뛴 종목은 값을 지어내지 않고 '다음 폴링에서' 로 표시한다.
+ * ========================================================================== */
+const SUBREQ_SAFE = 42; // 이 이상은 새 외부 요청을 시작하지 않는다(한도 50 - 여유 8)
+function subreqUsed() {
+  try {
+    const f = globalThis.__FOX_SUBREQ_TOTAL__;
+    if (typeof f === 'function') {
+      const v = f();
+      if (typeof v === 'number' && isFinite(v)) return v;
+    }
+  } catch (e) { /* noop */ }
+  return null;
+}
+function budgetLeft(reserve) {
+  const used = subreqUsed();
+  if (used === null) return Infinity;
+  return Math.max(0, SUBREQ_SAFE - used - Math.max(0, reserve || 0));
 }
 
 /** Vercel CDN 캐시 헤더까지 같이 내려준다.
@@ -7656,6 +7787,50 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 200, body, SUPPLY_CACHE_CONTROL);
   }
 
+  /* ------------------------------------------------------------------
+   * ⚡ ?only=fkZone — F존·K존 경량 경로 (2026-12-07)
+   *   무료 플랜 Worker 는 호출 1회에 외부 요청(subrequest) 50개까지만 보낸다.
+   *   본 호출은 테마맵·목록 4종·뉴스·검색순위·선물·종가베팅·햄버거를 한 번에 돌아
+   *   50개를 넘길 때가 있고, 그때 맨 뒤에 도는 F존 1분봉(최대 14건)이 전 종목
+   *   'Too many subrequests by single Worker invocation' 으로 죽었다.
+   *   이 경로는 F존에 필요한 최소 조회만 한다 — 테마 랭킹 1 + 상위 테마 구성종목 ~10
+   *   + 후보 1분봉 ≤14 = 최대 25건. 한도에 닿지 않는다.
+   *   응답 모양은 본 호출과 같다({ ok, fkZone }) — 화면은 같은 파서를 그대로 쓴다.
+   * ------------------------------------------------------------------ */
+  if (String(q.only || '').toLowerCase() === 'fkzone') {
+    const t0 = Date.now();
+    const pf = kstParts(new Date());
+    let memberRows = null;
+    let memberErr = null;
+    try {
+      memberRows = await fetchClosingThemeMembers();
+    } catch (e) {
+      memberErr = String((e && e.message) || e);
+    }
+    const fkZone = await buildFkZone({ memberRows }).catch((e) => ({
+      ok: false,
+      deferred: false,
+      generatedAtKst: `${pad2(pf.hh)}:${pad2(pf.mi)}`,
+      prev: { label: '전일 강세주', asOf: null, asOfLabel: null, isToday: false, themes: [], count: 0 },
+      today: { label: '오늘 강세주', asOf: null, themes: [], count: 0 },
+      items: [],
+      errors: [String((e && e.message) || e)],
+      note: 'F존 후보를 만들지 못했습니다.',
+    }));
+    if (memberErr && fkZone && Array.isArray(fkZone.errors)) fkZone.errors.push('테마 구성종목: ' + memberErr);
+    const body = {
+      ok: Boolean(fkZone && fkZone.ok),
+      mode: 'fkZone',
+      generatedAt: new Date().toISOString(),
+      generatedAtKst: `${pad2(pf.hh)}:${pad2(pf.mi)}:${pad2(pf.ss)}`,
+      elapsedMs: Date.now() - t0,
+      fkZone,
+    };
+    const policy = q.fresh === '1' ? REFRESH_CACHE_CONTROL : 'public, s-maxage=20, stale-while-revalidate=60';
+    applyCacheHeaders(res, policy);
+    return sendJson(res, 200, body, policy);
+  }
+
   const fresh = q.fresh === '1' || q.fresh === 'true';
   const cacheKey = 'tabs-live';
 
@@ -7674,7 +7849,10 @@ module.exports = async function handler(req, res) {
   const timings = [];
   const mark = (name) => {
     try {
-      timings.push({ stage: name, ms: Date.now() - started });
+      /* 2026-12-07 — 단계별로 '지금까지 보낸 외부 요청 수(subrequest)' 도 같이 남긴다.
+         무료 플랜 한도(호출당 50)에 어느 단계가 얼마나 쓰는지 실측으로 보고 줄이는 근거다. */
+      const sub = typeof globalThis.__FOX_SUBREQ_TOTAL__ === 'function' ? globalThis.__FOX_SUBREQ_TOTAL__() : null;
+      timings.push({ stage: name, ms: Date.now() - started, sub });
     } catch (e) { /* noop */ }
   };
   /* 비동기 작업이 끝난 순간에 그 이름을 남긴다(동시 실행 단계의 실제 종료 시각) */
@@ -7751,7 +7929,7 @@ module.exports = async function handler(req, res) {
     errors: ['KIS 가집계: ' + String((e && e.message) || e)],
   }));
   /* F존·K존 — 테마 풀(cpMembers)만 있으면 테마맵·시세와 무관하게 계산된다 */
-  const fkZonePromise = markWhen(buildFkZone({ memberRows: cpMembersPromise }).catch((e) => ({
+  const fkZonePromise = markWhen(buildFkZone({ memberRows: cpMembersPromise, cacheOnly: true }).catch((e) => ({
     ok: false, items: [], generatedAtKst: `${pad2(p.hh)}:${pad2(p.mi)}`,
     prev: { label: '전일 강세주', themes: [], count: 0 },
     today: { label: '오늘 강세주', themes: [], count: 0 },
@@ -8026,6 +8204,14 @@ module.exports = async function handler(req, res) {
       if (v && v.errors.length) errors.push(...v.errors);
       return v;
     })
+    .then((v) => {
+      /* 🔋 2026-12-07 — 일봉을 미룬 종목이 있으면 사실대로 남긴다(전략 판정 종목 수와 분리). */
+      try {
+        const dc = v && v.universe && v.universe.deferredCandles;
+        if (dc) errors.push('전략: 일봉 조회 예산 초과 ' + dc + '종목 — 다음 폴링에서 이어서 판정합니다(값을 지어내지 않습니다)');
+      } catch (e) { /* noop */ }
+      return v;
+    })
     .catch((e) => {
       sources.push({ name: 'strategy-live', ok: false, error: String((e && e.message) || e) });
       errors.push('strategy-live: ' + String((e && e.message) || e));
@@ -8114,6 +8300,17 @@ module.exports = async function handler(req, res) {
   };
 
   const notes = [];
+  /* 🔋 2026-12-07 — subrequest 예산 실측을 응답에 남긴다(무료 플랜 한도 50/호출).
+     예산을 넘어 미룬 조회(전략 일봉·F존 1분봉)가 있으면 사유를 화면에도 보인다. */
+  const subUsed = subreqUsed();
+  const subLeft = subUsed === null ? null : Math.max(0, SUBREQ_SAFE - subUsed);
+  const stratUni = (strategyLive && strategyLive.universe) || {};
+  const deferredBits = [];
+  if (stratUni.deferredCandles) deferredBits.push('전략 일봉 ' + stratUni.deferredCandles + '종목');
+  if (fkZone && fkZone.deferred) deferredBits.push('F존 1분봉(경량 경로 조회)');
+  if (deferredBits.length) {
+    notes.push('이번 호출의 외부 요청 예산(' + (subUsed === null ? '—' : subUsed) + '/50)을 지켜 ' + deferredBits.join('·') + '을 다음 폴링에서 이어서 조회합니다 — 값을 지어내지 않습니다.');
+  }
   if (session.phase === '주말휴장') {
     notes.push('주말·휴장일에는 국내 시세가 직전 거래일(금요일) 확정 종가 기준입니다(네이버 금융).');
   }
@@ -8272,6 +8469,10 @@ module.exports = async function handler(req, res) {
     sources,
     errors,
     timings,
+    /* 🔋 2026-12-07 — 이번 호출이 실제로 쓴 외부 요청(subrequest) 수·남은 예산.
+       워커 카운터가 없는 환경(Vercel·로컬)에서는 null. */
+    subrequests: subUsed,
+    subrequestsLeft: subLeft,
     partial: errors.length > 0,
     elapsedMs: Date.now() - started,
     cacheControl: fresh ? REFRESH_CACHE_CONTROL : CACHE_CONTROL,

@@ -1943,6 +1943,19 @@ def main():
             fk_on = hb_on = False
             report["skipped"].append(f"market_{tabs.get('marketStatus') or 'unknown'}")
         if fk_on or args.force:
+            # 2026-12-07 — F존은 경량 경로(?only=fkZone)에서 따로 받는다.
+            #  본 호출은 Cloudflare Worker subrequest 한도(호출당 50)에 걸릴 때가 있고,
+            #  그러면 뒤에 도는 F존 1분봉이 전 종목 'Too many subrequests' 로 비어
+            #  알림이 조용히 죽었다. 경량 경로는 테마 랭킹·구성종목·1분봉 ≤25건만 조회한다.
+            try:
+                fkj = fetch_json(TABS_URL + "?only=fkZone", timeout=30)
+                if isinstance(fkj, dict):
+                    tabs["fkZone"] = fkj.get("fkZone")
+                else:
+                    tabs["fkZone"] = None
+            except Exception as e:
+                tabs["fkZone"] = None
+                src["fk_zone"] = f"경량 경로 실패({type(e).__name__}: {e})"[:160]
             fk = tabs.get("fkZone")
             if not isinstance(fk, dict):
                 src["fk_zone"] = "fkZone 블록 없음"

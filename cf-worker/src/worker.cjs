@@ -207,17 +207,28 @@ class Res {
    · 15분에 한 번, 인스턴스 단위. 실패하면 기존 스냅샷을 그대로 쓴다. */
 const DATA_RAW = 'https://raw.githubusercontent.com/hwen21c-tech/stock-dashboard-live/main/public/data/';
 const DATA_TTL_MS = 15 * 60 * 1000;
+/* 🛡️ 2026-12-07 — 한 번에 12개 JSON 을 다 받으면 그 호출의 subrequest 예산(무료 50)을 12개나 먹는다.
+   그 호출이 tabs-live 처럼 무거운 경로면 뒤쪽 조회가 'Too many subrequests' 로 죽는다.
+   → 한 호출당 최대 2개만, 순번을 돌려 가며 갱신한다(12개면 6회 호출에 한 바퀴). */
+const REFRESH_PER_RUN = 2;
 let dataRefreshedAt = 0;
+let dataRefreshCursor = 0;
 
 function refreshDataSnapshots(ctx) {
   const reg = globalThis.__FOX_DATA__;
   if (!reg || !Array.isArray(reg.list) || !reg.list.length) return;
   const now = Date.now();
-  if (now - dataRefreshedAt < DATA_TTL_MS) return;
+  if (now - dataRefreshedAt < DATA_TTL_MS / 6) return;
   dataRefreshedAt = now;
+  const list = reg.list;
+  const picked = [];
+  for (let i = 0; i < Math.min(REFRESH_PER_RUN, list.length); i += 1) {
+    picked.push(list[dataRefreshCursor % list.length]);
+    dataRefreshCursor += 1;
+  }
   ctx.waitUntil((async () => {
     let updated = 0;
-    await Promise.all(reg.list.map(async (entry) => {
+    await Promise.all(picked.map(async (entry) => {
       try {
         const res = await fetch(DATA_RAW + entry.name + '?v=' + Math.floor(Date.now() / 60000), { cf: { cacheTtl: 60, cacheEverything: true }, headers: { Accept: 'application/json' } });
         if (!res.ok) return;
@@ -230,7 +241,7 @@ function refreshDataSnapshots(ctx) {
         updated += 1;
       } catch (e) { /* 스냅샷 유지 */ }
     }));
-    try { console.log('[fox-data] refreshed ' + updated + '/' + reg.list.length); } catch (e) {}
+    try { console.log('[fox-data] refreshed ' + updated + '/' + picked.length + ' (cursor ' + dataRefreshCursor + '/' + list.length + ')'); } catch (e) {}
   })());
 }
 
@@ -250,20 +261,37 @@ const CACHE_ORIGIN = 'https://fox-api.hwen21c.workers.dev';
    공개 오리진을 fox-live 프록시로 바꿔 내려 준다(프록시가 /api→이 워커, /data→Pages). */
 const DEFAULT_PUBLIC_HOST = 'fox-live.hwen21c.workers.dev';
 
+/* 🛡️ 캐시 키에서 '캐시 무력화용 찜'을 띄다 (2026-12-07)
+   화면은 매번 바뀌는 `?_=<timestamp>` 를 붙여 부른다. 그대로 키에 쓰면 CDN 캐시가
+   영원히 HIT 하지 못해 60초마다 새 Worker 호출이 생기고, 그 호출이 subrequest 50개를
+   다시 쓰다가 뒤쪽 조회가 죽는다. 순수 타임스탬프 파라미터만 지우고,
+   ?fresh=1 은 종전대로 캐시를 건너뛰다. */
+const CACHE_BUSTER_PARAMS = ['_', '_t', '_ts', 'ts', 'cachebust', 'nocache'];
 function cacheKeyFor(url) {
   const u = new URL(url.href);
   u.hash = '';
+  for (const p of CACHE_BUSTER_PARAMS) u.searchParams.delete(p);
   return new Request(CACHE_ORIGIN + u.pathname + u.search, { method: 'GET' });
 }
 
 /* 내부 self-fetch 브리지 — workers.dev 의 다른 워커는 공개 fetch 로 부를 수 없다(1042).
    원본 코드의 fetch('https://<공개호스트>/...') 를 서비스 바인딩으로 돌려준다. */
+/* 🛡️ subrequest 계량 (2026-12-07) — 무료 플랜은 Worker 호출 1회당 외부 요청 50개가 한도다.
+   넘으면 뒤쪽 조회가 'Too many subrequests by single Worker invocation' 으로 통째로 죽는다.
+   호출마다 쓴 개수를 응답 헤더 X-Fox-Subreq 로 남겨, 한도에 가까워지는 순간을 실측으로 잡는다. */
+let SUBREQ_TOTAL = 0;
+/* 핸들러(진단 응답 timings)가 지금까지 쓴 subrequest 수를 읽을 수 있게 노출한다. */
+function exposeSubreqCounter() {
+  globalThis.__FOX_SUBREQ_TOTAL__ = () => SUBREQ_TOTAL;
+}
 function installFetchBridge(env) {
+  exposeSubreqCounter();
   if (globalThis.__FOX_BRIDGE__ || !env || !env.FOX_PUBLIC) return;
   const host = env.FOX_PUBLIC_HOST || DEFAULT_PUBLIC_HOST;
   const orig = globalThis.fetch;
   globalThis.__FOX_BRIDGE__ = true;
   globalThis.fetch = function (input, init) {
+    SUBREQ_TOTAL += 1;
     try {
       const u = typeof input === 'string' ? input : (input && input.url) || '';
       if (u.indexOf('https://' + host + '/') === 0) {
@@ -275,6 +303,7 @@ function installFetchBridge(env) {
 }
 
 async function handle(request, env, ctx) {
+  const subreqStart = SUBREQ_TOTAL;
   installFetchBridge(env);
   refreshDataSnapshots(ctx);
   const url = new URL(request.url);
@@ -388,9 +417,11 @@ async function handle(request, env, ctx) {
     if (hit) {
       const h = applyCors(new Headers(hit.headers), cors);
       h.set('X-Fox-Cache', 'hit');
+      h.set('X-Fox-Subreq', '0');
       return new Response(hit.body, { status: hit.status, headers: h });
     }
   }
+  const subreqUsed = () => Math.max(0, SUBREQ_TOTAL - subreqStart);
 
   let body = null;
   const method = request.method;
@@ -442,6 +473,7 @@ async function handle(request, env, ctx) {
   }
   const outHeaders = applyCors(new Headers(response.headers), cors);
   outHeaders.set('X-Fox-Cache', cacheable ? 'miss' : 'skip');
+  outHeaders.set('X-Fox-Subreq', String(subreqUsed()));
   return new Response(response.body, { status: response.status, headers: outHeaders });
 }
 
