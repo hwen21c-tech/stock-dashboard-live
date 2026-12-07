@@ -4,12 +4,12 @@
  "label": "2026-12-07(월)",
  "kind": "auto",
  "badge": "🤖 자정 자동저장",
- "savedAt": "2026-12-07T21:17:58+09:00",
+ "savedAt": "2026-12-07T23:59:59+09:00",
  "generatedBy": "scripts/archive_daily_snapshot.py",
  "title": "12/07 아카이브 — 직전 정규장(미확인) 종가 코스피 5,223.94 (-0.34%) / 코스닥 707.27 (-0.58%)",
  "closeDate": null,
  "closeMatchesDate": false,
- "summaryLine": "코스피 5,223.94 (-0.34%) · 코스닥 707.27 (-0.58%) · 야간선물 806.05 (-0.09%) · 주도테마 핀테크(FinTech), 인터넷은행, 스테이블코인 · 만쥬 테마 1위 한국전자인증 · 테마 2위 한국정보인증 · 테마 3위 이글루",
+ "summaryLine": "코스피 5,223.94 (-0.34%) · 코스닥 707.27 (-0.58%) · 야간선물 792.30 (-1.80%) · 주도테마 핀테크(FinTech), 인터넷은행, 스테이블코인 · 만쥬 테마 1위 한국전자인증 · 테마 2위 한국정보인증 · 테마 3위 이글루",
  "indices": {
   "kospi": {
    "name": "코스피",
@@ -36,10 +36,10 @@
   "source": "fox-api /api/stock-live"
  },
  "nightFutures": {
-  "value": "806.05",
-  "pct": "-0.09%",
-  "raw": 806.05,
-  "pctRaw": -0.09,
+  "value": "792.30",
+  "pct": "-1.80%",
+  "raw": 792.3,
+  "pctRaw": -1.8,
   "label": "KIS 야간선물",
   "source": "fox-api"
  },
@@ -144,19 +144,13 @@
    "file": "sd_live/public/data/content_auto_latest.json"
   },
   {
-   "time": "12:21",
-   "slot": "lunch",
-   "title": "점심 쇼츠 — Gemini 자동 생성 6컷 + 인포그래픽 모델(1:1). 검증기(validate_shorts_bundle) 통과.",
-   "file": "sd_live/public/data/content_auto_latest.json"
-  },
-  {
-   "time": "16:05",
-   "slot": "close",
-   "title": "정규장 마감 쇼츠 — Gemini 자동 생성 6컷 + 인포그래픽 모델(1:1). 검증기(validate_shorts_bundle) 통과.",
+   "time": "20:28",
+   "slot": "after",
+   "title": "[폭스기자] 코스피 -0.34%인데 상한가 7종목? 12/7 돈이 쏠린 진짜 이유",
    "file": "sd_live/public/data/content_auto_latest.json"
   }
  ],
- "briefingCount": 3,
+ "briefingCount": 2,
  "missing": [
   "수급 기준일 불일치( mood 20261202 ≠ 20261207 ) — 확정치로 쓰지 않음",
   "종목별 수급 스캔 기준일(20261204)이 아카이브 날짜(20261207)와 다름"
