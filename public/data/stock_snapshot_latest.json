@@ -1,127 +1,72 @@
 {
  "schema": "fox-stock-snapshot/v1",
- "updatedAt": "2026-12-07T07:14:44+09:00",
+ "updatedAt": "2026-12-08T07:11:34+09:00",
  "basis": "네이버 일봉 마지막 거래일 종가(장 마감 후 스냅샷) · 실시간은 /api/stock-live",
- "tradeDate": "2026-12-04",
+ "tradeDate": "2026-12-07",
  "indices": [
   {
    "key": "KOSPI",
    "name": "코스피",
-   "price": 5241.55,
-   "open": 5619.51,
-   "high": 5682.55,
-   "low": 5226.87,
-   "changePct": -5.01
+   "price": 5223.94,
+   "open": 5341.38,
+   "high": 5341.44,
+   "low": 5128.12,
+   "changePct": -0.34
   },
   {
    "key": "KOSDAQ",
    "name": "코스닥",
-   "price": 711.39,
-   "open": 758.77,
-   "high": 759.68,
-   "low": 708.47,
-   "changePct": -5.92
+   "price": 707.27,
+   "open": 723.38,
+   "high": 728.71,
+   "low": 699.57,
+   "changePct": -0.58
   }
  ],
  "stocks": [
   {
-   "code": "053300",
-   "name": "한국정보인증",
-   "tradeDate": "2026-12-04",
-   "open": 6790.0,
-   "high": 8420.0,
-   "low": 6530.0,
-   "close": 8420.0,
-   "changePct": 29.94,
-   "valueEok": 923.0
-  },
-  {
-   "code": "054920",
-   "name": "한컴위드",
-   "tradeDate": "2026-12-04",
-   "open": 5510.0,
-   "high": 6150.0,
-   "low": 5030.0,
-   "close": 5670.0,
-   "changePct": 17.27,
-   "valueEok": 1269.4
-  },
-  {
-   "code": "232830",
-   "name": "아이티센피엔에스",
-   "tradeDate": "2026-12-04",
-   "open": 3460.0,
-   "high": 3990.0,
-   "low": 3250.0,
-   "close": 3460.0,
-   "changePct": 12.7,
-   "valueEok": 153.4
-  },
-  {
-   "code": "053350",
-   "name": "이니텍",
-   "tradeDate": "2026-12-04",
-   "open": 4085.0,
-   "high": 4490.0,
-   "low": 4025.0,
-   "close": 4295.0,
-   "changePct": 8.87,
-   "valueEok": 18.1
-  },
-  {
-   "code": "150900",
-   "name": "파수AI",
-   "tradeDate": "2026-12-04",
-   "open": 9030.0,
-   "high": 10920.0,
-   "low": 8910.0,
-   "close": 10250.0,
-   "changePct": 20.31,
-   "valueEok": 630.6
+   "code": "356680",
+   "name": "엑스게이트",
+   "tradeDate": "2026-12-07",
+   "open": 31900.0,
+   "high": 35550.0,
+   "low": 30500.0,
+   "close": 34000.0,
+   "changePct": 7.26,
+   "valueEok": 5934.0
   },
   {
    "code": "263860",
    "name": "지니언스",
-   "tradeDate": "2026-12-04",
-   "open": 53900.0,
-   "high": 62400.0,
-   "low": 51300.0,
-   "close": 54800.0,
-   "changePct": 10.6,
+   "tradeDate": "2026-12-07",
+   "open": 57000.0,
+   "high": 70700.0,
+   "low": 56100.0,
+   "close": 70700.0,
+   "changePct": 29.96,
    "valueEok": 3581.0
   },
   {
-   "code": "356680",
-   "name": "엑스게이트",
-   "tradeDate": "2026-12-04",
-   "open": 31200.0,
-   "high": 33600.0,
-   "low": 30150.0,
-   "close": 31650.0,
-   "changePct": 22.44,
-   "valueEok": 5934.0
+   "code": "054920",
+   "name": "한컴위드",
+   "tradeDate": "2026-12-07",
+   "open": 5840.0,
+   "high": 7660.0,
+   "low": 5760.0,
+   "close": 7630.0,
+   "changePct": 29.32,
+   "valueEok": 1269.0
   },
   {
-   "code": "456010",
-   "name": "아이씨티케이",
-   "tradeDate": "2026-12-04",
-   "open": 38000.0,
-   "high": 44650.0,
-   "low": 32500.0,
-   "close": 33700.0,
-   "changePct": -6.39,
-   "valueEok": 2964.0
-  },
-  {
-   "code": "277810",
-   "name": "레인보우로보틱스",
-   "tradeDate": "2026-12-04",
-   "open": 591000.0,
-   "high": 591000.0,
-   "low": 505000.0,
-   "close": 513000.0,
-   "changePct": -13.93,
-   "valueEok": 2495.0
+   "code": "053300",
+   "name": "한국정보인증",
+   "tradeDate": "2026-12-07",
+   "open": 8860.0,
+   "high": 10940.0,
+   "low": 8820.0,
+   "close": 10940.0,
+   "changePct": 29.93,
+   "valueEok": 923.0
   }
  ]
 }
