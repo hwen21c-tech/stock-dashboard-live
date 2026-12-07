@@ -1,0 +1,38 @@
+{
+ "schema": 1,
+ "date": "2026-12-07",
+ "label": "2026-12-07(월)",
+ "kind": "auto",
+ "badge": "🤖 자정 자동저장",
+ "savedAt": "2026-12-07T20:32:20+09:00",
+ "generatedBy": "scripts/archive_daily_snapshot.py",
+ "title": "12/07 아카이브 — 직전 정규장(미확인) 종가 코스피 — (—) / 코스닥 — (—)",
+ "closeDate": null,
+ "closeMatchesDate": false,
+ "summaryLine": "",
+ "indices": {
+  "kospi": null,
+  "kosdaq": null,
+  "source": " · indices(폴백)"
+ },
+ "nightFutures": null,
+ "nightFuturesNote": "생성 시점에 관제탑이 표기한 야간선물 값입니다. 세션 진행 중이면 진행 값, 마감 뒤면 마감 확정값입니다.",
+ "nasdaqFutures": null,
+ "fx": null,
+ "supply": {},
+ "themes": [],
+ "themeBasis": null,
+ "themeSource": null,
+ "manjuPicks": [],
+ "manjuNote": null,
+ "briefings": [],
+ "briefingCount": 0,
+ "missing": [
+  "야간선물: MANJU_DATA 를 읽지 못함",
+  "수급 값 없음(MANJU_DATA.mood.supply)",
+  "주도 테마 데이터 없음",
+  "만쥬 픽 카드(data-manju-code)를 찾지 못함",
+  "briefings 디렉터리 없음"
+ ],
+ "note": "자정 23:59 브리핑 종료 후 관제탑 값 그대로 남긴 자동 아카이브입니다. 값이 없으면 null/— 이며 추정치를 넣지 않습니다."
+}
