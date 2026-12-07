@@ -21,6 +21,8 @@ const liveBriefing = require('../../api/live-briefing.js');
 const contentAi = require('../../api/content-ai.js');
 const ttsApi = require('../../api/tts.js');
 const picksSearch = require('../../api/picks-search.js');
+/* 🔋 호출 1회 단위 subrequest 계량(AsyncLocalStorage) — 2026-12-07 */
+const subreq = require('./subreq.mjs');
 
 const pick = (m) => (m && typeof m === 'object' && typeof m.default === 'function' ? m.default : m);
 
@@ -279,10 +281,13 @@ function cacheKeyFor(url) {
 /* 🛡️ subrequest 계량 (2026-12-07) — 무료 플랜은 Worker 호출 1회당 외부 요청 50개가 한도다.
    넘으면 뒤쪽 조회가 'Too many subrequests by single Worker invocation' 으로 통째로 죽는다.
    호출마다 쓴 개수를 응답 헤더 X-Fox-Subreq 로 남겨, 한도에 가까워지는 순간을 실측으로 잡는다. */
-let SUBREQ_TOTAL = 0;
-/* 핸들러(진단 응답 timings)가 지금까지 쓴 subrequest 수를 읽을 수 있게 노출한다. */
+let SUBREQ_TOTAL = 0; // 인스턴스 누적(참고용·로그용)
+/* 핸들러(진단 응답 timings)가 '이번 호출'에서 쓴 subrequest 수를 읽을 수 있게 노출한다.
+   ⚠️ 2026-12-07 수리: 예전에는 인스턴스 누적값을 그대로 내줘서, 요청이 겹치면 그 값이
+   계속 커져 예산 게이트가 영구히 0 이 됐다(침착해 0465·전략 일봉 미수신의 실제 원인).
+   지금은 AsyncLocalStorage 로 호출마다 따로 센다. */
 function exposeSubreqCounter() {
-  globalThis.__FOX_SUBREQ_TOTAL__ = () => SUBREQ_TOTAL;
+  globalThis.__FOX_SUBREQ_TOTAL__ = () => subreq.used();
 }
 function installFetchBridge(env) {
   exposeSubreqCounter();
@@ -292,6 +297,7 @@ function installFetchBridge(env) {
   globalThis.__FOX_BRIDGE__ = true;
   globalThis.fetch = function (input, init) {
     SUBREQ_TOTAL += 1;
+    subreq.count();
     try {
       const u = typeof input === 'string' ? input : (input && input.url) || '';
       if (u.indexOf('https://' + host + '/') === 0) {
@@ -303,8 +309,13 @@ function installFetchBridge(env) {
 }
 
 async function handle(request, env, ctx) {
-  const subreqStart = SUBREQ_TOTAL;
   installFetchBridge(env);
+  /* 이 호출의 subrequest 카운터를 따로 연다 — 처리 전체가 이 범위 안에서 돈다. */
+  return subreq.runWithCounter(() => handleInner(request, env, ctx));
+}
+
+async function handleInner(request, env, ctx) {
+  const subreqStart = SUBREQ_TOTAL;
   refreshDataSnapshots(ctx);
   const url = new URL(request.url);
 
@@ -421,7 +432,7 @@ async function handle(request, env, ctx) {
       return new Response(hit.body, { status: hit.status, headers: h });
     }
   }
-  const subreqUsed = () => Math.max(0, SUBREQ_TOTAL - subreqStart);
+  const subreqUsed = () => { const u = subreq.used(); return u === null ? Math.max(0, SUBREQ_TOTAL - subreqStart) : u; };
 
   let body = null;
   const method = request.method;

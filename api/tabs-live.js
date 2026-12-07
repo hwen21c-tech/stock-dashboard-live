@@ -4622,7 +4622,7 @@ async function buildStrategyUniverse(ctx) {
   /* 🔋 2026-12-07 — 이 함수가 호출되는 '지금'의 남은 subrequest 예산.
      유니버스 계산(KRX 랭킹·테마 구성종목·polling)이 끝난 뒤에는 예산이 이미 얇아
      여기서 재계산하면 일봉을 전부 미루게 된다 — 직전 값을 쓴다. */
-  const barBudgetAtStart = budgetLeft(14);
+  const barBudgetAtStart = Math.min(SHARE.strategyBars, budgetLeft(14));
   const errors = [];
   /* ⚡ KRX 등락률·거래대금 상위는 핸들러가 미리 띄워 둔 Promise 로 받는다(없으면 여기서 조회) */
   const [upR, valR] = ctx && ctx.krxRank
@@ -4830,7 +4830,7 @@ async function buildStrategyLive(map, phase, ctx) {
   const tStrat = Date.now();
   /* 🔋 2026-12-07 — 유니버스 Promise 를 기다리는 '지금'이 조회 개시 시점이다.
      (아래 await 로는 유니버스가 다 끝난 뒤 예산을 재계산하게 된다) */
-  const barBudgetAtStart = budgetLeft(14);
+  const barBudgetAtStart = Math.min(SHARE.strategyBars, budgetLeft(14));
   const U = ctx && ctx.universePromise ? await ctx.universePromise : await buildStrategyUniverse(ctx || {});
   const errors = U.errors;
   const { byPct, byVal, valueRank, bijFresh, bijNear, hongFresh, hongNear, d0Pool, scanned, need, pool, deferredCandles } = U;
@@ -6431,7 +6431,7 @@ async function buildChimchakhae(ctx) {
      🔋 2026-12-07 — 무료 Worker 는 호출당 외부 요청 50개가 한도다. KIS 프로그램 조회는
      종목마다 1회씩이므로, 남은 예산에서 이 조회에 쓸 만큼(8+2)을 미리 떼어 놓고
      그 안에서만 대상을 뽑는다. 예산이 모자라면 후보를 줄인다(값을 지어내지 않는다). */
-  const chimBudget = Math.max(0, Math.min(CP_CHIM_POOL_MAX, budgetLeft(10)));
+  const chimBudget = Math.max(0, Math.min(SHARE.chimProgram, CP_CHIM_POOL_MAX, budgetLeft(10)));
   const targets = materialPool.slice(0, chimBudget);
   /* ③ 프로그램 수급 조회 — DART는 풀 전체 코드로 이미 띄워 두었다(동시에 기다린다) */
   const progMap = await fetchProgramBatch(
@@ -6705,7 +6705,7 @@ async function buildChimchakhae(ctx) {
    *  후보를 8개까지 넓게 잡은 뒤 경보로 후순위를 만들고 최종 6개를 고른다.
    *  🔋 2026-12-07 — subrequest 예산이 남을 때만 조회한다(0이면 이 배지는 이번 폴링에 생략). */
   const top = prelim.slice(0, Math.max(CP_CHIM_MAX_ROWS, CP_CHIM_WARN_MAX) + 2);
-  const warnBudget = Math.max(0, Math.min(CP_CHIM_WARN_MAX, budgetLeft(4)));
+  const warnBudget = Math.max(0, Math.min(SHARE.chimWarn, CP_CHIM_WARN_MAX, budgetLeft(4)));
   const warnTargets = top.slice(0, warnBudget);
   try {
     const settled = await Promise.allSettled(warnTargets.map((r) => kisLib.fetchKisQuote(r.code)));
@@ -7024,7 +7024,7 @@ async function buildClosingPicks(ctx) {
   /* ⚠️ 단기과열 — 테마 카드도 최근 3~5거래일 누적 상승률을 같이 본다(사용자 지시 2026-11-30).
    *  수급 트랙의 네이버 조회와 캐시를 공유하므로 요청이 겹쳐도 실제 호출은 종목당 1회다.
    *  🔋 2026-12-07 — 호출당 subrequest 한도(50)에 맞춰 이 트랙에 쓸 예산을 먼저 떼어 둔다. */
-  const ohBudget = Math.max(0, budgetLeft(16));
+  const ohBudget = Math.max(0, Math.min(SHARE.overheat, budgetLeft(16)));
   const overheatThemePromise = supplyContinuity
     .enrichThemeOverheat(out.themeTrack, { maxCodes: ohBudget })
     .catch((e) => ({ ok: false, map: new Map(), meta: { ok: false, error: String((e && e.message) || e) } }));
@@ -7119,7 +7119,7 @@ async function buildClosingPicks(ctx) {
     const bd = String(sup.basisDate || '').replace(/[^0-9]/g, '');
     return bd.length === 8 ? bd.slice(0, 4) + '-' + bd.slice(4, 6) + '-' + bd.slice(6, 8) : null;
   })();
-  const contBudget = Math.max(0, budgetLeft(12));
+  const contBudget = Math.max(0, Math.min(SHARE.continuity, budgetLeft(12)));
   const continuityPromise = supplyContinuity
     .enrichSupplyTrack(out.supplyTrack, { confirmed: Boolean(sup.confirmed), basisIso: supBasisIso, maxCodes: contBudget })
     .catch((e) => ({ ok: false, map: new Map(), meta: { ok: false, error: String((e && e.message) || e) } }));
@@ -7205,6 +7205,20 @@ async function buildClosingPicks(ctx) {
  *  · 예산이 없어 건너뛴 종목은 값을 지어내지 않고 '다음 폴링에서' 로 표시한다.
  * ========================================================================== */
 const SUBREQ_SAFE = 42; // 이 이상은 새 외부 요청을 시작하지 않는다(한도 50 - 여유 8)
+/* 🔋 블록별 몫 (2026-12-07)
+ *  한 호출에서 여러 블록(전략 일봉·침착해 0465·과열·연속성·경고)이 **동시에** 출발한다.
+ *  모두가 같은 순간에 budgetLeft() 를 읽으면 각자 20~40을 잡아 합계가 50을 넘고,
+ *  그 뒤에 도는 테마 랭킹·수급 가집계가 'Too many subrequests' 로 죽는다
+ *  (2026-12-07 19:27 콜드 호출 실측: 79건 시도 → 테마맵 '집계 중'·0465 미수신).
+ *  → 미리 몫을 나눠 두어, 한 블록이 다른 블록의 몫을 먹지 않게 한다.
+ *    몫이 줄면 그 블록만 '다음 폴링'으로 미루고 값을 지어내지는 않는다. */
+const SHARE = {
+  strategyBars: 6,   // 전략 탭 일봉(그날 판정) — 한 물결
+  chimProgram: 6,    // 침착해 0465 프로그램 추이(종목당 1건)
+  chimWarn: 2,       // 침착해 단기과열 날짜 판정
+  overheat: 4,       // 종가베팅 과열
+  continuity: 3,     // 수급 연속성
+};
 function subreqUsed() {
   try {
     const f = globalThis.__FOX_SUBREQ_TOTAL__;
@@ -7532,6 +7546,271 @@ module.exports = async function handler(req, res) {
         head.futuresError = String((e && e.message) || e);
       }
     }
+    return sendJson(res, 200, head, 'no-store');
+  }
+
+  /* ------------------------------------------------------------------
+   * ?mode=subreqtest — 호출 1회당 subrequest 한도 실측 (2026-12-07)
+   * -----------------------------------------------------------------
+   *  · 무료 Worker 의 50개 한도가 실제로 언제 터지는지 **한 호출 안에서** 재어 본다.
+   *  · 이 응답은 그 호출의 진짜 사용량이므로, 실패한 순번 = 그 플랜의 한도다(추정 금지).
+   */
+  if (q.mode === 'subreqtest') {
+    const n = Math.max(1, Math.min(300, Number(q.n) || 60));
+    const out = { mode: 'subreqtest', at: new Date().toISOString(), target: n, ok: 0, firstFail: null, elapsedMs: 0 };
+    const started = Date.now();
+    for (let i = 1; i <= n; i += 1) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        const r = await fetch('https://hiruybkapzuhjrzjoyik.supabase.co/rest/v1/family_sync?select=code&limit=1', {
+          headers: { apikey: 'sb_publishable_e5JJbvCPDhY91uXaUEVNVA_8Byv_gI8', Accept: 'application/json' },
+        });
+        // eslint-disable-next-line no-await-in-loop
+        await r.text();
+        out.ok += 1;
+      } catch (e) {
+        out.firstFail = { at: i, errName: (e && e.name) || null, errMsg: String((e && e.message) || e).slice(0, 160) };
+        break;
+      }
+    }
+    out.elapsedMs = Date.now() - started;
+    out.counter = subreqUsed();
+    return sendJson(res, 200, out, 'no-store');
+  }
+
+  /* ------------------------------------------------------------------
+   * ?mode=tokdiag — KIS 공용 토큰 캐시의 암호화 왕복 실측 (2026-12-07)
+   * -----------------------------------------------------------------
+   *  · Supabase family_sync[kis_token_cache_v1] 문서를 읽어, 워커의 crypto shim 과
+   *    실제 node:crypto(AES-256-GCM) 로 각각 복호해 보고 결과를 비교한다.
+   *  · 값은 절대 싣지 않는다 — 길이·ASCII 여부·제어문자 수·해시 앞자리만.
+   */
+  if (q.mode === 'tokdiag') {
+    const cryptoShim = require('crypto');
+    const webc = globalThis.crypto;
+    const SB_URL = (process.env.SUPABASE_URL || 'https://hiruybkapzuhjrzjoyik.supabase.co').replace(/\/+$/, '');
+    const SB_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_e5JJbvCPDhY91uXaUEVNVA_8Byv_gI8';
+    const CODE = process.env.KIS_CACHE_CODE || 'kis_token_cache_v1';
+    const SECRET = (process.env.KIS_APP_SECRET || '').trim();
+    const out = { mode: 'tokdiag', at: new Date().toISOString(), libVersion: kisLib.LIB_VERSION };
+    const stats = (s) => {
+      let ctl = 0;
+      let nonAscii = 0;
+      for (let i = 0; i < s.length; i += 1) {
+        const c = s.charCodeAt(i);
+        if (c === 13 || c === 10 || c === 0 || c < 32) ctl += 1;
+        else if (c > 126) nonAscii += 1;
+      }
+      return {
+        len: s.length,
+        ctl,
+        nonAscii,
+        hash12: cryptoShim.createHash('sha256').update(s).digest('hex').slice(0, 12),
+        dots: (s.match(/\./g) || []).length,
+      };
+    };
+    const hkdfKey = () => Buffer.from(cryptoShim.hkdfSync('sha256', Buffer.from(SECRET, 'utf8'), Buffer.from('kis-token-cache-v1'), Buffer.from('aes-256-gcm'), 32));
+    out.keyLen = hkdfKey().length;
+    out.webcrypto = Boolean(webc && webc.subtle);
+    let subtleKey = null;
+    if (out.webcrypto) {
+      subtleKey = await webc.subtle.importKey('raw', hkdfKey(), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+    }
+    try {
+      const r = await fetch(`${SB_URL}/rest/v1/family_sync?code=eq.${encodeURIComponent(CODE)}&select=data,updated_at`, {
+        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, Accept: 'application/json' },
+      });
+      const rows = await r.json();
+      const doc = rows && rows[0] && rows[0].data;
+      out.updatedAt = rows && rows[0] && rows[0].updated_at;
+      if (!doc) {
+        out.docOk = false;
+      } else {
+        out.docOk = true;
+        out.docKeys = Object.keys(doc);
+        out.doc = {
+          kid: doc.kid, encB64: String(doc.enc || '').length, ivB64: String(doc.iv || '').length, tagB64: String(doc.tag || '').length,
+          encBytes: Buffer.from(String(doc.enc || ''), 'base64').length,
+          issuedAt: doc.issuedAt, expiresAt: doc.expiresAt, lastIssueReason: doc.lastIssueReason, lastIssueElapsedMs: doc.lastIssueElapsedMs,
+        };
+        const aad = Buffer.from(String(doc.kid || '') + '|1', 'utf8');
+        /* ① shim 복호 */
+        try {
+          const dec = cryptoShim.createDecipheriv('aes-256-gcm', hkdfKey(), Buffer.from(String(doc.iv), 'base64'));
+          dec.setAAD(aad);
+          dec.setAuthTag(Buffer.from(String(doc.tag), 'base64'));
+          const pt = Buffer.concat([dec.update(Buffer.from(String(doc.enc), 'base64')), dec.final()]);
+          out.shimDecrypt = { ok: true, bytes: pt.length, ...stats(pt.toString('utf8')) };
+        } catch (e) {
+          out.shimDecrypt = { ok: false, err: String((e && e.message) || e).slice(0, 80) };
+        }
+        /* ② WebCrypto(실제 AES-256-GCM) 복호 */
+        if (subtleKey) {
+          try {
+            const ct = Buffer.concat([Buffer.from(String(doc.enc), 'base64'), Buffer.from(String(doc.tag), 'base64')]);
+            const pt = Buffer.from(await webc.subtle.decrypt({ name: 'AES-GCM', iv: Buffer.from(String(doc.iv), 'base64'), additionalData: aad, tagLength: 128 }, subtleKey, ct));
+            out.realDecrypt = { ok: true, bytes: pt.length, ...stats(pt.toString('utf8')) };
+          } catch (e) {
+            out.realDecrypt = { ok: false, err: String((e && e.message) || e).slice(0, 80) };
+          }
+        }
+      }
+    } catch (e) {
+      out.readError = String((e && e.message) || e).slice(0, 120);
+    }
+    /* ③ 왕복 시험 — shim 암호화 ↔ WebCrypto 복호, WebCrypto 암호화 ↔ shim 복호 */
+    const plain = 'ABCDEFGHIJ0123456789abcdefghij-_.~XYZ';
+    const rt = {};
+    const iv = Buffer.alloc(12, 7);
+    const aad2 = Buffer.from('k1|1', 'utf8');
+    try {
+      const c = cryptoShim.createCipheriv('aes-256-gcm', hkdfKey(), iv);
+      c.setAAD(aad2);
+      const ct = Buffer.concat([c.update(Buffer.from(plain, 'utf8')), c.final()]);
+      const tag = c.getAuthTag();
+      const d = cryptoShim.createDecipheriv('aes-256-gcm', hkdfKey(), iv);
+      d.setAAD(aad2);
+      d.setAuthTag(tag);
+      const pt = Buffer.concat([d.update(ct), d.final()]).toString('utf8');
+      rt.shimRoundTrip = pt === plain ? 'same' : 'DIFF:' + pt.slice(0, 10);
+      if (subtleKey) {
+        try {
+          const p2 = Buffer.from(await webc.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: aad2, tagLength: 128 }, subtleKey, Buffer.concat([ct, tag]))).toString('utf8');
+          rt.webReadsShim = p2 === plain ? 'same' : 'DIFF:' + p2.slice(0, 10);
+        } catch (e) {
+          rt.webReadsShim = 'fail:' + String((e && e.message) || e).slice(0, 40);
+        }
+      }
+    } catch (e) {
+      rt.shimErr = String((e && e.message) || e).slice(0, 80);
+    }
+    if (subtleKey) {
+      try {
+        const enc = Buffer.from(await webc.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad2, tagLength: 128 }, subtleKey, Buffer.from(plain, 'utf8')));
+        const ct2 = enc.slice(0, enc.length - 16);
+        const tag2 = enc.slice(enc.length - 16);
+        try {
+          const d2 = cryptoShim.createDecipheriv('aes-256-gcm', hkdfKey(), iv);
+          d2.setAAD(aad2);
+          d2.setAuthTag(tag2);
+          const p3 = Buffer.concat([d2.update(ct2), d2.final()]).toString('utf8');
+          rt.shimReadsWeb = p3 === plain ? 'same' : 'fail(no-throw):' + p3.slice(0, 10);
+        } catch (e) {
+          rt.shimReadsWeb = 'fail:' + String((e && e.message) || e).slice(0, 40);
+        }
+      } catch (e) {
+        rt.webCipherErr = String((e && e.message) || e).slice(0, 80);
+      }
+    }
+    out.roundTrip = rt;
+    out.health = (() => { try { const k = kisLib.kisHealth ? kisLib.kisHealth() : null; return { memTokenMinutesLeft: k && k.memToken ? k.memToken.minutesLeft : null, kid: k && k.appKeyKid, lastTokenError: k && k.lastTokenError }; } catch (e) { return { error: String(e && e.message) }; } })();
+    return sendJson(res, 200, out, 'no-store');
+  }
+
+  /* ------------------------------------------------------------------
+   * ?mode=netprobe — KIS :9443 네트워크 실측 (2026-12-07)
+   * ------------------------------------------------------------------
+   *  · KIS 호출이 간헐적으로 'KIS 서버에 연결하지 못했습니다' 로 죽는 원인을
+   *    '우리가 보내는 헤더' 탓인지 '응답/플랫폼' 탓인지 가르기 위한 진단이다.
+   *  · 같은 URL 을 헤더 조합만 바꿔 여러 번 찌르고, 각 시도의 결과(성공/오류 이름·메시지·소요 ms)를
+   *    그대로 돌려준다. 헤더 **값**은 절대 싣지 않는다(길이·비ASCII/제어문자 개수만).
+   */
+  if (q.mode === 'netprobe') {
+    const url = `${kisLib.BASE_URL}/uapi/domestic-stock/v1/quotations/inquire-price?FID_COND_MRKT_DIV_CODE=J&FID_INPUT_ISCD=005930`;
+    const base = kisLib.BASE_URL;
+    const n = Math.max(1, Math.min(6, Number(q.n) || 2));
+    const head = { mode: 'netprobe', base, at: new Date().toISOString(), libVersion: kisLib.LIB_VERSION, rounds: n };
+    if (!kisLib || !kisLib.isConfigured || !kisLib.isConfigured()) {
+      return sendJson(res, 200, Object.assign(head, { ok: false, error: 'KIS 미설정' }), 'no-store');
+    }
+    const audit = (headers) => {
+      const out = {};
+      Object.keys(headers || {}).forEach((k) => {
+        const s = String(headers[k] == null ? '' : headers[k]);
+        let bad = 0;
+        let nonAscii = 0;
+        for (let i = 0; i < s.length; i += 1) {
+          const c = s.charCodeAt(i);
+          if (c === 13 || c === 10 || c === 0 || c < 32) bad += 1;
+          else if (c > 126) nonAscii += 1;
+        }
+        out[k] = { len: s.length, ctl: bad, nonAscii };
+      });
+      return out;
+    };
+    const tokenRec = await kisLib.getKisToken().catch((e) => ({ error: String((e && e.message) || e) }));
+    const tk = tokenRec && tokenRec.token ? tokenRec.token : '';
+    const appkey = (process.env.KIS_APP_KEY || '').trim();
+    const appsecret = (process.env.KIS_APP_SECRET || '').trim();
+    const variants = [
+      { id: 'bare-noinit', headers: null },
+      { id: 'empty-headers', headers: {} },
+      { id: 'no-store-cache', headers: {}, cache: 'no-store' },
+      { id: 'newline-control', headers: { 'x-probe': 'a\nb' } },
+      { id: 'appkey-only', headers: { appkey, appsecret, tr_id: 'FHKST01010100', custtype: 'P' } },
+      { id: 'token-only', headers: { authorization: 'Bearer ' + tk } },
+      {
+        id: 'full',
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          Accept: 'application/json',
+          authorization: 'Bearer ' + tk,
+          appkey,
+          appsecret,
+          tr_id: 'FHKST01010100',
+          custtype: 'P',
+        },
+      },
+    ];
+    head.token = { via: tokenRec && tokenRec.via ? tokenRec.via : null, len: tk.length, error: tokenRec && tokenRec.error ? tokenRec.error : null };
+    head.headerAudit = {};
+    variants.forEach((v) => { if (v.headers) head.headerAudit[v.id] = audit(v.headers); });
+    head.runs = [];
+    for (let r = 0; r < n; r += 1) {
+      const round = [];
+      /* 루트 도메인(포트만 확인) — 응답 내용과 무관하게 연결되는지만 본다 */
+      for (const v of variants) {
+        const started = Date.now();
+        const row = { id: v.id };
+        try {
+          const init = {};
+          if (v.headers) init.headers = v.headers;
+          if (v.cache) init.cache = v.cache;
+          // eslint-disable-next-line no-await-in-loop
+          const res = await fetch(url, init);
+          const text = await res.text();
+          row.status = res.status;
+          row.ok = res.status > 0;
+          let j = null;
+          try { j = text ? JSON.parse(text) : null; } catch (e) { j = null; }
+          row.msgCd = (j && j.msg_cd) || null;
+          row.rtCd = j && j.rt_cd != null ? String(j.rt_cd) : null;
+          row.bodyLen = text ? text.length : 0;
+        } catch (e) {
+          row.ok = false;
+          row.errName = (e && e.name) || null;
+          row.errMsg = String((e && e.message) || e).slice(0, 120);
+        }
+        row.ms = Date.now() - started;
+        round.push(row);
+        // eslint-disable-next-line no-await-in-loop
+        await new Promise((resolve) => setTimeout(resolve, 120));
+      }
+      head.runs.push(round);
+    }
+    const tally = {};
+    head.runs.forEach((round) => round.forEach((row) => {
+      const key = row.id;
+      if (!tally[key]) tally[key] = { tried: 0, ok: 0, fail: 0, errs: {} };
+      tally[key].tried += 1;
+      if (row.ok) tally[key].ok += 1;
+      else {
+        tally[key].fail += 1;
+        const em = String(row.errMsg || '').slice(0, 60);
+        tally[key].errs[em] = (tally[key].errs[em] || 0) + 1;
+      }
+    }));
+    head.tally = tally;
     return sendJson(res, 200, head, 'no-store');
   }
 
@@ -8485,6 +8764,14 @@ module.exports = async function handler(req, res) {
    *  · 캐시(last-dynamic-themes)에서 걸러낸 건수도 같이 남겨 추적할 수 있게 한다 */
   body.pctGuard = { ...sanitizePctTree(body), prevDayCache: LAST_DYNAMIC_GUARD };
 
+  /* 🛡️ 2026-12-07 — 테마집계가 비었을 때는 **캐시하지 않는다**.
+     무료 Worker 는 호출당 subrequest 50개 한도라, 콜드 호출이 이 한도를 넘기면
+     테마 랭킹 조회가 통째로 죽어 themes 가 빈 채로 내려온다.
+     그 빈 응답을 60초간 CDN 캐시하면 화면은 '실시간 테마 랭킹 집계 중…' 에 1분간
+     멈춰 버린다(사용자가 오늘 종일 본 증상).
+     ? 한 번 콜드로 실패해도 그 사이 다른 단계가 데운 캐시 덕분에 다음 폴링은 가벼우므로,
+       빈 응답을 캐시하지 않으면 바로 다음 폴링에서 정상 데이터로 복구된다. */
+  const emptyThemes = !(themes && themes.length);
   if (!body.ok) {
     applyCacheHeaders(res, 'no-store');
     return sendJson(
@@ -8495,8 +8782,13 @@ module.exports = async function handler(req, res) {
     );
   }
 
-  if (!fresh) memCache.set(cacheKey, { at: Date.now(), value: body });
+  if (!fresh && !emptyThemes) memCache.set(cacheKey, { at: Date.now(), value: body });
   res.setHeader('X-Cache', fresh ? 'BYPASS-fresh' : 'MISS');
+  if (emptyThemes) {
+    /* 빈 테마 응답은 캐시 금지 — 다음 폴링에서 다시 시도하게 한다(옛 값도 그리지 않는다). */
+    applyCacheHeaders(res, 'no-store');
+    return sendJson(res, 200, body, 'no-store');
+  }
   applyCacheHeaders(res, fresh ? REFRESH_CACHE_CONTROL : CACHE_CONTROL);
   return sendJson(res, 200, body, fresh ? REFRESH_CACHE_CONTROL : CACHE_CONTROL);
 };

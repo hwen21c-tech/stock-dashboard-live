@@ -93,10 +93,18 @@ export function createDecipheriv(alg, key, iv) {
       tag = Buffer.from(buf);
       return d;
     },
+    /* ⚠️ 2026-12-07 수리 — Node 의 decipher.update() 는 '복호된 조각'을 돌려준다.
+       예전 셰임은 입력(암호문)을 그대로 돌려주고 final() 에서 전체 평문을 돌려줘서,
+       Node 관용구인 Buffer.concat([update(...), final()]) 가
+       '암호문 || 평문' 을 만들었다(길이 2배·제어문자 섞임).
+       그 결과 KIS 토큰 공유캐시에서 꺼낸 토큰이 깨진 문자열이 되어
+       authorization 헤더에 제어문자가 들어갔고, workerd 가 'Invalid header value.' 로
+       요청을 던져 KIS 호출 전체가 'KIS 서버에 연결하지 못했습니다' 로 실패했다.
+       → 암호문은 모아 두기만 하고 update 는 빈 조각, final 이 전체 평문을 돌려준다. */
     update(data) {
       const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
       chunks.push(buf);
-      return buf;
+      return Buffer.alloc(0);
     },
     final() {
       const ct = Buffer.concat(chunks);
