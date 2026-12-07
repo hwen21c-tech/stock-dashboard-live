@@ -210,8 +210,147 @@
    ],
    "errors": [],
    "savedBy": "intraday_gemini_telegram"
+  },
+  "lunch": {
+   "slot": "lunch",
+   "type": "B",
+   "label": "점심",
+   "kicker": "LUNCH",
+   "expected": "12:20",
+   "date": "2026-12-07",
+   "dateLabel": "2026-12-07(월)",
+   "measuredAt": "12:20",
+   "measuredIso": "2026-12-07T12:20:50+09:00",
+   "sessionLabel": "정규장 진행 중 (09:00~15:30)",
+   "indices": [
+    {
+     "name": "코스피",
+     "value": "5,302.48",
+     "change": "+60.93p",
+     "pct": 1.16,
+     "stale": false,
+     "prevClose": 5241.55,
+     "open": 5341.38,
+     "high": 5341.44,
+     "low": 5128.12,
+     "valueText": "9,647,497백만",
+     "breadth": {
+      "up": 653.0,
+      "down": 224.0,
+      "flat": 31.0,
+      "upper": 0.0,
+      "lower": 0.0
+     }
+    },
+    {
+     "name": "코스닥",
+     "value": "714.25",
+     "change": "+2.86p",
+     "pct": 0.4,
+     "stale": false,
+     "prevClose": 711.39,
+     "open": 723.38,
+     "high": 728.71,
+     "low": 699.57,
+     "valueText": "4,574,661백만",
+     "breadth": {
+      "up": 936.0,
+      "down": 735.0,
+      "flat": 80.0,
+      "upper": 7.0,
+      "lower": 0.0
+     }
+    }
+   ],
+   "futures": null,
+   "supply": {
+    "foreign": -5446,
+    "organ": 1339,
+    "personal": -450,
+    "etc": null,
+    "futForeign": 2118,
+    "basis": "장중 집계 12:20",
+    "from": "시간별 흐름",
+    "bizdate": "20261207",
+    "verdict": {
+     "label": "엇갈림(현물 매도·선물 매수)",
+     "spot": -6120.0,
+     "fut": 2118.0,
+     "text": "엇갈림(현물 매도·선물 매수) — 현물 -6,120억 / 선물 +2,118억"
+    }
+   },
+   "kosdaqSupply": {
+    "foreign": -674,
+    "organ": -576,
+    "personal": 1258,
+    "at": "12:20"
+   },
+   "themes": [],
+   "timeline": [
+    {
+     "t": "08:50",
+     "kospi": "",
+     "kospiPct": null,
+     "foreign": null,
+     "organ": null,
+     "personal": null,
+     "lead": "코나아이",
+     "leadPct": "+14.35%"
+    },
+    {
+     "t": "10:00",
+     "kospi": "5,177.55",
+     "kospiPct": -1.22,
+     "foreign": -3144,
+     "organ": 3495,
+     "personal": -1307,
+     "lead": "",
+     "leadPct": ""
+    },
+    {
+     "t": "11:00",
+     "kospi": "5,239.52",
+     "kospiPct": -0.04,
+     "foreign": -4809,
+     "organ": 2234,
+     "personal": 351,
+     "lead": "",
+     "leadPct": ""
+    }
+   ],
+   "after": {
+    "label": "",
+    "sessionLabel": "시간외 세션 아님 — 직전 거래일 시간외 체결 마감값",
+    "withAfter": 0,
+    "universe": 71,
+    "top": [],
+    "nxtTop": []
+   },
+   "disclosures": [],
+   "breadth": {
+    "up": 653.0,
+    "down": 224.0
+   },
+   "dartAsOf": "",
+   "briefSummary": "코스피 5,302.48 (+1.16%) · 외인 -5,446억",
+   "sources": [
+    {
+     "label": "네이버 지수 실측",
+     "asOf": "12:20"
+    },
+    {
+     "label": "투자자별 수급",
+     "asOf": "12:20"
+    },
+    {
+     "label": "DART 공시",
+     "asOf": "12:20"
+    }
+   ],
+   "errors": [],
+   "savedBy": "intraday_gemini_telegram"
   }
  },
- "updatedAt": "08:50",
+ "updatedAt": "12:20",
  "note": "정시(장전·점심·장마감·통합마감) 실측 스냅샷 — 스튜디오 인포그램이 이 값을 우선 쓴다"
 }
