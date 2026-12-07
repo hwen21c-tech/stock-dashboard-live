@@ -4987,12 +4987,15 @@ function promptProofreadHookRetry(b) {
   const user = [
     `아래 쇼츠 대본의 1컷(첫 3초 훅)이 기계 채점에서 ${Number(b.score) || 0}점(100점 만점)으로 미달했다. 미달 항목: ${s(b.failed, 80)}`,
     `\n[대본]\n"""${s(b.body, 16000)}"""`,
+    `\n[직전 답의 실패 이유 — 똑같이 반복하지 않는다]\n${s(b.failed, 100)}`,
     `
 [할 일 — 이것만 한다]
 1) 첫 컷의 "자막:" 줄을 공백 포함 12자 이내로 다시 쓴다. 12자를 넘으면 실패다. 숫자 1개를 남긴다.
-   예(모두 12자 이내): "-5%에 18개 신고" · "-5%인데 18개?" · "3,400억 이탈" · "5,226 지켜지나" · "경고 뒤 2·3등"
-2) 첫 컷의 "나레이션:"을 정확히 2문장으로 쓴다. 둘째 문장에 궁금증(왜/?/이유)과 반전(그런데/반대로/오히려)을 같이 넣는다.
-   예) "금요일 지수가 5% 넘게 빠졌는데 신고가가 18개 터졌습니다. 그런데 반대로 야간선물은 왜 올랐을까?"
+   · 숫자·기호를 한글로 풀어 쓰지 않는다 — "5퍼센트" 금지, "-5%" 그대로. 콤마·소수점도 그대로.
+   · 예(모두 12자 이내): "-5%에 18개 신고" · "-5%인데 18개?" · "3,400억 이탈" · "5,226 지켜지나" · "경고 뒤 2·3등"
+2) 첫 컷의 "나레이션:"을 정확히 2문장으로 쓴다. 둘째 문장은 반드시 "그런데"로 시작하고 그 안에 왜/?가 들어간다.
+   · 숫자를 한글로 풀어 읽지 않는다 — "5퍼센트" 금지, 화면의 "-5%"를 말할 때는 "마이너스 5퍼센트"처럼 읽는 말로 쓴다.
+   · 예) "금요일 지수가 5% 넘게 빠졌는데 신고가가 18개 터졌습니다. 그런데 그 반대로 야간선물은 왜 올랐을까?"
 3) 손실·위험 단어(빠졌·무너진·경고·이탈 등)가 1컷에 남아 있게 한다.
 4) 나머지 컷·구조·시간 구간은 한 글자도 바꾸지 않는다. 1컷 자막·나레이션 줄만 고친다.
 5) 숫자·사실은 원문에 있는 것만 쓴다.
@@ -15623,32 +15626,34 @@ module.exports = async function handler(req, res) {
   else if (action === 'summarize') result = normSummary(data, srcMeta || {});
   else result = normShorts(data);
 
-  /* 🎯 쇼츠 2차 검수 — 1컷 훅 점수가 80 미만이면 남은 시간 안에 한 번만 다시 다듬는다(높은 점수를 택한다).
-     가벼운 모델(flash-lite 등)이 12자 규칙을 어기고 나올 때의 재발 방지망이다. */
+  /* 🎯 쇼츠 2차 검수 — 1컷 훅 점수가 80 미만이면 남은 시간 안에 최대 2번 다시 다듬는다(높은 점수를 택한다).
+     가벼운 모델(flash-lite 등)이 12자 규칙·한글 숫자 풀어쓰기를 어기고 나올 때의 재발 방지망이다. */
   if (
     action === 'proofread_draft' &&
     String(body.mode || '') === 'shorts' &&
-    result && result.hook && result.hook.score < 80 &&
-    Date.now() < deadline - 20000
+    result && result.hook && result.hook.score < 80
   ) {
-    const failedTxt = (result.hook.rows || []).filter((r) => !r.ok).map((r) => r.t).join(' · ') || '점수 미달';
-    try {
-      const retryOut = await generate(
-        promptProofreadHookRetry({ ...body, banPhrases, body: result.body, failed: failedTxt, score: result.hook.score }),
-        deadline
-      );
-      const retryParsed = extractJson(retryOut.text);
-      if (retryParsed && s(retryParsed.body, 10)) {
-        const r2 = normProof(retryParsed, banPhrases);
-        const s2 = (r2.hook && r2.hook.score) || 0;
-        if (s2 > result.hook.score) {
-          notes.push(`1컷 훅이 미달(${result.hook.score}점 — ${failedTxt})해 한 번 더 다듬어 ${s2}점으로 올렸습니다.`);
-          result = r2;
-        } else {
-          notes.push(`1컷 훅 재시도가 ${s2}점으로 첫 답(${result.hook.score}점)보다 낮아 첫 답을 유지했습니다.`);
+    for (let attempt = 0; attempt < 2 && result.hook.score < 80; attempt++) {
+      if (Date.now() > deadline - 15000) break;
+      const failedTxt = (result.hook.rows || []).filter((r) => !r.ok).map((r) => r.t).join(' · ') || '점수 미달';
+      try {
+        const retryOut = await generate(
+          promptProofreadHookRetry({ ...body, banPhrases, body: result.body, failed: failedTxt, score: result.hook.score }),
+          deadline
+        );
+        const retryParsed = extractJson(retryOut.text);
+        if (retryParsed && s(retryParsed.body, 10)) {
+          const r2 = normProof(retryParsed, banPhrases);
+          const s2 = (r2.hook && r2.hook.score) || 0;
+          if (s2 > result.hook.score) {
+            notes.push(`1컷 훅이 미달(${result.hook.score}점 — ${failedTxt})해 다시 다듬어 ${s2}점으로 올렸습니다.`);
+            result = r2;
+          } else {
+            notes.push(`1컷 훅 재시도 ${attempt + 1}번째가 ${s2}점이라 첫 답(${result.hook.score}점)을 유지합니다.`);
+          }
         }
-      }
-    } catch (_) { /* 재시도 실패 시 첫 답을 그대로 둔다 */ }
+      } catch (_) { break; /* 재시도 실패 시 마지막 답을 그대로 둔다 */ }
+    }
   }
 
   if (result.banHits && result.banHits.length) {
