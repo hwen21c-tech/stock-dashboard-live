@@ -55,6 +55,18 @@ const ALLOWED_ORIGINS = [
   /^https:\/\/hwen21c-tech\.github\.io$/i,
   /^https:\/\/foxsignal-app\.pages\.dev$/i,
   /^https:\/\/([a-z0-9-]+\.)*foxsignal-app\.pages\.dev$/i,
+  /* 2026-12-08 — 개인·아이들 앱 9종을 각자 Cloudflare Pages 프로젝트로 이관하며 추가.
+     (pokemon-math-kids·pokemon-lang-kids·global-lang-academy·grammar-worksheet·work-dashboard·
+      yeonolang-office·emoticon-studio-pro·shorts-studio-pro·aura-studio-pro) */
+  /^https:\/\/fox-math-kids\.pages\.dev$/i,
+  /^https:\/\/fox-lang-kids\.pages\.dev$/i,
+  /^https:\/\/fox-global-lang\.pages\.dev$/i,
+  /^https:\/\/fox-grammar\.pages\.dev$/i,
+  /^https:\/\/fox-work\.pages\.dev$/i,
+  /^https:\/\/fox-office\.pages\.dev$/i,
+  /^https:\/\/fox-emoticon\.pages\.dev$/i,
+  /^https:\/\/fox-shorts\.pages\.dev$/i,
+  /^https:\/\/fox-aura\.pages\.dev$/i,
   /^https:\/\/stock-dashboard-live(-[a-z0-9-]+)?\.vercel\.app$/i,
   /^http:\/\/localhost(:\d{1,5})?$/i,
   /^http:\/\/127\.0\.0\.1(:\d{1,5})?$/i,
