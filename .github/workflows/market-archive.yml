@@ -30,8 +30,6 @@ jobs:
           path: sd_live
           fetch-depth: 1
 
-      - name: 관제탑(정적) 읽기용 클론
-        run: git clone --depth 1 https://github.com/hwen21c-tech/stock-dashboard.git deploy_repo
 
       - name: 스크립트 배치
         run: |
