@@ -70,6 +70,24 @@ const TEXT_ATTEMPT_MS = 15000; // 텍스트 한 모델에 줄 수 있는 최대 
 const TEXT_LONG_ATTEMPT_MS = 18000; // 긴 글은 한 모델이 본문을 받을 시간을 조금 더
 const PRIMARY_COOLDOWN_MS = 90000; // 3.8 Flash 가 밀린 걸 확인한 뒤 90초는 대체 모델 우선
 
+/* 🔑 Gemini 키 풀 — 한 키가 하루 한도(429)에 걸려도 다른 키로 넘어가 관제탑·스튜디오가 멈추지 않게 한다(2026-12-07).
+   · GEMINI_API_KEY 안에 콤마로 여러 개를 넣어도 된다("k1,k2,k3"). 1순위부터 순서대로 쓴다.
+   · GEMINI_API_KEY_FALLBACK 은 2순위 키(단일 또는 콤마 목록) — 예전 키를 폴백으로 남겨 둔다.
+   · 값은 로그·응답·화면 어디에도 쓰지 않는다(몇 번째 키인지 순번만). */
+function geminiKeyPool() {
+  const raw = [process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEY_FALLBACK]
+    .filter(Boolean).join(',');
+  const keys = raw.split(',').map((k) => String(k).trim()).filter(Boolean);
+  return keys.filter((k, i, a) => a.indexOf(k) === i);
+}
+/* 키를 바꿔 볼 가치가 있는 실패인가 — 키별 하루 한도(429)·키 무효(401/403).
+   모델이 죽은 것(503·타임아웃)은 키를 바꿔도 같으니 시간만 버린다. */
+function keyRotatable(err) {
+  if (!err) return false;
+  if (err.status === 429 || err.status === 401 || err.status === 403) return true;
+  return /API_KEY_INVALID|API key not valid|api key expired|permission denied/i.test(String(err.message || ''));
+}
+
 // warm 인스턴스에서만 유지되는 메모리 (콜드 스타트면 초기값으로 돌아간다)
 let primaryDownUntil = 0;
 
@@ -5123,9 +5141,9 @@ function sleep(ms) {
  *  - 첫 토큰이 온 뒤에는 bodyDeadline(텍스트: 요청 데드라인) 까지 계속 받아 긴 글도 끝까지 받는다.
  *    bodyDeadline 이 없으면(오디오 등) attemptDeadline 까지 — 오디오는 한 모델이 예산을 다 쓰지 않게 짧게 끊는다.
  */
-async function callModel(model, prompt, attemptDeadline, thinkingOff, firstTokenMs, bodyDeadline) {
-  /* 🗣️ talk 전용 키(GEMINI_API_KEY_TALK)가 있으면 그 키로 — 나머지 액션은 기본 키 그대로. */
-  const key = (prompt && prompt.apiKey) || process.env.GEMINI_API_KEY;
+async function callModel(model, prompt, attemptDeadline, thinkingOff, firstTokenMs, bodyDeadline, apiKey) {
+  /* 🗣️ talk 전용 키(GEMINI_API_KEY_TALK)가 있으면 그 키로 — 나머지 액션은 키 풀(1순위→폴백) 그대로. */
+  const key = apiKey || (prompt && prompt.apiKey) || process.env.GEMINI_API_KEY;
   const url = `${API_ROOT}${model}:streamGenerateContent?alt=sse&key=${key}`;
   const gen = {
     temperature: prompt.temperature,
@@ -5203,7 +5221,7 @@ async function callModel(model, prompt, attemptDeadline, thinkingOff, firstToken
       // thinkingConfig 를 지원하지 않는 모델이면 그 옵션만 빼고 한 번 더
       if (status === 400 && wantThinkingOff && /invalid argument/i.test(msg)) {
         clearTimeout(timer);
-        return callModel(model, prompt, attemptDeadline, false, firstTokenMs, bodyDeadline);
+        return callModel(model, prompt, attemptDeadline, false, firstTokenMs, bodyDeadline, apiKey);
       }
       const e = new Error(msg || `HTTP ${status}`);
       e.status = status;
@@ -5346,6 +5364,12 @@ async function generate(prompt, deadline, locRetry) {
   }
   const tries = [];
   const attempts = [];   // 전 시도 기록(성공 포함) — body.trace 로만 돌려준다(진단용)
+  /* 🔑 시도할 키 순서(1순위 → 폴백) — talk 처럼 프롬프트가 직접 키를 정했어도 그 키가 429 면 키 풀(기본 키)로 넘어간다. */
+  const pool = geminiKeyPool();
+  const keyPool = (prompt && prompt.apiKey)
+    ? [prompt.apiKey].concat(pool.filter((k) => k !== prompt.apiKey))
+    : pool;
+  const keys = keyPool.length ? keyPool : [''];
   // 1패스: 오디오는 위 순서대로 한 바퀴. 2패스: 글이고 일시 혼잡(503/타임아웃)이었으면 한 바퀴 더.
   //        (오디오에서 2패스는 예산만 축나므로 돌지 않는다 — 진짜로 막힌 모델은 다시 불러도 막혀 있다.)
   for (let pass = 0; pass < 2; pass++) {
@@ -5377,10 +5401,27 @@ async function generate(prompt, deadline, locRetry) {
           : Math.min((prompt && prompt.longForm) ? LONG_FIRST_TOKEN_MS : FIRST_TOKEN_MS, Math.max(3500, Math.round(remaining / 3))));
       const attemptT0 = Date.now();
       try {
-        /* 텍스트는 첫 토큰이 온 뒤 본문을 '전체 데드라인'까지 받는다 — 긴 글이 중간에 잘리지 않게(오디오는 기존대로). */
-        const out = await callModel(model, prompt, attemptDeadline, undefined, firstTokenMs, audioIn ? null : deadline);
+        /* 🔑 같은 모델을 키 1순위부터 — 429/키무효면 다음 키로 바로 넘어간다(값은 안 찍고 순번만 기록). */
+        let out = null;
+        let keyErr = null;
+        for (let ki = 0; ki < keys.length; ki++) {
+          try {
+            /* 텍스트는 첫 토큰이 온 뒤 본문을 '전체 데드라인'까지 받는다 — 긴 글이 중간에 잘리지 않게(오디오는 기존대로). */
+            out = await callModel(model, prompt, attemptDeadline, undefined, firstTokenMs, audioIn ? null : deadline, keys[ki]);
+            if (ki > 0) out.keySlot = ki + 1;   /* 2순위 키가 답했음 — 응답에 순번만 남긴다 */
+            break;
+          } catch (e) {
+            keyErr = e;
+            if (!keyRotatable(e) || ki === keys.length - 1 || attemptDeadline - Date.now() < 4000) throw e;
+            tries.push({
+              model, pass: pass + 1, keySlot: ki + 1, status: e.status || 0, code: e.code || undefined,
+              ms: Date.now() - attemptT0, message: '키 ' + (ki + 1) + ' 한도/무효 → 키 ' + (ki + 2) + ' 로: ' + String(e.message || '').slice(0, 120),
+            });
+          }
+        }
+        if (!out) throw keyErr || new Error('no_key');
         if (model === PRIMARY_MODEL) primaryDownUntil = 0;
-        attempts.push({ model, pass: pass + 1, status: 200, ms: Date.now() - attemptT0 });
+        attempts.push({ model, pass: pass + 1, status: 200, ms: Date.now() - attemptT0, keySlot: out.keySlot || 1 });
         return { ...out, tries, attempts, fellBack: model !== PRIMARY_MODEL };
       } catch (err) {
         const downish = err.status === 503 || err.status === 429 || err.noFirstToken;
@@ -7806,7 +7847,7 @@ async function handleTalkExam(res, body, keyConfigured) {
   const talkKeySource = process.env.GEMINI_API_KEY_TALK ? 'talk' : 'default';
   const hardDeadline = started + TALK_EXAM_HARD_MS;
   const trace = !!(body && body.trace);   /* 진단용 — 요청에 trace:true 를 실으면 시도 기록을 돌려준다 */
-  const attToTrace = (a) => (a || []).slice(0, 16).map((t) => ({ model: t.model, pass: t.pass, status: t.status, code: t.code, ms: t.ms }));
+  const attToTrace = (a) => (a || []).slice(0, 16).map((t) => ({ model: t.model, pass: t.pass, status: t.status, code: t.code, ms: t.ms, keySlot: t.keySlot }));
   const clean = (v, n) => s(v, n).replace(/^["'“”‘’\s]+|["'“”‘’\s]+$/g, '');
   const failSend = (err) => {
     const message =
@@ -8127,6 +8168,7 @@ async function handleNewsroom(res, body, keyConfigured) {
     data,
     model: out.model,
     primaryModel: PRIMARY_MODEL,
+    keySlot: out.keySlot || 1,   /* 🔑 몇 번째 키가 답했는지(값 아님) — 한도 진단용 */
     fellBack: !!out.fellBack,
     retried,
     elapsedMs: Date.now() - started,
@@ -10506,11 +10548,17 @@ async function ideaFetchImage(url, ms) {
 }
 
 async function ideaGeminiImage(prompt, reference) {
-  const key = String(process.env.GEMINI_API_KEY || '').trim();
-  if (!key) return { ok: false, message: '서버 Gemini 키가 없어 Gemini Image 를 쓸 수 없습니다.' };
+  /* 🔑 키 풀 — 1순위 키가 이미지 한도(429)에 걸리면 폴백 키로 같은 모델을 다시 시도한다(2026-12-07). */
+  const keys = geminiKeyPool();
+  if (!keys.length) return { ok: false, message: '서버 Gemini 키가 없어 Gemini Image 를 쓸 수 없습니다.' };
   const models = ['gemini-3.1-flash-image', 'gemini-2.5-flash-image'];
+  const started = Date.now();
+  const hardEnd = started + 22000;   /* ☁️ 워커 30초 벽 — 키·모델을 바꿔도 이 안에서 */
   let lastMsg = '';
-  for (const model of models) {
+  outer: for (const model of models) {
+    for (let ki = 0; ki < keys.length; ki++) {
+      if (Date.now() > hardEnd) break outer;
+      const key = keys[ki];
     const parts = [];
     if (reference && reference.data) {
       parts.push({ text: 'Keep the exact same art style and the same main character appearance as this reference image.' });
@@ -10529,6 +10577,9 @@ async function ideaGeminiImage(prompt, reference) {
       const j = await r.json().catch(() => null);
       if (!r.ok) {
         const em = (j && j.error && j.error.message) || ('HTTP ' + r.status);
+        lastMsg = String(em).slice(0, 200);
+        /* 429 는 키별 한도 — 다음 키가 있으면 그 키로 같은 모델을 다시, 없으면 정직하게 한도로 반환 */
+        if (r.status === 429 && ki < keys.length - 1) continue;
         if (r.status === 429) {
           return {
             ok: false,
@@ -10536,7 +10587,6 @@ async function ideaGeminiImage(prompt, reference) {
             message: 'Gemini 이미지 무료 한도를 다 썼습니다(429). 무료 Pollinations 엔진을 쓰거나 내장 모션 그래픽으로 대체해 주세요.',
           };
         }
-        lastMsg = String(em).slice(0, 200);
         continue;
       }
       const cps = (j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
@@ -10551,6 +10601,7 @@ async function ideaGeminiImage(prompt, reference) {
       lastMsg = String((e && e.message) || e).slice(0, 160);
     } finally {
       clearTimeout(timer);
+    }
     }
   }
   return { ok: false, reason: 'gemini_image_failed', message: lastMsg || 'Gemini 이미지 생성에 실패했습니다.' };
@@ -10823,14 +10874,20 @@ async function handleEmoticonPlan(res, body, keyConfigured) {
 }
 
 async function emoticonGeminiImage(prompt, reference, aspectRatio, mode) {
-  const key = String(process.env.GEMINI_API_KEY || '').trim();
-  if (!key) return { ok: false, reason: 'missing_gemini_key', message: '서버 Gemini 키가 없어 이미지를 만들 수 없습니다.' };
+  /* 🔑 키 풀 — 1순위 키가 이미지 한도(429)에 걸리면 폴백 키로 같은 모델을 다시 시도한다(2026-12-07).
+     이미지 모델은 키별 한도가 따로라, 새 키로 바꿔도 예전 키로 그릴 수 있는 경우를 살린다. */
+  const keys = geminiKeyPool();
+  if (!keys.length) return { ok: false, reason: 'missing_gemini_key', message: '서버 Gemini 키가 없어 이미지를 만들 수 없습니다.' };
   const models = ['gemini-3.1-flash-image', 'gemini-2.5-flash-image'];
   const started = Date.now();
+  const hardEnd = started + 22000;   /* ☁️ 워커 30초 벽 — 키·모델을 바꿔도 이 안에서 */
   let lastMsg = '';
   let quotaHit = false;
 
-  for (const model of models) {
+  outer: for (const model of models) {
+    for (let ki = 0; ki < keys.length; ki++) {
+      const key = keys[ki];
+      if (Date.now() > hardEnd) break outer;
     const parts = [];
     if (reference && reference.data) {
       parts.push({
@@ -10878,7 +10935,7 @@ async function emoticonGeminiImage(prompt, reference, aspectRatio, mode) {
       }
       if (!r.ok) {
         if (r.status === 429) {
-          // 모델별 한도일 수 있으니 다음 이미지 모델도 시도한다(전부 429면 quota 로 반환).
+          // 모델·키별 한도 — 다음 키(없으면 다음 이미지 모델)도 시도한다(전부 429면 quota 로 반환).
           quotaHit = true;
           lastMsg = 'Gemini 이미지 무료 한도(429): ' + String((j && j.error && j.error.message) || '').slice(0, 160);
           continue;
@@ -10907,6 +10964,7 @@ async function emoticonGeminiImage(prompt, reference, aspectRatio, mode) {
         : String((e && e.message) || e).slice(0, 180);
     } finally {
       clearTimeout(timer);
+    }
     }
   }
   if (quotaHit) {
@@ -14958,6 +15016,9 @@ module.exports = async function handler(req, res) {
     return send(res, 200, {
       ok: true,
       keyConfigured,
+      /* 🔑 키 풀 상태 — 값은 절대 싣지 않고 '몇 개인지, 폴백이 있는지'만 */
+      keyCount: geminiKeyPool().length,
+      hasFallbackKey: !!(String(process.env.GEMINI_API_KEY_FALLBACK || '').trim()),
       model: PRIMARY_MODEL,
       fallbacks: FALLBACK_MODELS,
       actions: GEN_ACTIONS,

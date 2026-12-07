@@ -15,9 +15,12 @@ put() { # name value
   printf '%s' "$val" | npx wrangler secret put "$name" >/dev/null 2>&1 && echo "  · $name 등록" || echo "  ! $name 실패"
 }
 
-# Gemini
-GEM=$(sed -n 's/^GEMINI_API_KEY=//p' /workspace/.env.gemini.local | tr -d '"' | tr -d "'" | tr -d '\r')
+# Gemini — 🔑 새 키(1순위) + 예전 키(폴백). 한 키가 하루 한도(429)에 걸려도 다른 키로 넘어간다(2026-12-07).
+#   · 값은 화면·로그에 절대 출력하지 않는다(put 함수가 /dev/null 로 보낸다).
+GEM=$(sed -n 's/^GEMINI_API_KEY=//p' /workspace/.env.gemini.newsroom | tr -d '"' | tr -d "'" | tr -d '\r')
+GEM_FB=$(sed -n 's/^GEMINI_API_KEY=//p' /workspace/.env.gemini.local | tr -d '"' | tr -d "'" | tr -d '\r')
 put GEMINI_API_KEY "$GEM"
+put GEMINI_API_KEY_FALLBACK "$GEM_FB"
 
 # KIS (.kis_api_key.json)
 KIS_APP_KEY_V=$(python3 -c "import json;print(json.load(open('/workspace/.kis_api_key.json')).get('appkey',''))")
