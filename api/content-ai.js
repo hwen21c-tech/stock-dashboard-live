@@ -6806,6 +6806,44 @@ function proofCuts(body) {
   return cuts;
 }
 
+/* 🎯 쇼츠 1컷 훅 안전망 — AI 재시도 후에도 80점 미만이면, 화면의 [1컷 적용] 대안과 같은
+   검증된 훅 템플릿으로 1컷만 기계적으로 교체한다. 사실을 새로 만들지 않는다:
+   · 자막은 원문 1컷에 있던 숫자 하나 + 고정 훅 문구("놓치면 손해?")
+   · 나레이션은 원문 나레이션 뒤에 범용 궁금증 문장("그런데 왜 …")을 한 줄만 붙인다.
+   결과는 fixes 로 정직하게 알리고, 사용자는 [↩ 원본 복원]으로 되돌릴 수 있다. */
+function fixHookCut(bodyText) {
+  const cuts = proofCuts(bodyText);
+  const first = cuts[0];
+  if (!first) return null;
+  const numM = String(first.sub + ' ' + first.nar).match(/[+\-−]?\d[\d,]*(?:\.\d+)?\s*(?:%|퍼센트|pt|억|조|원|배|개|p)/);
+  const num = numM ? numM[0].replace(/−/g, '-').replace(/퍼센트/, '%').trim() : '';
+  let sub = '';
+  if (num) {
+    for (const cand of [`${num} 놓치면 손해?`, `${num} 손해?`, `${num} 왜?`]) {
+      if ([...cand].length <= 12) { sub = cand; break; }
+    }
+  }
+  const nar = `${String(first.nar || '').trim()} 그런데 왜 이렇게 갈렸을까?`;   /* 범용 궁금증 — 사실 추가 없음 */
+  if (!sub && !/그런데|왜|\?/.test(nar)) return null;
+  /* 1컷 블록만 치환한다(앞 컷 머리줄부터 다음 컷 머리줄 직전까지) */
+  const lines = String(bodyText).split('\n');
+  let headAt = -1, endAt = lines.length;
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\[\s*\d+(?:\.\d+)?\s*[~\-–]\s*\d+(?:\.\d+)?\s*초/.test(lines[i].trim())) {
+      if (headAt < 0) headAt = i; else { endAt = i; break; }
+    }
+  }
+  if (headAt < 0) return null;
+  const block = lines.slice(headAt, endAt);
+  let hasSub = false, hasNar = false;
+  for (let j = 0; j < block.length; j++) {
+    if (/^자막\s*[:：]/.test(block[j].trim())) { if (sub) block[j] = '자막: ' + sub; hasSub = true; }
+    else if (/^(?:나레이션|말)\s*[:：]/.test(block[j].trim())) { block[j] = '나레이션: ' + nar; hasNar = true; }
+  }
+  const next = lines.slice(0, headAt).concat(block, lines.slice(endAt)).join('\n');
+  return { body: next, sub: sub || first.sub, nar, numFound: !!num };
+}
+
 function normShortsStyle(data) {
   const styleName = s(data && data.styleName, 40) || '내 쇼츠';
   const hook = s(data && data.hook, 320);
@@ -15653,6 +15691,22 @@ module.exports = async function handler(req, res) {
           }
         }
       } catch (_) { break; /* 재시도 실패 시 마지막 답을 그대로 둔다 */ }
+    }
+    /* 🛟 안전망 — 재시도 후에도 80 미만이면 검증된 훅 템플릿으로 1컷만 교체한다(사실 추가 없음) */
+    if (result.hook && result.hook.score < 80) {
+      const fixed = fixHookCut(result.body);
+      if (fixed) {
+        const r3 = normProof({ body: fixed.body, fixes: [], warnings: [] }, banPhrases);
+        if ((r3.hook && r3.hook.score) >= 80) {
+          const prevFixes = result.fixes || [];
+          notes.push(`AI 답이 1컷 훅 미달(${result.hook.score}점)이라 검증된 훅 템플릿으로 1컷을 교체해 ${r3.hook.score}점으로 만들었습니다(1컷만 · 원문 복원 가능).`);
+          result = r3;
+          result.fixes = [
+            `1컷 자막·나레이션을 훅 기준(12자·숫자·손실·궁금증·반전)에 맞춰 교체했습니다${fixed.numFound ? '' : ' — 1컷에 숫자가 없어 자막은 원문을 유지했습니다'}.`,
+            ...prevFixes.slice(0, 2),
+          ];
+        }
+      }
     }
   }
 
