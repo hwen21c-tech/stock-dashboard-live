@@ -202,12 +202,12 @@ def collect_indices(src, missing):
             if nm == "코스피" and not out["kospi"]:
                 out["kospi"] = {"name": "코스피", "value": item.get("value"), "pct": item.get("change"),
                                 "raw": None, "pctRaw": None, "status": "", "asOf": (brief or {}).get("updatedAt", ""),
-                                "source": brel + " · indices(폴백)"}
+                                "source": (brel or "") + " · indices(폴백)"}
             if nm == "코스닥" and not out["kosdaq"]:
                 out["kosdaq"] = {"name": "코스닥", "value": item.get("value"), "pct": item.get("change"),
                                  "raw": None, "pctRaw": None, "status": "", "asOf": (brief or {}).get("updatedAt", ""),
-                                 "source": brel + " · indices(폴백)"}
-        out["source"] = out.get("source") or brel + " · indices(폴백)"
+                                 "source": (brel or "") + " · indices(폴백)"}
+        out["source"] = out.get("source") or (brel or "") + " · indices(폴백)"
     return out
 
 
