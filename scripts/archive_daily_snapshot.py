@@ -28,6 +28,30 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.request
+
+FOX_API_BASE = os.environ.get("FOX_API_BASE", "https://fox-api.hwen21c.workers.dev").rstrip("/")
+_FOX_CACHE = {}
+
+
+def fetch_fox_json(path, retries=2, timeout=15):
+    if path in _FOX_CACHE:
+        return _FOX_CACHE[path]
+    url = FOX_API_BASE + path
+    for attempt in range(retries + 1):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "fox-archive-bot/1.0"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                if isinstance(data, dict):
+                    _FOX_CACHE[path] = data
+                    return data
+        except Exception:
+            if attempt < retries:
+                time.sleep(1.5)
+    _FOX_CACHE[path] = None
+    return None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -35,7 +59,7 @@ KST = dt.timezone(dt.timedelta(hours=9), "KST")
 WEEKDAY_KO = ["월", "화", "수", "목", "금", "토", "일"]
 
 DEPLOY_ROOT = os.path.join(ROOT, "deploy_repo")
-LIVE_ROOT = os.path.join(ROOT, "sd_live", "public")
+LIVE_ROOT = os.path.join(ROOT, "public") if os.path.isdir(os.path.join(ROOT, "public", "data")) else os.path.join(ROOT, "sd_live", "public")
 
 PATH_INDEX_HTML = ["deploy_repo/index.html", "sd_live/public/index.html"]
 PATH_THEMES = ["sd_live/public/data/last-dynamic-themes.json",
@@ -163,8 +187,39 @@ def extract_js_object(src, marker):
 
 # ----------------------------------------------------------------- 수집
 def collect_indices(src, missing):
-    """코스피/코스닥 종가·등락률 — MANJU_DATA.mood (관제탑이 실제 렌더에 쓰는 값)."""
+    """코스피/코스닥 종가·등락률 — fox-api 실측 우선, 없으면 MANJU_DATA.mood / latest-briefing."""
     out = {"kospi": None, "kosdaq": None}
+    sl = fetch_fox_json("/api/stock-live")
+    if sl and sl.get("ok"):
+        raw_idx = sl.get("indices") or {}
+        idx = {}
+        if isinstance(raw_idx, list):
+            for it in raw_idx:
+                k = str(it.get("key") or it.get("name") or "").lower()
+                if "kospi" in k or "코스피" in k:
+                    idx["kospi"] = it
+                elif "kosdaq" in k or "코스닥" in k:
+                    idx["kosdaq"] = it
+        elif isinstance(raw_idx, dict):
+            idx = raw_idx
+        for key, name in (("kospi", "코스피"), ("kosdaq", "코스닥")):
+            m = idx.get(key) or {}
+            if m.get("price") is not None:
+                pct_val = m.get("changePct") if m.get("changePct") is not None else m.get("pct")
+                out[key] = {
+                    "name": name,
+                    "value": fmt_num(m.get("price")),
+                    "pct": fmt_pct(pct_val),
+                    "raw": m.get("price"),
+                    "pctRaw": pct_val,
+                    "status": m.get("status") or "",
+                    "asOf": sl.get("updatedAt") or m.get("tradedAt") or "",
+                    "closeDate": (m.get("tradedDate") or sl.get("updatedAt") or "")[:10] or None,
+                    "source": "fox-api /api/stock-live",
+                }
+        if out["kospi"] or out["kosdaq"]:
+            out["source"] = "fox-api /api/stock-live"
+            return out
     mood = None
     for rel in PATH_INDEX_HTML:
         s = read_text(rel)
@@ -212,8 +267,43 @@ def collect_indices(src, missing):
 
 
 def collect_night(mood_src, missing):
-    """야간선물·나스닥선물·원/달러 — 관제탑 mood 에 있는 그대로(추정 금지)."""
+    """야간선물·나스닥선물·원/달러 — fox-api 실측 우선, 없으면 MANJU_DATA.mood."""
     out = {}
+    sl = fetch_fox_json("/api/stock-live")
+    tl = fetch_fox_json("/api/tabs-live")
+    nf_src = ((tl or {}).get("futuresKis") or {}).get("night") or ((sl or {}).get("futures") or {}).get("night")
+    if nf_src and (nf_src.get("price") is not None or nf_src.get("value") is not None):
+        val = nf_src.get("price") if nf_src.get("price") is not None else nf_src.get("value")
+        pct = nf_src.get("changePct") if nf_src.get("changePct") is not None else nf_src.get("pct")
+        out["nightFutures"] = {
+            "value": fmt_num(val),
+            "pct": fmt_pct(pct),
+            "raw": val,
+            "pctRaw": pct,
+            "label": nf_src.get("label") or "KIS 야간선물",
+            "source": "fox-api",
+        }
+    nq_src = (sl or {}).get("nq") or {}
+    if nq_src.get("price") is not None:
+        pct = nq_src.get("changePct") if nq_src.get("changePct") is not None else nq_src.get("pct")
+        out["nasdaqFutures"] = {
+            "value": fmt_num(nq_src.get("price")),
+            "pct": fmt_pct(pct),
+            "asOf": nq_src.get("as_of_kst") or "",
+            "symbol": nq_src.get("symbol") or "",
+            "source": "fox-api",
+        }
+    fx_src = (sl or {}).get("fx") or {}
+    if fx_src.get("price") is not None:
+        pct = fx_src.get("changePct") if fx_src.get("changePct") is not None else fx_src.get("pct")
+        out["fx"] = {
+            "value": fmt_num(fx_src.get("price")),
+            "pct": fmt_pct(pct),
+            "asOf": fx_src.get("tradedDate") or "",
+            "source": "fox-api",
+        }
+    if out.get("nightFutures"):
+        return out
     s = read_text(mood_src) if mood_src else None
     mood = extract_js_object(s, "window.MANJU_DATA = ") if s else None
     if not mood or not isinstance(mood.get("mood"), dict):
@@ -255,8 +345,30 @@ def collect_night(mood_src, missing):
 
 
 def collect_supply(mood_src, target, missing):
-    """외인·기관 수급 — 코스피 확정치(MANJU_DATA.mood.supply). 코스닥은 구조화 값이 없으면 미확인."""
+    """외인·기관 수급 — fox-api /api/stock-live 우선, 없으면 MANJU_DATA.mood.supply."""
     out = {}
+    ymd = target.strftime("%Y%m%d")
+    sl = fetch_fox_json("/api/stock-live")
+    sup_api = (sl or {}).get("supply") or {}
+    sup_k = sup_api.get("kospi") or {}
+    if sup_api and sup_k.get("foreign") is not None and (not sup_api.get("date") or str(sup_api.get("date")).replace("-", "") == ymd):
+        fk, ik, pk = sup_k.get("foreign"), sup_k.get("organ"), sup_k.get("personal")
+        out = {
+            "basis": sup_api.get("date"),
+            "confirmed": "확정" in str(sup_api.get("basis") or ""),
+            "foreignKospi": fk,
+            "instKospi": ik,
+            "personalKospi": pk,
+            "foreignKospiText": fmt_eok(fk),
+            "instKospiText": fmt_eok(ik),
+            "personalKospiText": fmt_eok(pk),
+            "text": "코스피 외인 %s · 기관 %s%s" % (
+                fmt_eok(fk) or "—",
+                fmt_eok(ik) or "—",
+                (" · 개인 " + fmt_eok(pk)) if pk is not None else ""),
+            "source": "fox-api /api/stock-live (" + str(sup_api.get("basis") or "") + ")",
+        }
+        return out
     s = read_text(mood_src) if mood_src else None
     mood = extract_js_object(s, "window.MANJU_DATA = ") if s else None
     sup = ((mood or {}).get("mood") or {}).get("supply") or {}
@@ -295,9 +407,26 @@ def collect_supply(mood_src, target, missing):
 
 
 def collect_themes(target, missing):
-    """주도 테마 Top 3 — 테마맵 확정 데이터(asOfDate 일치) 우선, 없으면 실시간 테마보드."""
+    """주도 테마 Top 3 — fox-api /api/tabs-live 우선, 없으면 로컬 JSON."""
     ymd = target.strftime("%Y%m%d")
     themes, basis, source = [], None, None
+    tl = fetch_fox_json("/api/tabs-live")
+    if tl and tl.get("themes"):
+        basis = tl.get("updatedAt") or tl.get("themesAsOf")
+        source = "fox-api /api/tabs-live"
+        for idx, t in enumerate((tl.get("themes") or [])[:3], 1):
+            themes.append({
+                "rank": t.get("rank") or idx,
+                "name": t.get("name"),
+                "top4Avg": t.get("top4Avg"),
+                "top5Avg": t.get("top5Avg"),
+                "avgPct": t.get("avgPct"),
+                "sumValueText": t.get("sumValueText"),
+                "riseRatio": t.get("riseRatio"),
+                "leader": ((t.get("stocks") or [{}])[0] or {}).get("name"),
+                "leaderPct": ((t.get("stocks") or [{}])[0] or {}).get("changePct"),
+            })
+        return {"themes": themes, "basis": basis, "source": source}
 
     d, rel = first_json(PATH_THEMES)
     if d and str(d.get("asOfDate") or "") == ymd:
@@ -342,8 +471,32 @@ def collect_themes(target, missing):
 
 
 def collect_manju(target, missing):
-    """만쥬 픽 — 관제탑 만쥬 탭 카드(data-manju-code)에서 순위/관찰 항목만 뽑는다."""
+    """만쥬 픽 — fox-api /api/tabs-live closingPicks 우선, 없으면 정적 HTML."""
     picks, note = [], None
+    tl = fetch_fox_json("/api/tabs-live")
+    cp = (tl or {}).get("closingPicks") or {}
+    tt = cp.get("themeTrack") or []
+    st = cp.get("supplyTrack") or []
+    if tt or st:
+        for i, x in enumerate(tt[:3], 1):
+            picks.append({
+                "rank": "테마 %d위" % i,
+                "code": x.get("code") or "",
+                "name": x.get("name") or "",
+                "price": fmt_num(x.get("price"), 0) if x.get("price") is not None else None,
+                "plan": "%s · %s" % (x.get("themeName") or "", fmt_pct(x.get("changePct")) or ""),
+                "source": "fox-api closingPicks.themeTrack",
+            })
+        for i, x in enumerate(st[:2], 1):
+            picks.append({
+                "rank": "수급 %d위" % i,
+                "code": x.get("code") or "",
+                "name": x.get("name") or "",
+                "price": fmt_num(x.get("price"), 0) if x.get("price") is not None else None,
+                "plan": "%s · %.0f억" % (fmt_pct(x.get("changePct")) or "", float(x.get("valueEok") or 0)),
+                "source": "fox-api closingPicks.supplyTrack",
+            })
+        return {"manjuPicks": picks, "manjuNote": "fox-api 2트랙 종가베팅 실측"}
     for rel in PATH_INDEX_HTML:
         s = read_text(rel)
         if not s:
@@ -395,29 +548,39 @@ def clean_html(t):
 
 
 def collect_briefings(target, missing):
-    """당일 브리핑 타임라인 — briefings/YYYY-MM-DD_HHMM.md 의 첫 줄(제목)을 시간순으로."""
-    if not os.path.isdir(BRIEFING_DIR):
-        missing.append("briefings 디렉터리 없음")
-        return []
-    pat = re.compile(r"^%s_(\d{4})\.md$" % target.strftime("%Y-%m-%d"))
+    """당일 브리핑 타임라인 — briefings/ 또는 content_auto_latest.json."""
     rows = []
-    for fn in os.listdir(BRIEFING_DIR):
-        m = pat.match(fn)
-        if not m:
-            continue
-        t = m.group(1)
-        head = ""
-        try:
-            with open(os.path.join(BRIEFING_DIR, fn), encoding="utf-8") as f:
-                for line in f:
-                    if line.strip():
-                        head = line.strip()
-                        break
-        except Exception:
-            pass
-        rows.append({"time": t[:2] + ":" + t[2:], "slot": t,
-                     "title": summarize_briefing_title(head), "file": "briefings/" + fn})
-    rows.sort(key=lambda r: r["time"])
+    if os.path.isdir(BRIEFING_DIR):
+        pat = re.compile(r"^%s_(\d{4})\.md$" % target.strftime("%Y-%m-%d"))
+        for fn in os.listdir(BRIEFING_DIR):
+            m = pat.match(fn)
+            if not m:
+                continue
+            t = m.group(1)
+            head = ""
+            try:
+                with open(os.path.join(BRIEFING_DIR, fn), encoding="utf-8") as f:
+                    for line in f:
+                        if line.strip():
+                            head = line.strip()
+                            break
+            except Exception:
+                pass
+            rows.append({"time": t[:2] + ":" + t[2:], "slot": t,
+                         "title": summarize_briefing_title(head), "file": "briefings/" + fn})
+        rows.sort(key=lambda r: r["time"])
+    if not rows:
+        ca, carel = first_json(["public/data/content_auto_latest.json", "sd_live/public/data/content_auto_latest.json", "deploy_repo/data/content_auto_latest.json"])
+        tstr = target.strftime("%Y-%m-%d")
+        for sname, slot in ((ca or {}).get("slots") or {}).items():
+            if isinstance(slot, dict) and slot.get("date") == tstr:
+                rows.append({
+                    "time": (slot.get("updatedAt") or "")[11:16] or sname,
+                    "slot": sname,
+                    "title": (slot.get("blog") or {}).get("title") or slot.get("note") or slot.get("slotLabel") or sname,
+                    "file": carel,
+                })
+        rows.sort(key=lambda r: r["time"])
     if not rows:
         missing.append("당일 브리핑 원문(briefings/%s_*.md) 없음" % target.strftime("%Y-%m-%d"))
     return rows
@@ -624,6 +787,9 @@ def main():
                           % (archive["date"], cd))
                 return 0
 
+    if not ((archive.get("indices") or {}).get("kospi") or archive.get("themes")):
+        print("✖ 핵심 시세·테마를 모두 받지 못해 빈 아카이브 저장을 중단합니다.", file=sys.stderr)
+        return 1
     written = write_outputs(archive, args.only)
     if not args.quiet:
         print("✅ 아카이브 %s (%s)" % (archive["date"], archive["label"]))

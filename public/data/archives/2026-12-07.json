@@ -4,35 +4,151 @@
  "label": "2026-12-07(월)",
  "kind": "auto",
  "badge": "🤖 자정 자동저장",
- "savedAt": "2026-12-07T20:32:20+09:00",
+ "savedAt": "2026-12-07T21:01:39+09:00",
  "generatedBy": "scripts/archive_daily_snapshot.py",
- "title": "12/07 아카이브 — 직전 정규장(미확인) 종가 코스피 — (—) / 코스닥 — (—)",
+ "title": "12/07 아카이브 — 직전 정규장(미확인) 종가 코스피 5,223.94 (-0.34%) / 코스닥 707.27 (-0.58%)",
  "closeDate": null,
  "closeMatchesDate": false,
- "summaryLine": "",
+ "summaryLine": "코스피 5,223.94 (-0.34%) · 코스닥 707.27 (-0.58%) · 야간선물 809.75 (+0.37%) · 주도테마 핀테크(FinTech), 인터넷은행, 스테이블코인 · 만쥬 테마 1위 한국전자인증 · 테마 2위 한국정보인증 · 테마 3위 이글루",
  "indices": {
-  "kospi": null,
-  "kosdaq": null,
-  "source": " · indices(폴백)"
+  "kospi": {
+   "name": "코스피",
+   "value": "5,223.94",
+   "pct": "-0.34%",
+   "raw": 5223.94,
+   "pctRaw": -0.34,
+   "status": "CLOSE",
+   "asOf": "",
+   "closeDate": null,
+   "source": "fox-api /api/stock-live"
+  },
+  "kosdaq": {
+   "name": "코스닥",
+   "value": "707.27",
+   "pct": "-0.58%",
+   "raw": 707.27,
+   "pctRaw": -0.58,
+   "status": "CLOSE",
+   "asOf": "",
+   "closeDate": null,
+   "source": "fox-api /api/stock-live"
+  },
+  "source": "fox-api /api/stock-live"
  },
- "nightFutures": null,
+ "nightFutures": {
+  "value": "809.75",
+  "pct": "+0.37%",
+  "raw": 809.75,
+  "pctRaw": 0.37,
+  "label": "KIS 야간선물",
+  "source": "fox-api"
+ },
  "nightFuturesNote": "생성 시점에 관제탑이 표기한 야간선물 값입니다. 세션 진행 중이면 진행 값, 마감 뒤면 마감 확정값입니다.",
  "nasdaqFutures": null,
- "fx": null,
+ "fx": {
+  "value": "1,312.90",
+  "pct": "-0.61%",
+  "asOf": "2026-12-07",
+  "source": "fox-api"
+ },
  "supply": {},
- "themes": [],
+ "themes": [
+  {
+   "rank": 1,
+   "name": "핀테크(FinTech)",
+   "top4Avg": 29.94,
+   "top5Avg": 29.94,
+   "avgPct": 10.35,
+   "sumValueText": "6,778억",
+   "riseRatio": 87.9,
+   "leader": "한국전자인증",
+   "leaderPct": 30
+  },
+  {
+   "rank": 2,
+   "name": "인터넷은행",
+   "top4Avg": 29.8,
+   "top5Avg": 29.8,
+   "avgPct": 8.5,
+   "sumValueText": "7,048억",
+   "riseRatio": 85.7,
+   "leader": "한국전자인증",
+   "leaderPct": 30
+  },
+  {
+   "rank": 3,
+   "name": "스테이블코인",
+   "top4Avg": 27.13,
+   "top5Avg": 27.13,
+   "avgPct": 7.4,
+   "sumValueText": "8,759억",
+   "riseRatio": 83.3,
+   "leader": "한국정보인증",
+   "leaderPct": 29.93
+  }
+ ],
  "themeBasis": null,
- "themeSource": null,
- "manjuPicks": [],
- "manjuNote": null,
- "briefings": [],
- "briefingCount": 0,
+ "themeSource": "fox-api /api/tabs-live",
+ "manjuPicks": [
+  {
+   "rank": "테마 1위",
+   "code": "041460",
+   "name": "한국전자인증",
+   "price": "4,810",
+   "plan": "핀테크(FinTech) · +30.00%",
+   "source": "fox-api closingPicks.themeTrack"
+  },
+  {
+   "rank": "테마 2위",
+   "code": "053300",
+   "name": "한국정보인증",
+   "price": "10,940",
+   "plan": "핀테크(FinTech) · +29.93%",
+   "source": "fox-api closingPicks.themeTrack"
+  },
+  {
+   "rank": "테마 3위",
+   "code": "067920",
+   "name": "이글루",
+   "price": "9,680",
+   "plan": "핀테크(FinTech) · +29.93%",
+   "source": "fox-api closingPicks.themeTrack"
+  },
+  {
+   "rank": "수급 1위",
+   "code": "018260",
+   "name": "삼성에스디에스",
+   "price": "266,500",
+   "plan": "+11.97% · 6120억",
+   "source": "fox-api closingPicks.supplyTrack"
+  },
+  {
+   "rank": "수급 2위",
+   "code": "017670",
+   "name": "SK텔레콤",
+   "price": "72,600",
+   "plan": "+3.42% · 1680억",
+   "source": "fox-api closingPicks.supplyTrack"
+  }
+ ],
+ "manjuNote": "fox-api 2트랙 종가베팅 실측",
+ "briefings": [
+  {
+   "time": "07:25",
+   "slot": "pre",
+   "title": "[폭스기자] 금요일 -5%인데 신고가 18개 — 월요일은 5,226.87 하나만 봅니다",
+   "file": "public/data/content_auto_latest.json"
+  },
+  {
+   "time": "20:28",
+   "slot": "after",
+   "title": "[폭스기자] 코스피 -0.34%인데 상한가 7종목? 12/7 돈이 쏠린 진짜 이유",
+   "file": "public/data/content_auto_latest.json"
+  }
+ ],
+ "briefingCount": 2,
  "missing": [
-  "야간선물: MANJU_DATA 를 읽지 못함",
-  "수급 값 없음(MANJU_DATA.mood.supply)",
-  "주도 테마 데이터 없음",
-  "만쥬 픽 카드(data-manju-code)를 찾지 못함",
-  "briefings 디렉터리 없음"
+  "수급 값 없음(MANJU_DATA.mood.supply)"
  ],
  "note": "자정 23:59 브리핑 종료 후 관제탑 값 그대로 남긴 자동 아카이브입니다. 값이 없으면 null/— 이며 추정치를 넣지 않습니다."
 }
