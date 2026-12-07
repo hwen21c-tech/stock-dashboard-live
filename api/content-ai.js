@@ -54,6 +54,8 @@ const THINKING_OFF = { thinkingBudget: 0 };
    (문서상 wall time 무제한이지만 무료 플랜 실측은 30초, waitUntil 로도 못 늘린다). Vercel 60초를 기준으로 잡아 둔
    50초 예산이 워커에서는 '중간에 끊긴 응답'이 됐다(2026-12-07 사용자 사고). 생성 26초 + 직렬화·전송 4초. */
 const DEADLINE_MS = 26000;
+const WALL_SAFE_MS = 27000;   // 요청 도착 시점부터의 절대 상한(본문 업로드·직렬화·전송 몫 3초를 남긴다)
+let reqStartedAt = 0;         // 요청마다 handler 진입에서 새로 적는다(따뜻한 isolate 전용)
 // 내 사진 4장(base64) 이 본문에 실려 온다 → 여유 있게. (Vercel 요청 본문 한도 4.5MB)
 const MAX_BODY_BYTES = 4200 * 1024;
 const MAX_INLINE_IMAGES = 4;
@@ -5315,6 +5317,10 @@ function promptHasAudio(prompt) {
 
 /** 순서대로 시도. 실제로 답한 모델을 model 에 정직하게 담아 돌려준다. */
 async function generate(prompt, deadline, locRetry) {
+  /* ☁️ 핸들러가 준 데드라인이 워커 벽을 넘으면 요청 도착 시점 기준으로 조인다
+     (4MB 사진 업로드가 2~4초를 쓰면 26초 예산은 벽을 넘는다). */
+  const wallEnd = (reqStartedAt || Date.now()) + WALL_SAFE_MS;
+  if (!(deadline < wallEnd)) deadline = wallEnd;
   let order = modelOrder().filter((m, i, a) => m && a.indexOf(m) === i);
   const audioIn = promptHasAudio(prompt);
   if (audioIn) {
@@ -14885,6 +14891,9 @@ async function handleTelegramLiveGen(req, res, body, keyConfigured) {
 }
 
 module.exports = async function handler(req, res) {
+  /* ☁️ 워커 벽 시계의 기준점 — 요청이 도착한 순간(본문 업로드 시간도 30초에 포함된다).
+     generate() 가 이 값 + WALL_SAFE_MS 를 넘지 않도록 스스로 데드라인을 조인다. */
+  reqStartedAt = Date.now();
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
     res.setHeader('Access-Control-Allow-Origin', '*');
