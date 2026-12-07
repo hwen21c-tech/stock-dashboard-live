@@ -515,18 +515,89 @@ function knownVoice(id) {
   return null;
 }
 
-function readBody(req) {
-  return new Promise((resolve) => {
-    if (req.body && typeof req.body === 'object') return resolve(req.body);
-    if (typeof req.body === 'string') {
-      try { return resolve(JSON.parse(req.body)); } catch (e) { return resolve({}); }
+const MAX_BODY_BYTES = 200000;
+
+/* 본문 문자열 → 객체 (JSON 이 아니면 빈 객체) */
+function parseBodyRaw(raw) {
+  const s = String(raw == null ? '' : raw).trim();
+  if (!s) return {};
+  try {
+    const v = JSON.parse(s);
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function bytesToText(v) {
+  if (v == null) return '';
+  if (typeof v === 'string') return v;
+  try { return Buffer.from(v).toString('utf8'); } catch (e) { return ''; }
+}
+
+/**
+ * 📥 요청 본문 읽기 — Vercel(Node IncomingMessage)과 Cloudflare Worker(fox-api) 둘 다에서
+ *    반드시 '끝나는' Promise 를 돌려줘야 한다.
+ *
+ * 2026-12-07 실측: fox-api 의 Req(cf-worker/src/worker.cjs)는 on('data')/on('end') 를 흉내만 내고
+ * (빈 함수, 이벤트를 쏘지 않음) Symbol.asyncIterator 만 실제로 구현한다. 예전 구현은 이벤트만
+ * 기다려서 POST /api/tts 의 Promise 가 영원히 pending 으로 남았고, 워커 호출이 그대로 죽어
+ * HTTP 500 (Cloudflare error code: 1101) 이 났다. 스튜디오 v2 웹 영상 생성기의 6컷 음성이
+ * 전부 실패한 원인이다.
+ *
+ * → 읽는 순서
+ *   ① 플랫폼이 미리 파싱해 둔 req.body (Vercel)
+ *   ② 버퍼로 이미 받아 둔 본문 (Worker 의 req._body = Uint8Array, req.rawBody)
+ *   ③ 비동기 반복자 for await (Node 18+/Vercel·Worker 공통)
+ *   ④ 이벤트(data/end) — on() 이 실제로 이벤트를 쏘는 구현에서만 쓰이는 마지막 안전망
+ */
+async function readBody(req) {
+  if (!req) return {};
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') return parseBodyRaw(req.body);
+
+  const pre = req._body != null ? req._body : req.rawBody;
+  if (pre != null && typeof pre === 'string') {
+    if (pre.trim()) return parseBodyRaw(pre);
+  } else if (pre != null && typeof pre.length === 'number') {
+    if (pre.length > MAX_BODY_BYTES) return {};
+    const text = bytesToText(pre);
+    if (text.trim()) return parseBodyRaw(text);
+  }
+
+  if (typeof req[Symbol.asyncIterator] === 'function') {
+    try {
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) {
+        if (chunk == null) continue;
+        size += typeof chunk === 'string' ? chunk.length : (chunk.length || 0);
+        if (size > MAX_BODY_BYTES) return {};
+        chunks.push(typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : Buffer.from(chunk));
+      }
+      return parseBodyRaw(Buffer.concat(chunks).toString('utf8'));
+    } catch (e) {
+      return {};
     }
+  }
+
+  return await new Promise((resolve) => {
     let raw = '';
-    req.on('data', (d) => { raw += d; if (raw.length > 200000) req.destroy(); });
-    req.on('end', () => {
-      try { resolve(JSON.parse(raw || '{}')); } catch (e) { resolve({}); }
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve(parseBodyRaw(raw));
+    };
+    req.on('data', (d) => {
+      raw += bytesToText(d);
+      if (raw.length > MAX_BODY_BYTES) {
+        try { req.destroy(); } catch (e) { /* noop */ }
+        finish();
+      }
     });
-    req.on('error', () => resolve({}));
+    req.on('end', finish);
+    req.on('error', finish);
   });
 }
 
@@ -750,6 +821,8 @@ module.exports = async function handler(req, res) {
 
 module.exports.KO_VOICES = KO_VOICES;
 module.exports.ELEVEN_VOICES = ELEVEN_VOICES;
+/* 회귀 테스트용 — Worker(Req)와 Node(IncomingMessage) 본문 읽기 경로를 직접 검사한다. */
+module.exports.__readBody = readBody;
 
 /* 🛡️ 2026-11-27: 예기치 못한 예외가 500(빈 응답)으로 나가지 않도록 핸들러를 감싼다.
  *    · 프론트는 ok:false + reason:'internal_error' 를 받고 직전 값을 유지한다.
