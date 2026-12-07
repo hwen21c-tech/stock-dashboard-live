@@ -420,6 +420,15 @@
     "generator": "gemini",
     "chars": 1926,
     "candidates": []
+   },
+   "12:20": {
+    "mode": "lunch",
+    "at": "12:20",
+    "measured": "12:20",
+    "message_id": 154,
+    "generator": "gemini",
+    "chars": 1571,
+    "candidates": []
    }
   }
  }
