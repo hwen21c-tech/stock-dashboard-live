@@ -6431,7 +6431,12 @@ async function buildChimchakhae(ctx) {
      🔋 2026-12-07 — 무료 Worker 는 호출당 외부 요청 50개가 한도다. KIS 프로그램 조회는
      종목마다 1회씩이므로, 남은 예산에서 이 조회에 쓸 만큼(8+2)을 미리 떼어 놓고
      그 안에서만 대상을 뽑는다. 예산이 모자라면 후보를 줄인다(값을 지어내지 않는다). */
-  const chimBudget = Math.max(0, Math.min(SHARE.chimProgram, CP_CHIM_POOL_MAX, budgetLeft(10)));
+  const chimBudget = Math.max(0, Math.min(SHARE.chimProgram, CP_CHIM_POOL_MAX));
+     /* ↑ 몫(SHARE)으로 이미 상한을 정해 두었으므로 budgetLeft 로 다시 깎지 않는다.
+        예전에는 콜드 호출이 테마·목록을 먼저 쓰는 동안 순간 사용량이 32를 넘어
+        budgetLeft(10) 이 0이 되고, 침착해 0465 가 **항상** '미수신' 으로 남았다
+        (2026-12-07 20:2x 실측: 프로그램 조회 0건). 0465 호출이 6건을 넘지 않게
+        묶어 두면 뒤 단계를 막지 않는다. */
   const targets = materialPool.slice(0, chimBudget);
   /* ③ 프로그램 수급 조회 — DART는 풀 전체 코드로 이미 띄워 두었다(동시에 기다린다) */
   const progMap = await fetchProgramBatch(
@@ -6785,7 +6790,14 @@ async function buildChimchakhae(ctx) {
 
   const progHours = out.rows.map((r) => r.programAsOfHour).filter(Boolean).sort();
   const lastHour = progHours.length ? progHours[progHours.length - 1] : null;
-  out.programAsOfLabel = lastHour ? 'KIS 0465 · ' + lastHour + ' 기준' : 'KIS 0465 · 미수신';
+  /* 🏷️ 2026-12-07 — 조회 자체를 안 한 경우(재료·수급 통과 0)를 'KIS 미수신'으로 적으면
+     KIS 장애로 보인다. 실제로는 '볼 종목이 없음'이므로 구분해 적는다. */
+  const progRequested = (out.programStats && out.programStats.requested) || 0;
+  out.programAsOfLabel = lastHour
+    ? 'KIS 0465 · ' + lastHour + ' 기준'
+    : progRequested > 0
+      ? 'KIS 0465 · 미수신'
+      : 'KIS 0465 · 조회 대상 없음(재료·수급 통과 0)';
   out.afterHoursGuide =
     '15:30 이후 시간외 단일가 +3~5%면 분할 익절 · 익일 08:50 프리마켓 갭 방향 확인 → 갭상승은 절반 익절, 갭 실패는 잔량 정리';
   out.asOfLabel = weekend
