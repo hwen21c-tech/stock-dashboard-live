@@ -1065,7 +1065,7 @@ def build_market_calendar(now):
     head = f"📅 <b>주요 증시 일정 + 시장 영향</b> · {now:%m/%d} {now:%H:%M}"
     tail = " · ".join("⚠️ " + esc(x) for x in impacts)
     src = "출처: ForexFactory 캘린더(KST) · 공모주 일정 · 구글 뉴스"
-    return head + "\n" + "\n".join(lines) + "\n" + tail + "\n" + f"<span style=\"color:#94a3b8;font-size:11px\">{src}</span>"
+    return head + "\n" + "\n".join(lines) + "\n" + tail + "\n" + f"<i>{esc(src)}</i>"
 
 
 # ────────────────────────────────────────────── ④ 19:30 애프터장 · 만쥬 관점
