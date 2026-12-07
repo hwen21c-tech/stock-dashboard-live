@@ -21,13 +21,16 @@
 const SHOP = require('../lib/shop-search');   /* 🛍️🖼️ 에누리 실상품 · 알라딘 표지 실측 검색(2026-12-03) */
 const API_ROOT = 'https://generativelanguage.googleapis.com/v1beta/models/';
 const PRIMARY_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-// 429/타임아웃/오류 시 자동 폴백 — 1순위 lite-latest(3초대 응답) → 3 Flash(더 좋은 문장)
-// 2026-12-03: 3.8-flash 503 + lite-latest 503 + 3-flash-preview 429 가 겹쳐 '2차 검수'가 멈춘 사고 → 2.5 계열까지 내려간다.
-// 같은 날 실측: 3.8/3.7/3-flash-preview = 429 · 3.5-flash = 503 · **3.6-flash = 200 정상** · 2.5 계열 = 404(신규 사용자 불가)
-//   → 3.6 을 lite 보다 먼저 둔다(먼저 닿는 정상 모델이 문장 품질을 지킨다).
-const FALLBACK_MODELS = ['gemini-3.6-flash', 'gemini-flash-lite-latest', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
-// thinkingConfig 를 400 INVALID_ARGUMENT 로 거절하는 모델 (실측 2026-11-17)
-const THINKING_UNSUPPORTED = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+/* 429/타임아웃/오류 시 자동 폴백 순서 — '지금 실제로 답하는 빠른 모델'부터(2026-12-07 실측).
+   실측(2026-12-07 15:5x, 이 키): 3.8 / 3.7 / 3.6 / 3.5 / 3-flash-preview = 429(하루 한도 소진) ·
+     flash-lite-latest 0.55초 · 3.5-flash-lite 0.53초 · 3.1-flash-lite 0.64~1.27초 = 200 · 2.5 계열 = 404(신규 키 불가)
+   → 품질 1순위 3.8(PRIMARY)은 한 번만 먼저 두고, 그 뒤는 429 여유가 큰 lite 계열을 앞쪽에 둔다.
+     429 는 0.1~0.3초에 돌아오므로 순서를 앞에 두어도 손해가 없고, 살아 있는 모델에 가장 먼저 닿는다.
+     3.6 은 살아 있을 때 문장이 좋아 lite 다음의 첫 무거운 모델로 남긴다. */
+const FALLBACK_MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.7-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+// thinkingConfig 를 400 INVALID_ARGUMENT 로 거절하는 모델 (실측 2026-11-17 / gemini-3.5-flash-lite 추가 2026-12-07)
+//   → 목록에 없으면 400 을 한 번 받고 옵션을 빼서 다시 부르느라 왕복 1회를 버린다.
+const THINKING_UNSUPPORTED = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
 // 🎙️ 오디오(녹음)를 듣지 못하는 모델은 순서에서 뺀다.
 //   2026-12-07 실측: lite 계열도 '받아쓰기 전용' 프롬프트에서는 정상으로 들었다(en/ko/webm, 무음이면 speech_detected=false).
 //   12/06 에 '못 듣는다'고 본 것은 질문·첨삭이 한 프롬프트에 섞여 있던 탓이었다(1·2단계 분리 뒤 해소).
@@ -47,15 +50,22 @@ const AUDIO_ATTEMPT_MS = 20000;      // 오디오 한 모델에 줄 수 있는 �
 const AUDIO_TAIL_RESERVE_MS = 9000;  // 뒤 모델 몫으로 남겨 두는 시간
 // 응답 속도를 3~5초대로 낮추기 위한 thinking 예산 (3.8 Flash 는 기본 thinking 때문에 첫 토큰이 10초+ 걸린다)
 const THINKING_OFF = { thinkingBudget: 0 };
-const DEADLINE_MS = 50000; // Vercel maxDuration 60s 안에서 안전하게(직렬화·네트워크 여유 10초)
+/* ☁️ fox-api 는 Cloudflare Workers(무료) 위에서 돈다 — fetch 핸들러는 요청 시작 30초에 런타임이 강제 종료한다
+   (문서상 wall time 무제한이지만 무료 플랜 실측은 30초, waitUntil 로도 못 늘린다). Vercel 60초를 기준으로 잡아 둔
+   50초 예산이 워커에서는 '중간에 끊긴 응답'이 됐다(2026-12-07 사용자 사고). 생성 26초 + 직렬화·전송 4초. */
+const DEADLINE_MS = 26000;
 // 내 사진 4장(base64) 이 본문에 실려 온다 → 여유 있게. (Vercel 요청 본문 한도 4.5MB)
 const MAX_BODY_BYTES = 4200 * 1024;
 const MAX_INLINE_IMAGES = 4;
 const MAX_INLINE_ONE = 2000 * 1024;
 const MAX_INLINE_TOTAL = 3600 * 1024;
-const FIRST_TOKEN_MS = 16000; // 첫 토큰이 이 시간 안에 안 오면 그 모델은 죽은 것으로 보고 다음 모델로
-const LONG_FIRST_TOKEN_MS = 9000; // 긴 글(생활·수익 블로그)은 대기 예산이 크니 첫 토큰 대기를 줄여 보강 패스 시간을 남긴다
-//                     (실측: 3 Flash 는 schema 응답에서 첫 토큰이 13.6초까지 걸렸다 → 16초로 잡는다)
+/* ⏱️ 텍스트 모델당 시간 — 한 모델이 26초 예산을 다 먹으면 정작 답하는 모델(뒤쪽 lite)에 닿지 못한다.
+   · 첫 토큰 9초(모델이 멈춘 것과 느린 것을 구분) · 한 모델 본문 15초(전체 예산 안에서) · 뒤 모델 몫 6초.
+   · 첫 토큰이 온 뒤의 본문 대기는 '전체 데드라인'까지 — 긴 글도 중간에 잘리지 않게 한다. */
+const FIRST_TOKEN_MS = 9000; // 첫 토큰이 이 시간 안에 안 오면 그 모델은 죽은 것으로 보고 다음 모델로
+const LONG_FIRST_TOKEN_MS = 8000; // 긴 글(생활·수익 블로그)은 대기 예산이 크니 첫 토큰 대기를 줄여 보강 패스 시간을 남긴다
+const TEXT_ATTEMPT_MS = 15000; // 텍스트 한 모델에 줄 수 있는 최대 시간(본문 시작 전까지의 상한)
+const TEXT_LONG_ATTEMPT_MS = 18000; // 긴 글은 한 모델이 본문을 받을 시간을 조금 더
 const PRIMARY_COOLDOWN_MS = 90000; // 3.8 Flash 가 밀린 걸 확인한 뒤 90초는 대체 모델 우선
 
 // warm 인스턴스에서만 유지되는 메모리 (콜드 스타트면 초기값으로 돌아간다)
@@ -4154,7 +4164,7 @@ ${rule5}
     images: photos.map((p) => ({ mimeType: p.mime, data: p.data })),
     meta: { introStyle: hasStyle ? '' : intro.key, category: s(b.category, 12), foxIds, foxPunch: punch, lengthMode: longMode ? 'long' : 'base', styleName: hasStyle ? s(b.stylePreset.name, 40) : '' },
     longForm: life,   /* 긴 글 — 모델 시도 시간을 더 준다(생성기에서 사용) */
-    reserveMs: (life && longMode) ? 18000 : 0,   /* 장문: 보강 패스 몫을 남겨 둔다 */
+    reserveMs: (life && longMode) ? 6000 : 0,   /* 장문: 보강 패스 몫(워커 26초 예산 안에서 첫 모델이 본문을 받을 시간을 남긴다) */
   };
 }
 
@@ -5107,11 +5117,11 @@ function sleep(ms) {
 
 /**
  * streamGenerateContent(SSE)로 호출한다.
- *  - 첫 토큰이 FIRST_TOKEN_MS 안에 오지 않으면 그 모델은 죽은 것으로 보고 즉시 다음 모델로 넘어간다.
- *    (모델이 완전히 멈춘 경우 30초를 버리지 않기 위한 장치)
- *  - 첫 토큰이 온 뒤에는 attemptDeadline 까지 계속 받아 긴 글도 끝까지 받는다.
+ *  - 첫 토큰이 firstTokenMs(기본 FIRST_TOKEN_MS) 안에 오지 않으면 그 모델은 죽은 것으로 보고 즉시 다음 모델로 넘어간다.
+ *  - 첫 토큰이 온 뒤에는 bodyDeadline(텍스트: 요청 데드라인) 까지 계속 받아 긴 글도 끝까지 받는다.
+ *    bodyDeadline 이 없으면(오디오 등) attemptDeadline 까지 — 오디오는 한 모델이 예산을 다 쓰지 않게 짧게 끊는다.
  */
-async function callModel(model, prompt, attemptDeadline, thinkingOff) {
+async function callModel(model, prompt, attemptDeadline, thinkingOff, firstTokenMs, bodyDeadline) {
   /* 🗣️ talk 전용 키(GEMINI_API_KEY_TALK)가 있으면 그 키로 — 나머지 액션은 기본 키 그대로. */
   const key = (prompt && prompt.apiKey) || process.env.GEMINI_API_KEY;
   const url = `${API_ROOT}${model}:streamGenerateContent?alt=sse&key=${key}`;
@@ -5154,19 +5164,22 @@ async function callModel(model, prompt, attemptDeadline, thinkingOff) {
   const ctrl = new AbortController();
   let phase = 'first'; // first | body
   let timer = null;
+  const firstBudget = Math.max(2500, Number(firstTokenMs) || Number(prompt && prompt.firstTokenMs)
+    || ((prompt && prompt.longForm) ? LONG_FIRST_TOKEN_MS : FIRST_TOKEN_MS));
   const armFirst = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       phase = 'first';
       ctrl.abort(Object.assign(new Error('첫 토큰 대기 초과'), { code: 'FIRST_TOKEN' }));
-    }, Math.max(2500, Math.min(Number(prompt && prompt.firstTokenMs) || ((prompt && prompt.longForm) ? LONG_FIRST_TOKEN_MS : FIRST_TOKEN_MS), attemptDeadline - Date.now())));
+    }, Math.max(2500, Math.min(firstBudget, attemptDeadline - Date.now())));
   };
   const armBody = () => {
     clearTimeout(timer);
+    const bodyEnd = Number(bodyDeadline) || attemptDeadline;
     timer = setTimeout(() => {
       phase = 'body';
       ctrl.abort(Object.assign(new Error('응답 본문 수신 초과'), { code: 'BODY_TIMEOUT' }));
-    }, Math.max(2500, attemptDeadline - Date.now()));
+    }, Math.max(2500, bodyEnd - Date.now()));
   };
   armFirst();
   const t0 = Date.now();
@@ -5188,7 +5201,7 @@ async function callModel(model, prompt, attemptDeadline, thinkingOff) {
       // thinkingConfig 를 지원하지 않는 모델이면 그 옵션만 빼고 한 번 더
       if (status === 400 && wantThinkingOff && /invalid argument/i.test(msg)) {
         clearTimeout(timer);
-        return callModel(model, prompt, attemptDeadline, false);
+        return callModel(model, prompt, attemptDeadline, false, firstTokenMs, bodyDeadline);
       }
       const e = new Error(msg || `HTTP ${status}`);
       e.status = status;
@@ -5273,7 +5286,7 @@ async function callModel(model, prompt, attemptDeadline, thinkingOff) {
   } catch (err) {
     if (err && (err.name === 'AbortError' || err.code === 'FIRST_TOKEN' || err.code === 'BODY_TIMEOUT')) {
       const first = err.code !== 'BODY_TIMEOUT';
-      const e = new Error(first ? `첫 토큰 ${FIRST_TOKEN_MS / 1000}초 안에 응답 없음` : '응답 본문 수신 시간 초과');
+      const e = new Error(first ? `첫 토큰 ${Math.round(firstBudget / 1000)}초 안에 응답 없음` : '응답 본문 수신 시간 초과');
       e.status = 504;
       e.retryable = true;
       e.geminiStatus = first ? 'NO_FIRST_TOKEN' : 'BODY_TIMEOUT';
@@ -5339,18 +5352,27 @@ async function generate(prompt, deadline, locRetry) {
         break;
       }
       const isLast = i === order.length - 1;
-      // 3.8 Flash 가 완전히 멈춘 상태에서 시간을 다 쓰지 않도록 뒤 모델 몫을 남겨 둔다.
+      /* ☁️ 26초 예산을 한 모델이 다 쓰지 않게 — 뒤 모델 몫(6초)을 떼어 두고, 남은 시간의 1/3 까지만 첫 토큰을 기다린다.
+         (429 는 0.1~0.3초에 돌아오므로 실제로는 이 상한에 닿기 전에 다음 모델로 넘어간다) */
       const capBase = audioIn
         ? AUDIO_ATTEMPT_MS
-        : ((prompt && prompt.longForm) ? 40000 : (model === PRIMARY_MODEL ? 30000 : 25000));
+        : ((prompt && prompt.longForm) ? TEXT_LONG_ATTEMPT_MS : TEXT_ATTEMPT_MS);
       const reserve = audioIn
         ? AUDIO_TAIL_RESERVE_MS
-        : Math.max(12000, Number(prompt && prompt.reserveMs) || 0);
+        : Math.max(6000, Number(prompt && prompt.reserveMs) || 0);
   const cap = isLast ? remaining : Math.min(capBase, Math.max(6000, remaining - reserve));
       const attemptDeadline = Date.now() + Math.max(6000, cap);
+      /* 텍스트: 1번 모델은 정해진 9초(품질 모델을 살린다), 그 뒤 모델은 남은 예산의 1/3(최소 3.5초) — 모델이 멈춰도 3~4개는 순회한다.
+         오디오: 고정 9초(소리를 듣는 모델이 뒤에 있어 앞 모델이 예산을 먹으면 안 된다). */
+      const firstTokenMs = audioIn
+        ? AUDIO_FIRST_TOKEN_MS
+        : (i === 0
+          ? ((prompt && prompt.longForm) ? LONG_FIRST_TOKEN_MS : FIRST_TOKEN_MS)
+          : Math.min((prompt && prompt.longForm) ? LONG_FIRST_TOKEN_MS : FIRST_TOKEN_MS, Math.max(3500, Math.round(remaining / 3))));
       const attemptT0 = Date.now();
       try {
-        const out = await callModel(model, prompt, attemptDeadline);
+        /* 텍스트는 첫 토큰이 온 뒤 본문을 '전체 데드라인'까지 받는다 — 긴 글이 중간에 잘리지 않게(오디오는 기존대로). */
+        const out = await callModel(model, prompt, attemptDeadline, undefined, firstTokenMs, audioIn ? null : deadline);
         if (model === PRIMARY_MODEL) primaryDownUntil = 0;
         attempts.push({ model, pass: pass + 1, status: 200, ms: Date.now() - attemptT0 });
         return { ...out, tries, attempts, fellBack: model !== PRIMARY_MODEL };
@@ -5374,13 +5396,15 @@ async function generate(prompt, deadline, locRetry) {
         }
         if (err.retryable === false && err.code !== 'model_gone') throw Object.assign(err, { tries, attempts });
         if (model === PRIMARY_MODEL && downish) primaryDownUntil = Date.now() + PRIMARY_COOLDOWN_MS;
-        if (i < order.length - 1) await sleep(120);
+        /* 429(한도)는 쉬어도 바로 안 풀린다 → 기다리지 않고 바로 다음 모델(2026-12-07).
+           503·타임아웃만 짧게 쉬어 순간 혼집을 피한다. */
+        if (err.status !== 429 && i < order.length - 1) await sleep(120);
       }
     }
     const real = tries.filter((t) => t.code !== 'model_gone');
     const transient = real.some((t) => t.status === 503 || t.status === 504 || t.status === 0);
     const quotaOnly = real.length > 0 && real.every((t) => t.status === 429);
-    if (pass === 0 && !audioIn && transient && !quotaOnly && deadline - Date.now() > 16000) {
+    if (pass === 0 && !audioIn && transient && !quotaOnly && deadline - Date.now() > 12000) {
       await sleep(700);
       continue;
     }
@@ -5931,7 +5955,7 @@ async function handleDaily3Tones(res, body, keyConfigured) {
   if (!keyConfigured) return send(res, 503, Object.assign(noKeyBody(), { action: 'daily_3tones' }));
 
   const started = Date.now();
-  const deadline = started + 45000;
+  const deadline = started + DEADLINE_MS;   /* ☁️ 워커 30초 벽 — RSS 수색에 쓴 시간도 이 예산 안에 포함된다 */
   let facts = { items: [], q: '', err: '' };
   try {
     facts = await dailyFactSearch(topic);
@@ -7127,7 +7151,7 @@ async function handleWork(res, body, keyConfigured) {
   }
 
   const started = Date.now();
-  const deadline = started + (media ? 52000 : ((prompt && prompt.longForm) ? 52000 : 45000));
+  const deadline = started + DEADLINE_MS;   /* ☁️ 녹음(최대 4MB)도 워커 30초 안에서 끝낸다 */
   let out;
   try {
     out = await generate(prompt, deadline);
@@ -7311,7 +7335,7 @@ async function handleMentalistCoach(res, body, keyConfigured) {
   const started = Date.now();
   let out;
   try {
-    out = await generate(mentalistCoachPrompt(body), started + 40000);
+    out = await generate(mentalistCoachPrompt(body), started + DEADLINE_MS);
   } catch (err) {
     const message =
       err.code === 'quota_exceeded'
@@ -7478,7 +7502,7 @@ async function handleTalk(res, body, keyConfigured) {
   const talkPromptBody = Object.assign(talkPrompt(body), { apiKey: talkKey, keySource: talkKeySource });
   let out;
   try {
-    out = await generate(talkPromptBody, started + 32000);
+    out = await generate(talkPromptBody, started + DEADLINE_MS);
   } catch (err) {
     const message =
       err.code === 'quota_exceeded'
@@ -7573,9 +7597,11 @@ async function handleTalk(res, body, keyConfigured) {
 const TALK_EXAM_AUDIO_MAX_BYTES = 4 * 1024 * 1024;
 const TALK_EXAM_AUDIO_MIMES = ['audio/webm', 'audio/mp4', 'audio/m4a', 'audio/x-m4a', 'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav', 'audio/aac', 'audio/ogg'];
 /* 🎙️ 단계별 시간 예산 — 1단계(받아쓰기)에 오래 쓰면 2단계(첨삭)가 굶는다.
-   1단계는 '오디오를 잘 듣는 모델'이 먼저 오므로 18초면 충분하다(실측 1.5~5초). 남은 34초를 2단계에 준다. */
+   1단계는 '오디오를 잘 듣는 모델'이 먼저 오므로 18초면 충분하다(실측 1.5~5초) — 12/07 수리 값 그대로 둔다.
+   ☁️ 합계만 워커 30초 벽 안으로 줄인다: 예전 18+34=52초는 워커에서 2단계 뒤가 잘렸다(2026-12-07).
+   남은 8초가 2단계(첨삭) 몫이고, 첨삭만 늦으면 받아쓴 글을 보존해 돌려준다(review_unavailable). */
 const TALK_EXAM_STT_MS = 18000;
-const TALK_EXAM_HARD_MS = 52000;
+const TALK_EXAM_HARD_MS = DEADLINE_MS;
 /* 서버 쪽 무음 가드 — WAV(PCM)은 여기서 피크·길이를 직접 재어, 무음이면 모델을 아예 부르지 않는다.
    (무음에서 그럴듯한 문장을 지어내는 사고를 원천 차단 + 크레딧·시간 절약. webm/opus는 브라우저가 미리 잰다.) */
 const TALK_AUDIO_MIN_SEC = 0.4;
@@ -7772,7 +7798,7 @@ async function handleTalkExam(res, body, keyConfigured) {
   const started = Date.now();
   const talkKey = process.env.GEMINI_API_KEY_TALK || process.env.GEMINI_API_KEY;
   const talkKeySource = process.env.GEMINI_API_KEY_TALK ? 'talk' : 'default';
-  const hardDeadline = started + (media ? TALK_EXAM_HARD_MS : 32000);
+  const hardDeadline = started + TALK_EXAM_HARD_MS;
   const trace = !!(body && body.trace);   /* 진단용 — 요청에 trace:true 를 실으면 시도 기록을 돌려준다 */
   const attToTrace = (a) => (a || []).slice(0, 16).map((t) => ({ model: t.model, pass: t.pass, status: t.status, code: t.code, ms: t.ms }));
   const clean = (v, n) => s(v, n).replace(/^["'“”‘’\s]+|["'“”‘’\s]+$/g, '');
@@ -8027,7 +8053,7 @@ async function handleNewsroom(res, body, keyConfigured) {
   }, endAt);
   let out;
   try {
-    out = await callNewsroom(prompt, started + conf.deadline);
+    out = await callNewsroom(prompt, started + Math.min(conf.deadline, DEADLINE_MS));
   } catch (err) {
     const status = err.code === 'quota_exceeded' ? 429 : 503;
     const message =
@@ -8053,10 +8079,10 @@ async function handleNewsroom(res, body, keyConfigured) {
   }
   let data = jsonOp ? newsroomJsonData(text) : extractJson(text);
   let retried = false;
-  /* 🧩 JSON 모드인데도 형식이 어긋나면 1회만 다시 묻는다 — 클라이언트 70초 상한을 넘지 않게
-     앞 시도가 빨리 끝났을 때(22초 이내)만 재시도하고, 재시도 응답은 60초에서 끊는다. */
-  if (jsonOp && (!data || !newsroomHasText(data)) && Date.now() - started < 22000) {
-    const retryEnd = Math.min(started + 60000, Math.max(Date.now() + 15000, started + conf.deadline));
+  /* 🧩 JSON 모드인데도 형식이 어긋나면 1회만 다시 묻는다 — 워커 30초 벽(DEADLINE_MS)을 넘지 않게
+     앞 시도가 빨리 끝났을 때(12초 이내)만 재시도하고, 재시도도 같은 데드라인에서 끝난다. */
+  if (jsonOp && (!data || !newsroomHasText(data)) && Date.now() - started < 12000) {
+    const retryEnd = Math.min(started + DEADLINE_MS, Math.max(Date.now() + 10000, started + conf.deadline));
     try {
       const out2 = await callNewsroom(
         prompt + '\n\n[다시 요청] 앞선 응답이 JSON 객체 하나로 읽히지 않았거나 본문이 비어 있었습니다. 설명·머리말·코드펜스 없이 요청한 모양의 JSON 객체 하나만, 빈칸 없이 끝까지 채워 출력하세요.',
@@ -9196,7 +9222,7 @@ async function handleLiveBriefing(res, body, keyConfigured) {
 
 const BR_MAX_PAPERS = 5;
 const BR_HTTP_TIMEOUT_MS = 9000;
-const BR_AI_DEADLINE_MS = 32000;
+const BR_AI_DEADLINE_MS = 16000;   /* ☁️ 논문 검색(최대 9초)까지 합쳐 워커 30초 안에서 */
 const BR_UA = 'yeonolang-office/1.0 (battery research helper; +https://github.com/hwen21c-tech)';
 const BR_MAILTO = 'hwen21c@gmail.com';
 
@@ -10668,7 +10694,7 @@ async function handleEmoticonPlan(res, body, keyConfigured) {
     ? { data: String(body.photo.data).slice(0, 2.4 * 1024 * 1024), mimeType: String(body.photo.mimeType) }
     : null;
 
-  const deadline = Date.now() + (mode === 'seo' ? 30000 : DEADLINE_MS);
+  const deadline = Date.now() + DEADLINE_MS;
 
   if (mode === 'seo') {
     const user = [
@@ -11184,7 +11210,7 @@ async function handleAuraCompose(res, body, keyConfigured) {
     '7. 확인되지 않은 곡명·아티스트·브랜드를 쓰지 마세요. JSON 만.',
   ].filter(Boolean).join('\n');
 
-  const deadline = Date.now() + 34000;
+  const deadline = Date.now() + DEADLINE_MS;
   try {
     const out = await generate({
       system:
@@ -11857,8 +11883,9 @@ async function handleBrief(res, body, keyConfigured) {
     });
   }
   const started = Date.now();
-  /* 📏 장문(4,500자+) 글은 보강 패스 몫까지 필요해 55.5초를 쓴다(Vercel maxDuration 60s 안) */
-  const deadline = started + ((action === 'blog' && s(body.lengthMode, 8) === 'long') ? 55500 : DEADLINE_MS);
+  /* 📏 장문(4,500자+) 글도 워커 30초 벽 안에서 끝낸다 — 예산은 DEADLINE_MS 하나(2026-12-07).
+     장문 예전 55.5초는 워커에서 중간에 끊겼고, 보강 패스는 남은 시간이 있을 때만 돌아간다. */
+  const deadline = started + DEADLINE_MS;
   const banPhrases = arr(body.banPhrases, 30).map((x) => s(x, 30)).filter(Boolean);
 
   /* ---------- 이어서 묻기 ---------- */
@@ -12774,7 +12801,7 @@ async function handleCompanyTaskLegacy(req, res, body, keyConfigured) {
   }
 
   try {
-    const out = await generate(foxPrompt(dept, task, g), Date.now() + 42000);
+    const out = await generate(foxPrompt(dept, task, g), Date.now() + DEADLINE_MS);
     const parsed = extractJson(out.text);
     if (!parsed) {
       return send(res, 200, {
@@ -14803,7 +14830,7 @@ async function handleTelegramLiveGen(req, res, body, keyConfigured) {
 
   if (keyConfigured) {
     try {
-      const out = await generate({ system: tgLiveSystem(), user: tgLiveUser(f.text), temperature: 0.35, maxTokens: 4096, plain: true }, started + 42000);
+      const out = await generate({ system: tgLiveSystem(), user: tgLiveUser(f.text), temperature: 0.35, maxTokens: 4096, plain: true }, started + DEADLINE_MS);
       model_used = out.model;
       const cleaned = tgLiveClean(out.text);
       const missing = tgLiveMissing(cleaned);
