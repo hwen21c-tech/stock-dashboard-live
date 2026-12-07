@@ -347,7 +347,7 @@ async function handleInner(request, env, ctx) {
     const rest = staticMatch[2];
     if (rest.includes('..')) return new Response('bad path', { status: 400, headers: cors });
     const dataSources = [
-      'https://hwen21c-tech.github.io/stock-dashboard/data/' + rest,
+      'https://foxsignal-app.pages.dev/data/' + rest,
       'https://raw.githubusercontent.com/hwen21c-tech/stock-dashboard-live/main/public/data/' + rest,
     ];
     const upstreamList = kind === 'data' ? dataSources
