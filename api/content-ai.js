@@ -4982,6 +4982,31 @@ function promptAnalyzeShortsStyle(b) {
   };
 }
 
+/** 쇼츠 2차 검수 재시도 — 첫 답의 1컷 훅이 80점 미만일 때 한 번만 돌린다. 1컷 자막·나레이션만 고친다. */
+function promptProofreadHookRetry(b) {
+  const user = [
+    `아래 쇼츠 대본의 1컷(첫 3초 훅)이 기계 채점에서 ${Number(b.score) || 0}점(100점 만점)으로 미달했다. 미달 항목: ${s(b.failed, 80)}`,
+    `\n[대본]\n"""${s(b.body, 16000)}"""`,
+    `
+[할 일 — 이것만 한다]
+1) 첫 컷의 "자막:" 줄을 공백 포함 12자 이내로 다시 쓴다. 12자를 넘으면 실패다. 숫자 1개를 남긴다.
+   예(모두 12자 이내): "-5%에 18개 신고" · "-5%인데 18개?" · "3,400억 이탈" · "5,226 지켜지나" · "경고 뒤 2·3등"
+2) 첫 컷의 "나레이션:"을 정확히 2문장으로 쓴다. 둘째 문장에 궁금증(왜/?/이유)과 반전(그런데/반대로/오히려)을 같이 넣는다.
+   예) "금요일 지수가 5% 넘게 빠졌는데 신고가가 18개 터졌습니다. 그런데 반대로 야간선물은 왜 올랐을까?"
+3) 손실·위험 단어(빠졌·무너진·경고·이탈 등)가 1컷에 남아 있게 한다.
+4) 나머지 컷·구조·시간 구간은 한 글자도 바꾸지 않는다. 1컷 자막·나레이션 줄만 고친다.
+5) 숫자·사실은 원문에 있는 것만 쓴다.
+[출력] body(대본 전체) · fixes(1~2줄) · warnings JSON.`,
+  ].join('\n');
+  return {
+    system: `너는 한국어 쇼츠 대본의 첫 3초 훅만 다듬는 편집장이다. 1컷 자막은 반드시 공백 포함 12자 이내다. ${VOICE} ${HONESTY}`,
+    user,
+    schema: SCHEMA_PROOF,
+    maxTokens: 3000,
+    temperature: 0.3,
+  };
+}
+
 function promptProofreadShorts(b) {
   const style = shortsStyleBlock(b.shortsStyle, Number(b.styleNo) || 0);
   /* 🎯 화면의 첫 3초 훅 점수표(shHookRender)와 같은 잣대 — 클라이언트가 지금 미달인 기준을 보내면 콕 집어 준다 */
@@ -5003,15 +5028,15 @@ function promptProofreadShorts(b) {
 ⭐ ①~⑤ 중 ①이 가장 중요하다. 1컷(첫 3초 훅)은 이번 검수에서 자막·나레이션을 반드시 새로 쓴다.
 
 [1컷 필수 5기준 — 기계적으로 채점된다. 5개를 모두 채워야 통과]
-① 자막 길이: 공백 포함 12자 이내. 그 안에 숫자 1개 포함.
-   · 좋은 예: "−5%인데 18개↑"(12자) · "3,400억 이탈"(10자) · "5,226 지켜지나"(11자)
-   · 나쁜 예: 원문처럼 지표 3개를 한 줄에 늘어놓은 20자 이상 자막
+① 자막 길이: 공백 포함 12자 이내. 12자를 넘는 1컷 자막을 내보내면 실패다. 숫자 1개 + 훅 한 마디.
+   · 좋은 예(모두 12자 이내): "-5%에 18개 신고"(11자) · "-5%인데 18개?"(10자) · "3,400억 이탈"(9자) · "5,226 지켜지나"(10자) · "경고 뒤 2·3등"(10자)
+   · 나쁜 예: 지표 3개를 한 줄에 늘어놓은 20자 이상 자막(원문 1컷이 보통 이렇다 — 반드시 압축한다)
 ② 숫자: 1컷 자막에 숫자 1개 이상 (%, 포인트, 억, 조, 원).
 ③ 손실·위험: 자막 또는 1컷 나레이션에 다음 중 하나 — 하락·급락·폭락·경고·이탈·손절·손해·놓치면·위험·리스크·무너·밀려·꺾·깨졌·주의
 ④ 궁금증 격차: 1컷 나레이션에 '?' 또는 '왜·이유·정체·뭐가'
 ⑤ 반전 예고: 1컷 나레이션에 '그런데·하지만·오히려·반대로·반전' 중 하나
-- 1컷 나레이션은 2문장 이내. ④⑤는 두 번째 문장에서 한 번에 처리해도 된다.
-  · 예) "−5%로 빠진 날인데 신고가가 18개 나왔습니다. 그런데 그 자리에 규제가 붙었습니다."
+- 1컷 나레이션은 2문장. 첫 문장은 사실 한 줄, 둘째 문장은 "그런데 왜 …일까?"처럼 궁금증(왜/?/이유)과 반전(그런데/반대로/오히려)을 한 번에 담는다.
+  · 예) "금요일 지수가 5% 넘게 빠졌는데 신고가가 18개 터졌습니다. 그런데 반대로 야간선물은 왜 올랐을까?"
 - 1컷 자막이 12자를 넘으면 뜻을 지키며 압축한다. 조사·단위 중복을 지우고 핵심 숫자 1개만 남긴다.
 - 5기준을 채우려고 숫자·사실을 새로 만들지 않는다. 원문 1컷에 있는 숫자만 쓰고, 없으면 "[확인 필요]"로 둔다.
 
@@ -15597,6 +15622,34 @@ module.exports = async function handler(req, res) {
   else if (action === 'cut_rewrite') result = normCutRewrite(data);
   else if (action === 'summarize') result = normSummary(data, srcMeta || {});
   else result = normShorts(data);
+
+  /* 🎯 쇼츠 2차 검수 — 1컷 훅 점수가 80 미만이면 남은 시간 안에 한 번만 다시 다듬는다(높은 점수를 택한다).
+     가벼운 모델(flash-lite 등)이 12자 규칙을 어기고 나올 때의 재발 방지망이다. */
+  if (
+    action === 'proofread_draft' &&
+    String(body.mode || '') === 'shorts' &&
+    result && result.hook && result.hook.score < 80 &&
+    Date.now() < deadline - 20000
+  ) {
+    const failedTxt = (result.hook.rows || []).filter((r) => !r.ok).map((r) => r.t).join(' · ') || '점수 미달';
+    try {
+      const retryOut = await generate(
+        promptProofreadHookRetry({ ...body, banPhrases, body: result.body, failed: failedTxt, score: result.hook.score }),
+        deadline
+      );
+      const retryParsed = extractJson(retryOut.text);
+      if (retryParsed && s(retryParsed.body, 10)) {
+        const r2 = normProof(retryParsed, banPhrases);
+        const s2 = (r2.hook && r2.hook.score) || 0;
+        if (s2 > result.hook.score) {
+          notes.push(`1컷 훅이 미달(${result.hook.score}점 — ${failedTxt})해 한 번 더 다듬어 ${s2}점으로 올렸습니다.`);
+          result = r2;
+        } else {
+          notes.push(`1컷 훅 재시도가 ${s2}점으로 첫 답(${result.hook.score}점)보다 낮아 첫 답을 유지했습니다.`);
+        }
+      }
+    } catch (_) { /* 재시도 실패 시 첫 답을 그대로 둔다 */ }
+  }
 
   if (result.banHits && result.banHits.length) {
     notes.push(`금지 표현이 본문에 남아 있습니다: ${result.banHits.join(', ')}`);
