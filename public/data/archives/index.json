@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updatedAt": "2026-12-07T21:01:39+09:00",
+ "updatedAt": "2026-12-07T21:17:58+09:00",
  "count": 1,
  "latest": "2026-12-07",
  "entries": [
@@ -9,7 +9,7 @@
    "label": "2026-12-07(월)",
    "kind": "auto",
    "badge": "🤖 자정 자동저장",
-   "savedAt": "2026-12-07T21:01:39+09:00",
+   "savedAt": "2026-12-07T21:17:58+09:00",
    "title": "12/07 아카이브 — 직전 정규장(미확인) 종가 코스피 5,223.94 (-0.34%) / 코스닥 707.27 (-0.58%)",
    "closeDate": null,
    "closeMatchesDate": false,
@@ -36,14 +36,18 @@
     "source": "fox-api /api/stock-live"
    },
    "nightFutures": {
-    "value": "809.75",
-    "pct": "+0.37%",
-    "raw": 809.75,
-    "pctRaw": 0.37,
+    "value": "806.05",
+    "pct": "-0.09%",
+    "raw": 806.05,
+    "pctRaw": -0.09,
     "label": "KIS 야간선물",
     "source": "fox-api"
    },
-   "supply": {},
+   "supply": {
+    "scanBasis": "2026-12-04(금)",
+    "scanConfirmed": true,
+    "scanSource": "sd_live/public/data/supply-latest.json"
+   },
    "themes": [
     {
      "rank": 1,
@@ -123,9 +127,10 @@
     }
    ],
    "manjuNote": "fox-api 2트랙 종가베팅 실측",
-   "briefingCount": 2,
+   "briefingCount": 3,
    "missing": [
-    "수급 값 없음(MANJU_DATA.mood.supply)"
+    "수급 기준일 불일치( mood 20261202 ≠ 20261207 ) — 확정치로 쓰지 않음",
+    "종목별 수급 스캔 기준일(20261204)이 아카이브 날짜(20261207)와 다름"
    ],
    "path": "data/archives/2026-12-07.json"
   }
