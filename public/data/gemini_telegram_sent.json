@@ -456,6 +456,43 @@
     "generator": "gemini",
     "chars": 1553,
     "candidates": []
+   },
+   "16:05": {
+    "mode": "close",
+    "at": "16:05",
+    "measured": "16:05",
+    "message_id": 158,
+    "generator": "gemini",
+    "chars": 1848,
+    "candidates": [
+     {
+      "code": "011200",
+      "name": "HMM",
+      "am_pct": 4.71,
+      "am_price": 24450.0,
+      "am_value_eok": 353.55,
+      "total_value_eok": 879.54,
+      "score": 4
+     },
+     {
+      "code": "005830",
+      "name": "DB손해보험",
+      "am_pct": 3.71,
+      "am_price": 170600.0,
+      "am_value_eok": 25.5,
+      "total_value_eok": 338.71,
+      "score": 3
+     },
+     {
+      "code": "010130",
+      "name": "고려아연",
+      "am_pct": 13.3,
+      "am_price": 1014000.0,
+      "am_value_eok": 233.38,
+      "total_value_eok": 845.04,
+      "score": 2
+     }
+    ]
    }
   }
  }
