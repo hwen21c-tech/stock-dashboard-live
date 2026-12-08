@@ -678,6 +678,43 @@
       "score": 5
      }
     ]
+   },
+   "17:30": {
+    "mode": "after1",
+    "at": "17:31",
+    "measured": "17:30",
+    "message_id": 182,
+    "generator": "gemini",
+    "chars": 1740,
+    "candidates": [
+     {
+      "code": "005490",
+      "name": "POSCO홀딩스",
+      "am_pct": 8.24,
+      "am_price": 289000.0,
+      "am_value_eok": 598.42,
+      "total_value_eok": 2046.06,
+      "score": 7
+     },
+     {
+      "code": "042700",
+      "name": "한미반도체",
+      "am_pct": 1.85,
+      "am_price": 170600.0,
+      "am_value_eok": 262.0,
+      "total_value_eok": 1057.9,
+      "score": 7
+     },
+     {
+      "code": "316140",
+      "name": "우리금융지주",
+      "am_pct": 3.92,
+      "am_price": 33150.0,
+      "am_value_eok": 243.24,
+      "total_value_eok": 1140.49,
+      "score": 7
+     }
+    ]
    }
   }
  }
