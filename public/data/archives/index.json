@@ -1,9 +1,139 @@
 {
  "schema": 1,
- "updatedAt": "2026-12-07T23:59:59+09:00",
- "count": 1,
- "latest": "2026-12-07",
+ "updatedAt": "2026-12-08T16:10:47+09:00",
+ "count": 2,
+ "latest": "2026-12-08",
  "entries": [
+  {
+   "date": "2026-12-08",
+   "label": "2026-12-08(화)",
+   "kind": "auto",
+   "badge": "🤖 자정 자동저장",
+   "savedAt": "2026-12-08T16:10:47+09:00",
+   "title": "12/08 아카이브 — 직전 정규장(미확인) 종가 코스피 5,328.41 (+2.00%) / 코스닥 729.53 (+3.15%)",
+   "closeDate": null,
+   "closeMatchesDate": false,
+   "kospi": {
+    "name": "코스피",
+    "value": "5,328.41",
+    "pct": "+2.00%",
+    "raw": 5328.41,
+    "pctRaw": 2,
+    "status": "CLOSE",
+    "asOf": "",
+    "closeDate": null,
+    "source": "fox-api /api/stock-live"
+   },
+   "kosdaq": {
+    "name": "코스닥",
+    "value": "729.53",
+    "pct": "+3.15%",
+    "raw": 729.53,
+    "pctRaw": 3.15,
+    "status": "CLOSE",
+    "asOf": "",
+    "closeDate": null,
+    "source": "fox-api /api/stock-live"
+   },
+   "nightFutures": {
+    "value": "797.90",
+    "pct": "-1.10%",
+    "raw": 797.9,
+    "pctRaw": -1.1,
+    "label": "KIS 야간선물",
+    "source": "fox-api"
+   },
+   "supply": {
+    "scanBasis": "2026-12-07(월)",
+    "scanConfirmed": true,
+    "scanSource": "sd_live/public/data/supply-latest.json"
+   },
+   "themes": [
+    {
+     "rank": 1,
+     "name": "AI 챗봇(챗GPT 등)",
+     "top4Avg": 25.57,
+     "top5Avg": 25.57,
+     "avgPct": 8.07,
+     "sumValueText": "4,434억",
+     "riseRatio": 90.3,
+     "leader": "코난테크놀로지",
+     "leaderPct": 29.96
+    },
+    {
+     "rank": 2,
+     "name": "모바일솔루션(스마트폰)",
+     "top4Avg": 17.44,
+     "top5Avg": 17.44,
+     "avgPct": 5,
+     "sumValueText": "2,727억",
+     "riseRatio": 82.6,
+     "leader": "카페24",
+     "leaderPct": 29.77
+    },
+    {
+     "rank": 3,
+     "name": "탈 플라스틱(친환경/생분해성 등)",
+     "top4Avg": 9.43,
+     "top5Avg": 9.43,
+     "avgPct": 5.3,
+     "sumValueText": "182억",
+     "riseRatio": 87.5,
+     "leader": "디아이씨",
+     "leaderPct": 21.92
+    }
+   ],
+   "themeBasis": null,
+   "manjuPicks": [
+    {
+     "rank": "테마 1위",
+     "code": "443670",
+     "name": "에스피소프트",
+     "price": "9,980",
+     "plan": "AI 챗봇(챗GPT 등) · +29.95%",
+     "source": "fox-api closingPicks.themeTrack"
+    },
+    {
+     "rank": "테마 2위",
+     "code": "042000",
+     "name": "카페24",
+     "price": "22,100",
+     "plan": "모바일솔루션(스마트폰) · +29.77%",
+     "source": "fox-api closingPicks.themeTrack"
+    },
+    {
+     "rank": "테마 3위",
+     "code": "304100",
+     "name": "솔트룩스",
+     "price": "16,440",
+     "plan": "AI 챗봇(챗GPT 등) · +26.85%",
+     "source": "fox-api closingPicks.themeTrack"
+    },
+    {
+     "rank": "수급 1위",
+     "code": "316140",
+     "name": "우리금융지주",
+     "price": "33,200",
+     "plan": "+4.08% · 1135억",
+     "source": "fox-api closingPicks.supplyTrack"
+    },
+    {
+     "rank": "수급 2위",
+     "code": "105560",
+     "name": "KB금융",
+     "price": "154,600",
+     "plan": "+3.55% · 1458억",
+     "source": "fox-api closingPicks.supplyTrack"
+    }
+   ],
+   "manjuNote": "fox-api 2트랙 종가베팅 실측",
+   "briefingCount": 2,
+   "missing": [
+    "수급 기준일 불일치( mood 20261202 ≠ 20261208 ) — 확정치로 쓰지 않음",
+    "종목별 수급 스캔 기준일(20261207)이 아카이브 날짜(20261208)와 다름"
+   ],
+   "path": "data/archives/2026-12-08.json"
+  },
   {
    "date": "2026-12-07",
    "label": "2026-12-07(월)",
