@@ -5340,6 +5340,11 @@ async function generate(prompt, deadline, locRetry) {
   const wallEnd = (reqStartedAt || Date.now()) + WALL_SAFE_MS;
   if (!(deadline < wallEnd)) deadline = wallEnd;
   let order = modelOrder().filter((m, i, a) => m && a.indexOf(m) === i);
+  /* 프롬프트가 모델 순서를 지정하면 그 모델들을 먼저(없는 모델은 뒤에 그대로 남긴다 — 폴백 유지) */
+  if (prompt && Array.isArray(prompt.models) && prompt.models.length) {
+    const prefer = prompt.models.filter((m) => m && order.indexOf(m) >= 0);
+    if (prefer.length) order = prefer.concat(order.filter((m) => prefer.indexOf(m) < 0));
+  }
   const audioIn = promptHasAudio(prompt);
   if (audioIn) {
     // 소리를 못 듣는 모델은 오디오 요청에서 제외(전부 걸러지면 원래 순서로 방어)
@@ -15165,7 +15170,11 @@ function dgPrompt(text, title, want) {
   } else {
     user += '아래 중 하나의 모양으로 JSON 하나만 낸다:\n' + DG_ARCHS.map((k) => DG_SKEL[k]).join('\n');
   }
-  return { system: sys, user, schema: DG_SCHEMA, maxTokens: 2400, temperature: 0.3 };
+  /* 약한 lite 모델은 이 작업에서 칸 안에 혼잣말을 반복하곤 한다 — 먼저 건강한 상위 모델부터 시도한다. */
+  return {
+    system: sys, user, schema: DG_SCHEMA, maxTokens: 2400, temperature: 0.3,
+    models: [PRIMARY_MODEL, 'gemini-3.6-flash', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview'],
+  };
 }
 
 function dgCut(v, n) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n); }
@@ -15237,7 +15246,8 @@ function dgDegenerate(d) {
     if (typeof v === 'object') { Object.keys(v).forEach((k) => walk(v[k])); }
   };
   walk(d);
-  return flat.some((str) => str.length > 80 || /(.{10,})\1{2,}/.test(str));
+  return flat.some((str) => str.length > 80 || /[\n\r]/.test(str) || /(.{10,})\1{2,}/.test(str)
+    || /(이 모양|archetype|빈 칸|원문 그대로|JSON 하나만)/.test(str));
 }
 
 function dgNodeCount(d) {
@@ -15328,11 +15338,11 @@ async function handleDiagramGen(req, res, body, keyConfigured) {
     });
   }
   let data = dgNorm(parsed, want);
-  /* 칸 안에서 혼잣말을 반복한 출력(약한 모델에서 가끔) — 한 번만 더, 아주 짧게. 그래도 안 되면 그리지 않는다. */
-  if (dgDegenerate(data)) {
+  /* 출력이 망가졌거나(칸 안 혼잣말·반복) 구조가 비었으면 한 번만 더, 아주 짧게. 그래도 안 되면 그리지 않는다. */
+  if (dgDegenerate(data) || dgNodeCount(data) < 2) {
     try {
       const p3 = dgPrompt(text, title, want);
-      p3.user += '\n\n[다시] 칸마다 짧은 값 하나만. 같은 말을 반복하면 안 된다. JSON 하나만.';
+      p3.user += '\n\n[다시] 칸마다 짧은 값 하나만. 같은 말을 반복하지 않는다. 빈 칸(구조)이 없도록 채운다. JSON 하나만.';
       p3.temperature = 0.05;
       p3.maxTokens = 1600;
       const out3 = await generate(p3, started + 22000);

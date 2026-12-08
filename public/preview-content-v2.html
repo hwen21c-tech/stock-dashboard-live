@@ -41550,8 +41550,8 @@ var CSVoice = (function () {
     var focalQ = -1, best = 0;
     quads.forEach(function (q, i) { var c = (q.items || []).length; if (c > best) { best = c; focalQ = i; } });
     TX(sc, '↑ ' + (m.yTitle || 'Y축'), x0 - 4, y0 - 18, { size: 13, weight: 700, color: p.muted, maxW: size / 2 });
-    TX(sc, (m.yHigh || '높음'), x0 - 10, y0 + 12, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
-    TX(sc, (m.yLow || '낮음'), x0 - 10, y0 + size - 2, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
+    TX(sc, ((m.yHigh || '높음') + ' ↑'), x0 - 10, y0 + 4, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
+    TX(sc, ((m.yLow || '낮음') + ' ↓'), x0 - 10, y0 + size, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
     TX(sc, (m.xLow || '낮음') + ' ←', x0, y0 + size + 26, { size: 11, weight: 600, color: p.soft, family: MONO });
     TX(sc, '→ ' + (m.xHigh || '높음'), x0 + size - 60, y0 + size + 26, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
     TX(sc, (m.xTitle || 'X축'), x0 + size / 2, y0 + size + 50, { size: 13, weight: 700, color: p.muted, align: 'center', maxW: size });
@@ -42002,12 +42002,21 @@ var CSVoice = (function () {
     var v = t.value || '';
     c.textContent = v.length.toLocaleString('en-US') + '자 · ' + (v ? v.split(/\r?\n/).length : 0) + '줄';
   }
+  var FMT_HINT = {
+    flow: '단계를 한 줄에 하나, 또는 A → B → C 처럼 화살표로',
+    compare: '첫 두 줄에 "A안: …" "B안: …", 그다음 "기준 | A값 | B값", 마지막에 "결론: …"',
+    timeline: '"날짜 | 제목 | 설명" 줄로',
+    arch: '"레이어명: 요소, 요소" 줄로',
+    matrix: '"X축: …" "Y축: …" 과 "좌상(이름): 항목, 항목" 네 줄로',
+    score: '"지표: 값 | 설명" 줄로'
+  };
   function runRuleOnly(reason) {
     var text = ($('edmText') || {}).value || '';
     var title = ($('edmTitle') || {}).value || '';
     var d = ruleStructure(text, title, S.arch);
     if (!nodeCount(d)) {
-      setState('글에서 구조를 찾지 못했습니다 — 줄을 나눠 붙여넣거나 [예시 채우기]로 형식을 보세요.', true);
+      var hint = FMT_HINT[archDef(S.arch).k] || FMT_HINT[archDef(d.archetype).k] || '';
+      setState('이 유형으로 읽을 구조를 찾지 못했습니다 — ' + hint + ' 적으면 바로 그립니다. <b>[예시 채우기]</b>로 형식을 먼저 보세요.', true);
       return;
     }
     setD(d, 'rule', '<b>🧩 규칙 구조화</b>로 그렸습니다 — ' + archDef(d.archetype).label + ' · 노드 ' + nodeCount(d) + '개' + (reason ? ' <b>·</b> ' + reason : '') + '. AI가 문장을 읽고 구조를 잡게 하려면 [구조 만들기]를 그대로 다시 누르세요.');
