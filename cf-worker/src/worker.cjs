@@ -21,6 +21,9 @@ const liveBriefing = require('../../api/live-briefing.js');
 const contentAi = require('../../api/content-ai.js');
 const ttsApi = require('../../api/tts.js');
 const picksSearch = require('../../api/picks-search.js');
+/* 🌍 글로벌 이슈 레이더 (2026-12-08) — 무료 공개 RSS → 국내 섹터 태그.
+   Vercel 12함수 한도를 넘기지 않게 api/ 가 아니라 lib/ 에 둔다. */
+const globalRadar = require('../../lib/global-radar.js');
 /* 🔋 호출 1회 단위 subrequest 계량(AsyncLocalStorage) — 2026-12-07 */
 const subreq = require('./subreq.mjs');
 
@@ -42,6 +45,7 @@ const HANDLERS = {
   'youtube-search': pick(contentAi),
   tts: pick(ttsApi),
   'picks-search': pick(picksSearch),
+  'global-radar': pick(globalRadar),
 };
 
 /* ---------------------------- 오리진 잠금 (2026-12-06) ----------------------------
