@@ -36984,7 +36984,7 @@ var CSVoice = (function () {
     y += 26;
     TX(sc, 'foxsignal.app · 편집 도표', PAD, y, { size: 12, weight: 600, color: p.muted, family: MONO });
     var right = [(d.sourceLabel || '규칙 구조화'), d.meta || ''].filter(Boolean).join(' · ');
-    TX(sc, right, W - PAD, y, { size: 12, weight: 600, color: p.soft, align: 'right' });
+    TX(sc, right, W - PAD, y, { size: 12, weight: 600, color: p.soft, align: 'right', maxW: BW * 0.62 });
     return y;
   }
   function note(sc, y, noteStr) {
@@ -37163,8 +37163,8 @@ var CSVoice = (function () {
     var focalQ = -1, best = 0;
     quads.forEach(function (q, i) { var c = (q.items || []).length; if (c > best) { best = c; focalQ = i; } });
     TX(sc, '↑ ' + (m.yTitle || 'Y축'), x0 - 4, y0 - 18, { size: 13, weight: 700, color: p.muted, maxW: size / 2 });
-    TX(sc, ((m.yHigh || '높음') + ' ↑'), x0 - 10, y0 + 4, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
-    TX(sc, ((m.yLow || '낮음') + ' ↓'), x0 - 10, y0 + size, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
+    TX(sc, (m.yHigh || '높음'), x0 - 10, y0 + 14, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
+    TX(sc, (m.yLow || '낮음'), x0 - 10, y0 + size - 4, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
     TX(sc, (m.xLow || '낮음') + ' ←', x0, y0 + size + 26, { size: 11, weight: 600, color: p.soft, family: MONO });
     TX(sc, '→ ' + (m.xHigh || '높음'), x0 + size - 60, y0 + size + 26, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
     TX(sc, (m.xTitle || 'X축'), x0 + size / 2, y0 + size + 50, { size: 13, weight: 700, color: p.muted, align: 'center', maxW: size });
