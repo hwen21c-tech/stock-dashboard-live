@@ -632,6 +632,15 @@
     "generator": "gemini",
     "chars": 3051,
     "candidates": []
+   },
+   "15:00": {
+    "mode": "closing_bet",
+    "at": "15:01",
+    "measured": "15:00",
+    "message_id": 179,
+    "generator": "fallback",
+    "chars": 1013,
+    "candidates": []
    }
   }
  }
