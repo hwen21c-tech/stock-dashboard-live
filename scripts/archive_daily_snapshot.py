@@ -150,6 +150,30 @@ def fmt_eok(v):
     return "{:+,.0f}억".format(f).replace("+0억", "0억")
 
 
+def as_dict(v):
+    """fox-api 필드가 dict 가 아니라 list/null 로 내려와도 .get() 으로 죽지 않게 한다.
+    2026-12-08 23:59 런 실패(AttributeError: 'list' object has no attribute 'get')의 재발 방지."""
+    return v if isinstance(v, dict) else {}
+
+
+def as_list(v):
+    """list 여야 하는 필드가 dict/문자열로 내려와도 순회 가능하게 한다."""
+    return v if isinstance(v, list) else []
+
+
+def first_stock(t):
+    """테마 카드의 대표 종목(stocks[0]) — stocks 가 list 가 아니어도 안전하게."""
+    stocks = as_list(as_dict(t).get("stocks"))
+    return as_dict(stocks[0]) if stocks else {}
+
+
+def to_float(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
 def extract_js_object(src, marker):
     """`window.MANJU_DATA = {...}` 처럼 마커 뒤 첫 '{' 부터 짝이 맞는 '}' 까지 떼어 JSON 파싱."""
     i = src.find(marker)
@@ -195,6 +219,8 @@ def collect_indices(src, missing):
         idx = {}
         if isinstance(raw_idx, list):
             for it in raw_idx:
+                if not isinstance(it, dict):
+                    continue
                 k = str(it.get("key") or it.get("name") or "").lower()
                 if "kospi" in k or "코스피" in k:
                     idx["kospi"] = it
@@ -203,7 +229,7 @@ def collect_indices(src, missing):
         elif isinstance(raw_idx, dict):
             idx = raw_idx
         for key, name in (("kospi", "코스피"), ("kosdaq", "코스닥")):
-            m = idx.get(key) or {}
+            m = as_dict(idx.get(key))
             if m.get("price") is not None:
                 pct_val = m.get("changePct") if m.get("changePct") is not None else m.get("pct")
                 out[key] = {
@@ -252,26 +278,34 @@ def collect_indices(src, missing):
     # 폴백: 최신 브리핑 JSON 의 indices 배열 (브리핑이 남긴 확정 종가)
     if not out["kospi"] or not out["kosdaq"]:
         brief, brel = first_json(PATH_LATEST_BRIEFING)
-        for item in (brief or {}).get("indices", []) or []:
+        brief = as_dict(brief)
+        for item in as_list(brief.get("indices")):
+            item = as_dict(item)
             nm = (item.get("name") or "").strip()
             if nm == "코스피" and not out["kospi"]:
                 out["kospi"] = {"name": "코스피", "value": item.get("value"), "pct": item.get("change"),
-                                "raw": None, "pctRaw": None, "status": "", "asOf": (brief or {}).get("updatedAt", ""),
+                                "raw": None, "pctRaw": None, "status": "", "asOf": brief.get("updatedAt", ""),
                                 "source": (brel or "") + " · indices(폴백)"}
             if nm == "코스닥" and not out["kosdaq"]:
                 out["kosdaq"] = {"name": "코스닥", "value": item.get("value"), "pct": item.get("change"),
-                                 "raw": None, "pctRaw": None, "status": "", "asOf": (brief or {}).get("updatedAt", ""),
+                                 "raw": None, "pctRaw": None, "status": "", "asOf": brief.get("updatedAt", ""),
                                  "source": (brel or "") + " · indices(폴백)"}
         out["source"] = out.get("source") or (brel or "") + " · indices(폴백)"
     return out
 
 
 def collect_night(mood_src, missing):
-    """야간선물·나스닥선물·원/달러 — fox-api 실측 우선, 없으면 MANJU_DATA.mood."""
+    """야간선물·나스닥선물·원/달러 — fox-api 실측 우선, 없으면 MANJU_DATA.mood.
+
+    /api/stock-live 의 futures 는 list([{"symbol": "NQ=F", ...}, {"symbol": "ES=F", ...}]) 로 내려온다.
+    (예전처럼 {"night": {...}} dict 로 내려오는 경우도 같이 받아 준다.)
+    """
     out = {}
-    sl = fetch_fox_json("/api/stock-live")
-    tl = fetch_fox_json("/api/tabs-live")
-    nf_src = ((tl or {}).get("futuresKis") or {}).get("night") or ((sl or {}).get("futures") or {}).get("night")
+    sl = as_dict(fetch_fox_json("/api/stock-live"))
+    tl = as_dict(fetch_fox_json("/api/tabs-live"))
+    nf_src = as_dict(as_dict(tl.get("futuresKis")).get("night"))
+    if not nf_src:
+        nf_src = as_dict(as_dict(sl.get("futures")).get("night"))
     if nf_src and (nf_src.get("price") is not None or nf_src.get("value") is not None):
         val = nf_src.get("price") if nf_src.get("price") is not None else nf_src.get("value")
         pct = nf_src.get("changePct") if nf_src.get("changePct") is not None else nf_src.get("pct")
@@ -283,7 +317,19 @@ def collect_night(mood_src, missing):
             "label": nf_src.get("label") or "KIS 야간선물",
             "source": "fox-api",
         }
-    nq_src = (sl or {}).get("nq") or {}
+    nq_src = as_dict(sl.get("nq"))
+    if nq_src.get("price") is None:
+        # futures 가 list 로 내려오는 현재 응답에서는 NQ=F(나스닥100 선물) 한 건을 nasdaqFutures 로 쓴다.
+        for _f in as_list(sl.get("futures")):
+            _f = as_dict(_f)
+            if str(_f.get("symbol") or "").upper() != "NQ=F":
+                continue
+            nq_src = {"price": _f.get("price"),
+                      "changePct": _f.get("changePct"),
+                      "pct": _f.get("changePct"),
+                      "as_of_kst": _f.get("asOfKst") or _f.get("asOf") or "",
+                      "symbol": _f.get("symbol") or "NQ=F"}
+            break
     if nq_src.get("price") is not None:
         pct = nq_src.get("changePct") if nq_src.get("changePct") is not None else nq_src.get("pct")
         out["nasdaqFutures"] = {
@@ -293,7 +339,7 @@ def collect_night(mood_src, missing):
             "symbol": nq_src.get("symbol") or "",
             "source": "fox-api",
         }
-    fx_src = (sl or {}).get("fx") or {}
+    fx_src = as_dict(sl.get("fx"))
     if fx_src.get("price") is not None:
         pct = fx_src.get("changePct") if fx_src.get("changePct") is not None else fx_src.get("pct")
         out["fx"] = {
@@ -348,9 +394,9 @@ def collect_supply(mood_src, target, missing):
     """외인·기관 수급 — fox-api /api/stock-live 우선, 없으면 MANJU_DATA.mood.supply."""
     out = {}
     ymd = target.strftime("%Y%m%d")
-    sl = fetch_fox_json("/api/stock-live")
-    sup_api = (sl or {}).get("supply") or {}
-    sup_k = sup_api.get("kospi") or {}
+    sl = as_dict(fetch_fox_json("/api/stock-live"))
+    sup_api = as_dict(sl.get("supply"))
+    sup_k = as_dict(sup_api.get("kospi"))
     if sup_api and sup_k.get("foreign") is not None and (not sup_api.get("date") or str(sup_api.get("date")).replace("-", "") == ymd):
         fk, ik, pk = sup_k.get("foreign"), sup_k.get("organ"), sup_k.get("personal")
         out = {
@@ -371,7 +417,7 @@ def collect_supply(mood_src, target, missing):
         return out
     s = read_text(mood_src) if mood_src else None
     mood = extract_js_object(s, "window.MANJU_DATA = ") if s else None
-    sup = ((mood or {}).get("mood") or {}).get("supply") or {}
+    sup = as_dict(as_dict(as_dict(mood).get("mood")).get("supply"))
     ymd = target.strftime("%Y%m%d")
     if sup and str(sup.get("bizdate") or "") == ymd:
         out = {
@@ -410,11 +456,13 @@ def collect_themes(target, missing):
     """주도 테마 Top 3 — fox-api /api/tabs-live 우선, 없으면 로컬 JSON."""
     ymd = target.strftime("%Y%m%d")
     themes, basis, source = [], None, None
-    tl = fetch_fox_json("/api/tabs-live")
+    tl = as_dict(fetch_fox_json("/api/tabs-live"))
     if tl and tl.get("themes"):
         basis = tl.get("updatedAt") or tl.get("themesAsOf")
         source = "fox-api /api/tabs-live"
-        for idx, t in enumerate((tl.get("themes") or [])[:3], 1):
+        for idx, t in enumerate(as_list(tl.get("themes"))[:3], 1):
+            t = as_dict(t)
+            lead = first_stock(t)
             themes.append({
                 "rank": t.get("rank") or idx,
                 "name": t.get("name"),
@@ -423,8 +471,8 @@ def collect_themes(target, missing):
                 "avgPct": t.get("avgPct"),
                 "sumValueText": t.get("sumValueText"),
                 "riseRatio": t.get("riseRatio"),
-                "leader": ((t.get("stocks") or [{}])[0] or {}).get("name"),
-                "leaderPct": ((t.get("stocks") or [{}])[0] or {}).get("changePct"),
+                "leader": lead.get("name"),
+                "leaderPct": lead.get("changePct"),
             })
         return {"themes": themes, "basis": basis, "source": source}
 
@@ -432,7 +480,9 @@ def collect_themes(target, missing):
     if d and str(d.get("asOfDate") or "") == ymd:
         basis = d.get("basisLong") or d.get("shortLabel")
         source = rel
-        for t in (d.get("themes") or [])[:3]:
+        for t in as_list(d.get("themes"))[:3]:
+            t = as_dict(t)
+            lead = first_stock(t)
             themes.append({
                 "rank": t.get("rank"),
                 "name": t.get("name"),
@@ -441,8 +491,8 @@ def collect_themes(target, missing):
                 "avgPct": t.get("avgPct"),
                 "sumValueText": t.get("sumValueText"),
                 "riseRatio": t.get("riseRatio"),
-                "leader": ((t.get("stocks") or [{}])[0] or {}).get("name"),
-                "leaderPct": ((t.get("stocks") or [{}])[0] or {}).get("changePct"),
+                "leader": lead.get("name"),
+                "leaderPct": lead.get("changePct"),
             })
     elif d:
         missing.append("테마맵 기준일(%s)이 아카이브 날짜(%s)와 달라 확정 테마로 쓰지 않음" %
@@ -450,10 +500,12 @@ def collect_themes(target, missing):
 
     if not themes:
         d2, rel2 = first_json(PATH_STOCK_EASY_THEMES)
-        if d2 and d2.get("themes"):
+        if d2 and as_list(d2.get("themes")):
             source = rel2 + " · 실시간 테마보드(기준일 미표기)"
             basis = d2.get("fetchedAt")
-            for t in d2["themes"][:3]:
+            for t in as_list(d2.get("themes"))[:3]:
+                t = as_dict(t)
+                lead = first_stock(t)
                 themes.append({
                     "rank": t.get("rank"),
                     "name": t.get("name"),
@@ -462,8 +514,8 @@ def collect_themes(target, missing):
                     "avgPct": None,
                     "sumValueText": None,
                     "riseRatio": None,
-                    "leader": ((t.get("stocks") or [{}])[0] or {}).get("name"),
-                    "leaderPct": ((t.get("stocks") or [{}])[0] or {}).get("changePct"),
+                    "leader": lead.get("name"),
+                    "leaderPct": lead.get("changePct"),
                 })
     if not themes:
         missing.append("주도 테마 데이터 없음")
@@ -473,12 +525,13 @@ def collect_themes(target, missing):
 def collect_manju(target, missing):
     """만쥬 픽 — fox-api /api/tabs-live closingPicks 우선, 없으면 정적 HTML."""
     picks, note = [], None
-    tl = fetch_fox_json("/api/tabs-live")
-    cp = (tl or {}).get("closingPicks") or {}
-    tt = cp.get("themeTrack") or []
-    st = cp.get("supplyTrack") or []
+    tl = as_dict(fetch_fox_json("/api/tabs-live"))
+    cp = as_dict(tl.get("closingPicks"))
+    tt = as_list(cp.get("themeTrack"))
+    st = as_list(cp.get("supplyTrack"))
     if tt or st:
         for i, x in enumerate(tt[:3], 1):
+            x = as_dict(x)
             picks.append({
                 "rank": "테마 %d위" % i,
                 "code": x.get("code") or "",
@@ -488,12 +541,13 @@ def collect_manju(target, missing):
                 "source": "fox-api closingPicks.themeTrack",
             })
         for i, x in enumerate(st[:2], 1):
+            x = as_dict(x)
             picks.append({
                 "rank": "수급 %d위" % i,
                 "code": x.get("code") or "",
                 "name": x.get("name") or "",
                 "price": fmt_num(x.get("price"), 0) if x.get("price") is not None else None,
-                "plan": "%s · %.0f억" % (fmt_pct(x.get("changePct")) or "", float(x.get("valueEok") or 0)),
+                "plan": "%s · %.0f억" % (fmt_pct(x.get("changePct")) or "", to_float(x.get("valueEok")) or 0),
                 "source": "fox-api closingPicks.supplyTrack",
             })
         return {"manjuPicks": picks, "manjuNote": "fox-api 2트랙 종가베팅 실측"}
@@ -572,12 +626,12 @@ def collect_briefings(target, missing):
     if not rows:
         ca, carel = first_json(["public/data/content_auto_latest.json", "sd_live/public/data/content_auto_latest.json", "deploy_repo/data/content_auto_latest.json"])
         tstr = target.strftime("%Y-%m-%d")
-        for sname, slot in ((ca or {}).get("slots") or {}).items():
+        for sname, slot in as_dict(as_dict(ca).get("slots")).items():
             if isinstance(slot, dict) and slot.get("date") == tstr:
                 rows.append({
                     "time": (slot.get("updatedAt") or "")[11:16] or sname,
                     "slot": sname,
-                    "title": (slot.get("blog") or {}).get("title") or slot.get("note") or slot.get("slotLabel") or sname,
+                    "title": as_dict(slot.get("blog")).get("title") or slot.get("note") or slot.get("slotLabel") or sname,
                     "file": carel,
                 })
         rows.sort(key=lambda r: r["time"])
@@ -699,8 +753,8 @@ def compact_entry(a):
         "title": a.get("title"),
         "closeDate": a.get("closeDate"),
         "closeMatchesDate": a.get("closeMatchesDate"),
-        "kospi": (a.get("indices") or {}).get("kospi"),
-        "kosdaq": (a.get("indices") or {}).get("kosdaq"),
+        "kospi": as_dict(a.get("indices")).get("kospi"),
+        "kosdaq": as_dict(a.get("indices")).get("kosdaq"),
         "nightFutures": a.get("nightFutures"),
         "supply": a.get("supply"),
         "themes": a.get("themes") or [],
@@ -787,7 +841,7 @@ def main():
                           % (archive["date"], cd))
                 return 0
 
-    if not ((archive.get("indices") or {}).get("kospi") or archive.get("themes")):
+    if not (as_dict(archive.get("indices")).get("kospi") or archive.get("themes")):
         print("✖ 핵심 시세·테마를 모두 받지 못해 빈 아카이브 저장을 중단합니다.", file=sys.stderr)
         return 1
     written = write_outputs(archive, args.only)
