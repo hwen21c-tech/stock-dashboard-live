@@ -41338,7 +41338,7 @@ var CSVoice = (function () {
     TX(sc, 'FOX SIGNAL', PAD, y, { size: 12, weight: 700, color: p.accent, family: MONO, ls: 2.6 });
     TX(sc, '· EDITORIAL DIAGRAM', PAD + 122, y, { size: 12, weight: 600, color: p.muted, family: MONO, ls: 2.6 });
     TX(sc, d.meta || '', W - PAD, y, { size: 12, weight: 600, color: p.muted, family: MONO, align: 'right' });
-    y += 38;
+    y += 46;
     var tl = wrap(d.title, 46, 900, BW, DISP);
     if (tl.length > 2) { tl = tl.slice(0, 2); tl[1] = ell(tl[1] + ' …', 46, 900, BW, DISP); }
     for (var i = 0; i < tl.length; i++) TX(sc, tl[i], PAD, y + i * 56, { size: 46, weight: 900, color: p.ink, family: DISP, maxW: BW });
