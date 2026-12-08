@@ -772,8 +772,8 @@
    "expected": "20:05",
    "date": "2026-12-08",
    "dateLabel": "2026-12-08(화)",
-   "measuredAt": "19:01",
-   "measuredIso": "2026-12-08T19:01:17+09:00",
+   "measuredAt": "20:19",
+   "measuredIso": "2026-12-08T20:19:36+09:00",
    "sessionLabel": "정규장 마감 (15:30 이후 · 시간외 반영)",
    "indices": [
     {
@@ -786,7 +786,7 @@
      "open": 5113.64,
      "high": 5328.41,
      "low": 5105.98,
-     "valueText": "14,184,022백만",
+     "valueText": "15,013,235백만",
      "breadth": {
       "up": 724.0,
       "down": 158.0,
@@ -805,7 +805,7 @@
      "open": 695.84,
      "high": 729.55,
      "low": 690.22,
-     "valueText": "6,259,719백만",
+     "valueText": "6,741,702백만",
      "breadth": {
       "up": 1336.0,
       "down": 354.0,
@@ -816,43 +816,43 @@
     }
    ],
    "futures": {
-    "value": 818.4,
-    "pct": -0.29,
+    "value": 818.85,
+    "pct": -0.23,
     "label": "코스피200 선물",
     "session": "18:00~06:00 실시간",
     "basis": 0.0,
-    "asOf": "19:00:45"
+    "asOf": "20:19:03"
    },
    "supply": {
-    "foreign": -10173,
-    "organ": 3001,
-    "personal": -1995,
+    "foreign": -10520,
+    "organ": 2850,
+    "personal": -1523,
     "etc": null,
     "futForeign": -6238,
-    "basis": "시간외 집계 19:01",
+    "basis": "시간외 집계 20:19",
     "from": "시간별 흐름",
     "bizdate": "20261208",
     "verdict": {
      "label": "쌍매도(적극)",
-     "spot": -11055.0,
+     "spot": -11463.0,
      "fut": -6238.0,
-     "text": "쌍매도(적극) — 현물 -11,055억 / 선물 -6,238억"
+     "text": "쌍매도(적극) — 현물 -11,463억 / 선물 -6,238억"
     }
    },
    "kosdaqSupply": {
-    "foreign": -882,
-    "organ": 876,
-    "personal": -53,
-    "at": "19:01"
+    "foreign": -943,
+    "organ": 877,
+    "personal": 10,
+    "at": "20:19"
    },
    "themes": [
     {
      "name": "AI 챗봇(챗GPT 등)",
-     "pct": 7.84,
-     "pctBasis": "대금 300억↑ 3종목 평균",
-     "valueEok": 5599,
-     "rise": 28,
-     "fall": 3,
+     "pct": 7.66,
+     "pctBasis": "대금 300억↑ 2종목 평균",
+     "valueEok": 4373,
+     "rise": 27,
+     "fall": 4,
      "count": 31,
      "leader": "에스피소프트",
      "leaderPct": 29.95,
@@ -860,19 +860,13 @@
       {
        "name": "에스피소프트",
        "pct": 29.95,
-       "eok": 3409,
+       "eok": 3411,
        "price": 9980
-      },
-      {
-       "name": "셀바스AI",
-       "pct": 16.32,
-       "eok": 1235,
-       "price": 9480
       },
       {
        "name": "솔트룩스",
        "pct": 29.94,
-       "eok": 955,
+       "eok": 962,
        "price": 16840
       },
       {
@@ -880,16 +874,22 @@
        "pct": 29.96,
        "eok": 98,
        "price": 15010
+      },
+      {
+       "name": "와이즈넛",
+       "pct": 16.41,
+       "eok": 69,
+       "price": 6740
       }
      ]
     },
     {
      "name": "모바일솔루션(스마트폰)",
-     "pct": 4.73,
+     "pct": 4.87,
      "pctBasis": "대금 300억↑ 2종목 평균",
-     "valueEok": 1515,
-     "rise": 19,
-     "fall": 4,
+     "valueEok": 2803,
+     "rise": 20,
+     "fall": 3,
      "count": 23,
      "leader": "카페24",
      "leaderPct": 29.77,
@@ -899,31 +899,37 @@
        "pct": 29.77,
        "eok": 1515,
        "price": 22100
+      },
+      {
+       "name": "셀바스AI",
+       "pct": 15.09,
+       "eok": 1288,
+       "price": 9380
       }
      ]
     },
     {
      "name": "통신장비",
-     "pct": 4.32,
+     "pct": 4.28,
      "pctBasis": "대금 300억↑ 2종목 평균",
-     "valueEok": 1801,
+     "valueEok": 1985,
      "rise": 42,
      "fall": 6,
      "count": 48,
      "leader": "RFHIC",
-     "leaderPct": 14.18,
+     "leaderPct": 14.79,
      "stocks": [
       {
        "name": "RFHIC",
-       "pct": 14.18,
-       "eok": 1318,
-       "price": 74100
+       "pct": 14.79,
+       "eok": 1498,
+       "price": 74500
       },
       {
        "name": "파이오링크",
-       "pct": 16.83,
-       "eok": 483,
-       "price": 19440
+       "pct": 17.13,
+       "eok": 487,
+       "price": 19490
       }
      ]
     }
@@ -961,25 +967,25 @@
     }
    ],
    "after": {
-    "label": "12/8(화) 19:00",
-    "sessionLabel": "시간외 세션 진행 중 (NXT 애프터마켓 15:30~20:00 · 시간외 단일가 16:00~18:00)",
+    "label": "12/8(화) 20:00",
+    "sessionLabel": "시간외 세션 아님 — 직전 거래일 시간외 체결 마감값",
     "withAfter": 48,
     "universe": 71,
     "top": [
      {
       "name": "SK하이닉스",
-      "overPct": 2.27,
-      "overValueText": "16,228억"
+      "overPct": 2.11,
+      "overValueText": "17,079억"
      },
      {
       "name": "삼성SDI",
       "overPct": 7.02,
-      "overValueText": "1,423억"
+      "overValueText": "1,480억"
      },
      {
       "name": "레인보우로보틱스",
-      "overPct": 0.58,
-      "overValueText": "1,180억"
+      "overPct": 0.39,
+      "overValueText": "1,216억"
      }
     ],
     "nxtTop": [
@@ -991,7 +997,7 @@
      {
       "name": "솔트룩스",
       "pct": 29.94,
-      "valueText": "650억"
+      "valueText": "656억"
      },
      {
       "name": "카페24",
@@ -1006,29 +1012,29 @@
     "down": 158.0
    },
    "dartAsOf": "",
-   "briefSummary": "코스피 5,328.41 (+2.00%) · 외인 -1조 173억 · 대금 1위 AI 챗봇(챗GPT 등) +7.84%",
+   "briefSummary": "코스피 5,328.41 (+2.00%) · 외인 -1조 520억 · 대금 1위 AI 챗봇(챗GPT 등) +7.66%",
    "sources": [
     {
      "label": "네이버 지수 실측",
-     "asOf": "19:01"
+     "asOf": "20:19"
     },
     {
      "label": "관제탑 테마 실측",
-     "asOf": "19:00:45"
+     "asOf": "20:19:03"
     },
     {
      "label": "투자자별 수급",
-     "asOf": "19:01"
+     "asOf": "20:19"
     },
     {
      "label": "DART 공시",
-     "asOf": "19:01"
+     "asOf": "20:19"
     }
    ],
    "errors": [],
    "savedBy": "intraday_gemini_telegram"
   }
  },
- "updatedAt": "19:01",
+ "updatedAt": "20:19",
  "note": "정시(장전·점심·장마감·통합마감) 실측 스냅샷 — 스튜디오 인포그램이 이 값을 우선 쓴다"
 }
