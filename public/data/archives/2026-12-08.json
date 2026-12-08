@@ -4,12 +4,12 @@
  "label": "2026-12-08(화)",
  "kind": "auto",
  "badge": "🤖 자정 자동저장",
- "savedAt": "2026-12-08T20:10:39+09:00",
+ "savedAt": "2026-12-08T21:10:17+09:00",
  "generatedBy": "scripts/archive_daily_snapshot.py",
  "title": "12/08 아카이브 — 직전 정규장(미확인) 종가 코스피 5,328.41 (+2.00%) / 코스닥 729.53 (+3.15%)",
  "closeDate": null,
  "closeMatchesDate": false,
- "summaryLine": "코스피 5,328.41 (+2.00%) · 코스닥 729.53 (+3.15%) · 야간선물 818.10 (-0.32%) · 주도테마 AI 챗봇(챗GPT 등), 탈 플라스틱(친환경/생분해성 등), 모바일솔루션(스마트폰) · 만쥬 테마 1위 에스피소프트 · 테마 2위 솔트룩스 · 테마 3위 카페24",
+ "summaryLine": "코스피 5,328.41 (+2.00%) · 코스닥 729.53 (+3.15%) · 야간선물 818.50 (-0.27%) · 주도테마 AI 챗봇(챗GPT 등), 탈 플라스틱(친환경/생분해성 등), 모바일솔루션(스마트폰) · 만쥬 테마 1위 에스피소프트 · 테마 2위 솔트룩스 · 테마 3위 카페24",
  "indices": {
   "kospi": {
    "name": "코스피",
@@ -36,18 +36,18 @@
   "source": "fox-api /api/stock-live"
  },
  "nightFutures": {
-  "value": "818.10",
-  "pct": "-0.32%",
-  "raw": 818.1,
-  "pctRaw": -0.32,
+  "value": "818.50",
+  "pct": "-0.27%",
+  "raw": 818.5,
+  "pctRaw": -0.27,
   "label": "KIS 야간선물",
   "source": "fox-api"
  },
  "nightFuturesNote": "생성 시점에 관제탑이 표기한 야간선물 값입니다. 세션 진행 중이면 진행 값, 마감 뒤면 마감 확정값입니다.",
  "nasdaqFutures": null,
  "fx": {
-  "value": "1,321.20",
-  "pct": "+0.62%",
+  "value": "1,320.30",
+  "pct": "+0.56%",
   "asOf": "2026-12-08",
   "source": "fox-api"
  },
@@ -148,9 +148,15 @@
    "slot": "lunch",
    "title": "점심 쇼츠 — Gemini 자동 생성 6컷 + 인포그래픽 모델(1:1). 검증기(validate_shorts_bundle) 통과.",
    "file": "sd_live/public/data/content_auto_latest.json"
+  },
+  {
+   "time": "20:20",
+   "slot": "after",
+   "title": "[폭스기자] 아침 -2.1%를 다 되돌린 하루, 돈은 보안에서 AI 챗봇으로 이사했습니다 — 12/8 통합 마감",
+   "file": "sd_live/public/data/content_auto_latest.json"
   }
  ],
- "briefingCount": 2,
+ "briefingCount": 3,
  "missing": [
   "수급 기준일 불일치( mood 20261202 ≠ 20261208 ) — 확정치로 쓰지 않음",
   "종목별 수급 스캔 기준일(20261207)이 아카이브 날짜(20261208)와 다름"
