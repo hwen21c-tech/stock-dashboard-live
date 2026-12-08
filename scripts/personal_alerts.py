@@ -66,7 +66,7 @@ KST = timezone(timedelta(hours=9))
 # 2026-12-05: Vercel(402) 정지 → 실측 API 는 Cloudflare Workers(fox-api)가 받는다.
 #   메시지에 붙는 "관제탑 →" 링크는 GitHub Pages 관제탑으로 보낸다.
 API_BASE = "https://fox-api.hwen21c.workers.dev/"
-DASH = "https://hwen21c-tech.github.io/stock-dashboard/"
+DASH = "https://foxsignal-app.pages.dev/"
 CHANNEL_DEFAULT = os.environ.get("TELEGRAM_CHANNEL_ID") or "@fox_signal_stock"
 TABS_URL = API_BASE + "api/tabs-live"
 DART_URL = API_BASE + "api/dart-live"

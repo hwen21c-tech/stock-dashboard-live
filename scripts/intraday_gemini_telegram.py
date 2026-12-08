@@ -180,7 +180,7 @@ LIVE_BRIEFING_URL = os.environ.get(
     "LIVE_BRIEFING_URL", "https://fox-api.hwen21c.workers.dev/api/live-briefing"
 )
 
-CHECKER_URL = "https://hwen21c-tech.github.io/foxsignal-checker/"
+CHECKER_URL = "https://foxsignal-app.pages.dev/checker"
 
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -254,7 +254,7 @@ FLOW_TIMELINE_URL = os.environ.get(
 CONTENT_AUTO_REL = os.path.join("public", "data", "content_auto_latest.json")
 SHORTS_MODES = ("lunch", "close")
 # 쇼츠 스튜디오(만들기 화면) — 대본이 도착하면 개인 텔레그램 알림에 이 링크를 붙인다.
-SHORTS_STUDIO_URL = "https://hwen21c-tech.github.io/shorts-studio-pro/"
+SHORTS_STUDIO_URL = "https://fox-studio.pages.dev/shorts/"
 # 개인 텔레그램 chat_id 를 넘겨받는 환경변수 이름 — personal_alerts.py 와 같은 값을 쓴다.
 PRIVATE_CHAT_ENVS = ("PA_CHAT_ID", "TELEGRAM_PRIVATE_CHAT_ID", "TELEGRAM_HOME_CHAT_ID")
 

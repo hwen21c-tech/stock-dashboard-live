@@ -48,7 +48,7 @@ ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "public", "data")
 PUB = os.path.join(ROOT, "public")
 MIRROR = os.path.join(os.path.dirname(ROOT), "deploy_repo")
-DEFAULT_API = "https://stock-dashboard-live-bice.vercel.app/api/tabs-live"
+DEFAULT_API = "https://fox-api.hwen21c.workers.dev/api/tabs-live"
 
 STRATEGY_FILES = (
     ("bijoong-latest", "📊 비중법사"),

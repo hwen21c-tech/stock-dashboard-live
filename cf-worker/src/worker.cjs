@@ -364,20 +364,30 @@ async function handleInner(request, env, ctx) {
     const kind = staticMatch[1];
     const rest = staticMatch[2];
     if (rest.includes('..')) return new Response('bad path', { status: 400, headers: cors });
+    /* 2026-12-08 — 순서·검증 수리.
+       ① 1순위를 공개 저장소 raw 로 바꾼다. 정적 Pages 사본은 마지막 배포 시점에 얼어 있어
+          flow_timeline_today.json 이 12/04 에 멈춰 있었다(실측). 동적 저장소가 늘 최신이다.
+       ② Pages 는 없는 경로에 index.html 을 200(text/html)으로 돌려주는 폴백이 있다.
+          '200 이면 통과'로 두면 /data/supply-latest.json 이 HTML 로 나가 화면이 조용히
+          옛 카드에 머문다 → content-type 이 JSON 인 응답만 채택하고 다음 후보로 넘어간다. */
     const dataSources = [
-      'https://foxsignal-app.pages.dev/data/' + rest,
       'https://raw.githubusercontent.com/hwen21c-tech/stock-dashboard-live/main/public/data/' + rest,
+      'https://foxsignal-app.pages.dev/data/' + rest,
     ];
     const upstreamList = kind === 'data' ? dataSources
       : ['https://raw.githubusercontent.com/hwen21c-tech/stock-dashboard-live/main/public/audio/' + rest];
-    const ck = new Request(CACHE_ORIGIN + url.pathname + url.search);
+    /* 캐시 키에 판올림 표시를 붙여, 이전 로직이 HTML 로 굳혀 둔 캐시를 버린다. */
+    const ck = new Request(CACHE_ORIGIN + url.pathname + (url.search ? url.search + '&' : '?') + 'px=3');
     const hit = await caches.default.match(ck);
     if (hit) return withCors(new Response(hit.body, { status: hit.status, headers: hit.headers }), cors);
     try {
       let up = null;
       for (const u of upstreamList) {
         const r = await fetch(u, { cf: { cacheTtl: 60, cacheEverything: true } });
-        if (r.ok || r.status !== 404) { up = r; break; }
+        const ct = String(r.headers.get('content-type') || '').toLowerCase();
+        const usable = r.ok && (kind !== 'data' || ct.indexOf('json') >= 0);
+        if (usable) { up = r; break; }
+        /* 404·HTML 폴백·5xx 는 모두 다음 후보로 — 마지막 후보까지 없으면 아래에서 404 JSON. */
       }
       if (!up) up = new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
       const ttl = kind === 'data' ? 60 : 600;
