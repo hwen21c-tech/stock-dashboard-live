@@ -470,36 +470,165 @@ def money_note_keyword(note):
     return n
 
 
-def money_sources(keyword: str, cand=None):
-    """후보가 들고 온 표본 + 직접 수집으로 근거 목록(최대 10건)을 만든다."""
+# ── 출처 관련성 필터 (2026-12-08) ──────────────────────────────────────────────
+#   워커의 블로그 표본은 '날짜순' 검색이라, 검색어가 여러 단어면 제목이 전혀 다른 글이 섞인다
+#   (예: 「유튜브 프리미엄 요금제 비교」 → KT 인터넷 결합 현금지원 광고).
+#   출처로 쓰기 전에 키워드 핵심어가 제목·스니펫에 실제로 있는지 보고,
+#   관련 출처가 모자라면 무관한 글로 분량을 채우지 않고 '자료 부족'으로 멈춘다.
+MONEY_MIN_SRC = 4          # 관련 출처가 이보다 적으면 초안을 만들지 않는다
+
+# 어느 주제에나 붙는 저정보 단어 — 이것만 걸린 출처는 관련 없다고 본다.
+MONEY_GENERIC = {
+    "비교", "조건", "방법", "가격", "요금", "요금제", "정보", "후기", "정리", "안내", "혜택",
+    "추천", "사용", "이용", "신청", "최대", "지원", "상담", "문의", "총정리", "완벽", "최신",
+    "오늘", "지금", "확인", "무엇", "어떻게", "얼마", "인가요", "하나요", "위한", "하기",
+    "차이", "순위", "목록", "종류", "경우", "계산", "알아보기", "한번에", "간단", "항목",
+    "대상", "비용", "금액", "기간", "절차", "준비물", "장단점", "장점", "단점", "기준",
+    "할인", "특가", "최저가", "이벤트", "조회", "사용법", "설치", "관리", "점검", "마감",
+}
+
+# 한글 키워드 ↔ 영문 표기 — 제목이 영문인 기사도 같은 주제로 본다.
+MONEY_ALIAS = {
+    "유튜브": "youtube", "넷플릭스": "netflix", "쿠팡": "coupang", "토스": "toss",
+    "네이버": "naver", "카카오": "kakao", "구글": "google", "애플": "apple", "삼성": "samsung",
+    "티빙": "tving", "웨이브": "wavve", "디즈니": "disney", "인스타그램": "instagram",
+}
+
+# 주제를 벗어난 광고 글의 표지 — 키워드에 없는 표지가 2개 이상이면 무관으로 본다.
+MONEY_AD_MARKERS = ("현금지원", "사은품", "개통", "결합", "무상임대", "증정", "설치비",
+                    "상담신청", "지원금", "최대지원", "원고료", "체험단모집")
+
+
+def _money_norm(s) -> str:
+    """비교용 정규화 — 공백·문장부호를 지우고 소문자로(‘유튜브 프리미엄’과 ‘유튜브프리미엄’을 같게)."""
+    return re.sub(r"[^0-9a-z가-힣]+", "", str(s or "").lower())
+
+
+# [프리미엄뷰]·[기획] 같은 머리표(제목이 아닌 마크) — 매칭 전에 지운다.
+_MONEY_TAG_RE = re.compile(r"[\[\(【〔<][^\]\)】〕>]{1,20}[\]\)】〕>]")
+
+
+def money_tokens(keyword: str) -> list:
+    """검색어를 공백 기준 핵심 토큰으로 나눈다(2글자 이상, 중복 제거)."""
+    out = []
+    for t in re.split(r"[\s,/·|+&()\[\]{}'\"]+", str(keyword or "").lower()):
+        t = re.sub(r"[^0-9a-z가-힣]", "", t)
+        if len(t) >= 2 and t not in out:
+            out.append(t)
+    return out
+
+
+def money_relevance(title: str, snippet: str, tokens: list, keyword: str = "") -> dict:
+    """출처 하나가 키워드와 같은 주제인지 판정한다.
+    · 제목에 핵심어(저정보 단어 제외)가 있어야 한다 — 스니펫만 스치는 글은 무관
+      ([프리미엄뷰] 같은 머리표는 지우고 본다)
+    · 핵심어가 2개 이하인 키워드는 제목에 1개만 걸려도 관련, 3개 이상이면 2개가 걸려야 관련
+    · 키워드에 없는 광고 표지(사은품·현금지원·개통·결합 등)가 2개 이상이면 무관
+    """
+    t_norm = _money_norm(_MONEY_TAG_RE.sub(" ", str(title or "")))
+    hay = t_norm + _money_norm(snippet)
+
+    def hit(t, where):
+        return t in where or bool(MONEY_ALIAS.get(t) and MONEY_ALIAS[t] in where)
+
+    hits = [t for t in tokens if hit(t, hay)]
+    core = [t for t in tokens if t not in MONEY_GENERIC] or list(tokens)
+    core_hits = [t for t in hits if t in core]
+    title_core = [t for t in core if hit(t, t_norm)]
+    need = 2 if len(core) >= 3 else 1
+    ktext = _money_norm(keyword)
+    ads = [m for m in MONEY_AD_MARKERS if m in hay and m not in ktext]
+    ok = bool(title_core) and len(core_hits) >= need and len(ads) < 2
+    return dict(ok=ok, hits=hits, coreHits=core_hits, titleHits=title_core, need=need, ads=ads)
+
+
+def money_filter(rows: list, tokens: list, keyword: str = "") -> tuple:
+    """출처 후보 목록을 관련성으로 거른다 → (통과, 걸러낸 것[사유 포함])."""
+    kept, dropped = [], []
+    for x in rows:
+        if not tokens:
+            kept.append(x)
+            continue
+        r = money_relevance(x.get("title"), x.get("summary") or x.get("snippet") or "", tokens, keyword)
+        if r["ok"]:
+            y = dict(x); y["relevance"] = r
+            kept.append(y)
+        else:
+            why = (("광고 표지 " + "·".join(r["ads"])) if len(r["ads"]) >= 2
+                   else f"제목에 핵심어 없음/부족({len(r['coreHits'])}/{r['need']})")
+            dropped.append(dict(title=x.get("title") or "", url=x.get("url") or "", why=why))
+    return kept, dropped
+
+
+def _money_collect(query: str) -> list:
+    """직접 수집 — 구글 뉴스 + 네이버 블로그(실측). 실패해도 빈 목록으로 진행한다."""
     rows = []
+    try:
+        import newsroom_pipeline as np
+        for x in np.collect_news(query, 5, window_days=30) or []:
+            rows.append(dict(title=x.get("title") or "", url=x.get("url") or "",
+                             publisher=x.get("publisher") or "뉴스", publishedDate=x.get("publishedDate") or "",
+                             summary=x.get("summary") or "", kind="news"))
+        for x in np.collect_blogs(query, 6) or []:
+            rows.append(dict(title=x.get("title") or "", url=x.get("url") or "",
+                             publisher="네이버 블로그" + (" · " + x["blogger"] if x.get("blogger") else ""),
+                             publishedDate=x.get("publishedDate") or "", summary=x.get("summary") or "", kind="blog"))
+    except Exception as e:                                      # noqa: BLE001
+        print(f"  ! 근거 수집 실패: {str(e)[:120]}", file=sys.stderr)
+    return rows
+
+
+def money_sources(keyword: str, cand=None, min_keep: int = MONEY_MIN_SRC, live: bool = True):
+    """후보 표본 + 직접 수집으로 근거 목록을 만들고 키워드 관련성으로 거른다.
+
+    → (srcs, stats)
+      srcs  — 관련성 검사를 통과한 출처(최대 10건)
+      stats — 판정 기록(tokens·stages·dropped·droppedSamples) — 결재 카드에 근거로 남긴다
+    """
+    tokens = money_tokens(keyword)
+    stages, dropped_all, kept, seen = [], [], [], set()
+
+    def merge(rows, label):
+        pool = []
+        for x in rows:
+            u = x.get("url") or ""
+            if not u or u in seen:
+                continue
+            seen.add(u)
+            pool.append(x)
+        good, bad = money_filter(pool, tokens, keyword)
+        kept.extend(good)
+        dropped_all.extend(bad)
+        stages.append(dict(via=label, got=len(pool), kept=len(good)))
+
     if cand:
+        rows = []
         for x in (cand.get("newsSamples") or [])[:3]:
             if money_urlok(x.get("url")):
                 rows.append(dict(title=x.get("title") or "", url=x["url"], publisher=x.get("publisher") or "뉴스",
-                                 publishedDate=x.get("publishedDate") or "", kind="news"))
+                                 publishedDate=x.get("publishedDate") or "",
+                                 summary=x.get("summary") or x.get("snippet") or "", kind="news"))
         for x in (cand.get("samples") or [])[:3]:
             if money_urlok(x.get("url")):
-                rows.append(dict(title=x.get("title") or "", url=x["url"], publisher="네이버 블로그" + (" · " + x["blogger"] if x.get("blogger") else ""),
-                                 publishedDate=x.get("publishedDate") or "", kind="blog"))
-    if len(rows) < 4:
-        try:
-            import newsroom_pipeline as np
-            for x in np.collect_news(keyword, 5, window_days=30) or []:
-                rows.append(dict(title=x.get("title") or "", url=x.get("url") or "", publisher=x.get("publisher") or "뉴스",
-                                 publishedDate=x.get("publishedDate") or "", summary=x.get("summary") or "", kind="news"))
-            for x in np.collect_blogs(keyword, 6) or []:
-                rows.append(dict(title=x.get("title") or "", url=x.get("url") or "",
+                rows.append(dict(title=x.get("title") or "", url=x["url"],
                                  publisher="네이버 블로그" + (" · " + x["blogger"] if x.get("blogger") else ""),
-                                 publishedDate=x.get("publishedDate") or "", summary=x.get("summary") or "", kind="blog"))
-        except Exception as e:                                      # noqa: BLE001
-            print(f"  ! 근거 수집 실패: {str(e)[:120]}", file=sys.stderr)
-    seen, out = set(), []
-    for x in rows:
-        if not x["url"] or x["url"] in seen:
-            continue
-        seen.add(x["url"]); out.append(x)
-    return out[:10]
+                                 publishedDate=x.get("publishedDate") or "",
+                                 summary=x.get("summary") or x.get("snippet") or "", kind="blog"))
+        merge(rows, "후보 표본")
+    if live and len(kept) < min_keep:
+        merge(_money_collect(keyword), "직접 수집")
+    if live and len(kept) < min_keep:
+        core = [t for t in tokens if t not in MONEY_GENERIC] or tokens
+        narrow = " ".join(core[:2])
+        if narrow and narrow != str(keyword or "").strip():
+            merge(_money_collect(narrow), f"좁힌 검색({narrow})")
+
+    stats = dict(tokens=tokens, kept=len(kept), dropped=len(dropped_all), stages=stages,
+                 droppedSamples=[d.get("title") for d in dropped_all[:5]],
+                 droppedReasons=[d.get("why") for d in dropped_all[:5]])
+    return kept[:10], stats
+
+
 
 
 def money_fix_headings(body: str) -> str:
@@ -519,8 +648,8 @@ def money_fix_headings(body: str) -> str:
     return "\n".join(out)
 
 
-def verify_money(title: str, body: str, srcs: list) -> dict:
-    """완성본 자체 점검 — 길이·질문형 소제목·비교표·출처·금지어."""
+def verify_money(title: str, body: str, srcs: list, keyword: str = "") -> dict:
+    """완성본 자체 점검 — 길이·질문형 소제목·비교표·출처·금지어·키워드 주제 일치."""
     checks = []
 
     def add(cid, label, ok, detail):
@@ -539,6 +668,26 @@ def verify_money(title: str, body: str, srcs: list) -> dict:
     add("M05", "금지어·🦊 없음", not bad, ("발견: " + ", ".join(bad)) if bad else "없음")
     add("M06", "결론 선제시(인사말로 시작 안 함)", not re.match(r"^\s*(안녕하세요|반갑습니다)", body or ""), "첫 문단 확인")
     add("M07", "필명 [폭스기자] 표기", "[폭스기자]" in (body or "") or "폭스기자" in (body or ""), "본문/끝표기 확인")
+
+    # M08~M10 — 키워드와 같은 주제인가(2026-12-08: 무관 광고 글이 섞인 문제)
+    toks = money_tokens(keyword)
+    core = [t for t in toks if t not in MONEY_GENERIC] or toks
+    if not toks or not (title or body or "").strip():
+        add("M08", "키워드 주제 일치(제목·본문)", True, "키워드 없음 — 검수 생략")
+    else:
+        r = money_relevance(title, body, toks, keyword)
+        add("M08", "키워드 주제 일치(제목·본문)", len(r["coreHits"]) >= r["need"] >= 1,
+            f"핵심어 {len(r['coreHits'])}/{len(core)} 일치" + (f" · {', '.join(r['coreHits'])}" if r["coreHits"] else " · 불일치"))
+    if not srcs or not toks:
+        add("M09", "출처 주제 일치", True, "출처 없음 — 검수 생략")
+    else:
+        bad = [s.get("title") or "" for s in srcs
+               if not money_relevance(s.get("title"), s.get("summary") or "", toks, keyword)["ok"]]
+        add("M09", "출처 주제 일치", not bad,
+            f"{len(srcs) - len(bad)}/{len(srcs)}건 일치" + (f" · 무관: {bad[0][:40]}" if bad else ""))
+    ktext = _money_norm(keyword)
+    ads = [m for m in MONEY_AD_MARKERS if m in _money_norm((title or "") + (body or "")) and m not in ktext]
+    add("M10", "주제 이탈 광고 표현 없음", len(ads) < 2, ("발견: " + ", ".join(ads)) if ads else "없음")
     failed = [c for c in checks if not c["ok"]]
     status = "pass" if not failed else "warn"
     return dict(status=status, badge=("✅ 검수 통과" if not failed else f"⚠️ 확인 {len(failed)}항목"),
@@ -552,13 +701,13 @@ def card_moneykw(slot: dict) -> dict:
     cand, err = fetch_money_candidates("all")
     items = (cand or {}).get("items") or []
     brief = (cand or {}).get("brief") or {}
-    pick = None
+    pick, skipped = None, []
     if note_kw:
         pick = next((x for x in items if note_kw in (x.get("keyword") or "")), None)
         if pick is None:
             pick = dict(keyword=note_kw, score=None, competition="메모 지정", why="루틴 메모에 적은 키워드로 진행했습니다.",
                         blog={}, newsCount=0, samples=[], newsSamples=[])
-    if pick is None and items:
+    elif items:
         pick = items[0]
     if pick is None:
         return dict(dept="research", title=f"⏰ [{slot['t']}] 💎 검색유입 키워드 — 후보 없음",
@@ -568,7 +717,19 @@ def card_moneykw(slot: dict) -> dict:
                     items=[], routine=dict(t=slot["t"], cat="moneykw", note=slot.get("note", "")))
 
     kw = str(pick.get("keyword") or "").strip()
-    srcs = money_sources(kw, pick)
+    srcs, sstat = money_sources(kw, pick)
+    # 자동 선정이면 관련 출처가 모자랄 때만 차순위 후보로 넘어가 본다(메모 키워드는 바꾸지 않는다).
+    if len(srcs) < MONEY_MIN_SRC and not note_kw and len(items) > 1:
+        skipped.append(dict(keyword=kw, kept=len(srcs), dropped=sstat.get("dropped")))
+        for alt in [x for x in items if x is not pick][:2]:
+            kw2 = str(alt.get("keyword") or "").strip()
+            if not kw2 or kw2 == kw:
+                continue
+            srcs2, st2 = money_sources(kw2, alt)
+            if len(srcs2) >= MONEY_MIN_SRC:
+                pick, kw, srcs, sstat = alt, kw2, srcs2, st2
+                break
+            skipped.append(dict(keyword=kw2, kept=len(srcs2), dropped=st2.get("dropped")))
     b = pick.get("blog") or {}
 
     deck = (f"검색유입 키워드 **「{kw}」** — 점수 {pick.get('score')}점 · 경쟁 {pick.get('competition')}"
@@ -577,14 +738,33 @@ def card_moneykw(slot: dict) -> dict:
         deck += f" · 블로그 전체 결과 {int(b['total']):,}건 · 최신 100건 중 7일 새 글 {b.get('n7', 0)}건"
     if pick.get("newsCount") is not None:
         deck += f" · 뉴스 {pick.get('newsCount')}건"
-
-    if not srcs:
-        body = (f"**{deck}**\n\n근거 자료를 모으지 못해 초안을 만들지 않았습니다 — 다음 회차에 다시 시도합니다.\n"
-                f"- 워커 후보: {'있음' if items else '없음'} · 원인: {err or '자료 0건'}")
-        return dict(dept="content", title=f"⏰ [{slot['t']}] 💎 {kw} — 자료 없음",
-                    subtitle="루틴 · 검색유입 키워드 · 대기", body=body, badge="실패", badgeTone="bad",
-                    status="대기", verify=verify_money("", body, []),
-                    items=[], routine=dict(t=slot["t"], cat="moneykw", note=slot.get("note", "")))
+    if skipped:
+        deck += f" · 앞 후보 {len(skipped)}개는 주제 일치 출처 부족으로 제외"
+    if len(srcs) < MONEY_MIN_SRC:
+        # 자료 부족 — 주제가 다른 글로 분량을 채우지 않고 멈춘다(2026-12-08 관련성 필터)
+        tried = " · ".join(f"{s['via']} {s['got']}→{s['kept']}" for s in sstat.get("stages") or []) or "없음"
+        drops = [d for d in (sstat.get("droppedSamples") or []) if d]
+        body = (f"**{deck}**\n\n"
+                f"키워드와 같은 주제의 출처가 {len(srcs)}건뿐이라 초안을 만들지 않았습니다(기준 {MONEY_MIN_SRC}건).\n"
+                "무관한 글로 분량을 채우지 않습니다.\n\n"
+                f"- 수집·필터: {tried}\n"
+                f"- 걸러낸 무관 출처 {sstat.get('dropped', 0)}건"
+                + (" — 예: " + " / ".join(t[:46] for t in drops[:4]) if drops else "") + "\n"
+                + ("- 관련 출처가 모자라 제외한 후보: "
+                   + ", ".join(f"{x['keyword']}({x['kept']}건)" for x in skipped) + "\n" if skipped else "")
+                + (f"- 원인: {err}\n" if err else "")
+                + "- 다음 회차(내일 18:00)에 다시 시도합니다. 검색어를 바꾸시려면 루틴 메모에 키워드를 적어 주세요.")
+        return dict(dept="content", title=f"⏰ [{slot['t']}] 💎 {kw} — 자료 부족",
+                    subtitle=f"루틴 · 검색유입 키워드 · 관련 출처 {len(srcs)}/{MONEY_MIN_SRC}건",
+                    body=body, badge="실패", badgeTone="bad", status="대기",
+                    verify=verify_money("", body, [], kw),
+                    items=[], sources=[], score=None, stage="media", jobSent=False,
+                    tplKey="life", raw=dict(title=f"{kw} — 자료 부족", body=body, keyword=kw),
+                    routine=dict(t=slot["t"], cat="moneykw", note=slot.get("note", "")),
+                    money=dict(keyword=kw, score=pick.get("score"), competition=pick.get("competition"),
+                               blog=b, newsCount=pick.get("newsCount"), kept=len(srcs),
+                               dropped=sstat.get("dropped"), tokens=sstat.get("tokens"),
+                               skipped=skipped, stages=sstat.get("stages")))
 
     import newsroom_pipeline as np
     src_block = "\n".join(
@@ -609,8 +789,10 @@ def card_moneykw(slot: dict) -> dict:
                          f"## 어디서 확인하나요?\n위 출처의 공식 안내를 먼저 확인하세요. — 폭스기자 [폭스기자]"))
     title = str(got.get("title") or f"{kw} 정리")[:80]
     body = money_fix_headings(str(got.get("body") or "").strip())
-    verify = verify_money(title, body, srcs)
+    verify = verify_money(title, body, srcs, kw)
     full = f"**제목:** {title}\n\n{body}\n\n---\n**검색유입 근거**\n- {deck}\n"
+    full += (f"- 출처 관련성: 수집 {sum(s.get('got', 0) for s in (sstat.get('stages') or []))}건 중 "
+             f"주제 일치 {len(srcs)}건만 사용(무관 {sstat.get('dropped', 0)}건 제외)\n")
     if brief.get("trendSeeds"):
         full += f"- 📈 급상승 시드({brief.get('trendVia') or '구글 트렌드'}): {' · '.join(brief['trendSeeds'])}\n"
     full += "- 위 본문까지가 네이버 블로그 '폭스 생활정보'에 붙여넣을 완성본입니다([폭스기자])."
@@ -626,7 +808,9 @@ def card_moneykw(slot: dict) -> dict:
         tplKey="life", raw=dict(title=title, body=body, keyword=kw),
         routine=dict(t=slot["t"], cat="moneykw", note=slot.get("note", "")),
         money=dict(keyword=kw, score=pick.get("score"), competition=pick.get("competition"),
-                   blog=b, newsCount=pick.get("newsCount"), brief={k: brief.get(k) for k in ("scanned", "trendSeeds", "trendVia")}),
+                   blog=b, newsCount=pick.get("newsCount"), kept=len(srcs),
+                   dropped=sstat.get("dropped"), tokens=sstat.get("tokens"), skipped=skipped,
+                   brief={k: brief.get(k) for k in ("scanned", "trendSeeds", "trendVia")}),
     )
 
 
