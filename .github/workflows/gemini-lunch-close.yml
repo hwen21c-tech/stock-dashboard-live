@@ -1,0 +1,99 @@
+name: gemini-lunch-close
+
+on:
+  schedule:
+    - cron: '30 3 * * 1-5'
+    - cron: '45 6 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: 'lunch | close | auto (비우면 KST 시각으로 결정)'
+        required: false
+        default: 'auto'
+      dry_run:
+        description: '파일을 쓰지 않고 생성·검증만'
+        type: boolean
+        default: false
+      force:
+        description: '휴장·장외·중복 가드 무시(테스트용)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gemini-lunch-close
+  cancel-in-progress: false
+
+jobs:
+  shorts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Seoul
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 슬롯 결정 (입력 > KST 시각)
+        id: slot
+        run: |
+          S="${{ inputs.slot }}"
+          if [ -z "$S" ] || [ "$S" = "auto" ]; then
+            H=$(date +%H%M)
+            if [ "$H" -ge 1200 ] && [ "$H" -lt 1500 ]; then S=lunch; else S=close; fi
+          fi
+          echo "slot=$S" >> "$GITHUB_OUTPUT"
+          echo "KST $(date '+%Y-%m-%d %H:%M') · slot=$S"
+
+      - name: 문법 검사
+        run: python3 -m py_compile scripts/gemini_lunch_close_shorts.py scripts/validate_shorts_bundle.py && echo "syntax OK"
+
+      - name: 쇼츠 대본 생성·검증·반영
+        run: |
+          set -u
+          ARGS="--slot ${{ steps.slot.outputs.slot }} --summary artifacts/gemini_lunch_close.json"
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
+          echo "args: $ARGS"
+          python3 scripts/gemini_lunch_close_shorts.py $ARGS
+
+      - name: 커밋·푸시 (스튜디오가 읽는 사본 갱신)
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/content_auto_latest.json
+          if git diff --cached --quiet; then
+            echo "변경 없음 — 커밋 생략(휴장·장외·중복으로 건너뛴 회차)"
+            exit 0
+          fi
+          STAMP=$(date '+%m/%d %H:%M')
+          git commit -q -m "chore(쇼츠): ${STAMP} ${{ steps.slot.outputs.slot }} Gemini 쇼츠 대본 반영"
+          for i in 1 2 3 4; do
+            git pull --rebase --autostash -q origin main || true
+            if git push -q origin main; then echo "푸시 완료"; exit 0; fi
+            echo "푸시 재시도 $i"; sleep 8
+          done
+          echo "푸시 실패"; exit 1
+
+      - name: 결과 요약 (Actions 화면)
+        if: always()
+        run: |
+          {
+            echo "## 🎬 gemini-lunch-close — ${{ steps.slot.outputs.slot }}"
+            if [ -f artifacts/gemini_lunch_close.json ]; then
+              python3 -c 'import json;d=json.load(open("artifacts/gemini_lunch_close.json"));print("- ok:",d.get("ok"),"| skipped:",d.get("skipped"),"| cuts:",d.get("cuts"));print("- 제목:",d.get("title") or "-");print("- 슬롯:",d.get("slotLabel") or "-");print("- 사유:",d.get("reason") or "-");print("- 위반:"," / ".join(map(str,d.get("problems") or [])) or "-")'
+            else
+              echo "- 결과 JSON 없음 (스크립트 시작 전 실패)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
