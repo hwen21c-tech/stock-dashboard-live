@@ -385,7 +385,9 @@ async function handleInner(request, env, ctx) {
       for (const u of upstreamList) {
         const r = await fetch(u, { cf: { cacheTtl: 60, cacheEverything: true } });
         const ct = String(r.headers.get('content-type') || '').toLowerCase();
-        const usable = r.ok && (kind !== 'data' || ct.indexOf('json') >= 0);
+        /* raw.githubusercontent 는 .json 을 text/plain 으로 준다 — 'JSON 만' 통과시키면 진짜 JSON 이 걸러진다.
+           막을 것은 Pages 폴백의 HTML 뿐이다(실측: text/html). */
+        const usable = r.ok && !(kind === 'data' && ct.indexOf('html') >= 0);
         if (usable) { up = r; break; }
         /* 404·HTML 폴백·5xx 는 모두 다음 후보로 — 마지막 후보까지 없으면 아래에서 404 JSON. */
       }
