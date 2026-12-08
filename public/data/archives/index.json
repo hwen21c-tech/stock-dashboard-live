@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updatedAt": "2026-12-08T16:10:47+09:00",
+ "updatedAt": "2026-12-08T20:10:39+09:00",
  "count": 2,
  "latest": "2026-12-08",
  "entries": [
@@ -9,7 +9,7 @@
    "label": "2026-12-08(화)",
    "kind": "auto",
    "badge": "🤖 자정 자동저장",
-   "savedAt": "2026-12-08T16:10:47+09:00",
+   "savedAt": "2026-12-08T20:10:39+09:00",
    "title": "12/08 아카이브 — 직전 정규장(미확인) 종가 코스피 5,328.41 (+2.00%) / 코스닥 729.53 (+3.15%)",
    "closeDate": null,
    "closeMatchesDate": false,
@@ -36,10 +36,10 @@
     "source": "fox-api /api/stock-live"
    },
    "nightFutures": {
-    "value": "797.90",
-    "pct": "-1.10%",
-    "raw": 797.9,
-    "pctRaw": -1.1,
+    "value": "818.10",
+    "pct": "-0.32%",
+    "raw": 818.1,
+    "pctRaw": -0.32,
     "label": "KIS 야간선물",
     "source": "fox-api"
    },
@@ -52,35 +52,35 @@
     {
      "rank": 1,
      "name": "AI 챗봇(챗GPT 등)",
-     "top4Avg": 25.57,
-     "top5Avg": 25.57,
-     "avgPct": 8.07,
-     "sumValueText": "4,434억",
-     "riseRatio": 90.3,
+     "top4Avg": 26.56,
+     "top5Avg": 26.56,
+     "avgPct": 7.66,
+     "sumValueText": "4,539억",
+     "riseRatio": 87.1,
      "leader": "코난테크놀로지",
      "leaderPct": 29.96
     },
     {
      "rank": 2,
-     "name": "모바일솔루션(스마트폰)",
-     "top4Avg": 17.44,
-     "top5Avg": 17.44,
-     "avgPct": 5,
-     "sumValueText": "2,727억",
-     "riseRatio": 82.6,
-     "leader": "카페24",
-     "leaderPct": 29.77
+     "name": "탈 플라스틱(친환경/생분해성 등)",
+     "top4Avg": 10.69,
+     "top5Avg": 10.69,
+     "avgPct": 6.25,
+     "sumValueText": "234억",
+     "riseRatio": 100,
+     "leader": "디아이씨",
+     "leaderPct": 26.85
     },
     {
      "rank": 3,
-     "name": "탈 플라스틱(친환경/생분해성 등)",
-     "top4Avg": 9.43,
-     "top5Avg": 9.43,
-     "avgPct": 5.3,
-     "sumValueText": "182억",
-     "riseRatio": 87.5,
-     "leader": "디아이씨",
-     "leaderPct": 21.92
+     "name": "모바일솔루션(스마트폰)",
+     "top4Avg": 16.6,
+     "top5Avg": 16.6,
+     "avgPct": 4.87,
+     "sumValueText": "2,854억",
+     "riseRatio": 87,
+     "leader": "카페24",
+     "leaderPct": 29.77
     }
    ],
    "themeBasis": null,
@@ -95,6 +95,14 @@
     },
     {
      "rank": "테마 2위",
+     "code": "304100",
+     "name": "솔트룩스",
+     "price": "16,840",
+     "plan": "AI 챗봇(챗GPT 등) · +29.94%",
+     "source": "fox-api closingPicks.themeTrack"
+    },
+    {
+     "rank": "테마 3위",
      "code": "042000",
      "name": "카페24",
      "price": "22,100",
@@ -102,27 +110,19 @@
      "source": "fox-api closingPicks.themeTrack"
     },
     {
-     "rank": "테마 3위",
-     "code": "304100",
-     "name": "솔트룩스",
-     "price": "16,440",
-     "plan": "AI 챗봇(챗GPT 등) · +26.85%",
-     "source": "fox-api closingPicks.themeTrack"
-    },
-    {
      "rank": "수급 1위",
      "code": "316140",
      "name": "우리금융지주",
-     "price": "33,200",
-     "plan": "+4.08% · 1135억",
+     "price": "33,150",
+     "plan": "+3.92% · 1157억",
      "source": "fox-api closingPicks.supplyTrack"
     },
     {
      "rank": "수급 2위",
      "code": "105560",
      "name": "KB금융",
-     "price": "154,600",
-     "plan": "+3.55% · 1458억",
+     "price": "154,400",
+     "plan": "+3.42% · 1482억",
      "source": "fox-api closingPicks.supplyTrack"
     }
    ],
