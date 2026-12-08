@@ -744,7 +744,7 @@ def card_moneykw(slot: dict) -> dict:
         # 자료 부족 — 주제가 다른 글로 분량을 채우지 않고 멈춘다(2026-12-08 관련성 필터)
         tried = " · ".join(f"{s['via']} {s['got']}→{s['kept']}" for s in sstat.get("stages") or []) or "없음"
         drops = [d for d in (sstat.get("droppedSamples") or []) if d]
-        body = (f"**{deck}**\n\n"
+        body = (f"{deck}\n\n"
                 f"키워드와 같은 주제의 출처가 {len(srcs)}건뿐이라 초안을 만들지 않았습니다(기준 {MONEY_MIN_SRC}건).\n"
                 "무관한 글로 분량을 채우지 않습니다.\n\n"
                 f"- 수집·필터: {tried}\n"
@@ -757,7 +757,6 @@ def card_moneykw(slot: dict) -> dict:
         return dict(dept="content", title=f"⏰ [{slot['t']}] 💎 {kw} — 자료 부족",
                     subtitle=f"루틴 · 검색유입 키워드 · 관련 출처 {len(srcs)}/{MONEY_MIN_SRC}건",
                     body=body, badge="실패", badgeTone="bad", status="대기",
-                    verify=verify_money("", body, [], kw),
                     items=[], sources=[], score=None, stage="media", jobSent=False,
                     tplKey="life", raw=dict(title=f"{kw} — 자료 부족", body=body, keyword=kw),
                     routine=dict(t=slot["t"], cat="moneykw", note=slot.get("note", "")),
