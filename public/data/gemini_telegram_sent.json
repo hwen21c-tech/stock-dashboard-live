@@ -715,6 +715,43 @@
       "score": 7
      }
     ]
+   },
+   "19:00": {
+    "mode": "after2",
+    "at": "19:01",
+    "measured": "19:00",
+    "message_id": 184,
+    "generator": "gemini",
+    "chars": 1644,
+    "candidates": [
+     {
+      "code": "005490",
+      "name": "POSCO홀딩스",
+      "am_pct": 8.43,
+      "am_price": 289500.0,
+      "am_value_eok": 616.88,
+      "total_value_eok": 2074.41,
+      "score": 7
+     },
+     {
+      "code": "316140",
+      "name": "우리금융지주",
+      "am_pct": 3.92,
+      "am_price": 33150.0,
+      "am_value_eok": 248.15,
+      "total_value_eok": 1147.34,
+      "score": 7
+     },
+     {
+      "code": "006400",
+      "name": "삼성SDI",
+      "am_pct": 7.02,
+      "am_price": 472500.0,
+      "am_value_eok": 1423.45,
+      "total_value_eok": 3654.82,
+      "score": 6
+     }
+    ]
    }
   }
  }
