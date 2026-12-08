@@ -355,6 +355,15 @@ SHORTS_SYSTEM = """너는 한국 주식 채널 '폭스시그널'의 세로형 �
     · conclusion: lines["...", ...] (2~4개)
 13. 300억 미달 종목은 '동반'으로만 쓰고 대장으로 쓰지 않는다. 상한가는 FACTS에 상한가로 적힌 종목만 쓴다.
 
+[script 필드의 머리 블록 — 이 순서·표기를 그대로 지킨다]
+[제목] ...
+[보조 제목안] ① ... ② ... ③ ...   (한 줄에 3개, 각 25자 이내)
+[상단 앵커(0.5초 무음 고정)] 3~8자
+[포맷] {FORMULA}   ← 아래 [회차 포맷] 줄을 그대로 옮긴다
+[해시태그] #코스피 #... (8~12개, 한 줄)
+[pinnedComment]
+①②③ 번호를 붙인 실측 문단 3~6개(지수·수급·주도 테마·함정·재료) + 증시노트/티스토리 링크 + 질문 한 줄 + 면책 한 줄
+
 [출력 — JSON 하나만. 마크다운·코드블록·설명 금지]
 {
  "title": "40자 안팎 쇼츠 제목",
@@ -370,8 +379,15 @@ SHORTS_SYSTEM = """너는 한국 주식 채널 '폭스시그널'의 세로형 �
 """
 
 
+def system_prompt(slot: str) -> str:
+    """시스템 프롬프트의 {FORMULA} 를 이 회차 포맷 문구로 바꾼다."""
+    return SHORTS_SYSTEM.replace("{FORMULA}", f"{SLOT_META[slot]['formula']} (formulaKey {SLOT_META[slot]['formulaKey']})")
+
+
 def user_prompt(slot: str, ftext: str) -> str:
-    return (f"[슬롯] {slot}\n[회차] {SLOT_META[slot]['stage']}\n\n[FACTS — 실측]\n{ftext}\n\n"
+    return (f"[슬롯] {slot}\n[회차] {SLOT_META[slot]['stage']}\n"
+            f"[회차 포맷] {SLOT_META[slot]['formula']} (formulaKey {SLOT_META[slot]['formulaKey']})\n\n"
+            f"[FACTS — 실측]\n{ftext}\n\n"
             "위 FACTS만으로 45~60초 세로 쇼츠 대본(정확히 6컷)과 인포그래픽 모델을 JSON 하나로 작성하라. "
             "script 필드에는 [제목]·[보조 제목안]·[상단 앵커]·[포맷]·[해시태그]·[pinnedComment]와 "
             f"컷 블록(머리줄 + 자막: + 나레이션:)을 모두 넣고, infographicModel.slot 은 `{slot}` 로 둔다. "
@@ -379,7 +395,7 @@ def user_prompt(slot: str, ftext: str) -> str:
 
 
 # ───────────────────────────── Gemini ─────────────────────────────
-def call_gemini(key: str, model: str, system: str, user: str, timeout: int = 70, max_tokens: int = 8192):
+def call_gemini(key: str, model: str, system: str, user: str, timeout: int = 90, max_tokens: int = 8192):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
@@ -475,6 +491,12 @@ def _allow(allowed: set, v: float) -> None:
 
 
 def normalize_bundle(b: dict) -> dict:
+    # 모델이 date/schema 를 틀리게 적어도(예: 2024-12-08) 저장 전에 오늘 날짜로 바로잡는다 —
+    #   이 값은 build_payload 가 어차피 덮어쓰므로 'FACTS 밖 숫자'로 실패시킬 이유가 없다.
+    _m = b.get("infographicModel")
+    if isinstance(_m, dict):
+        _m["schema"] = "studio-infographic-model/v1"
+        _m["date"] = kst_now().strftime("%Y-%m-%d")
     for c in ((b.get("infographicModel") or {}).get("cuts") or []):
         if not isinstance(c, dict) or c.get("role") != "supply":
             continue
@@ -691,7 +713,7 @@ def main(argv=None) -> int:
     ap.add_argument("--bundle", default=str(DEFAULT_BUNDLE), help="content_auto_latest.json 경로")
     ap.add_argument("--out-dir", default=None, help="대본·모델 JSON 을 함께 저장할 폴더")
     ap.add_argument("--model", default=None, help="Gemini 모델 1개 고정")
-    ap.add_argument("--max-attempts", type=int, default=6, help="모델·재작성 포함 총 시도 횟수")
+    ap.add_argument("--max-attempts", type=int, default=7, help="모델·재작성 포함 총 시도 횟수")
     ap.add_argument("--summary", default=None, help="결과 JSON 저장 경로(Actions 요약용)")
     args = ap.parse_args(argv)
 
@@ -747,7 +769,8 @@ def main(argv=None) -> int:
     attempts, last_text, problems = [], "", []
     bundle = None
     for i in range(max(1, args.max_attempts)):
-        model = models[min(i // 2, len(models) - 1)]
+        # 503·타임아웃이 한 모델에 몰리면 회차를 다 써 버린다 — 시도마다 모델을 돌린다
+        model = models[i % len(models)]
         if time.time() - started > 240:
             attempts.append({"error": "시간 예산(240초) 초과"})
             break
@@ -758,7 +781,7 @@ def main(argv=None) -> int:
                       + "\n".join(f"- {p}" for p in problems))
         try:
             t0 = time.time()
-            text, usage = call_gemini(key, model, SHORTS_SYSTEM, prompt)
+            text, usage = call_gemini(key, model, system_prompt(slot), prompt)
         except Exception as e:  # noqa: BLE001
             attempts.append({"model": model, "attempt": i + 1, "error": str(e)[:140]})
             log(f"… Gemini({model}) 실패 {i + 1}차: {str(e)[:100]}")
