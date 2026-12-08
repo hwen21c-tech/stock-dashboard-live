@@ -21341,6 +21341,59 @@ var CSVoice = (function () {
         } catch(e){ res(false); }
       });
     }
+    /* ===== 넘김 다리 (2026-12-08) =====
+       수익화 스튜디오(foxsignal-app.pages.dev)와 쇼츠 스튜디오(fox-studio.pages.dev)는
+       오리진이 달라 localStorage 가 공유되지 않는다. 그래서 대본을 UTF-8 안전
+       base64url 로 묶어 쇼츠 스튜디오 주소의 #script= 해시로 넘긴다.
+       · 해시는 서버로 전송되지 않아 로그·서버 길이 제한에 걸리지 않고, 새 탭에서도 산다.
+       · 같은 오리진에서 열린 경우를 위해 예전처럼 localStorage 에도 남겨 둔다. */
+    var PRO_HASH_MAX = 60000;   /* 해시에 담는 최대 길이(브라우저 URL 한도 안전선) */
+
+    function b64url(s){
+      try {
+        var bin;
+        if (window.TextEncoder){
+          var bytes = new TextEncoder().encode(String(s)), i;
+          bin = '';
+          for (i = 0; i < bytes.length; i += 0x8000){
+            bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+          }
+        } else {
+          bin = unescape(encodeURIComponent(String(s)));   /* 아주 옛 브라우저 대체 */
+        }
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      } catch(e){ return ''; }
+    }
+
+    /* 대본이 길면 ① 말/대사 줄만 ② 컷 수를 40·24·12개로 ③ 글자를 70%씩 줄여 맞춘다 */
+    function packPro(payload){
+      var script = String(payload.script || '');
+      var allLines = script.split(/\r?\n/);
+      var spoken = allLines.filter(function(l){ return /^\s*(?:말|대사|내레이션)\s*[:：]/.test(l); });
+      var cands = [script];
+      if (spoken.length && spoken.length < allLines.length) cands.push(spoken.join('\n'));
+      [40, 24, 12].forEach(function(n){ if (spoken.length > n) cands.push(spoken.slice(0, n).join('\n')); });
+      function packWith(text, trimmed){
+        var q = {}, k;
+        for (k in payload) q[k] = payload[k];
+        q.script = text;
+        if (trimmed) q.trimmed = 1; else delete q.trimmed;
+        return { url: b64url(JSON.stringify(q)), trimmed: !!trimmed };
+      }
+      var i, r;
+      for (i = 0; i < cands.length; i++){
+        r = packWith(cands[i], i > 0);
+        if (r.url && r.url.length <= PRO_HASH_MAX) return r;
+      }
+      var s = cands[cands.length - 1] || script;
+      while (s.length > 40){
+        s = s.slice(0, Math.floor(s.length * 0.7));
+        r = packWith(s, true);
+        if (r.url && r.url.length <= PRO_HASH_MAX) return r;
+      }
+      return { url: '', trimmed: true };
+    }
+
     function sendPro(title, text, src){
       text = String(text == null ? '' : text).trim();
       if (!text){ say('먼저 대본을 만들어 주세요.'); return; }
@@ -21352,14 +21405,30 @@ var CSVoice = (function () {
         at: new Date().toISOString()
       };
       try { localStorage.setItem(KEY_PRO, JSON.stringify(payload)); } catch(e){}
+      var pack = packPro(payload);
+      var u = PRO_URL + (cat ? ('&cat=' + encodeURIComponent(cat)) : '');
+      if (pack.url) u += '#script=' + pack.url;
       copyText(text).then(function(ok){
-        var u = PRO_URL + (cat ? ('&cat=' + encodeURIComponent(cat)) : '');
-        try { window.open(u, '_blank', 'noopener'); } catch(e){}
-        say(ok
-          ? '🎬 대본을 복사하고 쇼츠 스튜디오를 열었습니다 — [💡 아이디어로 제작] 칸에 붙여넣으면 5컷이 됩니다.'
-          : '🎬 대본을 저장하고 쇼츠 스튜디오를 열었습니다 — 대본 카드의 [복사]로 다시 담아 붙여넣으세요.');
+        var opened = null;
+        try { opened = window.open(u, '_blank', 'noopener'); } catch(e){}
+        if (!opened){
+          /* 팝업이 막히면 링크 클릭으로 한 번 더 */
+          try {
+            var a = document.createElement('a');
+            a.href = u; a.target = '_blank'; a.rel = 'noopener';
+            document.body.appendChild(a); a.click();
+            setTimeout(function(){ try { a.remove(); } catch(e2){} }, 0);
+          } catch(e3){}
+        }
+        var msg = ok
+          ? '🎬 대본을 담아 쇼츠 스튜디오를 열었습니다 — 새 탭에서 제목·대본·컷이 자동으로 채워집니다.'
+          : '🎬 대본을 담아 쇼츠 스튜디오를 열었습니다 — 자동으로 채워지지 않으면 복사된 대본을 아이디어 칸에 붙여넣으세요.';
+        if (pack.trimmed) msg += ' (대본이 길어 핵심 컷만 넘겼습니다.)';
+        if (!pack.url) msg += ' ⚠️ 주소로 넘기지 못했습니다 — 복사된 대본을 쇼츠 스튜디오 아이디어 칸에 붙여넣어 주세요.';
+        say(msg);
       });
     }
+
     function shNowText(){
       var e = q('#shOutEdit'), t = q('#shOutText'), txt = '';
       if (e && !e.hidden) txt = String(e.value || '');
