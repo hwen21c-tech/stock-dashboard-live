@@ -9898,6 +9898,117 @@ async function handleShortsAnalyze(res, body, keyConfigured) {
   }
 }
 
+/* 🧬 레퍼런스 스타일 클로너 — 쇼츠 캡처 1장에서 배경 톤·자막색·포인트색·박스·추천 모션을 뽑는다.
+   POST { action:'shorts_style_clone', image:{ mimeType:'image/jpeg|png|webp', data(base64) } }
+   → { ok, data:{ backgroundTone, backgroundColor, textColor, accentColor, boxStyle, captionStyle, motion, lut, note } }
+   · 쇼츠 키프레임 분석(shorts_analyze)과 같은 멀티모달 경로 — Gemini 가 캡처를 직접 본다.
+   · 앱은 #rrggbb 만 받으므로 여기서 검증·정규화한다(모델이 색을 지어내도 엉뚱한 값이 UI 에 들어가지 않게). */
+const STYLE_CLONE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    backgroundTone: { type: 'STRING' },
+    backgroundColor: { type: 'STRING' },
+    textColor: { type: 'STRING' },
+    accentColor: { type: 'STRING' },
+    boxStyle: { type: 'STRING' },
+    captionStyle: { type: 'STRING' },
+    motion: { type: 'STRING' },
+    lut: { type: 'STRING' },
+    note: { type: 'STRING' },
+  },
+  required: ['textColor', 'accentColor', 'captionStyle', 'motion'],
+};
+
+const STYLE_CLONE_PROMPT =
+  '당신은 유튜브 쇼츠 자막·화면 디자이너입니다. 첨부한 쇼츠 캡처 1장을 보고 그 화면의 스타일을 수치로 옮겨 주세요.\n' +
+  '규칙\n' +
+  '1) backgroundTone: 검은 여백(레터박스)이면 "dark", 흰 여백이면 "white", 영상이 화면을 꽉 채우면 "blur".\n' +
+  '2) backgroundColor: 배경·여백을 대표하는 색(#rrggbb).\n' +
+  '3) textColor: 자막 본문 글자색(#rrggbb).\n' +
+  '4) accentColor: 강조 단어·포인트 색(#rrggbb).\n' +
+  '5) boxStyle: 자막 뒤 박스·가림막이 있으면 "soft"(반투명) 또는 "solid"(진한), 없으면 "none".\n' +
+  '6) captionStyle: "capcut"(두꺼운 외곽선 볼드), "neon"(어두운 둥근 박스+발광), "pop"(포인트색 배지), "minimal"(얇고 깔끔).\n' +
+  '7) motion: 어울리는 자막 모션 — "slam"(강조 단어 팝업), "karaoke"(단어별 채움), "slide"(아래에서 올라옴), "fade".\n' +
+  '8) lut: 전체 색감 — "vivid"|"warm"|"cool"|"film"|"none".\n' +
+  '9) note: 한국어 한 문장(40자 이내)으로 이 스타일의 특징.\n' +
+  '색은 반드시 #rrggbb 6자리로 답하고, 보이지 않는 값을 지어내지 마세요.';
+
+function styleCloneHex(v, fallback) {
+  const t = String(v == null ? '' : v).trim().toLowerCase();
+  return /^#[0-9a-f]{6}$/.test(t) ? t : fallback;
+}
+function styleCloneEnum(v, allowed, fallback) {
+  const t = String(v == null ? '' : v).trim().toLowerCase();
+  return allowed.indexOf(t) >= 0 ? t : fallback;
+}
+
+async function handleShortsStyleClone(res, body, keyConfigured) {
+  if (!keyConfigured) return send(res, 503, noKeyBody());
+  const im = (body && body.image) || {};
+  const mimeType = String(im.mimeType || 'image/jpeg').toLowerCase();
+  const data = String(im.data || '');
+  if (!/^image\/(jpeg|png|webp)$/.test(mimeType) || data.length < 100) {
+    return send(res, 400, {
+      ok: false, action: 'shorts_style_clone', reason: 'missing_image',
+      message: '레퍼런스 이미지(PNG·JPG·WEBP)가 필요합니다.',
+    });
+  }
+  if (data.length > 5.6e6) {
+    return send(res, 413, {
+      ok: false, action: 'shorts_style_clone', reason: 'image_too_large',
+      message: '이미지가 너무 큽니다(약 4MB 이하). 쇼츠 화면을 한 장 캡처해 올려 주세요.',
+    });
+  }
+  try {
+    const out = await generate(
+      {
+        system: '당신은 유튜브 쇼츠 자막·화면 디자이너입니다. 첨부한 캡처 한 장에서 실제로 보이는 색과 스타일만 옮겨 적습니다. 보이지 않는 값은 지어내지 않습니다.',
+        user: STYLE_CLONE_PROMPT,
+        schema: STYLE_CLONE_SCHEMA,
+        images: [{ mimeType, data }],
+        temperature: 0.2,
+        maxTokens: 500,
+        fastFirst: true,
+      },
+      Date.now() + DEADLINE_MS
+    );
+    let parsed = null;
+    try {
+      parsed = JSON.parse(out.text);
+    } catch (_) {
+      parsed = extractJson(out.text) || null;
+    }
+    if (!parsed) {
+      return send(res, 200, {
+        ok: false, action: 'shorts_style_clone', reason: 'invalid_json',
+        message: 'AI 응답이 JSON 형식이 아니었습니다. 한 번 더 눌러 주세요.', model: out.model,
+      });
+    }
+    const backgroundTone = styleCloneEnum(parsed.backgroundTone, ['dark', 'white', 'blur'], 'blur');
+    const payload = {
+      backgroundTone,
+      backgroundColor: styleCloneHex(parsed.backgroundColor, backgroundTone === 'white' ? '#ffffff' : '#0b0f14'),
+      textColor: styleCloneHex(parsed.textColor, backgroundTone === 'white' ? '#111827' : '#ffffff'),
+      accentColor: styleCloneHex(parsed.accentColor, '#facc15'),
+      boxStyle: styleCloneEnum(parsed.boxStyle, ['none', 'soft', 'solid'], 'none'),
+      captionStyle: styleCloneEnum(parsed.captionStyle, ['capcut', 'neon', 'pop', 'minimal'], 'capcut'),
+      motion: styleCloneEnum(parsed.motion, ['fade', 'slam', 'karaoke', 'slide'], 'fade'),
+      lut: styleCloneEnum(parsed.lut, ['none', 'vivid', 'warm', 'cool', 'film'], 'none'),
+      note: s(parsed.note, 80),
+    };
+    return send(res, 200, { ok: true, action: 'shorts_style_clone', model: out.model, data: payload });
+  } catch (err) {
+    const code = (err && err.code) || 'gemini_unavailable';
+    return send(res, code === 'quota_exceeded' ? 429 : 503, {
+      ok: false, action: 'shorts_style_clone', reason: code,
+      message:
+        code === 'quota_exceeded'
+          ? 'Gemini 무료 하루 한도를 다 썼습니다. 픽셀 팔레트 폴백으로도 적용할 수 있습니다.'
+          : 'AI가 응답하지 않았습니다. 잠시 뒤 다시 시도하거나 픽셀 팔레트로 적용하세요.',
+    });
+  }
+}
+
 const SHORTS_REWRITE_SCHEMA = {
   type: 'OBJECT',
   properties: {
@@ -14948,6 +15059,295 @@ async function handleTelegramLiveGen(req, res, body, keyConfigured) {
   });
 }
 
+/* ---------------------------------------------------------------- 📐 에디토리얼 도표 — 글 → 구조
+ *
+ *  POST /api/content-ai { mode:'diagram-gen', text, title?, archetype? }
+ *  GET  /api/content-ai?mode=diagram-gen&text=…&archetype=…
+ *    → { ok, archetype, title, subtitle, data:{…}, source:'gemini', model, audit, meta }
+ *
+ *  그림은 브라우저(스튜디오 📐 인포그램 탭)가 SVG 로 그린다. 이 핸들러는 '구조'만 만든다.
+ *
+ *  원칙 (cathrynlavery/diagram-design · tt-a1i/archify 를 이 앱에 맞게 옮김)
+ *   · 글에 없는 숫자·고유명사·사실을 만들지 않는다 — 사실은 입력 글 안에만 있다(audit 로 대조해 알린다).
+ *   · 노드는 3~9개. 더 많으면 합치고 버린다 — '삭제'가 도표의 품질이다.
+ *   · subtitle 은 결론 한 줄(conclusion first), 라벨은 명사구. 긴 문장을 칸에 밀어 넣지 않는다.
+ *   · Gemini 가 없거나 JSON 이 깨지면 ok:false 로 돌려주고, 브라우저가 규칙 구조화로 그린다.
+ */
+const DG_MAX_CHARS = 12000;
+const DG_ARCHS = ['flow', 'compare', 'timeline', 'arch', 'matrix', 'score'];
+const DG_SCHEMA = {
+  type: 'object',
+  properties: {
+    archetype: { type: 'string', description: 'flow | compare | timeline | arch | matrix | score 중 하나' },
+    title: { type: 'string', description: '도표 제목, 32자 이내' },
+    subtitle: { type: 'string', description: '결론 한 줄 — 이 도표를 보면 무엇을 알 수 있는지, 60자 이내' },
+    note: { type: 'string', description: '읽는 데 필요한 주의 한 줄(없으면 빈 문자열)' },
+    steps: {
+      type: 'array', description: 'flow 전용 — 원인에서 결과로 가는 단계 3~6개',
+      items: { type: 'object', properties: { label: { type: 'string' }, sub: { type: 'string' } } },
+    },
+    compare: {
+      type: 'object',
+      properties: {
+        aTitle: { type: 'string' }, bTitle: { type: 'string' },
+        verdict: { type: 'string', description: '비교의 결론 한 줄(글에 있으면)' },
+        rows: {
+          type: 'array', description: '같은 기준으로 나란히 — 3~7행',
+          items: {
+            type: 'object',
+            properties: { k: { type: 'string', description: '비교 기준(짧은 명사구)' }, a: { type: 'string', description: 'A의 값' }, b: { type: 'string', description: 'B의 값' } },
+            required: ['k', 'a', 'b'],
+          },
+        },
+      },
+    },
+    events: {
+      type: 'array', description: 'timeline 전용 — 시간 순서 3~7개',
+      items: { type: 'object', properties: { when: { type: 'string', description: '날짜·시각, 12자 이내' }, label: { type: 'string' }, detail: { type: 'string' } } },
+    },
+    layers: {
+      type: 'array', description: 'arch 전용 — 위층부터 2~4층',
+      items: { type: 'object', properties: { name: { type: 'string' }, blocks: { type: 'array', items: { type: 'string' } } } },
+    },
+    matrix: {
+      type: 'object',
+      properties: {
+        xTitle: { type: 'string' }, yTitle: { type: 'string' },
+        xLow: { type: 'string' }, xHigh: { type: 'string' }, yLow: { type: 'string' }, yHigh: { type: 'string' },
+        quadrants: {
+          type: 'array', description: '좌상 · 우상 · 좌하 · 우하 순서로 4개',
+          items: { type: 'object', properties: { name: { type: 'string' }, items: { type: 'array', items: { type: 'string' } } } },
+        },
+        points: {
+          type: 'array', description: '축 위에 찍을 점(선택) — x·y 는 0~1',
+          items: { type: 'object', properties: { label: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' } } },
+        },
+      },
+    },
+    metrics: {
+      type: 'array', description: 'score 전용 — 핵심 수치 2~6개',
+      items: { type: 'object', properties: { label: { type: 'string' }, value: { type: 'string' }, unit: { type: 'string' }, note: { type: 'string' } } },
+    },
+  },
+  required: ['archetype', 'title', 'subtitle'],
+};
+
+const DG_SKEL = {
+  flow: '{"archetype":"flow","title":"","subtitle":"","steps":[{"label":"","sub":""},{"label":"","sub":""},{"label":"","sub":""}]}',
+  compare: '{"archetype":"compare","title":"","subtitle":"","compare":{"aTitle":"","bTitle":"","verdict":"","rows":[{"k":"","a":"","b":""},{"k":"","a":"","b":""},{"k":"","a":"","b":""}]}}',
+  timeline: '{"archetype":"timeline","title":"","subtitle":"","events":[{"when":"","label":"","detail":""},{"when":"","label":"","detail":""},{"when":"","label":"","detail":""}]}',
+  arch: '{"archetype":"arch","title":"","subtitle":"","layers":[{"name":"","blocks":["",""]},{"name":"","blocks":["",""]}]}',
+  matrix: '{"archetype":"matrix","title":"","subtitle":"","matrix":{"xTitle":"","yTitle":"","xLow":"","xHigh":"","yLow":"","yHigh":"","quadrants":[{"name":"","items":[""]},{"name":"","items":[""]},{"name":"","items":[""]},{"name":"","items":[""]}]}}',
+  score: '{"archetype":"score","title":"","subtitle":"","metrics":[{"label":"","value":"","unit":"","note":""},{"label":"","value":"","unit":"","note":""}]}',
+};
+const DG_WHEN = {
+  flow: '원인 → 영향 → 결과의 사슬. steps 3~6개.',
+  compare: '같은 기준으로 둘을 나란히. rows 3~7행, 각 행은 k(기준)·a·b 모두 채운다.',
+  timeline: '날짜·시각 순서. events 3~7개.',
+  arch: '층과 구성 요소. layers 2~4층(위층부터).',
+  matrix: '두 축 위의 자리. quadrants 는 반드시 4개 — 좌상·우상·좌하·우하 순서.',
+  score: '핵심 수치. metrics 2~6개 — value 는 숫자와 단위만(예: 12.4조원).',
+};
+
+function dgPrompt(text, title, want) {
+  const fixed = DG_ARCHS.indexOf(want) >= 0 ? want : '';
+  const sys = '너는 글을 편집 도표 데이터로 바꾼다. 칸에는 값만 쓴다 — 생각·설명·주석·메모를 칸에 쓰지 않는다.';
+  const lines = [
+    fixed ? '도표 유형은 ' + fixed + ' 하나다. ' + DG_WHEN[fixed] : '글에 맞는 유형을 하나 고른다(flow·compare·timeline·arch·matrix·score).',
+    '글에 없는 숫자·고유명사는 금지. 숫자는 글에 적힌 그대로.',
+    'label 은 명사구 24자 이내, 나머지 칸은 40자 이내 한 줄.',
+    'title 32자 이내, subtitle 은 결론 한 줄 60자 이내.',
+    '글에 근거가 없는 칸은 빈 문자열("").',
+  ];
+  let user = lines.join('\n') + '\n\n[글]\n' + text + '\n\n';
+  if (fixed) {
+    user += '이 모양 그대로 JSON 하나만 낸다(빈 칸을 채운다):\n' + DG_SKEL[fixed];
+  } else {
+    user += '아래 중 하나의 모양으로 JSON 하나만 낸다:\n' + DG_ARCHS.map((k) => DG_SKEL[k]).join('\n');
+  }
+  return { system: sys, user, schema: DG_SCHEMA, maxTokens: 2400, temperature: 0.3 };
+}
+
+function dgCut(v, n) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n); }
+function dgNum(v) { const x = Number(v); return isFinite(x) ? Math.max(0, Math.min(1, x)) : 0; }
+
+/** 모델 JSON → 브라우저가 그릴 수 있는 최소 구조로 정리한다(빈 유형은 버린다). */
+function dgNorm(raw, want) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  let a = dgCut(r.archetype, 12).toLowerCase();
+  if (DG_ARCHS.indexOf(a) < 0) a = DG_ARCHS.indexOf(want) >= 0 ? want : 'flow';
+  const out = {
+    archetype: a,
+    title: dgCut(r.title, 40),
+    subtitle: dgCut(r.subtitle, 90),
+    note: dgCut(r.note, 120),
+  };
+  if (a === 'flow') {
+    out.steps = arr(r.steps, 6).map((x) => ({ label: dgCut(x && x.label, 34), sub: dgCut(x && x.sub, 70) })).filter((x) => x.label);
+  } else if (a === 'compare') {
+    const c = r.compare && typeof r.compare === 'object' ? r.compare : {};
+    out.compare = {
+      aTitle: dgCut(c.aTitle, 26) || 'A안',
+      bTitle: dgCut(c.bTitle, 26) || 'B안',
+      verdict: dgCut(c.verdict, 120),
+      rows: arr(c.rows, 7)
+        .filter((x) => x && typeof x.k === 'string' && x.k.length <= 40 && (x.a || x.b))
+        .map((x) => ({ k: dgCut(x.k, 20), a: dgCut(x.a, 46), b: dgCut(x.b, 46) })),
+    };
+  } else if (a === 'timeline') {
+    out.events = arr(r.events, 7).map((x) => ({ when: dgCut(x && x.when, 14), label: dgCut(x && x.label, 40), detail: dgCut(x && x.detail, 70) })).filter((x) => x.label);
+  } else if (a === 'arch') {
+    out.layers = arr(r.layers, 4).map((x) => ({ name: dgCut(x && x.name, 16), blocks: arr(x && x.blocks, 4).map((b) => dgCut(b, 22)).filter(Boolean) })).filter((x) => x.name);
+  } else if (a === 'matrix') {
+    const m = (r.matrix && typeof r.matrix === 'object') ? r.matrix : r;
+    out.matrix = {
+      xTitle: dgCut(m.xTitle, 24), yTitle: dgCut(m.yTitle, 24),
+      xLow: dgCut(m.xLow, 8) || '낮음', xHigh: dgCut(m.xHigh, 8) || '높음',
+      yLow: dgCut(m.yLow, 8) || '낮음', yHigh: dgCut(m.yHigh, 8) || '높음',
+      quadrants: arr(m.quadrants || r.quadrants, 4).map((q) => {
+        if (typeof q === 'string') return { name: dgCut(q, 20), items: [] };
+        return { name: dgCut(q && (q.name || q.title), 20), items: arr(q && (q.items || q.list), 3).map((x) => dgCut(x && (x.label || x.name) || x, 20)).filter(Boolean) };
+      }).filter((q) => q.name),
+      points: arr(m.points || r.points, 8).map((p) => ({ label: dgCut(p && (p.label || p.name), 20), x: dgNum(p && p.x), y: dgNum(p && p.y) })).filter((p) => p.label),
+    };
+  } else if (a === 'score') {
+    out.metrics = arr(r.metrics, 6).map((m) => {
+      let val = dgCut(m && m.value, 40);
+      let note = dgCut(m && m.note, 40);
+      /* 모델이 '12.4조원오른수치인8%증가전' 처럼 숫자 뒤에 설명을 붙여 보내면 숫자·단위만 값으로 남기고 나머지는 note 로 */
+      const mm = val.match(/^([+-]?[\d.,]+\s*(?:%p|%|조원|억원|만원|원|조|억|건|명|배|개|pt)?)/);
+      if (mm && mm[1] && mm[1].length < val.length - 2) {
+        const rest = val.slice(mm[1].length).trim();
+        val = mm[1].trim();
+        if (!note && rest.length <= 40) note = rest;
+      }
+      return { label: dgCut(m && m.label, 20), value: dgCut(val, 16), unit: dgCut(m && m.unit, 6), note: note };
+    }).filter((m) => m.label && m.value);
+  }
+  return out;
+}
+
+function dgNodeCount(d) {
+  if (!d) return 0;
+  if (d.archetype === 'flow') return (d.steps || []).length;
+  if (d.archetype === 'compare') return ((d.compare || {}).rows || []).length;
+  if (d.archetype === 'timeline') return (d.events || []).length;
+  if (d.archetype === 'arch') return (d.layers || []).length;
+  if (d.archetype === 'matrix') return ((d.matrix || {}).quadrants || []).length + (((d.matrix || {}).points || []).length ? 1 : 0);
+  if (d.archetype === 'score') return (d.metrics || []).length;
+  return 0;
+}
+
+/** 도표 문구에 나온 숫자가 입력 글에도 있는지 — 없으면 '확인 필요'로 알린다(지우지는 않는다). */
+function dgAudit(d, text) {
+  const flat = [];
+  const walk = (v) => {
+    if (v == null) return;
+    if (typeof v === 'string') { flat.push(v); return; }
+    if (Array.isArray(v)) { v.forEach(walk); return; }
+    if (typeof v === 'object') { Object.keys(v).forEach((k) => walk(v[k])); }
+  };
+  walk(d);
+  const src = String(text || '').replace(/,/g, '');
+  const seen = new Set();
+  const bad = [];
+  flat.join(' ').replace(/(\d+(?:\.\d+)?)/g, (m) => {
+    if (seen.has(m)) return m;
+    seen.add(m);
+    if (src.indexOf(m) < 0) bad.push(m);
+    return m;
+  });
+  return { total: seen.size, unsupported: bad.slice(0, 8) };
+}
+
+async function handleDiagramGen(req, res, body, keyConfigured) {
+  const started = Date.now();
+  const now = foxNow();
+  let want = s(body && body.archetype, 12).toLowerCase();
+  if (DG_ARCHS.indexOf(want) < 0) want = 'auto';
+  const title = s(body && body.title, 60);
+  const text = s(body && body.text, DG_MAX_CHARS);
+  if (text.replace(/\s/g, '').length < 12) {
+    return send(res, 200, {
+      ok: false, mode: 'diagram-gen', reason: 'text_too_short',
+      message: '글을 12자 이상 붙여넣어 주세요.',
+    });
+  }
+  if (!keyConfigured) {
+    return send(res, 200, {
+      ok: false, mode: 'diagram-gen', reason: 'no_key',
+      message: 'GEMINI_API_KEY 가 없어 AI 구조화를 쓸 수 없습니다 — 규칙 구조화로 그려 주세요.',
+    });
+  }
+  let parsed = null;
+  let modelUsed = PRIMARY_MODEL;
+  let ge = null;
+  try {
+    const out = await generate(dgPrompt(text, title, want), started + DEADLINE_MS);
+    modelUsed = out.model || PRIMARY_MODEL;
+    parsed = extractJson(out.text);
+  } catch (err) {
+    ge = String((err && err.message) || err).slice(0, 160);
+  }
+  if (!parsed) {
+    /* JSON 이 깨졌을 때 한 번만 더 — 짧게, 스키마 그대로, 온도 낮게. (실패하면 브라우저가 규칙 구조화) */
+    try {
+      const p2 = dgPrompt(text, title, want);
+      p2.user = p2.user + '\n\n[다시] 위 JSON 을 아주 짧게. 각 칸은 40자 이내, 설명문 금지. JSON 하나만.';
+      p2.maxTokens = 2000;
+      p2.temperature = 0.15;
+      const out2 = await generate(p2, started + 22000);
+      const parsed2 = extractJson(out2.text);
+      if (parsed2) { parsed = parsed2; modelUsed = out2.model || modelUsed; ge = null; }
+    } catch (e2) { if (!ge) ge = String((e2 && e2.message) || e2).slice(0, 160); }
+  }
+  if (!parsed) {
+    let raw = '';
+    if (process.env.DG_DEBUG === '1') {
+      try { const o = await generate(dgPrompt(text, title, want), Date.now() + 20000); raw = String(o && o.text || '').slice(0, 900); } catch (e) { raw = 'retry:' + String(e && e.message || e).slice(0, 200); }
+    }
+    return send(res, 200, {
+      ok: false, mode: 'diagram-gen',
+      reason: ge ? 'gemini_failed' : 'bad_json',
+      message: ge || '모델이 JSON 구조를 주지 않았습니다.',
+      model: modelUsed,
+      raw: raw || undefined,
+    });
+  }
+  const data = dgNorm(parsed, want);
+  if (title) data.title = dgCut(title, 40);
+  const notes = [];
+  if (!data.title) data.title = '편집 도표';
+  if (dgNodeCount(data) < 2) {
+    return send(res, 200, {
+      ok: false, mode: 'diagram-gen', reason: 'too_thin',
+      message: '글에서 도표로 만들 만한 구조를 찾지 못했습니다 — 줄을 나누거나 조금 더 길게 붙여넣어 주세요.',
+      model: modelUsed,
+      debug: process.env.DG_DEBUG === '1' ? { nodeCount: dgNodeCount(data), data: data, parsed: JSON.stringify(parsed).slice(0, 1200) } : undefined,
+    });
+  }
+  const audit = dgAudit(data, text);
+  if (audit.unsupported.length) {
+    notes.push('글에 없는 숫자가 있습니다: ' + audit.unsupported.join(', ') + ' — 원문과 대조해 주세요.');
+  }
+  return send(res, 200, {
+    ok: true,
+    mode: 'diagram-gen',
+    archetype: data.archetype,
+    title: data.title,
+    subtitle: data.subtitle,
+    data,
+    source: 'gemini',
+    model: modelUsed,
+    meta: now.label,
+    audit,
+    notes,
+    debug: process.env.DG_DEBUG === '1' ? JSON.stringify(parsed).slice(0, 900) : undefined,
+    elapsedMs: Date.now() - started,
+    how: "POST { mode:'diagram-gen', text, title?, archetype?:'auto'|'flow'|'compare'|'timeline'|'arch'|'matrix'|'score' } → { ok, data }",
+  });
+}
+
 module.exports = async function handler(req, res) {
   /* ☁️ 워커 벽 시계의 기준점 — 요청이 도착한 순간(본문 업로드 시간도 30초에 포함된다).
      generate() 가 이 값 + WALL_SAFE_MS 를 넘지 않도록 스스로 데드라인을 조인다. */
@@ -14979,6 +15379,14 @@ module.exports = async function handler(req, res) {
     /* ✈️ 실시간 텔레그램 속보 — GET ?mode=telegram-live-gen */
     if (u.searchParams.get('mode') === 'telegram-live-gen' || u.searchParams.get('mode') === 'telegram_live_gen' || act === 'telegram-live') {
       return handleTelegramLiveGen(req, res, {}, keyConfigured);
+    }
+    /* 📐 에디토리얼 도표 — GET ?mode=diagram-gen&text=…&archetype=auto (짧은 글 시험용) */
+    if (u.searchParams.get('mode') === 'diagram-gen' || u.searchParams.get('mode') === 'diagram_gen' || act === 'diagram') {
+      return handleDiagramGen(req, res, {
+        text: u.searchParams.get('text'),
+        title: u.searchParams.get('title'),
+        archetype: u.searchParams.get('archetype'),
+      }, keyConfigured);
     }
     if (u.searchParams.get('mode') === 'company-task' || u.searchParams.get('mode') === 'company_task' || /\/api\/company-task\/?$/.test(u.pathname)) {
       const gAct = s(u.searchParams.get('action'), 30) || (act === 'office' ? 'office' : 'health');
@@ -15072,10 +15480,11 @@ module.exports = async function handler(req, res) {
       },
       shorts_editor: {
         page: '/shorts-editor.html',
-        actions: ['shorts_analyze', 'shorts_rewrite', 'shorts_tts'],
+        actions: ['shorts_analyze', 'shorts_rewrite', 'shorts_tts', 'shorts_style_clone'],
         analyze: "POST { action:'shorts_analyze', tone:'energetic'|'docu'|'touching'|'sad'|'happy'|'vlog'|'info'|'dramatic', hint:'방향', clips:[{name,duration,width,height,frames:[{tSec,data(base64 jpeg)}]}] } → { ok, data:{ storyArc, youtubeTitle, youtubeDescription, bgmMood, hookOptions[{type,text}], segments[] } } — 키프레임 최대 15장·후킹 3안(curiosity/direct/twist)",
         rewrite: "POST { action:'shorts_rewrite', narration, subtitle, tone } → { ok, data:{ narration, subtitle } }",
         tts: "POST { action:'shorts_tts', text, voiceId?, key? } → { ok, audio(base64), alignment } / 키 없으면 reason:'no_eleven_key' → /api/tts 무료 성우 사용",
+        style_clone: "POST { action:'shorts_style_clone', image:{mimeType:'image/jpeg|png|webp', data(base64)} } → { ok, data:{ backgroundTone:'dark'|'white'|'blur', backgroundColor, textColor, accentColor, boxStyle:'none'|'soft'|'solid', captionStyle:'capcut'|'neon'|'pop'|'minimal', motion:'fade'|'slam'|'karaoke'|'slide', lut, note } } — 레퍼런스 쇼츠 캡처 1장에서 스타일을 뽑아 앱이 바로 적용(거절 시 앱은 Canvas 픽셀 팔레트로 폴백)",
       },
       youtube: {
         action: 'youtube_transcript',
@@ -15137,6 +15546,10 @@ module.exports = async function handler(req, res) {
   if (reqMode === 'infographic-gen' || reqMode === 'infographic_gen' || action === 'infographic' || action === 'infographic_gen') {
     return handleInfographic(req, res, body, keyConfigured);
   }
+  /* 📐 에디토리얼 도표 — POST { mode:'diagram-gen', text, title, archetype } */
+  if (reqMode === 'diagram-gen' || reqMode === 'diagram_gen' || action === 'diagram' || action === 'diagram_gen') {
+    return handleDiagramGen(req, res, body, keyConfigured);
+  }
   /* ✈️ 실시간 텔레그램 속보 — POST { mode:'telegram-live-gen' } */
   if (reqMode === 'telegram-live-gen' || reqMode === 'telegram_live_gen' || action === 'telegram-live' || action === 'telegram_live_gen') {
     return handleTelegramLiveGen(req, res, body, keyConfigured);
@@ -15189,6 +15602,8 @@ module.exports = async function handler(req, res) {
   if (action === 'shorts_analyze') return handleShortsAnalyze(res, body, keyConfigured);
   if (action === 'shorts_rewrite') return handleShortsRewrite(res, body, keyConfigured);
   if (action === 'shorts_tts') return handleShortsTts(res, body);
+  /* 🧬 레퍼런스 스타일 클로너 — 쇼츠 캡처 1장 → 배경 톤·자막색·포인트색·박스·모션 */
+  if (action === 'shorts_style_clone' || action === 'style_clone') return handleShortsStyleClone(res, body, keyConfigured);
   // 💡 아이디어 → AI 쇼츠 (shorts-studio-pro 통합) — 이미지 프록시는 Gemini 키와 무관하게 먼저 처리한다.
   if (action === 'idea_topics') return handleIdeaTopics(res, body, keyConfigured);
   if (action === 'idea_story') return handleIdeaStory(res, body, keyConfigured);
