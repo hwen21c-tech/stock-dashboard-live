@@ -15227,6 +15227,19 @@ function dgNorm(raw, want) {
   return out;
 }
 
+/** 모델이 칸 안에서 혼잣말을 반복하거나 토큰이 폭주한 출력 — 그리면 안 되는 값이다. */
+function dgDegenerate(d) {
+  const flat = [];
+  const walk = (v) => {
+    if (v == null) return;
+    if (typeof v === 'string') { flat.push(v); return; }
+    if (Array.isArray(v)) { v.forEach(walk); return; }
+    if (typeof v === 'object') { Object.keys(v).forEach((k) => walk(v[k])); }
+  };
+  walk(d);
+  return flat.some((str) => str.length > 80 || /(.{10,})\1{2,}/.test(str));
+}
+
 function dgNodeCount(d) {
   if (!d) return 0;
   if (d.archetype === 'flow') return (d.steps || []).length;
@@ -15314,7 +15327,29 @@ async function handleDiagramGen(req, res, body, keyConfigured) {
       raw: raw || undefined,
     });
   }
-  const data = dgNorm(parsed, want);
+  let data = dgNorm(parsed, want);
+  /* 칸 안에서 혼잣말을 반복한 출력(약한 모델에서 가끔) — 한 번만 더, 아주 짧게. 그래도 안 되면 그리지 않는다. */
+  if (dgDegenerate(data)) {
+    try {
+      const p3 = dgPrompt(text, title, want);
+      p3.user += '\n\n[다시] 칸마다 짧은 값 하나만. 같은 말을 반복하면 안 된다. JSON 하나만.';
+      p3.temperature = 0.05;
+      p3.maxTokens = 1600;
+      const out3 = await generate(p3, started + 22000);
+      const parsed3 = extractJson(out3.text);
+      if (parsed3) {
+        const d3 = dgNorm(parsed3, want);
+        if (!dgDegenerate(d3) && dgNodeCount(d3) >= 2) { data = d3; modelUsed = out3.model || modelUsed; }
+      }
+    } catch (e3) {}
+    if (dgDegenerate(data)) {
+      return send(res, 200, {
+        ok: false, mode: 'diagram-gen', reason: 'unstable',
+        message: 'AI 응답이 지금 불안정합니다(글자 반복) — 규칙 구조화로 그려 주세요.',
+        model: modelUsed,
+      });
+    }
+  }
   if (title) data.title = dgCut(title, 40);
   const notes = [];
   if (!data.title) data.title = '편집 도표';
