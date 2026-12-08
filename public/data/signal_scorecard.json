@@ -1,19 +1,200 @@
 {
  "schema": "fox-signal-scorecard/v1",
- "updatedAt": "2026-12-08T07:11:34+09:00",
- "asOfTradingDay": "2026-12-07",
+ "updatedAt": "2026-12-08T20:09:49+09:00",
+ "asOfTradingDay": "2026-12-08",
  "basis": "네이버 일봉(OHLC) 실측 · 브리핑·초안에 적힌 종목·기준선만 채점(해석 없음)",
- "headline": "엑스게이트 5934억 +7.26% · 지니언스 3581억 +29.96% · 한컴위드 1269억 +29.32%",
+ "headline": "한국정보인증 3073억 +0.82% · 아톤 2544억 +0.22%",
  "summary": {
-  "measured": 7,
-  "up": 4,
-  "down": 1,
-  "held": 0,
+  "measured": 15,
+  "up": 6,
+  "down": 4,
+  "held": 3,
   "broken": 2,
   "pending": 0,
-  "items": 7
+  "items": 15
  },
  "items": [
+  {
+   "id": "stock:054920:2026-12-08:07:30 장전 시황 브리핑",
+   "kind": "stock",
+   "name": "한컴위드",
+   "code": "054920",
+   "source": "briefings/2026-12-08_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-08T07:30:00+09:00",
+   "targetTradeDate": "2026-12-08",
+   "valueEok": 2598.0,
+   "verdict": "하락",
+   "result": {
+    "tradeDate": "2026-12-08",
+    "prevClose": 7330.0,
+    "open": 6810.0,
+    "high": 7050.0,
+    "low": 6220.0,
+    "close": 6870.0,
+    "changePct": -6.28,
+    "changeBasis": "naver-official",
+    "verdict": "하락"
+   }
+  },
+  {
+   "id": "stock:053300:2026-12-08:07:30 장전 시황 브리핑",
+   "kind": "stock",
+   "name": "한국정보인증",
+   "code": "053300",
+   "source": "briefings/2026-12-08_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-08T07:30:00+09:00",
+   "targetTradeDate": "2026-12-08",
+   "valueEok": 3073.0,
+   "verdict": "상승",
+   "result": {
+    "tradeDate": "2026-12-08",
+    "prevClose": 10940.0,
+    "open": 11020.0,
+    "high": 11920.0,
+    "low": 10310.0,
+    "close": 11030.0,
+    "changePct": 0.82,
+    "changeBasis": "naver-official",
+    "verdict": "상승"
+   }
+  },
+  {
+   "id": "stock:263860:2026-12-08:07:30 장전 시황 브리핑",
+   "kind": "stock",
+   "name": "지니언스",
+   "code": "263860",
+   "source": "briefings/2026-12-08_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-08T07:30:00+09:00",
+   "targetTradeDate": "2026-12-08",
+   "valueEok": 4105.0,
+   "verdict": "하락",
+   "result": {
+    "tradeDate": "2026-12-08",
+    "prevClose": 70700.0,
+    "open": 67200.0,
+    "high": 69000.0,
+    "low": 58600.0,
+    "close": 67500.0,
+    "changePct": -4.53,
+    "changeBasis": "naver-official",
+    "verdict": "하락"
+   }
+  },
+  {
+   "id": "stock:356680:2026-12-08:07:30 장전 시황 브리핑",
+   "kind": "stock",
+   "name": "엑스게이트",
+   "code": "356680",
+   "source": "briefings/2026-12-08_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-08T07:30:00+09:00",
+   "targetTradeDate": "2026-12-08",
+   "valueEok": 4014.0,
+   "verdict": "하락",
+   "result": {
+    "tradeDate": "2026-12-08",
+    "prevClose": 34000.0,
+    "open": 32100.0,
+    "high": 33300.0,
+    "low": 28950.0,
+    "close": 32600.0,
+    "changePct": -4.12,
+    "changeBasis": "naver-official",
+    "verdict": "하락"
+   }
+  },
+  {
+   "id": "stock:158430:2026-12-08:07:30 장전 시황 브리핑",
+   "kind": "stock",
+   "name": "아톤",
+   "code": "158430",
+   "source": "briefings/2026-12-08_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-08T07:30:00+09:00",
+   "targetTradeDate": "2026-12-08",
+   "valueEok": 2544.0,
+   "verdict": "상승",
+   "result": {
+    "tradeDate": "2026-12-08",
+    "prevClose": 9170.0,
+    "open": 8720.0,
+    "high": 9590.0,
+    "low": 8180.0,
+    "close": 9190.0,
+    "changePct": 0.22,
+    "changeBasis": "naver-official",
+    "verdict": "상승"
+   }
+  },
+  {
+   "id": "level:코스피:5128.0:지지:2026-12-08",
+   "kind": "index",
+   "market": "코스피",
+   "name": "코스피",
+   "source": "briefings/2026-12-08_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-08T07:30:00+09:00",
+   "targetTradeDate": "2026-12-08",
+   "level": 5128.0,
+   "levelKind": "지지",
+   "verdict": "유지",
+   "result": {
+    "tradeDate": "2026-12-08",
+    "close": 5328.41,
+    "low": 5105.98,
+    "high": 5328.41,
+    "held": true,
+    "verdict": "유지",
+    "gapPct": 3.91
+   }
+  },
+  {
+   "id": "level:코스피:5128.12:지지:2026-12-08",
+   "kind": "index",
+   "market": "코스피",
+   "name": "코스피",
+   "source": "briefings/2026-12-08_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-08T07:30:00+09:00",
+   "targetTradeDate": "2026-12-08",
+   "level": 5128.12,
+   "levelKind": "지지",
+   "verdict": "유지",
+   "result": {
+    "tradeDate": "2026-12-08",
+    "close": 5328.41,
+    "low": 5105.98,
+    "high": 5328.41,
+    "held": true,
+    "verdict": "유지",
+    "gapPct": 3.91
+   }
+  },
+  {
+   "id": "level:코스피:5226.87:지지:2026-12-08",
+   "kind": "index",
+   "market": "코스피",
+   "name": "코스피",
+   "source": "briefings/2026-12-08_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-08T07:30:00+09:00",
+   "targetTradeDate": "2026-12-08",
+   "level": 5226.87,
+   "levelKind": "지지",
+   "verdict": "유지",
+   "result": {
+    "tradeDate": "2026-12-08",
+    "close": 5328.41,
+    "low": 5105.98,
+    "high": 5328.41,
+    "held": true,
+    "verdict": "유지",
+    "gapPct": 1.94
+   }
+  },
   {
    "id": "stock:054920:2026-12-07:07:30 장전 시황 브리핑",
    "kind": "stock",
@@ -188,7 +369,7 @@
     "pct": 6.02,
     "foreignEok": 315.1,
     "organEok": 50.9,
-    "valueText": "548억"
+    "valueText": "200억"
    },
    {
     "code": "003490",
@@ -197,7 +378,7 @@
     "pct": 4.04,
     "foreignEok": 205.0,
     "organEok": 90.4,
-    "valueText": "794억"
+    "valueText": "499억"
    },
    {
     "code": "373220",
@@ -206,7 +387,7 @@
     "pct": -2.72,
     "foreignEok": 184.0,
     "organEok": -245.1,
-    "valueText": "1,013억"
+    "valueText": "1,294억"
    }
   ],
   "organBuy": [
@@ -217,7 +398,7 @@
     "pct": 11.27,
     "foreignEok": -492.4,
     "organEok": 735.9,
-    "valueText": "3,634억"
+    "valueText": "2,489억"
    },
    {
     "code": "267250",
@@ -226,7 +407,7 @@
     "pct": 13.59,
     "foreignEok": -277.7,
     "organEok": 354.2,
-    "valueText": "644억"
+    "valueText": "927억"
    },
    {
     "code": "010130",
@@ -235,7 +416,7 @@
     "pct": 12.58,
     "foreignEok": -129.8,
     "organEok": 339.9,
-    "valueText": "626억"
+    "valueText": "237억"
    }
   ],
   "foreignSell": [
@@ -246,7 +427,7 @@
     "pct": -3.23,
     "foreignEok": -3436.4,
     "organEok": -4657.3,
-    "valueText": "38,116억"
+    "valueText": "38,305억"
    },
    {
     "code": "005930",
@@ -255,7 +436,7 @@
     "pct": -2.51,
     "foreignEok": -1321.0,
     "organEok": -407.7,
-    "valueText": "29,276억"
+    "valueText": "20,246억"
    },
    {
     "code": "009150",
@@ -264,57 +445,31 @@
     "pct": -2.34,
     "foreignEok": -853.2,
     "organEok": -63.7,
-    "valueText": "7,659억"
+    "valueText": "6,448억"
    }
   ]
  },
  "leaders": [
   {
-   "name": "엑스게이트",
-   "code": "356680",
-   "valueEok": 5934.0,
-   "changePct": 7.26,
-   "close": 34000.0,
-   "tradeDate": "2026-12-07",
-   "theme": null,
-   "themePct": null,
-   "themeRank": null,
-   "lowLiquidity": false,
-   "valueBasis": "KRX 일별매매정보 확정"
-  },
-  {
-   "name": "지니언스",
-   "code": "263860",
-   "valueEok": 3581.0,
-   "changePct": 29.96,
-   "close": 70700.0,
-   "tradeDate": "2026-12-07",
-   "theme": null,
-   "themePct": null,
-   "themeRank": null,
-   "lowLiquidity": false,
-   "valueBasis": "KRX 일별매매정보 확정"
-  },
-  {
-   "name": "한컴위드",
-   "code": "054920",
-   "valueEok": 1269.0,
-   "changePct": 29.32,
-   "close": 7630.0,
-   "tradeDate": "2026-12-07",
-   "theme": null,
-   "themePct": null,
-   "themeRank": null,
-   "lowLiquidity": false,
-   "valueBasis": "KRX 일별매매정보 확정"
-  },
-  {
    "name": "한국정보인증",
    "code": "053300",
-   "valueEok": 923.0,
-   "changePct": 29.93,
-   "close": 10940.0,
-   "tradeDate": "2026-12-07",
+   "valueEok": 3073.0,
+   "changePct": 0.82,
+   "close": 11030.0,
+   "tradeDate": "2026-12-08",
+   "theme": null,
+   "themePct": null,
+   "themeRank": null,
+   "lowLiquidity": false,
+   "valueBasis": "KRX 일별매매정보 확정"
+  },
+  {
+   "name": "아톤",
+   "code": "158430",
+   "valueEok": 2544.0,
+   "changePct": 0.22,
+   "close": 9190.0,
+   "tradeDate": "2026-12-08",
    "theme": null,
    "themePct": null,
    "themeRank": null,
@@ -322,7 +477,7 @@
    "valueBasis": "KRX 일별매매정보 확정"
   }
  ],
- "leadersBasis": "브리핑·초안 300억↑ 상승 종목(테마 실측 없음) · 2026-12-07",
+ "leadersBasis": "브리핑·초안 300억↑ 상승 종목(테마 실측 없음) · 2026-12-08",
  "valueBasis": "KRX 확정치를 받지 못해 대금을 비웁니다",
  "themesTop": [],
  "themesBasis": "KRX 확정치를 받지 못해 주도 테마를 세우지 못했습니다",
@@ -339,6 +494,7 @@
    "leaders(증거카드 ①·1초 체커 상위)는 관제탑 실측 주도 테마의 대장주를 테마 강도순으로 쓰고, 대금은 KRX 일별매매정보 확정(ACC_TRDVAL)만 쓴다. 300억 미만은 '저유동성' 표기."
   ],
   "briefings": [
+   "briefings/2026-12-08_0730.md",
    "briefings/2026-12-07_0730.md"
   ]
  }
