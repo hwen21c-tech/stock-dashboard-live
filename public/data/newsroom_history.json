@@ -1,6 +1,6 @@
 {
  "schema": "fox-newsroom-history/v1",
- "updatedAt": "2026-12-08T15:10:42+09:00",
+ "updatedAt": "2026-12-08T16:06:11+09:00",
  "entries": [
   {
    "at": "2026-12-05T11:03:33+09:00",
@@ -175,6 +175,26 @@
     "https://blog.naver.com/ksoh777/224474850218",
     "https://blog.naver.com/ksoh777/224474825043",
     "https://blog.naver.com/glory2215-/224463919519"
+   ]
+  },
+  {
+   "at": "2026-12-08T16:06:11+09:00",
+   "date": "2026-12-08",
+   "kind": "deep",
+   "topicKey": "economy",
+   "keyword": "재테크",
+   "title": "[이서영의 재테크루] AI가 금융민원까지…금감원·보험협회 대응책 마련 분주",
+   "urls": [
+    "https://news.google.com/rss/articles/CBMiWkFVX3lxTFBMR3RPejlPaF9lOGV5MFhFanFkeXVBRVNnVDZsMFhLU08yemVjOW52QzlCMHl4TXB3eDk5djRabnJqVnJicWVGRFl2eUljR0xwTmtEQTQxUXYtd9IBWEFVX3lxTE1td2pGR2luenRuQ21VVTlFRWtudjZSQWRoWTdmV29qZ1lrWlV0VHduR29xNG1FNEhCSG5UOFdrSXZWZ1VMYW5VTWpDRHRKYUxhNy16VW5NQ1o?oc=5",
+    "https://news.google.com/rss/articles/CBMibEFVX3lxTE9lWkZyWGtTZm9ySVNfUGN2Y3V2UHRPRmhsXzZ5QktMODRyZERYZzhUNFhyTVFEMDNTYk13QVRZSkRsNFVMSDhjb3dudU9EMnZ2X2x4S1RTZnZ6ZUlzWmhYbE1GMVBEa0hTSGVjYw?oc=5",
+    "https://news.google.com/rss/articles/CBMibkFVX3lxTFBuVzZpTFVfSWxJNUdmbFROb0M0dVgtUFo3bUdoWVJaZXg4SjBTQW56d2RGMmhzUzlLWjJEeWVER2tfQ29TdFVnOWF0SW4zY2FxYnFNOVF1WG5UVGRIZzBPRW9sMGRCUG9fZnVzMTFR0gFyQVVfeXFMTzh6eERCaHpma21uN09QWnA3cmdxT0dxVEVOZXNaMDRRV09EcnBrYW9IMVRvQmNvTmMtWUxaOUVjSHJ3elZlX0YxclRBQmVQSnFNMkVVVXpSVXZGaVhvMkc5V3pYcFZCd3ZrdXlOcUh6ZzBR?oc=5",
+    "https://news.google.com/rss/articles/CBMibkFVX3lxTE4xdmJ3RFd3MVFYTlRTUllYNWFOM0tJaHlyOTBrbmFYUl8xRUVHQzk5dUx3YlNlT2NZeDdfMjh2bTk4MjhpWVowakhXNExELWUyeWw1VmYweEZiT0prUUpJNENXUmVhUXdaYUpESTJB?oc=5",
+    "https://news.google.com/rss/articles/CBMiakFVX3lxTE93M3RWN21xTmhSQVZ4TjRpN1A5M2RpOXFHdWdJOWVmb1o0WE1WNV9lOVpobEZIcmRtWjNsMHBlVDVtM00teFdnTzNrVElLNU4wNGw5VDRoendEQlBPWmJTMmt1MHpNQW5IM1E?oc=5",
+    "https://blog.naver.com/bxi1iolnd369t/224508686198",
+    "https://blog.naver.com/amsman/224508686325",
+    "https://blog.naver.com/xkdl90/224508685217",
+    "https://blog.naver.com/salary_lab_biz/224508685587",
+    "https://blog.naver.com/pmolive/224508685274"
    ]
   }
  ]
