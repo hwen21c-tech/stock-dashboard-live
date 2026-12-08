@@ -1,6 +1,6 @@
 {
  "schema": "fox-newsroom-history/v1",
- "updatedAt": "2026-12-06T13:54:51+09:00",
+ "updatedAt": "2026-12-08T15:10:42+09:00",
  "entries": [
   {
    "at": "2026-12-05T11:03:33+09:00",
@@ -120,6 +120,61 @@
     "https://blog.naver.com/htt12253/224503799613",
     "https://blog.naver.com/eunzzing17/224505985008",
     "https://blog.naver.com/semisemi9191/224505702210"
+   ]
+  },
+  {
+   "at": "2026-12-06T16:58:50+09:00",
+   "date": "2026-12-06",
+   "kind": "deep",
+   "topicKey": "stockbooks",
+   "keyword": "주식 투자 기법",
+   "title": "[칼럼]숫자를 넘어 인간과 신뢰를 본 펀드매니저의 시선, 버핏의 실전 투자 기법과 포용적 가치 [2부]:장애인인식개선신문",
+   "urls": [
+    "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9yVVE4ZnU5elY4Ml96aFJhSjZSaXhuOGx0Zk9mSHpUREZfOVpQY09lMXNaWkc1YTVtUFFycWdNcmlfZkoyd0R4OENuRjJ6eXJfNHVnbTFQeXczcldWcTdFdNIBeEFVX3lxTFBPQnJWWkVSQzNwbkdXQlE2Uk9scGlZWWlHNHhLR0JrRnNqd3lyM05ZNE84bEFEV0FDZVlsaURXeUFhUHRTUC05LV9xYTR5TnBZY1NITUtiNXhkaXdQcl92RWVJd0lYSjl2N3dlTm1MaGg1eHNWWnpCdg?oc=5",
+    "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9jbXhkamRhQ3JZZkhlNkNDWW9IdHllWkF5dy0xVkxzTVAzUU1PLW84TS1xeEVJalB3VDhoMFZQX2lWR1hRcXo2d0xiQ0Z2LUNxUVp0dHpXX0JtajJfQndwVtIBYEFVX3lxTE9jbXhkamRhQ3JZZkhlNkNDWW9IdHllWkF5dy0xVkxzTVAzUU1PLW84TS1xeEVJalB3VDhoMFZQX2lWR1hRcXo2d0xiQ0Z2LUNxUVp0dHpXX0JtajJfQndwVg?oc=5",
+    "https://news.google.com/rss/articles/CBMiQ0FVX3lxTE9xeEgtdzEwUDIybFpSaUU4Q2RJaUVYMjM0bVE0aXlIQ0ZnRHhnM0duZTRqMm5kczZJSEpqSVZubkZHMGfSAV9BVV95cUxPM1ZxVV82MUJxMDN1YkprYzBCVGdfdlVDenBVdEJFN1o5NVJZNnNGdmhSRXZPeHo3TFNHMTdBUl93aGd3NE40Ykdlek5iVkxlUnA2UHV6TWx5dGN5aW9jYw?oc=5",
+    "https://news.google.com/rss/articles/CBMihgFBVV95cUxPV3c5UXJVYUdQQUpqZEEybUlNVzVyUXRTWWxaRGZmMnZUa0t5a2F3TnBZWTFhQV82Q1BILXJsdWNNZkwtZ0tqSGU2RFZhZy1kQzlwY2RhU3NYSlMtWHVzZHhqb0dGRm1DV0RjZWFWelNubmZoMnNBbzVIX0JaX3VVb0pqOUZfUQ?oc=5",
+    "https://news.google.com/rss/articles/CBMijAFBVV95cUxNTzVrYUZyVzMwMFQyUW85SG5ISnd6YTRnUmtJVWN4TjUwUzliWG1vd1hiWjJfUFZLQUFsUXdKU1hvc3J0ZUtEZ0o5MFpvdm52RTZ5SEs0TzlXUzcwQWR4YkplS2ZZSTcwMlZkaDlsZXljMjRJMFBla09meUdLd3JZNmxaZVFXVmZ5bUZkag?oc=5",
+    "https://blog.naver.com/byeongsoo_nam/224505964179",
+    "https://blog.naver.com/quantum1/224506149025",
+    "https://blog.naver.com/bell3507/224506143594",
+    "https://blog.naver.com/feeling9501/224505702261",
+    "https://blog.naver.com/hohee_ai_investment/224506134681"
+   ]
+  },
+  {
+   "at": "2026-12-06T16:59:13+09:00",
+   "date": "2026-12-06",
+   "kind": "deep",
+   "topicKey": "economy",
+   "keyword": "금리",
+   "title": "미국 연준 12월 금리 결정 임박…한국 경제 영향 주목",
+   "urls": [
+    "https://news.google.com/rss/articles/CBMickFVX3lxTFBnaG8tTnRmS2RiazVNc1c3STRmOHl0Q1JJSjQyWFRDNkppOFVRRlRjLXVGRFZaaGQyaUpzZkN5YlNLSWxDM25xUHB2bFJ4YXMyLVV6NnFHbEh6a2xPTFpZaXcwaWMyQ1owN1ViZ2ZRajF0QQ?oc=5",
+    "https://news.google.com/rss/articles/CBMickFVX3lxTE1QT2x6bXFReFNyTlFNWUcyaU9INi1Mdk1abXRnaUxPMUtKTVFWQ2xpSEliMDl5bkx5cWhJYUVTT3dKcmJkejM4alpNb1p2aG5EekNOcE1XZU1kZmk3ZS1HRFZFWWJVZERxSVlDTERFWUd2UQ?oc=5",
+    "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9HQmRXTXlOY25velJUNzJybHl0ZFJmd1NVZ0hlZzM1blpvUDNBYktwVEtpWnZsYVJubjN1TXh6M2RqVzlhMXQ3TWo4ZWZKYUtKSGdINndqLUljZ1hmZUFxTS1hQkN2V1da0gFuQVVfeXFMT2hBdjBKUkVMb3BPbUhYaHpPd0ZoMkRuUW55cXk4dEJLN0xEMmV3LW9vYjJmVFFsSTN1a2xra3pIZVRQSFJCd3YtTVlaQU9fWmk2UTdsdWtrRmU5UmVscGVESGx5cktTNE5rYUJEOXc?oc=5",
+    "https://news.google.com/rss/articles/CBMic0FVX3lxTE52aTBSZkYwVWU2YkI3N0ZZUjFDRElMckRWZEtZX0dSZHZnRV9kMExSSXphMFZRZXNiUE5QeEhPdXZDRXd1QXpraUJsT2ZzUV9DNlBseDlvUm9sNWlMaUhxQmkxdXhaRUdxQnFJVEU1YjI3NEXSAXNBVV95cUxOdmkwUmZGMFVlNmJCNzdGWVIxQ0RJTHJEVmRLWV9HUmR2Z0VfZDBMUkl6YTBWUWVzYlBOUHhIT3V2Q0V3dUF6a2lCbE9mc1FfQzZQbHg5b1JvbDVpTGlIcUJpMXV4WkVHcUJxSVRFNWIyNzRF?oc=5",
+    "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5GMzlWelY2YXJvNWFfZHhubko5cC1QWU42dnNBblFpaWluM012OUt2RTJxU2J0Z0I5WU5HYlhJd1hCRXlLd0ZrS2RpR2VmLXE4d2liZUxVc2J2QQ?oc=5",
+    "https://blog.naver.com/apt_world/224506158745",
+    "https://blog.naver.com/jar7003/224506157843",
+    "https://blog.naver.com/warm_issue/224506157764",
+    "https://blog.naver.com/fixed-income1/224506156686",
+    "https://blog.naver.com/chikiho4885/224506156075"
+   ]
+  },
+  {
+   "at": "2026-12-08T15:10:42+09:00",
+   "date": "2026-12-08",
+   "kind": "deep",
+   "topicKey": "stockbooks",
+   "keyword": "강창권 주식책",
+   "title": "눈물로 읽은 트레이딩 책 - 실전 시황 트레이딩 | 이진호(디앤서) | 스티어(Steer) - 예스24",
+   "urls": [
+    "https://blog.naver.com/serene_jade/224505882677",
+    "https://blog.naver.com/joohy1269/224496712895",
+    "https://blog.naver.com/ksoh777/224474850218",
+    "https://blog.naver.com/ksoh777/224474825043",
+    "https://blog.naver.com/glory2215-/224463919519"
    ]
   }
  ]
