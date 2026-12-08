@@ -727,6 +727,7 @@ def main(argv=None) -> int:
         log(f"[SKIP] {done}")
         result.update(ok=True, skipped=True, reason=done)
         if args.summary:
+            Path(args.summary).parent.mkdir(parents=True, exist_ok=True)
             Path(args.summary).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
         return 0
 
@@ -737,6 +738,7 @@ def main(argv=None) -> int:
         log(f"✗ 실측 수집 실패 — {str(e)[:160]}")
         result["error"] = f"실측 수집 실패: {str(e)[:200]}"
         if args.summary:
+            Path(args.summary).parent.mkdir(parents=True, exist_ok=True)
             Path(args.summary).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
         return 1
 
@@ -745,6 +747,7 @@ def main(argv=None) -> int:
         log(f"[SKIP] {skip}")
         result.update(ok=True, skipped=True, reason=skip, asof=f["asof"])
         if args.summary:
+            Path(args.summary).parent.mkdir(parents=True, exist_ok=True)
             Path(args.summary).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
         return 0
 
@@ -759,6 +762,7 @@ def main(argv=None) -> int:
         log("✗ GEMINI_API_KEY 가 없습니다 — GitHub Secrets 에 등록되어 있는지 확인하세요")
         result["error"] = "GEMINI_API_KEY 없음"
         if args.summary:
+            Path(args.summary).parent.mkdir(parents=True, exist_ok=True)
             Path(args.summary).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
         return 1
 
@@ -813,6 +817,7 @@ def main(argv=None) -> int:
                 json.dumps({"problems": problems, "attempts": attempts, "raw": last_text},
                            ensure_ascii=False, indent=1), encoding="utf-8")
         if args.summary:
+            Path(args.summary).parent.mkdir(parents=True, exist_ok=True)
             Path(args.summary).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
         return 1
 
