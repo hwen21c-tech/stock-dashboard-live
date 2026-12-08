@@ -3070,7 +3070,7 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
   <button class="tab" id="tabBlog" role="tab" aria-selected="false" aria-controls="panelBlog" title="✍️ 생활·수익 블로그 — 카테고리 → 톤·5종 구조 → 생성·발행"><span class="tl">✍️ 생활·수익</span></button>
   <button class="tab" id="tabShorts" role="tab" aria-selected="false" aria-controls="panelShorts" title="📱 쇼츠 스튜디오 — 대본 → 1080×1920 영상"><span class="tl">📱 쇼츠</span></button>
   <button class="tab" id="tabSum" role="tab" aria-selected="false" aria-controls="panelSum" title="요약 — 유튜브·문서·영상 → 3줄/타임라인/표 · 🧭 BRIEF 멀티소스 리포트(차트·3관점)"><span class="tl">📋 요약</span></button>
-  <button class="tab" id="tabInfo" role="tab" aria-selected="false" aria-controls="panelInfo" title="📊 인포그램 — 장전A · 점심B · 장마감B · 통합마감C 원클릭 → 관제탑 실측 인포그래픽 PNG"><span class="tl">📊 인포그램</span></button>
+  <button class="tab" id="tabInfo" role="tab" aria-selected="false" aria-controls="panelInfo" title="📊 인포그램 — 장전A · 점심B · 장마감B · 통합마감C 원클릭 → 실측 PNG · 📐 글→편집 도표(6유형)"><span class="tl">📊 인포그램</span></button>
 </nav>
 <button class="tabhelp" id="howBtn" type="button" aria-expanded="false" aria-controls="howModal" title="📖 사용법 — 채널별 눌러야 할 순서" aria-label="사용법 열기">?</button>
 </div>
@@ -37163,8 +37163,8 @@ var CSVoice = (function () {
     var focalQ = -1, best = 0;
     quads.forEach(function (q, i) { var c = (q.items || []).length; if (c > best) { best = c; focalQ = i; } });
     TX(sc, '↑ ' + (m.yTitle || 'Y축'), x0 - 4, y0 - 18, { size: 13, weight: 700, color: p.muted, maxW: size / 2 });
-    TX(sc, ((m.yHigh || '높음') + ' ↑'), x0 - 10, y0 + 4, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
-    TX(sc, ((m.yLow || '낮음') + ' ↓'), x0 - 10, y0 + size, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
+    TX(sc, (m.yHigh || '높음'), x0 - 10, y0 + 12, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
+    TX(sc, (m.yLow || '낮음'), x0 - 10, y0 + size - 2, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
     TX(sc, (m.xLow || '낮음') + ' ←', x0, y0 + size + 26, { size: 11, weight: 600, color: p.soft, family: MONO });
     TX(sc, '→ ' + (m.xHigh || '높음'), x0 + size - 60, y0 + size + 26, { size: 11, weight: 600, color: p.soft, family: MONO, align: 'right' });
     TX(sc, (m.xTitle || 'X축'), x0 + size / 2, y0 + size + 50, { size: 13, weight: 700, color: p.muted, align: 'center', maxW: size });
