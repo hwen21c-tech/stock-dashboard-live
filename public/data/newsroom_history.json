@@ -1,6 +1,6 @@
 {
  "schema": "fox-newsroom-history/v1",
- "updatedAt": "2026-12-09T16:04:21+09:00",
+ "updatedAt": "2026-12-09T16:51:11+09:00",
  "entries": [
   {
    "at": "2026-12-05T11:03:33+09:00",
@@ -290,6 +290,26 @@
     "https://blog.naver.com/sosonewss/224509989735",
     "https://blog.naver.com/image040/224509988717",
     "https://blog.naver.com/apgujeong_bubu/224509986763"
+   ]
+  },
+  {
+   "at": "2026-12-09T16:51:11+09:00",
+   "date": "2026-12-09",
+   "kind": "deep",
+   "topicKey": "policy",
+   "keyword": "지원금",
+   "title": "안양시, 자전거 이용 활성화 공로로 행정안전부 장관 표창",
+   "urls": [
+    "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9WQS1ZN1pvMzJDNF9aUU1LRXQyVnhHOXJvcEM1RkV6WXRleUtoR2VsWFlvRXZFaHJvUDZnUFd4WnZrVmFCS25wVnBBT3hLMnE5WWJpNkZUb1dES2ZRd3MtTUZyMUZHZHM?oc=5",
+    "https://news.google.com/rss/articles/CBMilgFBVV95cUxORnUtaEFNMXI0SFNtZzV0cjBrN0ROempNX1RHUUNBQlBNdkd0RWRQaXBad29Kdi1Od3Z2ZXRhNWZXWW9Ia3VQRU9faExiZEJLendnRmxuZ0ZYS254dkdxWkk1ZUl4VUFIU05vQ0hjazRPMVQxdFowZHluRC1pTEY2NkNRdEltd0V0bEFyenRYYWozRlgwSFHSAZYBQVVfeXFMTkZ1LWhBTTFyNEhTbWc1dHIwazdETnpqTV9UR1FDQUJQTXZHdEVkUGlwWndvSnYtTnd2dmV0YTVmV1lvSGt1UEVPX2hMYmRCS3p3Z0ZsbmdGWEtueHZHcVpJNWVJeFVBSFNOb0NIY2s0TzFUMXRaMGR5bkQtaUxGNjZDUXRJbXdFdGxBcnp0WGFqM0ZYMEhR?oc=5",
+    "https://news.google.com/rss/articles/CBMiWkFVX3lxTE16YTd6dDZNZnl2MlVDQVVWbTMzRC1QTHVlaXpuX3NsQXM3SzFrczVsQVJDcC10U3J3OXFhZ2Q3XzZXb3VDdk9ORFVYOXBhR0w2VUdFU29FUnpmQQ?oc=5",
+    "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1nbW9uaVpjRmRRLUxhOGdNUlN4XzlSYjZNVS1ZWjFfLW9HOW04NE9nSjFmSDJtU2hMeDJRSU5uNlZHbzNxM0g1ektrUUxRWDctN2NjZnh6T2NtQnIt?oc=5",
+    "https://news.google.com/rss/articles/CBMidkFVX3lxTE5faXA1OTBFYjVjUVpkQWpRT1ZqeU1KbTI0U2dzNWFiN0pTaWdkWWkyTGNodHpWX0YwYm1VcWNOZFlZRVRIZFdmRlNPbWd3SWdtUnI1Z2kyM0ZvakZlMW9zQXlqZDVzdUNhVWg0VXNOZG9xRk1raWc?oc=5",
+    "https://blog.naver.com/nami_lounge/224510063291",
+    "https://blog.naver.com/aikorea7979/224510063381",
+    "https://blog.naver.com/yubinxe/224510063250",
+    "https://blog.naver.com/hyuntown1/224510062970",
+    "https://blog.naver.com/retire-early365/224510062471"
    ]
   }
  ]

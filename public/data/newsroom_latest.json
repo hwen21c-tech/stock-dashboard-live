@@ -1,14 +1,14 @@
 {
  "schema": "fox-newsroom/v1",
- "generatedAt": "2026-12-09T15:46:36+09:00",
- "generatedAtKst": "12/9(수) 15:46",
+ "generatedAt": "2026-12-09T16:50:19+09:00",
+ "generatedAtKst": "12/9(수) 16:50",
  "dateKst": "2026-12-09",
  "weekdayKst": "수요일",
  "cycle": {
-  "hourKst": 15,
-  "key": "books",
-  "label": "도서(일반)",
-  "icon": "📚",
+  "hourKst": 16,
+  "key": "travel",
+  "label": "여행·라이프",
+  "icon": "✈️",
   "order": [
    "economy",
    "policy",
@@ -17,9 +17,9 @@
    "travel",
    "living"
   ],
-  "nextKey": "travel",
-  "nextLabel": "여행·라이프",
-  "nextAt": "16:05 KST"
+  "nextKey": "living",
+  "nextLabel": "생활정보",
+  "nextAt": "17:05 KST"
  },
  "feed": {
   "news": "Google 뉴스 RSS (hl=ko&gl=KR&ceid=KR:ko)",
@@ -175,6 +175,17 @@
  "tech": {
   "trends": [
    {
+    "title": "[ZD SW 투데이] NHN클라우드, '컴업 2026' 참여",
+    "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9WNW5YdzlTaTBpajRObjRRVl9sTy0xT1NJSXFrSC1BOHU2NnREN2pGRG4wUGdlODJmcm9pcDMzRDd4dGk1Vl9KclJTVTFfQUJZb0lsc21B?oc=5",
+    "publisher": "지디넷코리아",
+    "published": "2026-12-09T15:51:32+09:00",
+    "publishedDate": "2026-12-09",
+    "ageDays": 0,
+    "via": "Google 뉴스 RSS",
+    "query": "AI 인공지능 기술 트렌드 when:3d",
+    "summary": "[ZD SW 투데이] NHN클라우드, '컴업 2026' 참여 지디넷코리아"
+   },
+   {
     "title": "2027년 AI 트렌드는 ‘협업지능’…인간은 목표 설정, AI는 실행·최적화",
     "url": "https://news.google.com/rss/articles/CBMiRkFVX3lxTFBEZFBSd1R3blRsNy1tb2o0bXhZbGQxemQzUmdmN056dFROdENyeEp3Rlo5clZTckFwNDM1VGR3TGNlaUNiWXc?oc=5",
     "publisher": "매일경제",
@@ -217,20 +228,20 @@
     "via": "Google 뉴스 RSS",
     "query": "AI 인공지능 기술 트렌드 when:3d",
     "summary": "고물가·AI가 바꾸는 식품소비…KREI, 소비행태 변화 진단 livesnews.com"
-   },
-   {
-    "title": "포스코, ‘2026 자동차솔루션 세미나’ 개최…기가스틸로 여는 미래차",
-    "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBlUTFxMnZxc296TEpHcUJBeDRqSk1LbW1FTU1sVlRXTkotZ2Q2RkRZNGd6S2hDTkdmWS1qNzJCN1ZSNk5fY1VpUkt6YjJPeHU1NVN0VnFDT0JyaXFCSXBLM0FkMmIyV290N3c?oc=5",
-    "publisher": "철강금속신문",
-    "published": "2026-12-09T09:40:43+09:00",
-    "publishedDate": "2026-12-09",
-    "ageDays": 0,
-    "via": "Google 뉴스 RSS",
-    "query": "AI 인공지능 기술 트렌드 when:3d",
-    "summary": "포스코, ‘2026 자동차솔루션 세미나’ 개최…기가스틸로 여는 미래차 철강금속신문"
    }
   ],
   "eduNews": [
+   {
+    "title": "인천서부교육지원청, 초등교사 60명 수업 역량 강화 연수",
+    "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9GMmdyNDZQVmxvUHpULVBMaWh3ZHEwRzZId3l0RWxuc24wUzV6TWJCalYtTnJpSER5bFVHejZ5YkU3QzN5VHVKT3MzMUVxVUZSSC1NcGtDam5mWmo0STFQNTZfWms?oc=5",
+    "publisher": "매일일보",
+    "published": "2026-12-09T16:06:10+09:00",
+    "publishedDate": "2026-12-09",
+    "ageDays": 0,
+    "via": "Google 뉴스 RSS",
+    "query": "초등 교육 AI 학습 when:7d",
+    "summary": "인천서부교육지원청, 초등교사 60명 수업 역량 강화 연수 매일일보"
+   },
    {
     "title": "[특별기획] AI 충격, 한국 교육의 5년 ① 27조 사교육 시장, AI 앞에서도 건재할까",
     "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1HUktyRTFTWWRZSU9TZWhCWFNMRUVKT1p4MVV6YVREcE14R25FZklTVU84ZEdyU0tSVVpBenZYbWVMaGU3TVktMjBDbENGRjlQcWRsN3BlYmhDOWM?oc=5",
@@ -243,91 +254,80 @@
     "summary": "[특별기획] AI 충격, 한국 교육의 5년 ① 27조 사교육 시장, AI 앞에서도 건재할까 더에듀"
    },
    {
-    "title": "경남교육청, 초등 기초학력 이음-성장 성과 공유회",
-    "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE83dmtMMS1ZTU5KUXluc3pDNFcxekxXQ2FRYmpYaVN5VHN1azJiZ3BpcThGS2tEMExRbm5zeU5HY3BKOUt6SE9yQ2xmU3d0SF94Ylo1bjZiZGs1QTM4Qm02U2ZfSWdKUG1IS3c?oc=5",
-    "publisher": "경남도민일보",
-    "published": "2026-12-09T13:57:56+09:00",
+    "title": "강남인강, 예비 중학생 학부모 맞춤 특강",
+    "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1HV3NjdVZmT3RES3NwaHNkQ2w4VWxkTWFxVWpZdnB3aEoxSm1mNDhlREprTVNaMkhvSzRZNWhDakFUekFvWVRRbUlKU3JxcVdZN3ZBY18yU00wdmRGUzBicFRpV0ppampxODJB?oc=5",
+    "publisher": "강남내일신문",
+    "published": "2026-12-09T14:11:42+09:00",
     "publishedDate": "2026-12-09",
     "ageDays": 0,
     "via": "Google 뉴스 RSS",
     "query": "초등 교육 AI 학습 when:7d",
-    "summary": "경남교육청, 초등 기초학력 이음-성장 성과 공유회 경남도민일보"
-   },
-   {
-    "title": "경북교육청, 초등 학교자율시간 활용 인공지능(AI) 기반 학생 주도적 배움 확대",
-    "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE0ybE42ekx2V1hNa3N5VlZoT1JEbWgxX0dnclA0dlozMm5hU284NDh1aE1hV0ZtZGtZcXlkb2k1VW43QmxBVjYzbk5CdDI?oc=5",
-    "publisher": "한길뉴스",
-    "published": "2026-12-09T12:55:54+09:00",
-    "publishedDate": "2026-12-09",
-    "ageDays": 0,
-    "via": "Google 뉴스 RSS",
-    "query": "초등 교육 AI 학습 when:7d",
-    "summary": "경북교육청, 초등 학교자율시간 활용 인공지능(AI) 기반 학생 주도적 배움 확대 한길뉴스"
+    "summary": "강남인강, 예비 중학생 학부모 맞춤 특강 강남내일신문"
    }
   ],
   "blogs": [
    {
-    "title": "속담 활동지 무료 도안｜떡 줄 사람은 생각도 않는데 김칫국부터 마신다 (색칠공부·한글 따....",
-    "url": "https://blog.naver.com/shh08041/224509974622",
+    "title": "관평동일러스트학원｜독학 vs 학원, 디지털 드로잉 처음 시작할 때 어디서 배울까?",
+    "url": "https://blog.naver.com/restation/224510063281",
     "publisher": "네이버 블로그",
-    "blogger": "shh08041",
-    "published": "2026-12-09T15:44:00+09:00",
+    "blogger": "restation",
+    "published": "2026-12-09T16:48:00+09:00",
     "publishedDate": "2026-12-09",
     "ageDays": 0,
     "via": "네이버 블로그 검색",
-    "summary": "유치원 교육활동 ▪ 초등학생 한글 및 속담 공부 ▪ 노인주간보호센터 인지활동 프로그램 ▪ 요양원 및 노인복지관 프로그램 ▪ 인지자극 및 인지기능 유지 활동 ▪ 가정 내 아동 학습 및 어르신 인지활동 ■ 활동지 무료 다운로드 ▪ 활동지 주제 : 떡 줄 사람은 생각도 않는데 김칫국부터 마신다...",
+    "summary": "개인의 학습 습관이나 목표에 따라 다르기 때문에 일반적인 특징으로 이해해 주세요. · 독학... 찾아보세요 · 게임원화·웹소설 표지·일러스트 취업 : 실무 기준의 포트폴리오 제작과 피드백이... ▼ 신청하고 교육 상품권 혜택 받기! ☎️042-365-2788 #관평동일러스트학원 #관평동미술학원...",
     "query": "초등 교육 게임 학습"
    },
    {
-    "title": "신길뉴타운 영어학원 | 겨울방학 영어 원서 읽기 프로젝트, 2027 Winter Reading Challenge",
-    "url": "https://blog.naver.com/edclsnc/224509972264",
+    "title": "부산 중구·서구·동구 어린이집 추천, 아이들의 웃음과 행복이 가득한 대청어린이집",
+    "url": "https://blog.naver.com/ji4652922/224510062591",
     "publisher": "네이버 블로그",
-    "blogger": "edclsnc",
-    "published": "2026-12-09T15:43:00+09:00",
+    "blogger": "ji4652922",
+    "published": "2026-12-09T16:47:00+09:00",
     "publishedDate": "2026-12-09",
     "ageDays": 0,
     "via": "네이버 블로그 검색",
-    "summary": "중요한 학습 활동 중 하나가 바로 영어 원서 읽기입니다. 이번 겨울방학, 에쥬니티CL에서는... 에쥬니티CL의 정규 영어 독서 프로그램 에쥬니티CL에서는 정규 교육과정의 일환으로 꾸준한... 재원 초등학생 ■ 참여 비용: 재원생 무료 (비재원생 유료 월30,000원) ■ 참여 방법 ① 담임...",
+    "summary": "다양한 교구와 AI 로봇을 활용한 놀이·학습 대청어린이집에는 아이들의 호기심과 창의력을 키워줄 다양한 교구가 마련되어 있습니다. 특히 AI 로봇을 활용한 코딩 교육을 통해 놀이처럼 명령어를... 보드게임 등 연령과 발달에 맞춘 다양한 교구도 함께 갖추고 있어 즐겁게 배우며 생각하는 힘을 기를...",
     "query": "초등 교육 게임 학습"
    },
    {
-    "title": "잠실 초등영어학원, 영어를 배우며 세상을 이해하는 힘까지",
-    "url": "https://blog.naver.com/luna_english/224509972048",
+    "title": "예비고1 겨울방학, 고등학교 첫 시험을 위한 가장 중요한 준비!",
+    "url": "https://blog.naver.com/andong-max/224510062592",
     "publisher": "네이버 블로그",
-    "blogger": "luna_english",
-    "published": "2026-12-09T15:42:00+09:00",
+    "blogger": "andong-max",
+    "published": "2026-12-09T16:47:00+09:00",
     "publishedDate": "2026-12-09",
     "ageDays": 0,
     "via": "네이버 블로그 검색",
-    "summary": "이후 초등 고학년부터 중·고등 과정에서는 학습자의 수준에 따라 최대 B1까지 단계적으로 확장하는 교육 과정을 운영합니다. 중요한 것은 현재 아이가 무엇을 이해하고 표현할 수 있는지 확인하고, 다음 단계에서 필요한 능력을 차근차근 채워 가는 것입니다. 그래서 루나잉글리쉬는...",
+    "summary": "중학교 과정에서 부족한 부분 보완하기 고등학교 1학년 주요 개념 미리 익히기 스스로 공부할 수 있는 학습 습관 만들기 2. MAX 영어 – 고등영어의... 준비가 고등학교의 실력을 만듭니다. MAX 영어 수학 학원 #MAX 영어 수학 학원 #초등부터 중등, 고등까지 영어·수학 전문 교육 #맥스영어 #맥스수학",
     "query": "초등 교육 게임 학습"
    },
    {
-    "title": "서울 아이와 가볼만한곳 을지로 원데이클래스 안지혜아지트 눈꽃아이스월병 내돈내산",
-    "url": "https://blog.naver.com/sl011142/224509969927",
+    "title": "탕정 예비 중학생 고등 수학학원 영어 초중고 겨울방학 특강 신청 와와학습코칭센터 개인별 ....",
+    "url": "https://blog.naver.com/o_study_/224510063019",
     "publisher": "네이버 블로그",
-    "blogger": "sl011142",
-    "published": "2026-12-09T15:41:00+09:00",
+    "blogger": "o_study_",
+    "published": "2026-12-09T16:47:00+09:00",
     "publishedDate": "2026-12-09",
     "ageDays": 0,
     "via": "네이버 블로그 검색",
-    "summary": "한쪽에는 레트로 감성 가득한 게임기도 놓여 있고, 조카랑 오랜만에 공기놀이도 하며 시간 가는 줄 모르고 놀았네요. 게다가 사장님께서 벽면에 빔... 안지혜아지트 #눈꽃아이스월병 #내돈내산 #을지로4가놀거리 #아이와베이킹클래스 #초등학생체험학습 #서울실내체험 #주말아이와가볼만한곳",
+    "summary": "아산 탕정면 학교별 내신 학습환경 아산시 탕정면은 탕정역과 한들물빛도시, 탕정삼성트라팰리스, 지중해마을 등을 중심으로 교육 생활권이 형성되어 있습니다. 주변에는 탕정초등학교, 탕정미래초등학교, 한들물빛초등학교, 탕정중학교, 한들물빛중학교, 충남삼성고등학교 등이 있습니다. 특히...",
     "query": "초등 교육 게임 학습"
    },
    {
-    "title": "엘리하이 한자 두 달 써보고 정리한 솔직한 기록",
-    "url": "https://blog.naver.com/qq9wynxsra/224509970178",
+    "title": "26년 11월 일기",
+    "url": "https://blog.naver.com/hysdino/224510062077",
     "publisher": "네이버 블로그",
-    "blogger": "qq9wynxsra",
-    "published": "2026-12-09T15:41:00+09:00",
+    "blogger": "hysdino",
+    "published": "2026-12-09T16:47:00+09:00",
     "publishedDate": "2026-12-09",
     "ageDays": 0,
     "via": "네이버 블로그 검색",
-    "summary": "엘리하이 한자는 어떤 구조인지 알아봤어 엘리하이 한자는 메가스터디교육에서 운영하는 초등... 기기 이야기, 대여라는 점도 확인했어 엘리하이 프라임 탭은 학습에 방해되는 SNS나 유튜브, 게임을... #엘리하이한자 #초등한자 #한자공부 #초등인강 #한자학습 #초등고학년 #한자교재 #무료체험...",
+    "summary": "위치: 부산 전자공업고등학교 시험 시간 09:00-10:00 교육학 10:00-10:25 휴식 10:25-10:40 준비 10:40... (혹시 다음에 쓸 일 있을까 봐 메모) <개인 게임> 1. 말기찬 게임 말씀(손바닥 책모양으로... MC 코알라랑 박수치기 양쪽 옆사람 손 잡고 만세하기 대청부 2명 셀카 찍어서 오기 초등부 5명...",
     "query": "초등 교육 게임 학습"
    }
   ],
-  "updatedAt": "2026-12-09T15:47:14+09:00",
+  "updatedAt": "2026-12-09T16:50:29+09:00",
   "counts": {
    "trends": 5,
    "edu": 3,
@@ -336,34 +336,34 @@
   "plan": {
    "games": [
     {
-     "name": "AI 속담 그림 퀴즈",
-     "play": "속담 활동지의 내용을 바탕으로 AI와 함께 속담의 상황을 그림으로 그리고 의미를 맞히는 방식입니다.",
-     "learn": "한국어 속담의 의미와 인지 기능 및 어휘력을 배울 수 있습니다.",
+     "name": "AI 로봇 코딩 탐험대",
+     "play": "AI 로봇에게 다양한 명령어를 입력하여 미션을 해결하고 로봇을 움직여보는 놀이입니다.",
+     "learn": "코딩의 기초 원리와 논리적인 사고력, 문제 해결 능력을 배웁니다.",
      "level": "하 (6~8세)",
-     "howToAdd": "'포켓몬 언어유치원'에 속담 카드 수집 기능을 추가하여 특정 속담을 익힐 때마다 포켓몬을 획득하게 구성하면 좋습니다.",
-     "src": "[S9], 아이디어"
+     "howToAdd": "'포켓몬 언어유치원' 내에 포켓몬 캐릭터를 목적지까지 코딩 명령어로 이동시키는 '포켓몬 구조대' 모드를 추가하면 좋습니다.",
+     "src": "[S10]"
     },
     {
-     "name": "나의 AI 학습 파트너",
-     "play": "아이가 스스로 학습 목표를 설정하면 AI가 이를 실행할 수 있도록 최적의 스케줄을 제안하고 돕는 방식입니다.",
-     "learn": "목표 설정 능력과 AI와의 협업 지능을 기를 수 있습니다.",
+     "name": "꼬마 매니저: 목표 달성하기",
+     "play": "아이가 스스로 학습 목표를 설정하면, AI가 이를 실행할 수 있는 최적의 순서와 방법을 제안해주는 협업 게임입니다.",
+     "learn": "스스로 목표를 세우는 법과 효율적인 실행 및 최적화 개념을 익힙니다.",
      "level": "중 (8세)",
-     "howToAdd": "'기초산수' 앱에 AI 파트너 캐릭터를 도입하여 아이가 설정한 오늘의 문제 풀이 목표를 AI가 최적화해 주도록 연결합니다.",
-     "src": "[S1], 아이디어"
+     "howToAdd": "'기초산수' 앱에 도입하여 아이가 오늘 풀 문제 양을 정하면 AI가 난이도를 최적화해주는 '오늘의 도전' 기능을 더해보세요.",
+     "src": "[S2], 아이디어"
     },
     {
-     "name": "글로벌 스토리 리더 챌린지",
-     "play": "수준별 영어 원서를 읽고 AI와 대화하며 책 속의 세상을 이해하고 표현력을 넓히는 프로젝트형 게임입니다.",
-     "learn": "영어 독서 능력과 세상을 이해하는 사고력을 배울 수 있습니다.",
-     "level": "중 (6~8세)",
-     "howToAdd": "'포켓몬 언어유치원'의 보상 체계와 연동하여 영어 원서를 읽을 때마다 새로운 언어 배지를 부여하는 방식으로 확장 가능합니다.",
-     "src": "[S10], [S11], 아이디어"
+     "name": "디지털 드로잉 마스터",
+     "play": "태블릿 등 디지털 도구를 사용하여 캐릭터나 일러스트를 그리고 실시간 피드백을 받는 활동입니다.",
+     "learn": "디지털 드로잉 기술과 창의적인 시각적 표현력을 기를 수 있습니다.",
+     "level": "중 (8세)",
+     "howToAdd": "'포켓몬 언어유치원'에서 배운 단어에 어울리는 포켓몬을 직접 그려보고 저장하는 '나만의 포켓몬 도감' 메뉴로 연결 가능합니다.",
+     "src": "[S9], 아이디어"
     }
    ],
    "generatedBy": "규칙엔진",
-   "at": "2026-12-09T15:46:36+09:00"
+   "at": "2026-12-09T16:50:19+09:00"
   },
-  "topTrend": "2027년 AI 트렌드는 ‘협업지능’…인간은 목표 설정, AI는 실행·최적화"
+  "topTrend": "[ZD SW 투데이] NHN클라우드, '컴업 2026' 참여"
  },
  "research": {
   "topics": [
@@ -1021,72 +1021,72 @@
     ],
     "blogs": [
      {
-      "title": "경상북도 경산시 신천동 웨딩박람회 일정 준비물 순서 안내 (혼수, 신혼여행)",
-      "url": "https://blog.naver.com/unodsmamral/224509974593",
+      "title": "강원도 강릉시 임당동 웨딩박람회 일정, 가까운 권역에서 어떻게 찾을까",
+      "url": "https://blog.naver.com/ste_6kcsx/224510063464",
       "publisher": "네이버 블로그",
-      "blogger": "unodsmamral",
-      "published": "2026-12-09T15:44:00+09:00",
+      "blogger": "ste_6kcsx",
+      "published": "2026-12-09T16:48:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "가족과 준비 순서를 나눠 맡으면 결혼 준비가 한결 가벼워집니다. #경상북도경산시신천동웨딩박람회일정 #경산시웨딩박람회 #신천동웨딩박람회 #경산웨딩박람회 #경상북도웨딩박람회 #웨딩박람회일정 #결혼준비물 #혼수준비 #신혼여행 #예비부부",
+      "summary": "준비물과 방문 시간 계획하기 방문 당일에는 메모지와 볼펜, 부스 배치도 출력본을 챙기면 상담... 방문 후 정리하고 다음 준비로 넘어가기 방문 후에는 메모를 한곳에 모아 항목별로 정리해 둡니다. 스드메, 웨딩홀, 신혼여행처럼 나눠 두면 다음 단계가 훨씬 쉬워집니다. 강원도 강릉시 임당동...",
       "query": "여행 준비물",
       "dup": false
      },
      {
-      "title": "가평 더 알라딘 키즈풀빌라 후기｜90평 VIP 지니 102호, 역대급 실내수영장과 정글짐!",
-      "url": "https://blog.naver.com/kimsr4042/224509974109",
+      "title": "신세계백화점웨딩박람회 처음 가는 날 준비물과 동선 체크리스트 (사전등록, 초대권)",
+      "url": "https://blog.naver.com/f8foy0mui/224510062773",
       "publisher": "네이버 블로그",
-      "blogger": "kimsr4042",
-      "published": "2026-12-09T15:44:00+09:00",
+      "blogger": "f8foy0mui",
+      "published": "2026-12-09T16:47:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "안녕하세요 :) 아이랑 주말여행, 라니입니다 2025.04.24~26 이번에는 환이네랑 가평 키즈펜션으로 떠났습니당~~!! 아니 근데 여기는 진짜 찐이에요!!!!... 미리미리 준비해야쥬! 그리고 여기는 제가 예약할 때마다 신경 쓰는 게 하나 있어요. 바로 할인쿠폰 행사!!! 여기는 미리 알람까지 맞춰두고 쿠폰...",
+      "summary": "스드메, 웨딩홀, 신혼여행, 혼수 순서로 관심 항목을 나눠 두면 헤매지 않습니다. 한 부스에 너무 오래 머물기보다는 핵심 질문만 빠르게 정리하고... #신세계백화점웨딩박람회 #웨딩박람회일정 #웨딩박람회준비물 #웨딩박람회사전등록 #예비부부체크리스트 #스드메비교 #웨딩홀상담 #웨딩준비정보...",
       "query": "여행 준비물",
       "dup": false
      },
      {
-      "title": "[맥퀸뉴욕/내 돈 내산] 마이결핏 삼지창 눈썹 타투펜 아이브로우 틴트｜그레이브라운 4~5일 ....",
-      "url": "https://blog.naver.com/avoaz/224509973648",
+      "title": "아메리칸빌리지 숙소 고민 끝 레쿠 오키나와 차탄 스파 앤 리조트 후기",
+      "url": "https://blog.naver.com/ghdekgmls9935/224510063224",
       "publisher": "네이버 블로그",
-      "blogger": "avoaz",
-      "published": "2026-12-09T15:44:00+09:00",
+      "blogger": "ghdekgmls9935",
+      "published": "2026-12-09T16:47:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "분들, 여행을 앞두고 화장 시간을 조금이라도 줄이고 싶은 분들에게는 괜찮은 제품인 것 같아요. 저는 다음 여행이나 중요한 일정이 생기면 추가 구매하거나 미리 쟁여 놓고 사용할 생각이에요. 전체적으로 가격 대비 만족스러운 제품입니다. 여행 준비할 때 챙겨야 할 아이템이 하나 더 생겼네요. :)",
+      "summary": "욕조와 세면대가 분리된 구조라 아침저녁으로 준비할 때 동선이 엉키지 않았고, 방 안 컨디션도 정돈된 느낌이라 머무는 동안 답답함이 덜했어요. ▶레쿠 오키나와 차탄 스파 앤 리조트 내 여행 일정으로 객실 요금 보기 객실 욕실 오키나와 현지 색깔이 살아 있는 조식 뷔페 아침 식사를 어떻게...",
       "query": "여행 준비물",
       "dup": false
      },
      {
-      "title": "하루 전날 비행기표 사서 제주도 감 (짧은 2박3일)",
-      "url": "https://blog.naver.com/chsb0904/224509972849",
+      "title": "[강원도 고성] 고성 맛집 추천 | 애견동반 가능한 백도막국수, 고소한 동치미막국수 맛집",
+      "url": "https://blog.naver.com/yunasomuch/224510062624",
       "publisher": "네이버 블로그",
-      "blogger": "chsb0904",
-      "published": "2026-12-09T15:43:00+09:00",
+      "blogger": "yunasomuch",
+      "published": "2026-12-09T16:47:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "P의 여행...? 이번주 전국전으로 120mm 가량의 어마어마한 비가 쏟아지기로 일주일 내내 예보가 되어 있었는데 비도 오니까 제주도 가자고 하는... 그러고 일어나서 아침먹으러 나갈 준비를 하고 차에 타려고 했는데 자칭 날씨요정 등장이요! 이게 뭐라~ 하늘 왜케 이뻐 혹시 전국적으로 지금 기상청을...",
+      "summary": "속초,고성 여행 중 점심 먹으러 갔던 곳! 요즘 고성에서 백촌막국수가 정말 핫한 것 같더라고요 워낙 유명해서 웨이팅도 어마어마하다고 들었는데... 테이블마다 준비되어 있습니댱 맛있게 먹는 방법도 안내되어 있어요. 저는 안내된 방법 그대로 따라 먹어봤답니댱 처음에는 동치미 육수랑 들기름...",
       "query": "여행 준비물",
       "dup": false
      },
      {
-      "title": "2027 겨울 얼음낚시 축제 완벽 가이드: 평창 송어축제 vs 화천 산천어축제 예약부터 방한 준비....",
-      "url": "https://blog.naver.com/hmtec001/224509973591",
+      "title": "화천 산천어축제 2027, 미취학은 무료 · 15,000원은 돌려받아요",
+      "url": "https://blog.naver.com/momwithbom/224510061882",
       "publisher": "네이버 블로그",
-      "blogger": "hmtec001",
-      "published": "2026-12-09T15:43:00+09:00",
+      "blogger": "momwithbom",
+      "published": "2026-12-09T16:47:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "차가운 강바람마저 잊게 만드는 묵직한 입질과 손맛은 오직 겨울 여행자만이 누릴 수 있는 특권입니다. 올겨울에도 어김없이 대한민국을... 영하 10도 얼음판 위 생존을 위한 방한·준비물 체크리스트 얼음낚시는 차가운 얼음판 위에 몇 시간씩 머물러야 하므로 '추위와의 싸움'에서 이기는 것이...",
+      "summary": "금연 준비물은 견지대나 소형 릴대, 생미끼가 아닌 미끼, 의자예요. 얼음 끌대는 현장에 있어요. 잡은 산천어는 유료 입장객 1인당 4마리까지... 함께 읽으면 좋은 글 #화천산천어축제 #화천산천어축제2027 #산천어축제 #산천어축제가격 #얼음낚시 #아이랑겨울여행 #겨울축제",
       "query": "여행 준비물",
       "dup": false
      }
     ],
-    "updatedAt": "2026-12-09T15:47:07+09:00",
+    "updatedAt": "2026-12-09T16:50:20+09:00",
     "counts": {
      "news": 5,
      "blogs": 5,
@@ -1246,7 +1246,7 @@
   ],
   "candidates": [
    {
-    "id": "books:11590",
+    "id": "books:90892",
     "topicKey": "books",
     "topicLabel": "도서(일반)",
     "icon": "📚",
@@ -1262,23 +1262,7 @@
     "score": 11.5
    },
    {
-    "id": "living:44835",
-    "topicKey": "living",
-    "topicLabel": "생활정보",
-    "icon": "🏠",
-    "title": "성북강북교육지원청, 원어민 교사 정착 돕는 모바일 서비스 ‘WelcomeON’ 개발",
-    "publisher": "포인트데일리",
-    "published": "2026-12-09T14:15:00+09:00",
-    "publishedDate": "2026-12-09",
-    "ageDays": 0,
-    "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5ZZGhaZTVsQkIwX3hNTTlzcXdIdTI1SXFxQ1lWblE5bzJYV09aYjN6REJkNU9lYnFxLVNxYks4UEdZNnRoOVhqR3BPM0doTHF2RjBZOGtQRTAxaTVIZENya0EwQkI0LVlYcEVUQTItWFHSAXRBVV95cUxOY3pvUURXdWZPVWw2cEIxRVFucEg2MGdTWGpVTTFRR1pwWVhoUUVkTEtLamx6MDRyUGpsX0hnTGFxZ1JCZVZtT3JlSTBKSnk2eWlHX2hldmh0Y3l0dElsUlV2NFktQkZLRE1jM21vMHI0b3l1bA?oc=5",
-    "keyword": "건강검진",
-    "newsCount": 5,
-    "blogCount": 5,
-    "score": 7.5
-   },
-   {
-    "id": "policy:63885",
+    "id": "policy:15842",
     "topicKey": "policy",
     "topicLabel": "정부정책",
     "icon": "🏛️",
@@ -1294,7 +1278,7 @@
     "score": 7.5
    },
    {
-    "id": "travel:92805",
+    "id": "travel:48479",
     "topicKey": "travel",
     "topicLabel": "여행·라이프",
     "icon": "✈️",
@@ -1311,7 +1295,7 @@
     "done7d": true
    },
    {
-    "id": "economy:70355",
+    "id": "economy:49320",
     "topicKey": "economy",
     "topicLabel": "경제·재테크",
     "icon": "💰",
@@ -1328,7 +1312,7 @@
     "done7d": true
    },
    {
-    "id": "stockbooks:2221",
+    "id": "stockbooks:54642",
     "topicKey": "stockbooks",
     "topicLabel": "도서(주식·투자기법)",
     "icon": "📈",
@@ -1343,13 +1327,30 @@
     "blogCount": 5,
     "score": 1.5,
     "done7d": true
+   },
+   {
+    "id": "living:26049",
+    "topicKey": "living",
+    "topicLabel": "생활정보",
+    "icon": "🏠",
+    "title": "성북강북교육지원청, 원어민 교사 정착 돕는 모바일 서비스 ‘WelcomeON’ 개발",
+    "publisher": "포인트데일리",
+    "published": "2026-12-09T14:15:00+09:00",
+    "publishedDate": "2026-12-09",
+    "ageDays": 0,
+    "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5ZZGhaZTVsQkIwX3hNTTlzcXdIdTI1SXFxQ1lWblE5bzJYV09aYjN6REJkNU9lYnFxLVNxYks4UEdZNnRoOVhqR3BPM0doTHF2RjBZOGtQRTAxaTVIZENya0EwQkI0LVlYcEVUQTItWFHSAXRBVV95cUxOY3pvUURXdWZPVWw2cEIxRVFucEg2MGdTWGpVTTFRR1pwWVhoUUVkTEtLamx6MDRyUGpsX0hnTGFxZ1JCZVZtT3JlSTBKSnk2eWlHX2hldmh0Y3l0dElsUlV2NFktQkZLRE1jM21vMHI0b3l1bA?oc=5",
+    "keyword": "건강검진",
+    "newsCount": 5,
+    "blogCount": 5,
+    "score": 1.5,
+    "done7d": true
    }
   ],
   "rotation": {
-   "hourKst": 15,
-   "key": "books",
-   "label": "도서(일반)",
-   "icon": "📚",
+   "hourKst": 16,
+   "key": "travel",
+   "label": "여행·라이프",
+   "icon": "✈️",
    "order": [
     "economy",
     "policy",
@@ -1358,9 +1359,9 @@
     "travel",
     "living"
    ],
-   "nextKey": "travel",
-   "nextLabel": "여행·라이프",
-   "nextAt": "16:05 KST"
+   "nextKey": "living",
+   "nextLabel": "생활정보",
+   "nextAt": "17:05 KST"
   },
   "requestTypes": [
    "체험단 필터",
@@ -1824,25 +1825,25 @@
  },
  "deep": {
   "selected": {
-   "id": "living:44835",
-   "topicKey": "living",
-   "topicLabel": "생활정보",
-   "icon": "🏠",
-   "title": "성북강북교육지원청, 원어민 교사 정착 돕는 모바일 서비스 ‘WelcomeON’ 개발",
-   "publisher": "포인트데일리",
-   "published": "2026-12-09T14:15:00+09:00",
+   "id": "policy:15842",
+   "topicKey": "policy",
+   "topicLabel": "정부정책",
+   "icon": "🏛️",
+   "title": "안양시, 자전거 이용 활성화 공로로 행정안전부 장관 표창",
+   "publisher": "뉴스미터",
+   "published": "2026-12-09T15:32:52+09:00",
    "publishedDate": "2026-12-09",
    "ageDays": 0,
-   "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5ZZGhaZTVsQkIwX3hNTTlzcXdIdTI1SXFxQ1lWblE5bzJYV09aYjN6REJkNU9lYnFxLVNxYks4UEdZNnRoOVhqR3BPM0doTHF2RjBZOGtQRTAxaTVIZENya0EwQkI0LVlYcEVUQTItWFHSAXRBVV95cUxOY3pvUURXdWZPVWw2cEIxRVFucEg2MGdTWGpVTTFRR1pwWVhoUUVkTEtLamx6MDRyUGpsX0hnTGFxZ1JCZVZtT3JlSTBKSnk2eWlHX2hldmh0Y3l0dElsUlV2NFktQkZLRE1jM21vMHI0b3l1bA?oc=5",
-   "keyword": "건강검진",
+   "url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE41aUM0ZTlhY0dCZTBzY01SV0dXdHM2UDg1MG5IV1R3U0lqZ2JDSVN2a0Y2Z0VkSzBBOG8wX3NsSVZGbF84S2dwUHhwOC1EOE00?oc=5",
+   "keyword": "지원금",
    "newsCount": 5,
    "blogCount": 5,
    "score": 7.5
   },
   "packs": {
-   "books:11590": {
+   "books:90892": {
     "candidate": {
-     "id": "books:11590",
+     "id": "books:90892",
      "topicKey": "books",
      "topicLabel": "도서(일반)",
      "icon": "📚",
@@ -1859,6 +1860,17 @@
     },
     "keyword": "신간",
     "news": [
+     {
+      "title": "[신간 소개] 인간이 식물을 길들였을까, 식물이 인간을 길들였을까",
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE1HeWR4T01iZ0hWM0FXdllPS1dqOFpwd0dlRWptc01za0lCWVVXZWh1ZVpQdGVOSlN2S0ptWTcwUlVFSHFlNktpSm1obVpSNXFxa0tWTTlrdERzQVVQVEFlTXBsOTV1RHNjc1NFWmUwNE9UUQ?oc=5",
+      "publisher": "굿모닝충청",
+      "published": "2026-12-09T16:27:41+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "신간 when:14d",
+      "summary": "[신간 소개] 인간이 식물을 길들였을까, 식물이 인간을 길들였을까 굿모닝충청"
+     },
      {
       "title": "[신간] 원로 언론인이 정리한 기자 지침서…'실무 기자수업'",
       "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE14LWd3aDR5bTFxMWxxZHN5UUdpS1Mzd19PMWJxS1lEZ0tyWDFiZWlxMmRXcTMzNWc0LV9SREFrUkd4UUR5MzM5dnRMRkZ3WG5WWVNOZW5jVG5telk?oc=5",
@@ -1902,78 +1914,67 @@
       "via": "Google 뉴스 RSS",
       "query": "신간 when:14d",
       "summary": "[신간] 'AI가 절약한 시간은 누구의 몫인가' 재외동포신문"
-     },
-     {
-      "title": "(신간) 〈연등회요 2〉",
-      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9SeHIwSml2SGJaUFNOanFLZV9aZmRuRElGb1ZFSTVBU1RYaGhvV2hEWV9TeHVaaEQ3VFpManlLRHZsWkFiOW9pSHZIUlU3TzBPVFFzSERCQWtzQTB1WmZDLTZlMWdhZWfSAWtBVV95cUxQckYxZ0piVm9jMmJia0JIV2psdGFIUExKVjk5bnljdU5KaFNESGRMYkg3LU9oTUpLeGh5TEw3U2NmcjUzU2tkdGxPZUE1Z09fRTVMd05vQWQxMms2cHByTlVIMEtNalpqekF0OA?oc=5",
-      "publisher": "금강신문",
-      "published": "2026-12-09T10:47:38+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "Google 뉴스 RSS",
-      "query": "신간 when:14d",
-      "summary": "(신간) 〈연등회요 2〉 금강신문"
      }
     ],
     "blogs": [
      {
-      "title": "최재천 히스토리아 비테이",
-      "url": "https://blog.naver.com/pljh01/224509971039",
+      "title": "코틀린부터 컴포즈, 클린 아키텍처까지 미디어 플레이어 앱 완성하기 | 《안드로이드 앱 프....",
+      "url": "https://blog.naver.com/jeipubmarketer/224510062939",
       "publisher": "네이버 블로그",
-      "blogger": "pljh01",
-      "published": "2026-12-09T15:42:00+09:00",
+      "blogger": "jeipubmarketer",
+      "published": "2026-12-09T16:47:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "히스토리아 비테이 46억 년 전 지구 탄생부터 기후 변화와 AI까지, 세계적 석학이 들려주는 생명의 빅히스토리 최재천 저 | 지식서재 | 2026년 06월 08일 책소개 MD 한마디 지구 생명에게 배우는 세계의 질서 생태학자 최재천 신작. 그간의 학문 연구를 바탕으로 인류가 나아갈 길을 탐색한다....",
+      "summary": "#안드로이드앱프로그래밍 #안드로이드앱프로그래밍with코틀린 #제이펍 #신간 #예약판매 #손혁제 #코틀린 #Kotlin #젯팩컴포즈 #JetpackCompose #컴포즈 #클린아키텍처 #안드로이드 #Android #안드로이드앱개발 #앱개발 #안드로이드스튜디오 #MVVM #코틀린책 #안드로이드책 #앱개발입문...",
       "query": "신간"
      },
      {
-      "title": "26년 12월 첫째 주~둘째 주 정산",
-      "url": "https://blog.naver.com/cloud_ent_/224509970688",
+      "title": "녹색 어젠다의 이면을 묻는다... 이동엽 신간 『녹색망상』 출간",
+      "url": "https://blog.naver.com/goodedumedia24/224510058737",
       "publisher": "네이버 블로그",
-      "blogger": "cloud_ent_",
-      "published": "2026-12-09T15:41:00+09:00",
+      "blogger": "goodedumedia24",
+      "published": "2026-12-09T16:44:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "보험공단 갔다가 들른 메가커피에서 신간 읽기 하 진짜 카일히긴스와 다니엘레 디 니콜로는 씨발개천재이심이 분명하다 찬미합니다...... 아니 어떻게 이렇게까지 캐 queercoding을 잘 해내신거지 정말 **야르** 그 자체... 그리고 중요한 것 이 날 메가커피 오뎅탕 국물 안 짰음 너무 쥬아 흠... 그냥...",
+      "summary": "녹색 산업의 공급망을 중국이 틀어쥐었습니다. 환경을 지키자는 구호가, 어느새 한 나라의 산업 패권으로 돌아온 것입니다. 이동엽 작가의 신간 『녹색망상』이, 그 녹색 어젠다의 이면을 정면으로 묻습니다. 녹색이라는 이름 아래, 우리는 지금 무엇을 놓치고 있을까요? 기사보기 후원하기",
       "query": "신간"
      },
      {
-      "title": "황정은 작가님 신간소식 초읽기",
-      "url": "https://blog.naver.com/melangtea/224509966413",
+      "title": "어린이도서/ 모두 행복해지는말(이금희)",
+      "url": "https://blog.naver.com/fnr00/224510058452",
       "publisher": "네이버 블로그",
-      "blogger": "melangtea",
-      "published": "2026-12-09T15:38:00+09:00",
+      "blogger": "fnr00",
+      "published": "2026-12-09T16:44:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "https://www.youtube.com/watch?v=zlB9Cutr3MQ 2달 전 올라온 손석희의 12시에 나오신 황정은 작가님이 신간 퇴고를 앞두고 계신다는 소식을 전하셨어요. 기다리긴했지만 심장이 두근거릴정도로 좋았던 스스로를 보고 생각보다 내가 더 기다리고 있었구나. 하는 팬심을 새삼 다시 느끼면서 혹시 내가 놓친...",
+      "summary": "신간코너에서 발견한 이금희 아나운서의 '모두 행복해지는 말' 말에 대한 이야기가 총 4장에 걸쳐서 한페이지씩 그림과 함께 담겨 있어서 자기 전에 아이와 함께 읽었다. 1장 마음이 반짝이는 말 2장.마음이 일렁이는 말 3장 서로를 안아주누 말 4장 마음을 지켜주는 말 친구들과의 관계는...",
       "query": "신간"
      },
      {
-      "title": "2027 박문각 공인중개사 정지웅 필수서 2차 공인중개사법.중개실무/ 박문각, 정지웅",
-      "url": "https://blog.naver.com/yb_official/224509964724",
+      "title": "책은 펼쳤는데 페이지를 안 넘기는 아이, 집에서 독서 습관 잡는 4가지 기준",
+      "url": "https://blog.naver.com/changeupbooks/224510057910",
       "publisher": "네이버 블로그",
-      "blogger": "yb_official",
-      "published": "2026-12-09T15:37:00+09:00",
+      "blogger": "changeupbooks",
+      "published": "2026-12-09T16:44:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "행위, 보칙 및 벌칙 PART 03 중개실무 제1장 민법 관련 중개실무 제2장 중개실무 관련 법령 제3장 임대차실무 관련 법령 제4장 경매실무 관련 법령 #정지웅 #박문각 #2027 박문각 공인중개사 정지웅 필수서 2차 공인중개사법.중개실무 #용봉서적신간 #분철맛집 #스프링맛집 #공인중개사2차",
+      "summary": "억지로 시키는 독서와 공부를 넘어 매일 스스로 시작하고 끝맺는 습관을 길러 주는 김선호(사이다 쌤) 선생님의 신간 《SKY 공부 완결력》은 하루... 독후활동 #초등고학년독서 #초등저학년독서 #공부루틴 #자녀교육 #자녀교육서 #학부모추천도서 #신간도서 #책추천 #북스타그램 #독서기록",
       "query": "신간"
      },
      {
-      "title": "2026.12.9 성인 일간 신간",
-      "url": "https://blog.naver.com/2soo24hour/224509963896",
+      "title": "12월 9일 공자왈 만화방 공릉점 입고도서",
+      "url": "https://blog.naver.com/pgb7702/224510057430",
       "publisher": "네이버 블로그",
-      "blogger": "2soo24hour",
-      "published": "2026-12-09T15:37:00+09:00",
+      "blogger": "pgb7702",
+      "published": "2026-12-09T16:43:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "천외강호 9 - 16 사류살수 5 - 12 반선마제 1 - 4 #24시간대여점 #대여되는만화카페 #서울도서대여점 #동작구도서대여 #사당동도서대여 #만화카페일간만화 #사당동만화카페 #방배동도서대여 #서초구도서대여 #이수역도서대여 #이수역만화카페 #사당동만화카페 #24시만화방 #성인만화대여...",
+      "summary": "소설 낙양진가 막내아들 1,2 - 묘수 신간!! 일격필살의 소드마스터 5 무협지속 기연 독식 주인공이 되었다 4 만화 약사의 혼잣말 22 일간만화(무협만화) 황성 천외강호 9~16 #공자왈만화방신간안내 #공릉동만화방",
       "query": "신간"
      }
     ],
@@ -1985,35 +1986,27 @@
     },
     "numbers": [
      {
-      "value": "46억",
-      "context": "최재천 히스토리아 비테이 · 히스토리아 비테이 46억 년 전 지구 탄생부터 기후 변화와 AI까지,",
+      "value": "9일",
+      "context": "12월 9일 공자왈 만화방 공릉점 입고도서 · 소설 낙양진",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/pljh01/224509971039"
+      "url": "https://blog.naver.com/pgb7702/224510057430"
      },
      {
-      "value": "2026년",
-      "context": "생명의 빅히스토리 최재천 저 | 지식서재 | 2026년 06월 08일 책소개 MD 한마디 지구 생명에",
+      "value": "22 일",
+      "context": "독식 주인공이 되었다 4 만화 약사의 혼잣말 22 일간만화(무협만화) 황성 천외강호 9~16 #공자",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/pljh01/224509971039"
-     },
-     {
-      "value": "08일",
-      "context": "최재천 저 | 지식서재 | 2026년 06월 08일 책소개 MD 한마디 지구 생명에게 배우는 세계",
-      "source": "네이버 블로그",
-      "date": "2026-12-09",
-      "url": "https://blog.naver.com/pljh01/224509971039"
-     },
-     {
-      "value": "26년",
-      "context": "26년 12월 첫째 주~둘째 주 정산 · 보험공단 갔",
-      "source": "네이버 블로그",
-      "date": "2026-12-09",
-      "url": "https://blog.naver.com/cloud_ent_/224509970688"
+      "url": "https://blog.naver.com/pgb7702/224510057430"
      }
     ],
     "changes": [
+     {
+      "text": "[신간 소개] 인간이 식물을 길들였을까, 식물이 인간을 길들였을까",
+      "date": "2026-12-09",
+      "source": "굿모닝충청",
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE1HeWR4T01iZ0hWM0FXdllPS1dqOFpwd0dlRWptc01za0lCWVVXZWh1ZVpQdGVOSlN2S0ptWTcwUlVFSHFlNktpSm1obVpSNXFxa0tWTTlrdERzQVVQVEFlTXBsOTV1RHNjc1NFWmUwNE9UUQ?oc=5"
+     },
      {
       "text": "[신간] 원로 언론인이 정리한 기자 지침서…'실무 기자수업'",
       "date": "2026-12-09",
@@ -2031,250 +2024,21 @@
       "date": "2026-12-09",
       "source": "한국건설신문",
       "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5fUkJhXzl2QnFsVnd2WTFTZm53MFR2SndmRm15MzZweDVjdDBmTUxzcFhMaWtQZWtVckZWcHktYTh6cGtpR1dUc2FxTFhWdmRPaEhueGY4ak5VMjRGQm9lTHhFN2l0V3V3OVJV?oc=5"
-     },
-     {
-      "text": "[신간] 'AI가 절약한 시간은 누구의 몫인가'",
-      "date": "2026-12-09",
-      "source": "재외동포신문",
-      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBnVlg0WFRGNUp0TExBNE4zaDNWazlNbG1GYlo5SllhNEJZZEF1WVRzYjUwNnRId3YwOGE3bEdkNlpMdlhWZ19COTVBaDNIQXVSS0ttLVhXQ1lUWTVCMnRQY3dPVVM4dHJzNjMwNQ?oc=5"
      }
     ],
     "checklist": [
+     "원문 확인: 굿모닝충청 · 2026-12-09 「[신간 소개] 인간이 식물을 길들였을까, 식물이 인간을 길들였을까」의 수치를 직접 확인",
      "원문 확인: 연합뉴스 · 2026-12-09 「[신간] 원로 언론인이 정리한 기자 지침서…'실무 기자수업'」의 수치를 직접 확인",
      "원문 확인: 지디넷코리아 · 2026-12-09 「[신간] AI 시대, 인터넷 패러다임의 전환」의 수치를 직접 확인",
-     "원문 확인: 한국건설신문 · 2026-12-09 「신간안내 '한입서울역사'」의 수치를 직접 확인",
      "숫자를 인용할 때 기준일을 함께 적었는지 확인",
      "7일 안에 이미 다룬 링크가 섞이지 않았는지 확인"
     ],
-    "updatedAt": "2026-12-09T15:47:09+09:00",
+    "updatedAt": "2026-12-09T16:50:21+09:00",
     "note": "키워드 「신간」로 다시 수집했습니다. 7일 안에 다룬 링크 0건은 건너뛰었습니다."
    },
-   "living:44835": {
+   "policy:15842": {
     "candidate": {
-     "id": "living:44835",
-     "topicKey": "living",
-     "topicLabel": "생활정보",
-     "icon": "🏠",
-     "title": "성북강북교육지원청, 원어민 교사 정착 돕는 모바일 서비스 ‘WelcomeON’ 개발",
-     "publisher": "포인트데일리",
-     "published": "2026-12-09T14:15:00+09:00",
-     "publishedDate": "2026-12-09",
-     "ageDays": 0,
-     "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5ZZGhaZTVsQkIwX3hNTTlzcXdIdTI1SXFxQ1lWblE5bzJYV09aYjN6REJkNU9lYnFxLVNxYks4UEdZNnRoOVhqR3BPM0doTHF2RjBZOGtQRTAxaTVIZENya0EwQkI0LVlYcEVUQTItWFHSAXRBVV95cUxOY3pvUURXdWZPVWw2cEIxRVFucEg2MGdTWGpVTTFRR1pwWVhoUUVkTEtLamx6MDRyUGpsX0hnTGFxZ1JCZVZtT3JlSTBKSnk2eWlHX2hldmh0Y3l0dElsUlV2NFktQkZLRE1jM21vMHI0b3l1bA?oc=5",
-     "keyword": "건강검진",
-     "newsCount": 5,
-     "blogCount": 5,
-     "score": 7.5
-    },
-    "keyword": "건강검진",
-    "news": [
-     {
-      "title": "전남대병원·광주대, 건강증진 업무협약…검진 편의 높여",
-      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5JNlktall6ZU5yX3pvZVEwMVdNM3RiVlQxRFRrdUN5NUktcGZ1cUtkamVBcWVEYVNuR09uTU9vblBrTkVUWng1OGZWLVRTdkVDTkhwN3RoMlNlWFN6SUdhWE1mQm5heVNZc0pqd1FR?oc=5",
-      "publisher": "간호사신문",
-      "published": "2026-12-09T15:34:28+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "Google 뉴스 RSS",
-      "query": "건강검진 when:14d",
-      "summary": "전남대병원·광주대, 건강증진 업무협약…검진 편의 높여 간호사신문"
-     },
-     {
-      "title": "롯데복지재단, 외국인 근로자 건강검진 지원…3년간 3억원 후원",
-      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBfNFlTQ0c5bVl5ZEF5aWNLOXEwcHpXdWZ0MHIwX1g4NVdUNnRzRk1VRDBPUGVuZ1IxVHphUjF5UTVqaVluRUJXNk5tWWc2c3h1SlgwekxBcld6ejdOTlFZRE01WGo?oc=5",
-      "publisher": "매일일보",
-      "published": "2026-12-09T15:02:53+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "Google 뉴스 RSS",
-      "query": "건강검진 when:14d",
-      "summary": "롯데복지재단, 외국인 근로자 건강검진 지원…3년간 3억원 후원 매일일보"
-     },
-     {
-      "title": "롯데복지재단, 외국인 근로자 895명 건강검진 지원..누적 3억원",
-      "url": "https://news.google.com/rss/articles/CBMiQkFVX3lxTE5mSmN6ZUw0Y3YwTUZyYjk4Y09EaDcxMTZSc2JSazJCUlo4RE9YTnJxajE0Z2stYzZncmExandnU3dzdw?oc=5",
-      "publisher": "브레이크뉴스",
-      "published": "2026-12-09T14:28:00+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "Google 뉴스 RSS",
-      "query": "건강검진 when:14d",
-      "summary": "롯데복지재단, 외국인 근로자 895명 건강검진 지원..누적 3억원 브레이크뉴스"
-     },
-     {
-      "title": "“설비도 건강검진처럼 보안 점검 필수”…LG엔솔 사태가 남긴 제조업 과제",
-      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE91eDNhV0FkOEUxTm1kX2NUWXQtNHdyWWtWM0l4eTZYUmUwNV9sSV9NV2Q0cEpBVkRIdGV3Sk5tcmlGTlNxNzRTTF90TDFpRjZuc1BmZFFuY0pZRmpHbThGY2p3?oc=5",
-      "publisher": "경기신문",
-      "published": "2026-12-09T12:32:37+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "Google 뉴스 RSS",
-      "query": "건강검진 when:14d",
-      "summary": "“설비도 건강검진처럼 보안 점검 필수”…LG엔솔 사태가 남긴 제조업 과제 경기신문"
-     },
-     {
-      "title": "대구 달서구, 민관 협력으로 저소득 주민 건강검진 지원",
-      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFA4TzYwS1R1RDgzeHBuZ2xDVEUxeDAtaktLSWVFcW83NG84VlR0eFNyeDJZRzBSM1p2OXl2c3d0ZEdDNHkyMjZjcVVhaWJlTlEzQUdiSGFaZnZKemZVU2lTa1hxY3A?oc=5",
-      "publisher": "매일일보",
-      "published": "2026-12-09T11:32:35+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "Google 뉴스 RSS",
-      "query": "건강검진 when:14d",
-      "summary": "대구 달서구, 민관 협력으로 저소득 주민 건강검진 지원 매일일보"
-     }
-    ],
-    "blogs": [
-     {
-      "title": "1,700억원 규모 구.서울백병원 매각 사례로 본 서울·수도권 호텔 컨버전 투자 전략과 가치 극....",
-      "url": "https://blog.naver.com/realtykhan/224509972371",
-      "publisher": "네이버 블로그",
-      "blogger": "realtykhan",
-      "published": "2026-12-09T15:43:00+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "네이버 블로그 검색",
-      "summary": "서울시와 중구청은 도심 내 의료 공백을 최소화하는 동시에 민간 사업자의 사업성을 확보할 수 있도록, 성형외과·피부과·건강검진센터 등을 중심으로 한 의료관광 허브 조성을 정책적으로 뒷받침하고 있습니다. 컨소시엄은 이러한 행정적 가이드라인을 위기가 아닌 기회로 전환하여...",
-      "query": "건강검진"
-     },
-     {
-      "title": "안양 내시경 내과 위암 검진, 몇 년마다 받아야 할까요?",
-      "url": "https://blog.naver.com/anyang_thecentral/224509971910",
-      "publisher": "네이버 블로그",
-      "blogger": "anyang_thecentral",
-      "published": "2026-12-09T15:42:00+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "네이버 블로그 검색",
-      "summary": "이상 건강 상태와 기대여명을 보고 개별 판단 여러 항목에 해당한다면 가장 짧은 간격이 내 주기가 됩니다. \"위장조영술로 대신하면 안 되나요?\" 개정 권고안은 위내시경을 1차 검진으로 두고, 위장조영검사는 내시경을 받기 어려운 제한된 상황에서만 고려하도록 했습니다. 평평하거나 색만 조금...",
-      "query": "건강검진"
-     },
-     {
-      "title": "충치치료가격 충치 조기 발견과 예방이 중요",
-      "url": "https://blog.naver.com/khas89/224509971631",
-      "publisher": "네이버 블로그",
-      "blogger": "khas89",
-      "published": "2026-12-09T15:42:00+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "네이버 블로그 검색",
-      "summary": "무엇보다 정기적인 치과 검진으로 충치를 조기에 발견하는 것이 중요합니다. 작은 관심과 꾸준한 관리가 건강한 치아를 오래 지키는 가장 좋은 방법이라는 말씀을 드리며 글을 마치겠습니다. 주소 : 인천 남동구 인하로489번길 4 맨하탄빌딩 8층 전화번호 : 032-219-2880 #인천치과 #인천충치...",
-      "query": "건강검진"
-     },
-     {
-      "title": "송년회 시즌 간 건강, 술자리 전후 체크리스트와 간수치 읽는 법",
-      "url": "https://blog.naver.com/shshapparel/224509971623",
-      "publisher": "네이버 블로그",
-      "blogger": "shshapparel",
-      "published": "2026-12-09T15:42:00+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "네이버 블로그 검색",
-      "summary": "매일 마시면 간이 회복할 시간이 없다는 게 국가건강정보포털의 설명이에요. 3. 건강검진표 간수치, 어디를 보면 될까 검진 결과표에 AST, ALT, 감마지티피(GGT)라는 항목이 있을 거예요. AST와 ALT는 주로 간세포 안에 있는 효소예요. 간세포가 손상되면 혈액으로 흘러나와...",
-      "query": "건강검진"
-     },
-     {
-      "title": "[의회소식] 제302회 화천군의회 임시회 제1차 조례등의안심사특별위원회",
-      "url": "https://blog.naver.com/hwacheoncouncil/224509971443",
-      "publisher": "네이버 블로그",
-      "blogger": "hwacheoncouncil",
-      "published": "2026-12-09T15:42:00+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "네이버 블로그 검색",
-      "summary": "김동완 위원은 이·반장 건강검진비의 예상 집행률이 50% 수준으로 저조한 것으로 예상되는바, 집행률 제고를 통해 이·반장 복지증진 및 처우개선, 나아가 사기진작에 기여할 수 있는 방안을 마련할 것을 주문했습니다. 이선희 위원은 읍·면별 가로등 설치 증가와 전기요금 상승으로...",
-      "query": "건강검진"
-     }
-    ],
-    "counts": {
-     "news": 5,
-     "blogs": 5,
-     "collected": 24,
-     "skipped": 0
-    },
-    "numbers": [
-     {
-      "value": "3년",
-      "context": "롯데복지재단, 외국인 근로자 건강검진 지원…3년간 3억원 후원 · 롯데복지재단, 외국인 근로자",
-      "source": "매일일보",
-      "date": "2026-12-09",
-      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBfNFlTQ0c5bVl5ZEF5aWNLOXEwcHpXdWZ0MHIwX1g4NVdUNnRzRk1VRDBPUGVuZ1IxVHphUjF5UTVqaVluRUJXNk5tWWc2c3h1SlgwekxBcld6ejdOTlFZRE01WGo?oc=5"
-     },
-     {
-      "value": "3억",
-      "context": "복지재단, 외국인 근로자 건강검진 지원…3년간 3억원 후원 · 롯데복지재단, 외국인 근로자 건강검",
-      "source": "매일일보",
-      "date": "2026-12-09",
-      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBfNFlTQ0c5bVl5ZEF5aWNLOXEwcHpXdWZ0MHIwX1g4NVdUNnRzRk1VRDBPUGVuZ1IxVHphUjF5UTVqaVluRUJXNk5tWWc2c3h1SlgwekxBcld6ejdOTlFZRE01WGo?oc=5"
-     },
-     {
-      "value": "895명",
-      "context": "롯데복지재단, 외국인 근로자 895명 건강검진 지원..누적 3억원 · 롯데복지재단,",
-      "source": "브레이크뉴스",
-      "date": "2026-12-09",
-      "url": "https://news.google.com/rss/articles/CBMiQkFVX3lxTE5mSmN6ZUw0Y3YwTUZyYjk4Y09EaDcxMTZSc2JSazJCUlo4RE9YTnJxajE0Z2stYzZncmExandnU3dzdw?oc=5"
-     },
-     {
-      "value": "1,700억",
-      "context": "1,700억원 규모 구.서울백병원 매각 사례로 본 서울·수",
-      "source": "네이버 블로그",
-      "date": "2026-12-09",
-      "url": "https://blog.naver.com/realtykhan/224509972371"
-     },
-     {
-      "value": "3. 건",
-      "context": "간이 없다는 게 국가건강정보포털의 설명이에요. 3. 건강검진표 간수치, 어디를 보면 될까 검진 결과표",
-      "source": "네이버 블로그",
-      "date": "2026-12-09",
-      "url": "https://blog.naver.com/shshapparel/224509971623"
-     },
-     {
-      "value": "50%",
-      "context": "완 위원은 이·반장 건강검진비의 예상 집행률이 50% 수준으로 저조한 것으로 예상되는바, 집행률 제",
-      "source": "네이버 블로그",
-      "date": "2026-12-09",
-      "url": "https://blog.naver.com/hwacheoncouncil/224509971443"
-     }
-    ],
-    "changes": [
-     {
-      "text": "전남대병원·광주대, 건강증진 업무협약…검진 편의 높여",
-      "date": "2026-12-09",
-      "source": "간호사신문",
-      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5JNlktall6ZU5yX3pvZVEwMVdNM3RiVlQxRFRrdUN5NUktcGZ1cUtkamVBcWVEYVNuR09uTU9vblBrTkVUWng1OGZWLVRTdkVDTkhwN3RoMlNlWFN6SUdhWE1mQm5heVNZc0pqd1FR?oc=5"
-     },
-     {
-      "text": "롯데복지재단, 외국인 근로자 건강검진 지원…3년간 3억원 후원",
-      "date": "2026-12-09",
-      "source": "매일일보",
-      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBfNFlTQ0c5bVl5ZEF5aWNLOXEwcHpXdWZ0MHIwX1g4NVdUNnRzRk1VRDBPUGVuZ1IxVHphUjF5UTVqaVluRUJXNk5tWWc2c3h1SlgwekxBcld6ejdOTlFZRE01WGo?oc=5"
-     },
-     {
-      "text": "롯데복지재단, 외국인 근로자 895명 건강검진 지원..누적 3억원",
-      "date": "2026-12-09",
-      "source": "브레이크뉴스",
-      "url": "https://news.google.com/rss/articles/CBMiQkFVX3lxTE5mSmN6ZUw0Y3YwTUZyYjk4Y09EaDcxMTZSc2JSazJCUlo4RE9YTnJxajE0Z2stYzZncmExandnU3dzdw?oc=5"
-     },
-     {
-      "text": "“설비도 건강검진처럼 보안 점검 필수”…LG엔솔 사태가 남긴 제조업 과제",
-      "date": "2026-12-09",
-      "source": "경기신문",
-      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE91eDNhV0FkOEUxTm1kX2NUWXQtNHdyWWtWM0l4eTZYUmUwNV9sSV9NV2Q0cEpBVkRIdGV3Sk5tcmlGTlNxNzRTTF90TDFpRjZuc1BmZFFuY0pZRmpHbThGY2p3?oc=5"
-     }
-    ],
-    "checklist": [
-     "원문 확인: 간호사신문 · 2026-12-09 「전남대병원·광주대, 건강증진 업무협약…검진 편의 높여」의 수치를 직접 확인",
-     "원문 확인: 매일일보 · 2026-12-09 「롯데복지재단, 외국인 근로자 건강검진 지원…3년간 3억원 후원」의 수치를 직접 확인",
-     "원문 확인: 브레이크뉴스 · 2026-12-09 「롯데복지재단, 외국인 근로자 895명 건강검진 지원..누적 3억원」의 수치를 직접 확인",
-     "숫자를 인용할 때 기준일을 함께 적었는지 확인",
-     "7일 안에 이미 다룬 링크가 섞이지 않았는지 확인"
-    ],
-    "updatedAt": "2026-12-09T15:47:10+09:00",
-    "note": "키워드 「건강검진」로 다시 수집했습니다. 7일 안에 다룬 링크 0건은 건너뛰었습니다."
-   },
-   "policy:63885": {
-    "candidate": {
-     "id": "policy:63885",
+     "id": "policy:15842",
      "topicKey": "policy",
      "topicLabel": "정부정책",
      "icon": "🏛️",
@@ -2292,15 +2056,37 @@
     "keyword": "지원금",
     "news": [
      {
-      "title": "고흥군, 2027년 전남광주통합특별시 통합지원금 사업 발굴 본격화",
-      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBweHlkQmRKMjhEVVlHMVJGbFE1a1dsejF6ZkhHNG1YTTRKYUwwUjdYaGxGQll3LXl0SGNoSlV3M2lGX3poZnE4SjBqOGdIRU9FYzJPNlVmb2NZLWNCRm03Mkpfb295dmxOc1E?oc=5",
-      "publisher": "뉴스깜",
-      "published": "2026-12-09T15:35:25+09:00",
+      "title": "지원금 없이 자생력으로 빚어낸 부조리극의 고전···극단 이화, 연극 '덤웨이터' 개막",
+      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9WQS1ZN1pvMzJDNF9aUU1LRXQyVnhHOXJvcEM1RkV6WXRleUtoR2VsWFlvRXZFaHJvUDZnUFd4WnZrVmFCS25wVnBBT3hLMnE5WWJpNkZUb1dES2ZRd3MtTUZyMUZHZHM?oc=5",
+      "publisher": "팍스경제TV",
+      "published": "2026-12-09T16:35:25+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "Google 뉴스 RSS",
       "query": "지원금 when:14d",
-      "summary": "고흥군, 2027년 전남광주통합특별시 통합지원금 사업 발굴 본격화 뉴스깜"
+      "summary": "지원금 없이 자생력으로 빚어낸 부조리극의 고전···극단 이화, 연극 '덤웨이터' 개막 팍스경제TV"
+     },
+     {
+      "title": "구글, 올해 국내 검색어 1위는 ‘제미나이’…민생 지원금·삼성전자도 상위권",
+      "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxORnUtaEFNMXI0SFNtZzV0cjBrN0ROempNX1RHUUNBQlBNdkd0RWRQaXBad29Kdi1Od3Z2ZXRhNWZXWW9Ia3VQRU9faExiZEJLendnRmxuZ0ZYS254dkdxWkk1ZUl4VUFIU05vQ0hjazRPMVQxdFowZHluRC1pTEY2NkNRdEltd0V0bEFyenRYYWozRlgwSFHSAZYBQVVfeXFMTkZ1LWhBTTFyNEhTbWc1dHIwazdETnpqTV9UR1FDQUJQTXZHdEVkUGlwWndvSnYtTnd2dmV0YTVmV1lvSGt1UEVPX2hMYmRCS3p3Z0ZsbmdGWEtueHZHcVpJNWVJeFVBSFNOb0NIY2s0TzFUMXRaMGR5bkQtaUxGNjZDUXRJbXdFdGxBcnp0WGFqM0ZYMEhR?oc=5",
+      "publisher": "Chosunbiz",
+      "published": "2026-12-09T15:56:00+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "지원금 when:14d",
+      "summary": "구글, 올해 국내 검색어 1위는 ‘제미나이’…민생 지원금·삼성전자도 상위권 Chosunbiz"
+     },
+     {
+      "title": "경북 성주군, 전 군민 ‘민생안정지원금’ 1인당 20만 원 지급",
+      "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE16YTd6dDZNZnl2MlVDQVVWbTMzRC1QTHVlaXpuX3NsQXM3SzFrczVsQVJDcC10U3J3OXFhZ2Q3XzZXb3VDdk9ORFVYOXBhR0w2VUdFU29FUnpmQQ?oc=5",
+      "publisher": "브릿지경제",
+      "published": "2026-12-09T15:50:00+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "지원금 when:14d",
+      "summary": "경북 성주군, 전 군민 ‘민생안정지원금’ 1인당 20만 원 지급 브릿지경제"
      },
      {
       "title": "고흥군, 통합지원금 사업 100여 건 발굴",
@@ -2314,98 +2100,76 @@
       "summary": "고흥군, 통합지원금 사업 100여 건 발굴 뉴스핌"
      },
      {
-      "title": "성주군, 전 군민에 1인당 20만원 민생안정지원금 지급",
-      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5EbUhENmdkU18tSUtuX2ZVVnpDRGVOQUVGYmxwX0VvVHdYM3BhUUdyV2wyWHhsU1pSOHg0dUU2Yk1tNF9qNXdvVTlEQjA1bkNQUmI4ZzdIcWpwTkh6LVIzYkNGR2hpZVladWh3?oc=5",
-      "publisher": "BBS불교방송",
-      "published": "2026-12-09T15:26:20+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "Google 뉴스 RSS",
-      "query": "지원금 when:14d",
-      "summary": "성주군, 전 군민에 1인당 20만원 민생안정지원금 지급 BBS불교방송"
-     },
-     {
-      "title": "당진 지원금 타당성 공방…\"위기 과장\" vs \"주요 공약\"",
-      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE9HYTJXeWRfTzdabGdIbGZLZWJZcVZOMGQ3WTdVTXB2ZkFpQ1BaY0gtaVlZSk1nMFNMLUFNWk5RYzgxQWllRTMxUnBmS1R1Q1puMTNLNHhKZ2lTZGNMRW42RXpIS01jQlRPYVNOVkk4V1Q4QQ?oc=5",
+      "title": "당진 지원금 타당성 공방…\"위기 과장\" vs \"주요 공약\" |",
+      "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5faXA1OTBFYjVjUVpkQWpRT1ZqeU1KbTI0U2dzNWFiN0pTaWdkWWkyTGNodHpWX0YwYm1VcWNOZFlZRVRIZFdmRlNPbWd3SWdtUnI1Z2kyM0ZvakZlMW9zQXlqZDVzdUNhVWg0VXNOZG9xRk1raWc?oc=5",
       "publisher": "LG헬로비전",
-      "published": "2026-12-09T15:22:18+09:00",
+      "published": "2026-12-09T15:31:01+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "Google 뉴스 RSS",
       "query": "지원금 when:14d",
-      "summary": "당진 지원금 타당성 공방…\"위기 과장\" vs \"주요 공약\" LG헬로비전"
-     },
-     {
-      "title": "[성주 24시] 성주군, 설 앞두고 민생안정지원금 1인당 20만원 지급",
-      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFBTVC1BbWFGeVBfcEtfanRpcm10NTQ4dXV5SzBHUkp1N2ltZXNOdTJYN2sxMm16S0RCdlpGQ2w2N2RSME1hZmRJdUktN2x4eDVYclhJSXRzbklFaXFRTWlaQWt6Q0tGV3dfcDdxXzRwUdIBc0FVX3lxTE5pdHBOT0M5bXdMZ1BFYk80ZnpLQjJUS09FVzNNRmhlaHZIbXV5X2V4Y2hkOG5yWkNNX1p1QmVRT211bWk0OXNVcHZBNHI2c2g1R1BFb2pRVlRWRjJFUDRhR2thd3hhSUpKYW5EMXBMNk0yeUU?oc=5",
-      "publisher": "시사저널",
-      "published": "2026-12-09T15:15:00+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "Google 뉴스 RSS",
-      "query": "지원금 when:14d",
-      "summary": "[성주 24시] 성주군, 설 앞두고 민생안정지원금 1인당 20만원 지급 시사저널"
+      "summary": "당진 지원금 타당성 공방…\"위기 과장\" vs \"주요 공약\" | LG헬로비전"
      }
     ],
     "blogs": [
      {
-      "title": "2026 서울 임산부 교통비, 70~100만원 지원 대상·신청방법·사용처",
-      "url": "https://blog.naver.com/yamiya-/224509972584",
+      "title": "2027 산림복지바우처 신청 및 대상...가구당 10만원이 아니라 1인당 10만원 지원",
+      "url": "https://blog.naver.com/nami_lounge/224510063291",
       "publisher": "네이버 블로그",
-      "blogger": "yamiya-",
-      "published": "2026-12-09T15:43:00+09:00",
+      "blogger": "nami_lounge",
+      "published": "2026-12-09T16:48:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "서울 임산부 교통비, 얼마나 지원되나요? 현재 지원금액은 임산부 1인당 70~100만원이에요. 본인 명의 신용카드나 체크카드에 교통비 바우처로 지급되는 방식이랍니다. 금액을 나누는 기준은 신청서에서 확인되는 양육자녀 수와 태아 수의 합계예요. 양육자녀 수 + 태아 수 임산부 1인당 지원액...",
+      "summary": "신청 대상과 1인당 지원금 기초생활수급자, 차상위계층, 한부모가족 지원 대상자, 장애인연금이나 장애수당 및 장애아동수당 수급자가 신청할 수 있어요. 지원금은 선정된 사람 한 명당 10만원이에요. 예를 들어 가족 세 명이 모두 신청 자격을 갖추고 선정됐다면 총 30만원을 지원받는...",
       "query": "지원금"
      },
      {
-      "title": "당진/서산/태안 오티콘 보청기 B500, 정부고시가 134만원 그대로! 스마트충전기까지 무료 증정....",
-      "url": "https://blog.naver.com/365hearing_dangjin/224509972275",
+      "title": "[2027 국가전문자격증] ⑰ 검수사는 어떤 자격증?…2027년 시험일정·응시자격·합격률·항만물....",
+      "url": "https://blog.naver.com/aikorea7979/224510063381",
       "publisher": "네이버 블로그",
-      "blogger": "365hearing_dangjin",
-      "published": "2026-12-09T15:43:00+09:00",
+      "blogger": "aikorea7979",
+      "published": "2026-12-09T16:48:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "청각장애 미등록 고객에게는 건강보험 보청기 급여가 적용되지 않습니다. 문의: 010-****-**** #당진보청기 #서산보청기 #태안보청기 #오티콘보청기 #오티콘B500 #B500가격 #보청기가격 #보청기정부고시가 #보청기지원금 #충전식보청기 #전문청능사 #365매일보청기",
+      "summary": "지원 전 근무환경과 건강 상태, 출퇴근 거리 등을 종합적으로 고려하는 것이 좋다. 9. 검수사 시험 준비 방법 단계 | 학습 내용 ▲ 1단계 | 검수 업무와 항만물류 기본개념 이해 ▲ 2단계 | 항만운송 관련 법령 학습 ▲ 3단계 | 해운·무역 영어 및 전문용어 정리 ▲ 4단계 | 최근 기출문제 반복...",
       "query": "지원금"
      },
      {
-      "title": "대구 더 팰리스트 데시앙 분양계약해지 분양권 해제 취소 포기 단체 집단 소송 방법",
-      "url": "https://blog.naver.com/mrgzdo52079/224509972467",
+      "title": "알바·사회초년생도 대상이 됩니다 — 근로장려금·자녀장려금 소득·재산 기준과 기한 후 신....",
+      "url": "https://blog.naver.com/yubinxe/224510063250",
       "publisher": "네이버 블로그",
-      "blogger": "mrgzdo52079",
-      "published": "2026-12-09T15:43:00+09:00",
+      "blogger": "yubinxe",
+      "published": "2026-12-09T16:48:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "저 또한 그런 기회가 만들어진 것을 기쁘게 느끼며 법률 지원에 더욱 힘을 쏟아야겠다는 다짐을... 이것이 바로 법적 판단이 필요한 순간에 강력한 지원이 될 것이라 믿습니다. 우리가 지속적으로... 마무리 이처럼 계약 해지와 단체 소송의 과정은 다소 복잡할 수 있지만, 올바른 법적 안내와 지원이...",
+      "summary": "3% 프리랜서 소득만 있더라도 최대 165만 원까지 현금으로 지원받을 수 있습니다. 홑벌이 가구는 연 3,200만 원 미만(최대 285만 원), 맞벌이 가구는... #근로장려금 #자녀장려금 #기한후신청 #청년지원금 #홈택스 #서초을 #더불어민주당서초을 #전국청년위원회 #김유빈",
       "query": "지원금"
      },
      {
-      "title": "파주물품대금사기변호사 납품거래 미수금",
-      "url": "https://blog.naver.com/gogo780321/224509972225",
+      "title": "2026 기초연금 자격조건 및 선정기준액, 최대 월 34만 9,700원 신청방법·서류 총정리",
+      "url": "https://blog.naver.com/hyuntown1/224510062970",
       "publisher": "네이버 블로그",
-      "blogger": "gogo780321",
-      "published": "2026-12-09T15:43:00+09:00",
+      "blogger": "hyuntown1",
+      "published": "2026-12-09T16:47:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "고양지원·파주 관할, 물품대금 사기/납품 미수금 사건 납품 거래에서 물품대금을 받지 못하거나... 파주·고양·일산 지역 사건은 의정부지방법원 고양지원 및 의정부지방검찰청 고양지청이... 의정부지방법원 고양지원·서울서부지방법원·파주·고양·일산 물품대금 사기/납품 미수금 사건 – 20년...",
+      "summary": "지원 규모는 전체 65세 이상 어르신의 하위 70% 수준입니다. ■ 2026년 기초연금 선정기준액 (단독 247만 원·부부 395만 2,000원) 소득인정액이... ### 태그 기초연금, 2026기초연금, 기초연금자격조건, 기초연금선정기준액, 기초연금신청방법, 기초연금수령액, 정부지원금, 노인복지 [영상 바로...",
       "query": "지원금"
      },
      {
-      "title": "2027 소상공인 세제개편, 사업자가 확인할 공제·감면 변화",
-      "url": "https://blog.naver.com/samuel114114/224509972051",
+      "title": "내년 3월 말까지 석 달 연장! 경유·CNG 유가연동보조금 지원 기준과 13차 석유 최고가격 일정",
+      "url": "https://blog.naver.com/retire-early365/224510062471",
       "publisher": "네이버 블로그",
-      "blogger": "samuel114114",
-      "published": "2026-12-09T15:42:00+09:00",
+      "blogger": "retire-early365",
+      "published": "2026-12-09T16:47:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "시설투자를 지원하는 제도도 확대된다. 중소기업 특별세액감면 점감구간 확대 산업재해·화재... 세제지원 확대가 핵심이다. 사업자는 자신의 업종과 매출 규모에 맞는 공제·감면 항목을... 종합소득세 #2027세법개정 #소상공인지원정책 #재정경제부 #국세청 놓치면 후회하는 글 BEST5",
+      "summary": "기존 보조금이 유류세 일부를 돌려주는 상시 성격이라면, 이번 지원금은 기름값이 일정 기준을 넘어설 때 초과분의 일부를 추가로 메워주는 한시적 보전 장치입니다. 지원 대상은 화물자동차운수사업법상 허가받은 사업용 경유 화물차와 여객자동차운수사업법상 면허를 받은 노선버스...",
       "query": "지원금"
      }
     ],
@@ -2417,80 +2181,101 @@
     },
     "numbers": [
      {
+      "value": "20만 원",
+      "context": "북 성주군, 전 군민 ‘민생안정지원금’ 1인당 20만 원 지급 · 경북 성주군, 전 군민 ‘민생안정지원",
+      "source": "브릿지경제",
+      "date": "2026-12-09",
+      "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE16YTd6dDZNZnl2MlVDQVVWbTMzRC1QTHVlaXpuX3NsQXM3SzFrczVsQVJDcC10U3J3OXFhZ2Q3XzZXb3VDdk9ORFVYOXBhR0w2VUdFU29FUnpmQQ?oc=5"
+     },
+     {
+      "value": "10만원",
+      "context": "027 산림복지바우처 신청 및 대상...가구당 10만원이 아니라 1인당 10만원 지원 · 신청 대상과",
+      "source": "네이버 블로그",
+      "date": "2026-12-09",
+      "url": "https://blog.naver.com/nami_lounge/224510063291"
+     },
+     {
+      "value": "30만원",
+      "context": "명이 모두 신청 자격을 갖추고 선정됐다면 총 30만원을 지원받는...",
+      "source": "네이버 블로그",
+      "date": "2026-12-09",
+      "url": "https://blog.naver.com/nami_lounge/224510063291"
+     },
+     {
       "value": "2027년",
-      "context": "고흥군, 2027년 전남광주통합특별시 통합지원금 사업 발굴 본격화",
-      "source": "뉴스깜",
-      "date": "2026-12-09",
-      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBweHlkQmRKMjhEVVlHMVJGbFE1a1dsejF6ZkhHNG1YTTRKYUwwUjdYaGxGQll3LXl0SGNoSlV3M2lGX3poZnE4SjBqOGdIRU9FYzJPNlVmb2NZLWNCRm03Mkpfb295dmxOc1E?oc=5"
-     },
-     {
-      "value": "20만원",
-      "context": "성주군, 전 군민에 1인당 20만원 민생안정지원금 지급 · 성주군, 전 군민에 1",
-      "source": "BBS불교방송",
-      "date": "2026-12-09",
-      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5EbUhENmdkU18tSUtuX2ZVVnpDRGVOQUVGYmxwX0VvVHdYM3BhUUdyV2wyWHhsU1pSOHg0dUU2Yk1tNF9qNXdvVTlEQjA1bkNQUmI4ZzdIcWpwTkh6LVIzYkNGR2hpZVladWh3?oc=5"
-     },
-     {
-      "value": "100만원",
-      "context": "2026 서울 임산부 교통비, 70~100만원 지원 대상·신청방법·사용처 · 서울 임산부 교",
+      "context": "7 국가전문자격증] ⑰ 검수사는 어떤 자격증?…2027년 시험일정·응시자격·합격률·항만물.... · 지",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/yamiya-/224509972584"
+      "url": "https://blog.naver.com/aikorea7979/224510063381"
      },
      {
-      "value": "134만원",
-      "context": "서산/태안 오티콘 보청기 B500, 정부고시가 134만원 그대로! 스마트충전기까지 무료 증정.... ·",
+      "value": "3%",
+      "context": "려금 소득·재산 기준과 기한 후 신.... · 3% 프리랜서 소득만 있더라도 최대 165만 원까지",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/365hearing_dangjin/224509972275"
+      "url": "https://blog.naver.com/yubinxe/224510063250"
      },
      {
-      "value": "20년",
-      "context": "고양·일산 물품대금 사기/납품 미수금 사건 – 20년...",
+      "value": "165만 원",
+      "context": "... · 3% 프리랜서 소득만 있더라도 최대 165만 원까지 현금으로 지원받을 수 있습니다. 홑벌이 가",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/gogo780321/224509972225"
+      "url": "https://blog.naver.com/yubinxe/224510063250"
+     },
+     {
+      "value": "3,200만 원",
+      "context": "으로 지원받을 수 있습니다. 홑벌이 가구는 연 3,200만 원 미만(최대 285만 원), 맞벌이 가구는...",
+      "source": "네이버 블로그",
+      "date": "2026-12-09",
+      "url": "https://blog.naver.com/yubinxe/224510063250"
+     },
+     {
+      "value": "285만 원",
+      "context": "홑벌이 가구는 연 3,200만 원 미만(최대 285만 원), 맞벌이 가구는... #근로장려금 #자녀장려",
+      "source": "네이버 블로그",
+      "date": "2026-12-09",
+      "url": "https://blog.naver.com/yubinxe/224510063250"
      }
     ],
     "changes": [
      {
-      "text": "고흥군, 2027년 전남광주통합특별시 통합지원금 사업 발굴 본격화",
+      "text": "지원금 없이 자생력으로 빚어낸 부조리극의 고전···극단 이화, 연극 '덤웨이터' 개막",
       "date": "2026-12-09",
-      "source": "뉴스깜",
-      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBweHlkQmRKMjhEVVlHMVJGbFE1a1dsejF6ZkhHNG1YTTRKYUwwUjdYaGxGQll3LXl0SGNoSlV3M2lGX3poZnE4SjBqOGdIRU9FYzJPNlVmb2NZLWNCRm03Mkpfb295dmxOc1E?oc=5"
+      "source": "팍스경제TV",
+      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9WQS1ZN1pvMzJDNF9aUU1LRXQyVnhHOXJvcEM1RkV6WXRleUtoR2VsWFlvRXZFaHJvUDZnUFd4WnZrVmFCS25wVnBBT3hLMnE5WWJpNkZUb1dES2ZRd3MtTUZyMUZHZHM?oc=5"
+     },
+     {
+      "text": "구글, 올해 국내 검색어 1위는 ‘제미나이’…민생 지원금·삼성전자도 상위권",
+      "date": "2026-12-09",
+      "source": "Chosunbiz",
+      "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxORnUtaEFNMXI0SFNtZzV0cjBrN0ROempNX1RHUUNBQlBNdkd0RWRQaXBad29Kdi1Od3Z2ZXRhNWZXWW9Ia3VQRU9faExiZEJLendnRmxuZ0ZYS254dkdxWkk1ZUl4VUFIU05vQ0hjazRPMVQxdFowZHluRC1pTEY2NkNRdEltd0V0bEFyenRYYWozRlgwSFHSAZYBQVVfeXFMTkZ1LWhBTTFyNEhTbWc1dHIwazdETnpqTV9UR1FDQUJQTXZHdEVkUGlwWndvSnYtTnd2dmV0YTVmV1lvSGt1UEVPX2hMYmRCS3p3Z0ZsbmdGWEtueHZHcVpJNWVJeFVBSFNOb0NIY2s0TzFUMXRaMGR5bkQtaUxGNjZDUXRJbXdFdGxBcnp0WGFqM0ZYMEhR?oc=5"
+     },
+     {
+      "text": "경북 성주군, 전 군민 ‘민생안정지원금’ 1인당 20만 원 지급",
+      "date": "2026-12-09",
+      "source": "브릿지경제",
+      "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE16YTd6dDZNZnl2MlVDQVVWbTMzRC1QTHVlaXpuX3NsQXM3SzFrczVsQVJDcC10U3J3OXFhZ2Q3XzZXb3VDdk9ORFVYOXBhR0w2VUdFU29FUnpmQQ?oc=5"
      },
      {
       "text": "고흥군, 통합지원금 사업 100여 건 발굴",
       "date": "2026-12-09",
       "source": "뉴스핌",
       "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1nbW9uaVpjRmRRLUxhOGdNUlN4XzlSYjZNVS1ZWjFfLW9HOW04NE9nSjFmSDJtU2hMeDJRSU5uNlZHbzNxM0g1ektrUUxRWDctN2NjZnh6T2NtQnIt?oc=5"
-     },
-     {
-      "text": "성주군, 전 군민에 1인당 20만원 민생안정지원금 지급",
-      "date": "2026-12-09",
-      "source": "BBS불교방송",
-      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5EbUhENmdkU18tSUtuX2ZVVnpDRGVOQUVGYmxwX0VvVHdYM3BhUUdyV2wyWHhsU1pSOHg0dUU2Yk1tNF9qNXdvVTlEQjA1bkNQUmI4ZzdIcWpwTkh6LVIzYkNGR2hpZVladWh3?oc=5"
-     },
-     {
-      "text": "당진 지원금 타당성 공방…\"위기 과장\" vs \"주요 공약\"",
-      "date": "2026-12-09",
-      "source": "LG헬로비전",
-      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE9HYTJXeWRfTzdabGdIbGZLZWJZcVZOMGQ3WTdVTXB2ZkFpQ1BaY0gtaVlZSk1nMFNMLUFNWk5RYzgxQWllRTMxUnBmS1R1Q1puMTNLNHhKZ2lTZGNMRW42RXpIS01jQlRPYVNOVkk4V1Q4QQ?oc=5"
      }
     ],
     "checklist": [
-     "원문 확인: 뉴스깜 · 2026-12-09 「고흥군, 2027년 전남광주통합특별시 통합지원금 사업 발굴 본격화」의 수치를 직접 확인",
-     "원문 확인: 뉴스핌 · 2026-12-09 「고흥군, 통합지원금 사업 100여 건 발굴」의 수치를 직접 확인",
-     "원문 확인: BBS불교방송 · 2026-12-09 「성주군, 전 군민에 1인당 20만원 민생안정지원금 지급」의 수치를 직접 확인",
+     "원문 확인: 팍스경제TV · 2026-12-09 「지원금 없이 자생력으로 빚어낸 부조리극의 고전···극단 이화, 연극 '덤」의 수치를 직접 확인",
+     "원문 확인: Chosunbiz · 2026-12-09 「구글, 올해 국내 검색어 1위는 ‘제미나이’…민생 지원금·삼성전자도 상위」의 수치를 직접 확인",
+     "원문 확인: 브릿지경제 · 2026-12-09 「경북 성주군, 전 군민 ‘민생안정지원금’ 1인당 20만 원 지급」의 수치를 직접 확인",
      "숫자를 인용할 때 기준일을 함께 적었는지 확인",
      "7일 안에 이미 다룬 링크가 섞이지 않았는지 확인"
     ],
-    "updatedAt": "2026-12-09T15:47:10+09:00",
+    "updatedAt": "2026-12-09T16:50:23+09:00",
     "note": "키워드 「지원금」로 다시 수집했습니다. 7일 안에 다룬 링크 0건은 건너뛰었습니다."
    },
-   "travel:92805": {
+   "travel:48479": {
     "candidate": {
-     "id": "travel:92805",
+     "id": "travel:48479",
      "topicKey": "travel",
      "topicLabel": "여행·라이프",
      "icon": "✈️",
@@ -2508,6 +2293,17 @@
     },
     "keyword": "항공권",
     "news": [
+     {
+      "title": "내년 항공권 더 비싸진다…항공사 줄도산·노선 축소 우려",
+      "url": "https://news.google.com/rss/articles/CBMiuAJBVV95cUxQOVlrVU5SNzNtUjJocS1aUVhZcHpiMllvbXlGY3pDYjFoSE9WUUwwMnRuVERFbVRVQTc2RVIxU0Z4cDF5d1AwVGtlUVpmVnZjNHhKZlZReW9zSFZ2SnYxNjdwU0tabGZpQkt3RGNMZ2RuNUd0WFJORmh4ZGVJSWhVcVBpaVNKdzR4NU4yYnFyREwzU3lXUGVXLUhjZVNBNVdEMFROVkliNFAtMmJKMWJWNGVFRW5WakE4R2RnNFgzUHZwNHR2bHdPMFgwZEhWVWdpbFJaTVBQVm5FTm1naFdSUTFrSE5PU3FFOEE5OGJadkM5emYwcW9UM0dKSkZ0X0RNd0M5VW1WaGthWFJmSGRLQmRRMnFzQlhoRVJnWkhhQXA3VFdXbHN5d01UV3NqaEdpd0MzV1l2NUc?oc=5",
+      "publisher": "애틀랜타 K 뉴스",
+      "published": "2026-12-09T15:05:51+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "항공권 when:14d",
+      "summary": "내년 항공권 더 비싸진다…항공사 줄도산·노선 축소 우려 애틀랜타 K 뉴스"
+     },
      {
       "title": "BTS 콘서트 앞둔 인니 자카르타 호텔 예약 44배 급증…항공권 예약도 4배 늘어",
       "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5vUGkxMXNnRHVoQWV6ME1zd2dBYk9qVjhycHpObDJHM2dpM0EtNzlGSE8ydFV5d1AzdHNkWm51YmhIS1dCR1I0Rk9ZcEdSZk1Mb0xoXzZTRUpGUQ?oc=5",
@@ -2551,78 +2347,67 @@
       "via": "Google 뉴스 RSS",
       "query": "항공권 when:14d",
       "summary": "파라타항공 홈페이지 전면 개편…환승 항공권 예약 기능 도입 뉴스1"
-     },
-     {
-      "title": "항공권 총액 표시 위반 외항사 15곳 적발… 국토부, 과태료 부과",
-      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE5leWJ3Um9pR0V2TWpiQk9mV0hEakh5a0xfc1RUQ2Z3U0VlSlNNMWtvYXdwSktvODZNQ0RPODctcS1rSm1WWDR5Zk1XV190SW9KbElld0ptTUk3cHRBMU9iRVpYX2xTdDhG?oc=5",
-      "publisher": "오늘의한국",
-      "published": "2026-12-08T07:58:53+09:00",
-      "publishedDate": "2026-12-07",
-      "ageDays": 1,
-      "via": "Google 뉴스 RSS",
-      "query": "항공권 when:14d",
-      "summary": "항공권 총액 표시 위반 외항사 15곳 적발… 국토부, 과태료 부과 오늘의한국"
      }
     ],
     "blogs": [
      {
-      "title": "출국납부금 환급 대상 조회, 1,000원 3,000원 신청 방법과 가족 환급액",
-      "url": "https://blog.naver.com/jaehun911/224509972302",
+      "title": "대전에서 오사카 가족여행, 청주공항과 인천공항 4인 비용 비교",
+      "url": "https://blog.naver.com/akc0906/224510062283",
       "publisher": "네이버 블로그",
-      "blogger": "jaehun911",
-      "published": "2026-12-09T15:43:00+09:00",
+      "blogger": "akc0906",
+      "published": "2026-12-09T16:47:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "발권일이 기억나지 않는다면 항공사 앱의 예약 내역이나 이메일로 받은 전자항공권 영수증을 먼저 찾아보는 것이 빠릅니다. 여행사나 온라인 여행 플랫폼에서 샀다면 그곳 예약 내역에도 결제일이 남아 있습니다. 신청자가 몰리면 심사에 몇 주가 걸리기도 합니다. 2025년 관광기금 환급 때는 7월...",
+      "summary": "그런데 같은 날짜에 비슷한 시간대의 항공편을 찾아보니, 인천 출발이 1인당 7만 원 저렴했다. 네 명이면 항공권에서만 28만 원 차이. 인천까지 가는 기름값과 통행료를 더해도 차이가 클지 궁금해서 직접 계산해 봤다. 항공권이랑 공항까지 가는 비용을 합쳐봤다 항목 인천공항 청주공항 1인...",
       "query": "항공권"
      },
      {
-      "title": "철도파업 예전처럼 생각했다간 큰코다칩니다.. 역대급 교통 대란 경고",
-      "url": "https://blog.naver.com/jjangdom2/224509972025",
+      "title": "팔라우 여행 가볼만한곳 프리다이버가 다녀온 록아일랜드·롱비치·가르드마우 폭포 + 입국·....",
+      "url": "https://blog.naver.com/qhals3536/224510061255",
       "publisher": "네이버 블로그",
-      "blogger": "jjangdom2",
-      "published": "2026-12-09T15:42:00+09:00",
+      "blogger": "qhals3536",
+      "published": "2026-12-09T16:46:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "만약 취소 안내가 떴다면 위약금 없이 환불받을 수 있으니, 망설이지 말고 고속버스나 시외버스, 국내선 항공편 같은 대체 교통수단 좌석부터 선점하셔야 합니다. 수도권 전철 이용하시는 분들: 내일 아침은 평소보다 최소 30분에서 1시간 정도 일찍 집에서 나오시는 걸 권장합니다. 또한 내가 타는...",
+      "summary": "pw) → QR 발급 항공권 귀국 또는 제3국 출국 항공권 증빙 팔라우 서약 입국 심사 때 여권에 환경보호 서약 스탬프 + 서명 ※ 입국 조건은 바뀔 수 있으니 출발 전 외교부·항공사 안내를 한 번 더 확인하세요 팔라우는 입국할 때 여권에 '팔라우 서약(Palau Pledge)' 스탬프를 찍고 바다와 자연을...",
       "query": "항공권"
      },
      {
-      "title": "치앙마이 여행 경비 총정리 7박 8일 2명 실제 비용",
-      "url": "https://blog.naver.com/heepal_/224509971515",
+      "title": "제주항공 객실승무원 채용 핵심가치(CORE VALUE)와 8단계 채용 프로세스 한 번에 통과하는 준비 ....",
+      "url": "https://blog.naver.com/studyinfo_/224510061058",
       "publisher": "네이버 블로그",
-      "blogger": "heepal_",
-      "published": "2026-12-09T15:42:00+09:00",
+      "blogger": "studyinfo_",
+      "published": "2026-12-09T16:46:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "항공권부터 숙소, 식비, 교통비, 투어 비용까지 2명이 지출한 금액을 기준으로 계산했으며... 목차 치앙마이 자유여행 총경비 항공권과 숙소 비용 현지 생활비와 교통비 투어 및 관광 비용... ✓ 2명 총경비: 3,146,912원 ✓ 1인당 경비: 1,573,456원 항공권과 숙소뿐 아니라 현지에서 사용한 식비...",
+      "summary": "\"선생님, 제주항공 신입 객실승무원 채용 공고 보니까 어학 성적만 있으면 지원할 수 있던데, 고졸이나 2점대 학점이어도 서류랑 역량검사, 실무·임원 면접까지 통과할 수 있을까요?\" 국내 대표 저비용항공사(LCC)인 제주항공은 서울/인천 및 부산 거점을 중심으로 신입(정규직전환형 인턴)...",
       "query": "항공권"
      },
      {
-      "title": "제주 서귀포 가성비 숙소 제주항공우주호텔 1박 후기",
-      "url": "https://blog.naver.com/zzsla139/224509971663",
+      "title": "박완수 경남도지사, 경남 미래 50년 대도약 비전 제시···GRDP 300조원 목표",
+      "url": "https://blog.naver.com/jbkjbk2002/224510061163",
       "publisher": "네이버 블로그",
-      "blogger": "zzsla139",
-      "published": "2026-12-09T15:42:00+09:00",
+      "blogger": "jbkjbk2002",
+      "published": "2026-12-09T16:46:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "제주 항공권 3% 할인받기 ▼ & 제주항공우주 호텔 숙소 정보 1박 2일, 엄마랑 함께 떠난 제주 서쪽 여행이었어요. 서쪽 코스를 돌다 보니 중간에 쉬어갈 제주 서귀포 숙소가 필요했거든요. 엄마랑 같이 지내는 거라 방이 너무 좁으면 답답하잖아요?ㅠㅠ 그래서 조건은 딱 두 가지였어요! 서쪽 여행...",
+      "summary": "우주항공산업을 미래 핵심 성장동력으로 집중 육성한다는 전략이다. 오는 2035년까지 피지컬 AI 분야 21조원과 SMR 분야 4조7000억원, 2033년까지 우주항공 분야 8조4000억원 등 총 34조1000억원 규모의... 서부경남에는 기업과 대학, 연구기관, 정주시설이 집적된 우주항공복합도시를 조성하고...",
       "query": "항공권"
      },
      {
-      "title": "대구 신혼부부 아파트 비교",
-      "url": "https://blog.naver.com/ckdbal21/224509970839",
+      "title": "용산 소액투자의 기회! 더블역세권 용문동이 주목받는 이유",
+      "url": "https://blog.naver.com/wookang1pro/224510060925",
       "publisher": "네이버 블로그",
-      "blogger": "ckdbal21",
-      "published": "2026-12-09T15:42:00+09:00",
+      "blogger": "wookang1pro",
+      "published": "2026-12-09T16:46:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "동 간격·채광은 동별 편차가 커서 '답답하다'와 '넓어 좋다'가 함께 나오니 84A·84B는 실물 비교가 필요하고, 항공기 소리가 간혹 들린다는 후기도 있습니다. 더센트로데시앙은 초품아 만족도가 압도적입니다. 동신초가 바로 앞이고 도보권 유치원이 여럿, 놀이터 3개·국공립...",
+      "summary": "용산국제업무지구와 생활·녹지 인프라 용산국제업무지구 연계성: 용문동에서 국제업무지구 권역까지는 약 1km 내외(도보 약 15분 안팎) 거리에 위치합니다.대규모 업무·상업 시설과 초고층 랜드마크, 도심항공교통(UAM·버티포트) 등 미래 인프라가 결합하면서 배후 주거지로서의 위상이 달라질...",
       "query": "항공권"
      }
     ],
@@ -2648,49 +2433,55 @@
       "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5vUGkxMXNnRHVoQWV6ME1zd2dBYk9qVjhycHpObDJHM2dpM0EtNzlGSE8ydFV5d1AzdHNkWm51YmhIS1dCR1I0Rk9ZcEdSZk1Mb0xoXzZTRUpGUQ?oc=5"
      },
      {
-      "value": "1,000원",
-      "context": "출국납부금 환급 대상 조회, 1,000원 3,000원 신청 방법과 가족 환급액 · 발권",
+      "value": "7만 원",
+      "context": "간대의 항공편을 찾아보니, 인천 출발이 1인당 7만 원 저렴했다. 네 명이면 항공권에서만 28만 원",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/jaehun911/224509972302"
+      "url": "https://blog.naver.com/akc0906/224510062283"
      },
      {
-      "value": "3,000원",
-      "context": "출국납부금 환급 대상 조회, 1,000원 3,000원 신청 방법과 가족 환급액 · 발권일이 기억나지",
+      "value": "28만 원",
+      "context": "당 7만 원 저렴했다. 네 명이면 항공권에서만 28만 원 차이. 인천까지 가는 기름값과 통행료를 더해도",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/jaehun911/224509972302"
+      "url": "https://blog.naver.com/akc0906/224510062283"
      },
      {
-      "value": "2025년",
-      "context": "자가 몰리면 심사에 몇 주가 걸리기도 합니다. 2025년 관광기금 환급 때는 7월...",
+      "value": "50년",
+      "context": "박완수 경남도지사, 경남 미래 50년 대도약 비전 제시···GRDP 300조원 목표",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/jaehun911/224509972302"
+      "url": "https://blog.naver.com/jbkjbk2002/224510061163"
      },
      {
-      "value": "8일",
-      "context": "치앙마이 여행 경비 총정리 7박 8일 2명 실제 비용 · 항공권부터 숙소, 식비,",
+      "value": "300조",
+      "context": "남 미래 50년 대도약 비전 제시···GRDP 300조원 목표 · 우주항공산업을 미래 핵심 성장동력으",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/heepal_/224509971515"
+      "url": "https://blog.naver.com/jbkjbk2002/224510061163"
      },
      {
-      "value": "2명",
-      "context": "치앙마이 여행 경비 총정리 7박 8일 2명 실제 비용 · 항공권부터 숙소, 식비, 교통비",
+      "value": "2035년",
+      "context": "성장동력으로 집중 육성한다는 전략이다. 오는 2035년까지 피지컬 AI 분야 21조원과 SMR 분야",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/heepal_/224509971515"
+      "url": "https://blog.naver.com/jbkjbk2002/224510061163"
      },
      {
-      "value": "3,146,912원",
-      "context": "비 투어 및 관광 비용... ✓ 2명 총경비: 3,146,912원 ✓ 1인당 경비: 1,573,456원 항공권과",
+      "value": "21조",
+      "context": "략이다. 오는 2035년까지 피지컬 AI 분야 21조원과 SMR 분야 4조7000억원, 2033년까",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/heepal_/224509971515"
+      "url": "https://blog.naver.com/jbkjbk2002/224510061163"
      }
     ],
     "changes": [
+     {
+      "text": "내년 항공권 더 비싸진다…항공사 줄도산·노선 축소 우려",
+      "date": "2026-12-09",
+      "source": "애틀랜타 K 뉴스",
+      "url": "https://news.google.com/rss/articles/CBMiuAJBVV95cUxQOVlrVU5SNzNtUjJocS1aUVhZcHpiMllvbXlGY3pDYjFoSE9WUUwwMnRuVERFbVRVQTc2RVIxU0Z4cDF5d1AwVGtlUVpmVnZjNHhKZlZReW9zSFZ2SnYxNjdwU0tabGZpQkt3RGNMZ2RuNUd0WFJORmh4ZGVJSWhVcVBpaVNKdzR4NU4yYnFyREwzU3lXUGVXLUhjZVNBNVdEMFROVkliNFAtMmJKMWJWNGVFRW5WakE4R2RnNFgzUHZwNHR2bHdPMFgwZEhWVWdpbFJaTVBQVm5FTm1naFdSUTFrSE5PU3FFOEE5OGJadkM5emYwcW9UM0dKSkZ0X0RNd0M5VW1WaGthWFJmSGRLQmRRMnFzQlhoRVJnWkhhQXA3VFdXbHN5d01UV3NqaEdpd0MzV1l2NUc?oc=5"
+     },
      {
       "text": "BTS 콘서트 앞둔 인니 자카르타 호텔 예약 44배 급증…항공권 예약도 4배 늘어",
       "date": "2026-12-08",
@@ -2708,27 +2499,21 @@
       "date": "2026-12-08",
       "source": "뉴스투데이",
       "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFBlSl9tQmFWV0g3NU51ZlRHd1NSbHJJVTlnT0pRQTlVTkZDN25rYWhWRTJCV2pUb0VBcE1vQkJrQUxGamNMMGtTU2t6TUx1U2FIX1VlTGZVQlFhUDBsUVE?oc=5"
-     },
-     {
-      "text": "파라타항공 홈페이지 전면 개편…환승 항공권 예약 기능 도입",
-      "date": "2026-12-07",
-      "source": "뉴스1",
-      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE4zbXZtcHI2c25nOVdqUXRtbWVkNE4tYVNnRDRlZDEwVXM4bFZsUEpLdl9iQzJoS1QxZUp5SHBFYjE5akxjMENDY1J0R1l1c0xQUFdCNTgwa2Z5bERkZDhLRGxWYy0?oc=5"
      }
     ],
     "checklist": [
+     "원문 확인: 애틀랜타 K 뉴스 · 2026-12-09 「내년 항공권 더 비싸진다…항공사 줄도산·노선 축소 우려」의 수치를 직접 확인",
      "원문 확인: 파이낸셜뉴스 · 2026-12-08 「BTS 콘서트 앞둔 인니 자카르타 호텔 예약 44배 급증…항공권 예약도 」의 수치를 직접 확인",
      "원문 확인: 전국뉴스 · 2026-12-08 「[항공권 분리예약]친구와 항공권 따로 사면 더 싸다? 여행비 아끼는 예약」의 수치를 직접 확인",
-     "원문 확인: 뉴스투데이 · 2026-12-08 「[N2 포커스] 통합 진에어 D-100…항공권부터 노선·서비스까지 무엇이」의 수치를 직접 확인",
      "숫자를 인용할 때 기준일을 함께 적었는지 확인",
      "7일 안에 이미 다룬 링크가 섞이지 않았는지 확인"
     ],
-    "updatedAt": "2026-12-09T15:47:11+09:00",
+    "updatedAt": "2026-12-09T16:50:24+09:00",
     "note": "키워드 「항공권」로 다시 수집했습니다. 7일 안에 다룬 링크 5건은 건너뛰었습니다."
    },
-   "economy:70355": {
+   "economy:49320": {
     "candidate": {
-     "id": "economy:70355",
+     "id": "economy:49320",
      "topicKey": "economy",
      "topicLabel": "경제·재테크",
      "icon": "💰",
@@ -2747,6 +2532,17 @@
     "keyword": "물가",
     "news": [
      {
+      "title": "[중국증시-마감] 정책 기대 식으며 약세…물가 지표도 부담",
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE0zaFdTeTJscDNVd3A2aGltUUsxbEQxV3ZSbF9YdjM0UXBpMldTYXdaMEJsRnVMMDM3ODBFcmtWXzhLXzJMaU5JMEF0RVhhaUkzbFh1Yl9DVk1aOF96aWlOZEEyRElRbTJsa29ubnhBWjl2UQ?oc=5",
+      "publisher": "KB Think",
+      "published": "2026-12-09T16:21:33+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "물가 when:14d",
+      "summary": "[중국증시-마감] 정책 기대 식으며 약세…물가 지표도 부담 KB Think"
+     },
+     {
       "title": "미국 10월 도매물가 전년 대비 6.5%↑…약 4년 만에 최고",
       "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTFB2REJoTUwtWm9RXy0xdlJSbXdzcEJIckt4TGlEVGx4RnJlNTZnQ1VrMTF5XzBORmZTX0NpZjlCUmhCbUVLdDVxRE5YV2lGU2NiUW5rend2QnczaEk?oc=5",
       "publisher": "KBS 뉴스",
@@ -2756,17 +2552,6 @@
       "via": "Google 뉴스 RSS",
       "query": "물가 when:14d",
       "summary": "미국 10월 도매물가 전년 대비 6.5%↑…약 4년 만에 최고 KBS 뉴스"
-     },
-     {
-      "title": "동해시, 연말 물가 잡기 총력…바가지요금 엄정 대응",
-      "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE52ZUNoeklyN004Nk12REZmLVd2ZmpvWXJUdHZwa0hEd2ZLZ1JwdElsZmMtT0I0NlE5azQwamJab3lWY1JzdUluRC03VmFzb0NOQ2ZqUmx3cHBMUk3SAWBBVV95cUxPeEdzLTFoMlhsZGQxSUJoY3IzLUM5MVNvNG1kX0ZDazRpZ1k5NFFrQ0dyZUdYX0hTS1hxQTZ6bmVGRXI4d2NrNV9LRXBtUmlySjNWV3Y3dGFRbDExaHVvQzU?oc=5",
-      "publisher": "연합뉴스",
-      "published": "2026-12-09T09:54:41+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "Google 뉴스 RSS",
-      "query": "물가 when:14d",
-      "summary": "동해시, 연말 물가 잡기 총력…바가지요금 엄정 대응 연합뉴스"
      },
      {
       "title": "日, 물가 못 따라간 기업들 줄도산...원자재 이어 인건비가 '새 뇌관'",
@@ -2804,63 +2589,63 @@
     ],
     "blogs": [
      {
-      "title": "철도파업 예전처럼 생각했다간 큰코다칩니다.. 역대급 교통 대란 경고",
-      "url": "https://blog.naver.com/jjangdom2/224509972025",
+      "title": "주택담보대출 금리 연 4.98% 수준, 금리 0.25%p 오르면 이자 부담은 얼마나 늘까?",
+      "url": "https://blog.naver.com/dokkisin7000/224510061868",
       "publisher": "네이버 블로그",
-      "blogger": "jjangdom2",
-      "published": "2026-12-09T15:42:00+09:00",
+      "blogger": "dokkisin7000",
+      "published": "2026-12-09T16:47:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "물류 차질이 길어지면 건설 현장 공기 지연이나 원자재 수급 불안으로 이어져 결국 우리 일상생활의 물가와 경제 전반에도 간접적인 타격을 줄 수밖에 없습니다. 4. 도대체 왜 파업까지 가게 된 걸까요? 그렇다면 시민들의 큰 불편을 감수하면서까지 노사 양측이 이렇게 극한 대치로 치닫게 된...",
+      "summary": "주담대 4.98%와 추가 긴축 시사, 금리가 주목받는 이유 한국은행은 수출 호조와 물가 압력에 2026년 성장률 전망을 3.9%, 2027년은 4.1%로 높이며 0.25%p 올렸거든요(소수의견 2명). 12월 8일 FT 대담에서 신현송 총재는 성장·물가·환율·금융안정이 긴축 방향이라며 물가 2% 안착까지...",
       "query": "물가"
      },
      {
-      "title": "뷰티 디바이스 시장의 급성장과 집에서 관리하는 홈케어 기술 현황",
-      "url": "https://blog.naver.com/inxxxin/224509971271",
+      "title": "코스피 1.27% 하락, 삼성전자·SK하이닉스 약세…미국 FOMC와 외국인 매도 주목",
+      "url": "https://blog.naver.com/msmsmms/224510062770",
       "publisher": "네이버 블로그",
-      "blogger": "inxxxin",
-      "published": "2026-12-09T15:42:00+09:00",
+      "blogger": "msmsmms",
+      "published": "2026-12-09T16:47:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "특히 고물가 시대에 매번 수십만 원씩 나가는 시술비가 부담스러운 실속파들에게 뷰티 디바이스는 최고의 대안으로 떠올랐습니다. 구분 특징 시간 절약 퇴근 후 집에서 10분 내외로 관리 가능 경제성 기기 한 번 구매로 반영구적 사용 기술력 병원용 고주파 및 초음파 기술 소형화 예전에는 그저...",
+      "summary": "### \\[오늘의 주식시장\\] 2026년 12월 9일 코스피 1.27% 하락, 삼성전자·SK하이닉스 약세…미국 FOMC와 외국인 매도 주목 2026년 12월 9일 수요일 정규장 마감 분석 오늘 한국 주식시장은 전날의 반등을 이어가지 못하고 하락 마감했습니다. 코스피는 외국인과 기관의 동반 순매도로 5,300선을...",
       "query": "물가"
      },
      {
-      "title": "온누리상품권 내일 10일부터 10% 특별 할인판매 기간, 구매, 사용처, 환전방법 총정리",
-      "url": "https://blog.naver.com/moneyguide3/224509970857",
+      "title": "생산액이 32% 늘었는데 실제 경제성장은 10%? 명목 GDP와 실질 GDP",
+      "url": "https://blog.naver.com/rudtnr7754/224510061976",
       "publisher": "네이버 블로그",
-      "blogger": "moneyguide3",
-      "published": "2026-12-09T15:42:00+09:00",
+      "blogger": "rudtnr7754",
+      "published": "2026-12-09T16:47:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "요즘 같은 고물가 시대에 3% 차이면 100만 원 충전 시 3만 원을 더 아끼는 셈이라 안 챙길 이유가 없습니다. 막상 사려고 보면 \"종이 상품권도 10%인가?\", \"이미 충전해 둔 게 있는데 더 살 수 있나?\", \"남으면 현금으로 돌려받을 수 있나?\" 헷갈리는 부분이 많습니다. 궁금증 해결하며 알뜰하게...",
+      "summary": "오늘의 한 줄: 경제성장률을 읽을 때 단순한 금액 증가와 가격 영향을 제거한 실질 증가를 구분하세요. ※ 실제 한국 GDP 수치가 아닌 교육용 가상 사례입니다. #경제상식 #GDP #경제성장률 #물가지수 #전대표의하루한컷경제",
       "query": "물가"
      },
      {
-      "title": "생활비급전 고민될 때 최신 경제 트렌드로 읽어보는 효율적인 자금 관리 가이드",
-      "url": "https://blog.naver.com/crcznlbvki9/224509971882",
+      "title": "내년 연말정산에서 신용카드보다 체크카드·현금영수증이 유리해지는 순간 — ‘총급여 25%....",
+      "url": "https://blog.naver.com/yubinxe/224510062145",
       "publisher": "네이버 블로그",
-      "blogger": "crcznlbvki9",
-      "published": "2026-12-09T15:42:00+09:00",
+      "blogger": "yubinxe",
+      "published": "2026-12-09T16:47:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "특히 요즘처럼 물가가 가파르게 오르는 시기에는 평소와 다름없는 소비를 하더라도 월말이 되면... 최근 우리 사회는 고물가와 고금리라는 이중고를 겪고 있습니다. 통계청 자료나 언론 보도를 보지 않더라도 식당의 메뉴판 가격이나 마트의 장바구니 물가를 통해 이를 체감하고 계실 것입니다....",
+      "summary": "월급은 그대로인데 세금과 물가가 무겁게 느껴지는 시기입니다. 더불어민주당 서초을 지역위원회와 전국청년위원회에서도 직장인과 청년들의 유리 지갑 부담을 덜어드리는 생활 정보와 합리적인 세제 개선을 꾸준히 고민하고 나누겠습니다. #연말정산 #신용카드체크카드 #소득공제...",
       "query": "물가"
      },
      {
-      "title": "부부가 국민연금 200만 원을 받다가 남편이 먼저 세상을 떠나면 아내는 얼마를 받을까?",
-      "url": "https://blog.naver.com/physiotera/224509970881",
+      "title": "신탄진눈썹문신 덮인 색에 결 세운 리메이드 대전점 후기",
+      "url": "https://blog.naver.com/alley_world/224510062255",
       "publisher": "네이버 블로그",
-      "blogger": "physiotera",
-      "published": "2026-12-09T15:42:00+09:00",
+      "blogger": "alley_world",
+      "published": "2026-12-09T16:47:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "이렇게 20년을 생활한다면 물가상승이나 이자수입을 고려하지 않아도 약 9,552만 원의 추가 생활자금이 필요합니다. 여기에 큰 병이 생기거나 간병인을 이용해야 하는 상황은 포함하지 않았습니다. 부부가 함께 은퇴할 때는 노후생활비가 충분하다고 생각했는데 한 사람이 먼저 세상을 떠난...",
+      "summary": "엄마가 싸 온 쑥떡을 물가 벤치에서 나눠 먹었어요. 아빠가 휴대폰을 들고 셋이 함께 나오게 사진을 찍었어요. 꽃잎이 자꾸 얼굴 앞으로 날아들어 몇 번을 다시 찍었어요. 마지막 사진에서 저는 눈을 찡그리지 않고 웃고 있었어요. 집으로 오는 차에서 엄마는 그 사진을 띄워 놓고 큰이모한테 전화부터...",
       "query": "물가"
      }
     ],
@@ -2893,53 +2678,53 @@
       "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNMmlQOHhiMzdIODB3UUxMNElHdGw4UzNPTV8yUGZlZkF6UmprcTJFdml5TkVTSll2Qmx4eVZVbmE5RW9VY3Y0bWFoOTBONHdIRjUtTW9pLVlRdk5UVGdHQU5Rd0QwMjhVVVdyWDIxNXMwRkNYUG9uRTVUZUdzWUFVMmN3?oc=5"
      },
      {
-      "value": "10일",
-      "context": "온누리상품권 내일 10일부터 10% 특별 할인판매 기간, 구매, 사용처",
+      "value": "4.98%",
+      "context": "주택담보대출 금리 연 4.98% 수준, 금리 0.25%p 오르면 이자 부담은",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/moneyguide3/224509970857"
+      "url": "https://blog.naver.com/dokkisin7000/224510061868"
      },
      {
-      "value": "10%",
-      "context": "온누리상품권 내일 10일부터 10% 특별 할인판매 기간, 구매, 사용처, 환전방법",
+      "value": "0.25%",
+      "context": "주택담보대출 금리 연 4.98% 수준, 금리 0.25%p 오르면 이자 부담은 얼마나 늘까? · 주담대",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/moneyguide3/224509970857"
+      "url": "https://blog.naver.com/dokkisin7000/224510061868"
      },
      {
-      "value": "3%",
-      "context": "환전방법 총정리 · 요즘 같은 고물가 시대에 3% 차이면 100만 원 충전 시 3만 원을 더 아",
+      "value": "2026년",
+      "context": "받는 이유 한국은행은 수출 호조와 물가 압력에 2026년 성장률 전망을 3.9%, 2027년은 4.1%",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/moneyguide3/224509970857"
+      "url": "https://blog.naver.com/dokkisin7000/224510061868"
      },
      {
-      "value": "100만 원",
-      "context": "정리 · 요즘 같은 고물가 시대에 3% 차이면 100만 원 충전 시 3만 원을 더 아끼는 셈이라 안 챙길",
+      "value": "3.9%",
+      "context": "호조와 물가 압력에 2026년 성장률 전망을 3.9%, 2027년은 4.1%로 높이며 0.25%p",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/moneyguide3/224509970857"
+      "url": "https://blog.naver.com/dokkisin7000/224510061868"
      },
      {
-      "value": "3만 원",
-      "context": "물가 시대에 3% 차이면 100만 원 충전 시 3만 원을 더 아끼는 셈이라 안 챙길 이유가 없습니다.",
+      "value": "2027년",
+      "context": "가 압력에 2026년 성장률 전망을 3.9%, 2027년은 4.1%로 높이며 0.25%p 올렸거든요(소",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/moneyguide3/224509970857"
+      "url": "https://blog.naver.com/dokkisin7000/224510061868"
      }
     ],
     "changes": [
+     {
+      "text": "[중국증시-마감] 정책 기대 식으며 약세…물가 지표도 부담",
+      "date": "2026-12-09",
+      "source": "KB Think",
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE0zaFdTeTJscDNVd3A2aGltUUsxbEQxV3ZSbF9YdjM0UXBpMldTYXdaMEJsRnVMMDM3ODBFcmtWXzhLXzJMaU5JMEF0RVhhaUkzbFh1Yl9DVk1aOF96aWlOZEEyRElRbTJsa29ubnhBWjl2UQ?oc=5"
+     },
      {
       "text": "미국 10월 도매물가 전년 대비 6.5%↑…약 4년 만에 최고",
       "date": "2026-12-09",
       "source": "KBS 뉴스",
       "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTFB2REJoTUwtWm9RXy0xdlJSbXdzcEJIckt4TGlEVGx4RnJlNTZnQ1VrMTF5XzBORmZTX0NpZjlCUmhCbUVLdDVxRE5YV2lGU2NiUW5rend2QnczaEk?oc=5"
-     },
-     {
-      "text": "동해시, 연말 물가 잡기 총력…바가지요금 엄정 대응",
-      "date": "2026-12-09",
-      "source": "연합뉴스",
-      "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE52ZUNoeklyN004Nk12REZmLVd2ZmpvWXJUdHZwa0hEd2ZLZ1JwdElsZmMtT0I0NlE5azQwamJab3lWY1JzdUluRC03VmFzb0NOQ2ZqUmx3cHBMUk3SAWBBVV95cUxPeEdzLTFoMlhsZGQxSUJoY3IzLUM5MVNvNG1kX0ZDazRpZ1k5NFFrQ0dyZUdYX0hTS1hxQTZ6bmVGRXI4d2NrNV9LRXBtUmlySjNWV3Y3dGFRbDExaHVvQzU?oc=5"
      },
      {
       "text": "日, 물가 못 따라간 기업들 줄도산...원자재 이어 인건비가 '새 뇌관'",
@@ -2955,18 +2740,18 @@
      }
     ],
     "checklist": [
+     "원문 확인: KB Think · 2026-12-09 「[중국증시-마감] 정책 기대 식으며 약세…물가 지표도 부담」의 수치를 직접 확인",
      "원문 확인: KBS 뉴스 · 2026-12-09 「미국 10월 도매물가 전년 대비 6.5%↑…약 4년 만에 최고」의 수치를 직접 확인",
-     "원문 확인: 연합뉴스 · 2026-12-09 「동해시, 연말 물가 잡기 총력…바가지요금 엄정 대응」의 수치를 직접 확인",
      "원문 확인: 뉴스핌 · 2026-12-08 「日, 물가 못 따라간 기업들 줄도산...원자재 이어 인건비가 '새 뇌관'」의 수치를 직접 확인",
      "숫자를 인용할 때 기준일을 함께 적었는지 확인",
      "7일 안에 이미 다룬 링크가 섞이지 않았는지 확인"
     ],
-    "updatedAt": "2026-12-09T15:47:12+09:00",
+    "updatedAt": "2026-12-09T16:50:25+09:00",
     "note": "키워드 「물가」로 다시 수집했습니다. 7일 안에 다룬 링크 5건은 건너뛰었습니다."
    },
-   "stockbooks:2221": {
+   "stockbooks:54642": {
     "candidate": {
-     "id": "stockbooks:2221",
+     "id": "stockbooks:54642",
      "topicKey": "stockbooks",
      "topicLabel": "도서(주식·투자기법)",
      "icon": "📈",
@@ -3023,7 +2808,7 @@
       "publisher": "SBS Biz",
       "published": "2026-12-08T16:40:00+09:00",
       "publishedDate": "2026-12-08",
-      "ageDays": 0,
+      "ageDays": 1,
       "via": "Google 뉴스 RSS",
       "query": "주식 투자 기법 when:14d",
       "summary": "증시 반등 조짐에 '대기자금' 투자자 예탁금 2개월만에 최대 SBS Biz"
@@ -3034,7 +2819,7 @@
       "publisher": "Investing.com 한국어",
       "published": "2026-12-08T16:34:00+09:00",
       "publishedDate": "2026-12-08",
-      "ageDays": 0,
+      "ageDays": 1,
       "via": "Google 뉴스 RSS",
       "query": "주식 투자 기법 when:14d",
       "summary": "신제품이 룰루레몬에 절실한 반등 계기 될까? Investing.com 한국어"
@@ -3042,63 +2827,63 @@
     ],
     "blogs": [
      {
-      "title": "\"물타기 했는데 손실률이 -90%까지 불어났다\".. '주식 투자 실패' 양세찬에게 전문가의 일침",
-      "url": "https://blog.naver.com/fnnewscom/224509961518",
-      "publisher": "네이버 블로그",
-      "blogger": "fnnewscom",
-      "published": "2026-12-09T15:35:00+09:00",
-      "publishedDate": "2026-12-09",
-      "ageDays": 0,
-      "via": "네이버 블로그 검색",
-      "summary": "/사진=옥탑방의문제아들 방송 캡처 코미디언 양세찬과 방송인 홍진경이 주식 투자로 각각 -90... 8일 방송된 KBS 2TV 예능 프로그램 '옥탑방의 문제아들'에 출연한 양세찬은 \"주식 상황이 너무 안... 낮추는 투자 기법이다. 평균 단가를 낮춰두면 향후 주가가 소폭만 반등해도 원금을 회복하거나 수익...",
-      "query": "주식 투자 기법"
-     },
-     {
-      "title": "경영학 36. 재무비율 분석과 원가 및 손익분기점",
-      "url": "https://blog.naver.com/jth454/224509955665",
+      "title": "경영학 45. 경영학원론 종합정리",
+      "url": "https://blog.naver.com/jth454/224510060133",
       "publisher": "네이버 블로그",
       "blogger": "jth454",
-      "published": "2026-12-09T15:31:00+09:00",
+      "published": "2026-12-09T16:45:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "경영분석 기법이다. ■ 2. 재무비율 분석의 주요 목적 ① 기업의 재무안정성 평가 ② 기업의... 및 투자계획 수립 지원 ■ 3. 재무비율의 주요 분류 재무비율은 분석목적에 따라 다음과 같이... (6) 시장가치 비율 주식시장에서 평가되는 기업의 가치와 재무성과의 관계를 분석한다. ■ 4....",
+      "summary": "- 개인기업 - 합명회사 - 합자회사 - 유한회사 - 유한책임회사 - 주식회사 - 협동조합 - 공기업 주식회사는 주식발행을 통해 자본을 조달할 수 있으며 주주는 원칙적으로 출자금액의 범위에서 책임을 부담한다. 기업의 소유와 경영이 분리되면 전문경영인 제도와 기업지배구조의 중요성이...",
       "query": "주식 투자 기법"
      },
      {
-      "title": "“주가가 하락할 때 돈 버는 두 가지 방법”—공매도와 인버스 ETF, 하락 투자의 원리부터 진....",
-      "url": "https://blog.naver.com/wzylpvlv/224509906245",
+      "title": "12월 9일 주식 매매 수익 인증! 삼성공조 +18%, 프로티나 +11%, 빅웨이브로보틱스 +7% 매매 결과 ....",
+      "url": "https://blog.naver.com/xnwkflvhxm365/224510049302",
       "publisher": "네이버 블로그",
-      "blogger": "wzylpvlv",
-      "published": "2026-12-09T15:30:00+09:00",
+      "blogger": "xnwkflvhxm365",
+      "published": "2026-12-09T16:38:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "공매도는 한자 그대로 ‘빌 공(空)’, 즉 내가 가진 주식이 없는 상태에서 남의 주식을 빌려 먼저 파는 투자 기법입니다. 구분 공매도 원리 주식을 빌려 먼저 팔고 가격이 내리면 되사서 차익 방식 주식을 기관 등에서 빌려서 먼저 비싸게 팔고, 주가가 떨어지면 시장에서 싼 가격에 되사서 갚음 기법...",
+      "summary": "미라클주식 차트킬러 한시우입니다. 오늘도 국내증시의 변동성이 상당히 큰 하루였습니다.... 주식시장에서는 뉴스가 발표된 이후에 종목을 찾아가는 것과 향후 발생할 수 있는 재료를 사전에... 주식 차트에서는 기존에 강한 저항으로 작용했던 가격대가 돌파 이후 새로운 지지선으로 작용하는...",
       "query": "주식 투자 기법"
      },
      {
-      "title": "거인의 어깨 1 - 홍진채 - 기억할 내용",
-      "url": "https://blog.naver.com/ody1213/224509942963",
+      "title": "12월 9일 수요일 장 마감 복기, FOMC 앞둔 코스피 5,254 마감! 삼성공조·이삭엔지니어링 상한가·....",
+      "url": "https://blog.naver.com/minsuzzu/224510028914",
       "publisher": "네이버 블로그",
-      "blogger": "ody1213",
-      "published": "2026-12-09T15:22:00+09:00",
+      "blogger": "minsuzzu",
+      "published": "2026-12-09T16:24:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "가치를 아무리 잘 판단해도 예상치 못한 일 생기니, 최악의 경우 리스크 대비 수익률 고려 성장주 적정 주가 공식 (누구든 따라하기 쉬운건 효과 오래가진 않는다) PER=8.5+2X기대성장률 1989부터 2021까지 33년 s&p500 EPS성장률 5.5 --> fPER 19.5 가치투자는 내가 생각하는 적정 PER 대비 낮은 PER주식을 사는 것....",
+      "summary": "오늘 장에서 눈여겨볼 핵심 기법과 기준선, 초보자분들도 바로 이해하실 수 있게 콕 집어... 모든 투자의 최종 판단과 책임은 투자자 본인에게 있습니다. #12월9일증시 #장마감복기... 에코프로비엠 #상한가종목 #단타매매 #데이트레이딩 #시초가매매 #칼손절 #FOMC #주식복기 #주식초보 #주식공부",
       "query": "주식 투자 기법"
      },
      {
-      "title": "[경제 스크랩] 12.09(수)/ SKY 취업률 70% 붕괴, 킹달러 귀환/ 모닝루틴",
-      "url": "https://blog.naver.com/acidred-/224509943215",
+      "title": "12월 9일 국내증시 마감 분석! 외국인 1조원 매도에 코스피 5,300선 붕괴, 삼성전자 19조원 인수....",
+      "url": "https://blog.naver.com/xnwkflvhxm365/224510010862",
       "publisher": "네이버 블로그",
-      "blogger": "acidred-",
-      "published": "2026-12-09T15:22:00+09:00",
+      "blogger": "xnwkflvhxm365",
+      "published": "2026-12-09T16:09:00+09:00",
       "publishedDate": "2026-12-09",
       "ageDays": 0,
       "via": "네이버 블로그 검색",
-      "summary": "▸ AI 투자도 신흥국 자금 조달에 악재다. 빅테크 8곳의 만기 7년 이상 장기채 발행은 올해 약 1700억달러로 2023년의 여덟 배라, 각국 국채 수요를 빨아들일 수 있다고 BIS는 경고했다. ▸ 엔화는 달러당 160엔대로 밀려 연초 미·일 공조 효과를 대부분 반납했다. 반면 원화는 반도체 수출...",
+      "summary": "미라클주식 차트킬러 한시우입니다. 어제 장 초반 2% 넘게 하락했던 코스피가 극적인 반등에 성공하면서 5,300선을 회복했지만, 오늘은 다시... 특히 엔비디아의 분기보고서 제출 지연과 수출통제 관련 불확실성, AI 투자 대비 수익성에 대한 우려가 지속적으로 반도체 관련주들의 투자심리에...",
+      "query": "주식 투자 기법"
+     },
+     {
+      "title": "현대모비스 장중 11.59% 급등…노래도 주식도 ‘한 놈만 팬다’",
+      "url": "https://blog.naver.com/94system/224510005278",
+      "publisher": "네이버 블로그",
+      "blogger": "94system",
+      "published": "2026-12-09T16:06:00+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "미래에셋 한국투자 삼성증권1 삼성증권2 좋아하는 가수만 듣는 이유도 같았다 음악 감상 기록을 보니... 내가 잘 아는 종목과 검증해온 기법에 집중하고, 모르는 종목을 함부로 건드리지 않는다는 뜻이다. 노래도 좋아하는 가수를 반복해서 듣고, 주식도 현대모비스처럼 잘 아는 종목을 계획대로...",
       "query": "주식 투자 기법"
      }
     ],
@@ -3131,39 +2916,39 @@
       "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE94TjMxMWJ1cW1CRjNVblZkOGxpTU8wOEJMZFRRODVuNkVPdG1xYmdPSnNCOFRLa2tscnJZbEMxV09RYjNQUkh1SElfTl9sWXBGQmRKdmtoby3SAVhBVV95cUxPeE4zMTFidXFtQkYzVW5WZDhsaU1PMDhCTGRUUTg1bjZFT3RtcWJnT0pzQjhUS2trbHJyWWxDMVdPUWIzUFJIdUhJX05fbFlwRkJkSnZraG8t?oc=5"
      },
      {
-      "value": "8일",
-      "context": "방송인 홍진경이 주식 투자로 각각 -90... 8일 방송된 KBS 2TV 예능 프로그램 '옥탑방의",
+      "value": "9일",
+      "context": "12월 9일 주식 매매 수익 인증! 삼성공조 +18%, 프",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/fnnewscom/224509961518"
+      "url": "https://blog.naver.com/xnwkflvhxm365/224510049302"
      },
      {
-      "value": "33년",
-      "context": "8.5+2X기대성장률 1989부터 2021까지 33년 s&p500 EPS성장률 5.5 --> fPE",
+      "value": "18%",
+      "context": "12월 9일 주식 매매 수익 인증! 삼성공조 +18%, 프로티나 +11%, 빅웨이브로보틱스 +7%",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/ody1213/224509942963"
+      "url": "https://blog.naver.com/xnwkflvhxm365/224510049302"
      },
      {
-      "value": "70%",
-      "context": "경제 스크랩] 12.09(수)/ SKY 취업률 70% 붕괴, 킹달러 귀환/ 모닝루틴 · ▸ AI 투",
+      "value": "11%",
+      "context": "매 수익 인증! 삼성공조 +18%, 프로티나 +11%, 빅웨이브로보틱스 +7% 매매 결과 ....",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/acidred-/224509943215"
+      "url": "https://blog.naver.com/xnwkflvhxm365/224510049302"
      },
      {
-      "value": "7년",
-      "context": "흥국 자금 조달에 악재다. 빅테크 8곳의 만기 7년 이상 장기채 발행은 올해 약 1700억달러로",
+      "value": "7%",
+      "context": "18%, 프로티나 +11%, 빅웨이브로보틱스 +7% 매매 결과 .... · 미라클주식 차트킬러 한",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/acidred-/224509943215"
+      "url": "https://blog.naver.com/xnwkflvhxm365/224510049302"
      },
      {
-      "value": "1700억",
-      "context": "8곳의 만기 7년 이상 장기채 발행은 올해 약 1700억달러로 2023년의 여덟 배라, 각국 국채 수요",
+      "value": "1조",
+      "context": "12월 9일 국내증시 마감 분석! 외국인 1조원 매도에 코스피 5,300선 붕괴, 삼성전자",
       "source": "네이버 블로그",
       "date": "2026-12-09",
-      "url": "https://blog.naver.com/acidred-/224509943215"
+      "url": "https://blog.naver.com/xnwkflvhxm365/224510010862"
      }
     ],
     "changes": [
@@ -3199,221 +2984,452 @@
      "숫자를 인용할 때 기준일을 함께 적었는지 확인",
      "7일 안에 이미 다룬 링크가 섞이지 않았는지 확인"
     ],
-    "updatedAt": "2026-12-09T15:47:13+09:00",
+    "updatedAt": "2026-12-09T16:50:26+09:00",
     "note": "키워드 「주식 투자 기법」로 다시 수집했습니다. 7일 안에 다룬 링크 0건은 건너뛰었습니다."
+   },
+   "living:26049": {
+    "candidate": {
+     "id": "living:26049",
+     "topicKey": "living",
+     "topicLabel": "생활정보",
+     "icon": "🏠",
+     "title": "성북강북교육지원청, 원어민 교사 정착 돕는 모바일 서비스 ‘WelcomeON’ 개발",
+     "publisher": "포인트데일리",
+     "published": "2026-12-09T14:15:00+09:00",
+     "publishedDate": "2026-12-09",
+     "ageDays": 0,
+     "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5ZZGhaZTVsQkIwX3hNTTlzcXdIdTI1SXFxQ1lWblE5bzJYV09aYjN6REJkNU9lYnFxLVNxYks4UEdZNnRoOVhqR3BPM0doTHF2RjBZOGtQRTAxaTVIZENya0EwQkI0LVlYcEVUQTItWFHSAXRBVV95cUxOY3pvUURXdWZPVWw2cEIxRVFucEg2MGdTWGpVTTFRR1pwWVhoUUVkTEtLamx6MDRyUGpsX0hnTGFxZ1JCZVZtT3JlSTBKSnk2eWlHX2hldmh0Y3l0dElsUlV2NFktQkZLRE1jM21vMHI0b3l1bA?oc=5",
+     "keyword": "건강검진",
+     "newsCount": 5,
+     "blogCount": 5,
+     "score": 1.5,
+     "done7d": true
+    },
+    "keyword": "건강검진",
+    "news": [
+     {
+      "title": "대구 달서구, 저소득 취약 계층 건강 검진 지원 사업 진행",
+      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9VU2VOdkpQMGdiWExvM3FJSHpqODVWbl9teHBxMEdOTUpPeldDeWdHaXdHU0l2YmhUOGNocDAxeXExMVNnQXlFUXcyNUZvV3kyclVvekVwS2hqTTlCYk5JVUUybVQ4MUE4cWc?oc=5",
+      "publisher": "www.hidomin.com",
+      "published": "2026-12-09T16:23:00+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "건강검진 when:14d",
+      "summary": "대구 달서구, 저소득 취약 계층 건강 검진 지원 사업 진행 www.hidomin.com"
+     },
+     {
+      "title": "롯데복지재단, 외국인 근로자 895명 건강검진 지원…3년간 3억 후원",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE5CelkyeU1RRTVMaEdXa2p5cEtXeHRNYlpBWFQ5endCT0pYNlpMZ0V6MzJfT3VkcndiZ3lxT0FUNGs4QmM3dkRtMkFSMmFXYy04WHJVcmRpT2xMWktyblNTbzY3enFCb1VkWFVjZFhuTVpqNmI1N0ZyYjV3cw?oc=5",
+      "publisher": "한국금융신문",
+      "published": "2026-12-09T15:53:24+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "건강검진 when:14d",
+      "summary": "롯데복지재단, 외국인 근로자 895명 건강검진 지원…3년간 3억 후원 한국금융신문"
+     },
+     {
+      "title": "롯데복지재단, 외국인 근로자 895명 건강검진 지원…누적 3억 원 후원",
+      "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9vUGhZVHVaQVJod0RUX0tES3Z4NU1SejVaMmxScWhibktwOU8xRHhZbmJHS2RYamM1MmRacGFVQnBSU1JCR25BRkZTcXByTGVwTFFkQS05QW9EWHMwbkZZ?oc=5",
+      "publisher": "뉴스1",
+      "published": "2026-12-09T11:10:28+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "건강검진 when:14d",
+      "summary": "롯데복지재단, 외국인 근로자 895명 건강검진 지원…누적 3억 원 후원 뉴스1"
+     },
+     {
+      "title": "롯데의료‧복지 재단, 2026년 외국인 근로자 건강검진 '329명' 지원",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBFOUNJT0lRUEg3LWg5ZmRTRmdhcm5LSlZxNlpZLUM1Y1FRM2M2ZmxMMG16RkF3YzRSVWVCdmx3UlA0enN5bmlhNk1rbm50Rzh1ejBHOFZ5ZEFYT015QTgyZDV1c0o1TkxOeFhN?oc=5",
+      "publisher": "재활뉴스",
+      "published": "2026-12-09T10:59:23+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "건강검진 when:14d",
+      "summary": "롯데의료‧복지 재단, 2026년 외국인 근로자 건강검진 '329명' 지원 재활뉴스"
+     },
+     {
+      "title": "롯데의료재단, 외국인 근로자 건강검진 지원 사업 성과 톡톡!",
+      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFA4NVFwX2s0SHJmaXc0ZFNpNEVjTVR4UkpmSUJkTmJIQ1VnS2V3YUZzNUVkakNwSmtFYTdKdlhJaTVNU1g2amFPcWszaWIxX0pHWmpMUXg0a29aVHdCcWQtQ1V3?oc=5",
+      "publisher": "경기신문",
+      "published": "2026-12-09T10:26:06+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "Google 뉴스 RSS",
+      "query": "건강검진 when:14d",
+      "summary": "롯데의료재단, 외국인 근로자 건강검진 지원 사업 성과 톡톡! 경기신문"
+     }
+    ],
+    "blogs": [
+     {
+      "title": "16w1d 미즈병원 정기검진(+주치의 변경)+ 보건소 2차 기형아 검사, 백일해 접종 신청",
+      "url": "https://blog.naver.com/im__delay/224510061817",
+      "publisher": "네이버 블로그",
+      "blogger": "im__delay",
+      "published": "2026-12-09T16:47:00+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "안내해주는데 연말이라 그런지 가능한 곳이 3곳 정도 밖에 없어서 내년 3월 쯤 접종가능 병원을 다시 확인해볼 계획이다~~! 보건소 진료까지 무사히 마치고 이틀 뒤인 2026.12.9.(수)에 보건지소에서 반가운 연락이 왔다! ㅎㅎㅎ건강하게 잘 크고 있어서 다행이야.. 이제 한 달 뒤 정기검진 때 만나자!",
+      "query": "건강검진"
+     },
+     {
+      "title": "치아교정 진료 전 살펴볼 과정과 일상 관리 기준",
+      "url": "https://blog.naver.com/archive176_note/224510063106",
+      "publisher": "네이버 블로그",
+      "blogger": "archive176_note",
+      "published": "2026-12-09T16:47:00+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "양치만으로 관리가 충분하지 않을 수 있어 정기 검진 때 충치와 잇몸 상태도 함께 확인합니다. 교정 중에는 치아 표면에 탈회 흔적이나 충치가... 나이만으로 진료 가능 여부를 판단하지 말고 검사 결과와 전신 건강 상태를 바탕으로 설명을 들어야 합니다. 치주 질환을 치료 중이거나 충치가 있는...",
+      "query": "건강검진"
+     },
+     {
+      "title": "인천 구월동 스케일링, 2026년 건강보험 적용은 12월 31일까지",
+      "url": "https://blog.naver.com/yswedental/224510062024",
+      "publisher": "네이버 블로그",
+      "blogger": "yswedental",
+      "published": "2026-12-09T16:47:00+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "1회 건강보험을 적용받을 수 있습니다. 올해 해당 항목으로 보험 적용을 받은 적이 없다면 2026년 12월 31일까지 적용받을 수 있습니다. 올해 초에 이미 적용받았다면 같은 항목의 연 1회 기준은 다음 해 1월 1일부터 다시 시작합니다. 구강검진을 받았다면 스케일링도 받은 걸까요? 인천 구월동...",
+      "query": "건강검진"
+     },
+     {
+      "title": "위례임플란트치과 전체 과정에 대해 설명드립니다",
+      "url": "https://blog.naver.com/n0xasbh46iru1/224510062974",
+      "publisher": "네이버 블로그",
+      "blogger": "n0xasbh46iru1",
+      "published": "2026-12-09T16:47:00+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "치아가 상실된 위치뿐만 아니라 주변 치아의 건강 상태, 잇몸뼈의 높이와 두께, 신경의 위치 등을 종합적으로 살펴봅니다. 위례임플란트치과에서는... 위례임플란트치과에서 정기적인 검진을 통해 식립 부위의 회복 상태와 임플란트의 안정성을 확인하고 다음 치료 단계를 결정합니다. 임플란트가...",
+      "query": "건강검진"
+     },
+     {
+      "title": "보건증 발급 방법·유효기간·비용·인터넷 발급 한눈에 총정리",
+      "url": "https://blog.naver.com/seventower/224510062261",
+      "publisher": "네이버 블로그",
+      "blogger": "seventower",
+      "published": "2026-12-09T16:47:00+09:00",
+      "publishedDate": "2026-12-09",
+      "ageDays": 0,
+      "via": "네이버 블로그 검색",
+      "summary": "'건강진단결과서(보건증)' 메뉴를 검색해 발급 내역을 조회합니다. 3. 발급 완료 상태라면 PDF 저장 또는 프린터 출력을 진행합니다. ***주의할 점 검사 당일이나 결과 등록 전에는 조회가 되지 않을 수 있으므로, 검사 시 안내받은 결과 조회 가능 일자이후에 접속해야 합니다. 일부 병원·검진기관에...",
+      "query": "건강검진"
+     }
+    ],
+    "counts": {
+     "news": 5,
+     "blogs": 5,
+     "collected": 24,
+     "skipped": 5
+    },
+    "numbers": [
+     {
+      "value": "895명",
+      "context": "롯데복지재단, 외국인 근로자 895명 건강검진 지원…3년간 3억 후원 · 롯데복지재",
+      "source": "한국금융신문",
+      "date": "2026-12-09",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE5CelkyeU1RRTVMaEdXa2p5cEtXeHRNYlpBWFQ5endCT0pYNlpMZ0V6MzJfT3VkcndiZ3lxT0FUNGs4QmM3dkRtMkFSMmFXYy04WHJVcmRpT2xMWktyblNTbzY3enFCb1VkWFVjZFhuTVpqNmI1N0ZyYjV3cw?oc=5"
+     },
+     {
+      "value": "3년",
+      "context": "지재단, 외국인 근로자 895명 건강검진 지원…3년간 3억 후원 · 롯데복지재단, 외국인 근로자",
+      "source": "한국금융신문",
+      "date": "2026-12-09",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE5CelkyeU1RRTVMaEdXa2p5cEtXeHRNYlpBWFQ5endCT0pYNlpMZ0V6MzJfT3VkcndiZ3lxT0FUNGs4QmM3dkRtMkFSMmFXYy04WHJVcmRpT2xMWktyblNTbzY3enFCb1VkWFVjZFhuTVpqNmI1N0ZyYjV3cw?oc=5"
+     },
+     {
+      "value": "3억",
+      "context": "외국인 근로자 895명 건강검진 지원…3년간 3억 후원 · 롯데복지재단, 외국인 근로자 895명",
+      "source": "한국금융신문",
+      "date": "2026-12-09",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE5CelkyeU1RRTVMaEdXa2p5cEtXeHRNYlpBWFQ5endCT0pYNlpMZ0V6MzJfT3VkcndiZ3lxT0FUNGs4QmM3dkRtMkFSMmFXYy04WHJVcmRpT2xMWktyblNTbzY3enFCb1VkWFVjZFhuTVpqNmI1N0ZyYjV3cw?oc=5"
+     },
+     {
+      "value": "2026년",
+      "context": "롯데의료‧복지 재단, 2026년 외국인 근로자 건강검진 '329명' 지원 ·",
+      "source": "재활뉴스",
+      "date": "2026-12-09",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBFOUNJT0lRUEg3LWg5ZmRTRmdhcm5LSlZxNlpZLUM1Y1FRM2M2ZmxMMG16RkF3YzRSVWVCdmx3UlA0enN5bmlhNk1rbm50Rzh1ejBHOFZ5ZEFYT015QTgyZDV1c0o1TkxOeFhN?oc=5"
+     },
+     {
+      "value": "329명",
+      "context": "지 재단, 2026년 외국인 근로자 건강검진 '329명' 지원 · 롯데의료‧복지 재단, 2026년 외",
+      "source": "재활뉴스",
+      "date": "2026-12-09",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBFOUNJT0lRUEg3LWg5ZmRTRmdhcm5LSlZxNlpZLUM1Y1FRM2M2ZmxMMG16RkF3YzRSVWVCdmx3UlA0enN5bmlhNk1rbm50Rzh1ejBHOFZ5ZEFYT015QTgyZDV1c0o1TkxOeFhN?oc=5"
+     },
+     {
+      "value": "31일",
+      "context": "스케일링, 2026년 건강보험 적용은 12월 31일까지 · 1회 건강보험을 적용받을 수 있습니다.",
+      "source": "네이버 블로그",
+      "date": "2026-12-09",
+      "url": "https://blog.naver.com/yswedental/224510062024"
+     },
+     {
+      "value": "1일",
+      "context": "면 같은 항목의 연 1회 기준은 다음 해 1월 1일부터 다시 시작합니다. 구강검진을 받았다면 스케",
+      "source": "네이버 블로그",
+      "date": "2026-12-09",
+      "url": "https://blog.naver.com/yswedental/224510062024"
+     }
+    ],
+    "changes": [
+     {
+      "text": "대구 달서구, 저소득 취약 계층 건강 검진 지원 사업 진행",
+      "date": "2026-12-09",
+      "source": "www.hidomin.com",
+      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9VU2VOdkpQMGdiWExvM3FJSHpqODVWbl9teHBxMEdOTUpPeldDeWdHaXdHU0l2YmhUOGNocDAxeXExMVNnQXlFUXcyNUZvV3kyclVvekVwS2hqTTlCYk5JVUUybVQ4MUE4cWc?oc=5"
+     },
+     {
+      "text": "롯데복지재단, 외국인 근로자 895명 건강검진 지원…3년간 3억 후원",
+      "date": "2026-12-09",
+      "source": "한국금융신문",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE5CelkyeU1RRTVMaEdXa2p5cEtXeHRNYlpBWFQ5endCT0pYNlpMZ0V6MzJfT3VkcndiZ3lxT0FUNGs4QmM3dkRtMkFSMmFXYy04WHJVcmRpT2xMWktyblNTbzY3enFCb1VkWFVjZFhuTVpqNmI1N0ZyYjV3cw?oc=5"
+     },
+     {
+      "text": "롯데복지재단, 외국인 근로자 895명 건강검진 지원…누적 3억 원 후원",
+      "date": "2026-12-09",
+      "source": "뉴스1",
+      "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9vUGhZVHVaQVJod0RUX0tES3Z4NU1SejVaMmxScWhibktwOU8xRHhZbmJHS2RYamM1MmRacGFVQnBSU1JCR25BRkZTcXByTGVwTFFkQS05QW9EWHMwbkZZ?oc=5"
+     },
+     {
+      "text": "롯데의료‧복지 재단, 2026년 외국인 근로자 건강검진 '329명' 지원",
+      "date": "2026-12-09",
+      "source": "재활뉴스",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBFOUNJT0lRUEg3LWg5ZmRTRmdhcm5LSlZxNlpZLUM1Y1FRM2M2ZmxMMG16RkF3YzRSVWVCdmx3UlA0enN5bmlhNk1rbm50Rzh1ejBHOFZ5ZEFYT015QTgyZDV1c0o1TkxOeFhN?oc=5"
+     }
+    ],
+    "checklist": [
+     "원문 확인: www.hidomin.com · 2026-12-09 「대구 달서구, 저소득 취약 계층 건강 검진 지원 사업 진행」의 수치를 직접 확인",
+     "원문 확인: 한국금융신문 · 2026-12-09 「롯데복지재단, 외국인 근로자 895명 건강검진 지원…3년간 3억 후원」의 수치를 직접 확인",
+     "원문 확인: 뉴스1 · 2026-12-09 「롯데복지재단, 외국인 근로자 895명 건강검진 지원…누적 3억 원 후원」의 수치를 직접 확인",
+     "숫자를 인용할 때 기준일을 함께 적었는지 확인",
+     "7일 안에 이미 다룬 링크가 섞이지 않았는지 확인"
+    ],
+    "updatedAt": "2026-12-09T16:50:27+09:00",
+    "note": "키워드 「건강검진」로 다시 수집했습니다. 7일 안에 다룬 링크 5건은 건너뛰었습니다."
    }
   }
  },
  "content": {
-  "topic": "성북강북교육지원청, 원어민 교사 정착 돕는 모바일 서비스 ‘WelcomeON’ 개발",
-  "keyword": "건강검진",
+  "topic": "안양시, 자전거 이용 활성화 공로로 행정안전부 장관 표창",
+  "keyword": "지원금",
   "generatedBy": "gemini",
-  "generatedAt": "2026-12-09T15:47:57+09:00",
+  "generatedAt": "2026-12-09T16:51:01+09:00",
   "variants": {
    "blog": {
-    "title": "[폭스기자 리포트] 2026년 12월 9일, 외국인 근로자 및 지역사회 건강검진 지원 확대 소식",
-    "body": "안녕하세요, 폭스 뉴스룸의 폭스기자입니다. 2026년 12월 9일 보도된 자료들을 바탕으로 우리 사회의 건강 안전망이 어떻게 강화되고 있는지 정리해 드립니다. 초보자분들도 이해하기 쉽게 핵심만 짚어보겠습니다.\n\n### 1. 외국인 근로자와 소외계층을 위한 의료 지원이 늘어납니다\n\n가장 먼저 전해드릴 소식은 의료 사각지대에 놓인 분들을 위한 따뜻한 지원 소식입니다. 롯데복지재단은 외국인 근로자 895명을 대상으로 건강검진을 지원하며, 3년간 총 3억 원을 후원하기로 했습니다 [S2][S3]. 또한 대구 달서구에서도 민관이 협력하여 저소득 주민들의 건강검진을 돕고 있습니다 [S5].\n\n*   **왜?** 의료 혜택을 받기 어려운 분들의 건강권을 보장하고 질병을 조기에 발견하기 위해서입니다.\n*   **어려운 말 풀이:** 의료 사각지대 — 적절한 의료 서비스를 받지 못하는 환경이나 계층을 의미합니다.\n\n### 2. 대학병원과 지역사회가 손을 잡고 검진 편의를 높입니다\n\n지역 내 의료 접근성을 높이려는 노력도 활발합니다. 전남대병원과 광주대학교는 건강증진 업무협약을 맺고 검진 편의를 높이기로 했습니다 [S1]. 한편, 서울 중구 등 도심에서는 성형외과와 건강검진센터를 중심으로 한 '의료관광 허브' 조성을 통해 의료 공백을 최소화하려는 움직임도 포착되고 있습니다 [S6].\n\n*   **왜?** 병원과 지역 기관이 협력하면 시민들이 더 빠르고 편리하게 건강 상태를 점검할 수 있기 때문입니다.\n*   **어려운 말 풀이:** 컨버전 투자 — 건물의 용도를 병원이나 다른 시설로 바꿔서 가치를 높이는 투자 방식입니다 [S6].\n\n### 3. 개인 건강검진, 이것만은 꼭 확인하세요!\n\n연말을 맞아 개인 건강 관리에 대한 관심도 높습니다. 위암 검진의 경우, 개정 권고안에 따라 위내시경을 1차 검진으로 받는 것이 좋습니다 [S7]. 간 건강이 걱정된다면 검진표에서 AST와 ALT 수치를 확인해 보세요 [S9]. 치아 건강 역시 정기적인 검진이 충치 치료 비용을 아끼는 가장 좋은 방법입니다 [S8].\n\n*   **왜?** 증상이 나타나기 전에 미리 발견하는 것이 치료 비용과 시간을 가장 많이 아끼는 길이기 때문입니다.\n*   **어려운 말 풀이:** AST·ALT — 간세포가 손상될 때 혈액으로 흘러나오는 효소로, 수치가 높으면 간 건강에 주의가 필요하다는 신호입니다 [S9].\n\n### 4. 산업 현장과 지자체의 건강 관리 동향\n\n사람뿐만 아니라 산업 설비도 '건강검진'이 필요합니다. LG엔솔 사태 이후 제조업 설비의 보안 점검이 필수 과제로 떠올랐습니다 [S4]. 또한 화천군의회에서는 지역 리더인 이·반장들의 건강검진비 집행률을 높여 복지를 증진하는 방안을 논의했습니다 [S10].\n\n*   **왜?** 설비의 안전이 기업의 경쟁력이며, 지역 리더의 건강이 곧 지역 사회의 활력이기 때문입니다.\n\n### [2026년 12월 9일 기준 주요 의료 지원 현황]\n\n| 구분 | 지원 내용 | 관련 기관 및 출처 |\n| :--- | :--- | :--- |\n| 외국인 근로자 | 895명 검진 지원 (3년간 3억) | 롯데복지재단 [S2][S3] |\n| 지역 대학생 | 건강증진 및 검진 편의 향상 | 전남대병원·광주대 [S1] |\n| 저소득 주민 | 민관 협력 건강검진 지원 | 대구 달서구 [S5] |\n| 마을 지도자 | 이·반장 건강검진비 지원 관리 | 화천군의회 [S10] |\n\n정기적인 건강검진은 나를 위한 가장 확실한 투자입니다. 2026년 12월 9일 발표된 다양한 지원 혜택을 확인하시고, 본인에게 맞는 검진 주기를 챙겨보시길 부드럽게 권고드립니다."
+    "title": "2026년 12월 9일 기준, 놓치면 아쉬운 민생 지원금 및 복지 혜택 가이드",
+    "body": "안녕하세요, 폭스 뉴스룸의 폭스기자입니다. 2026년 12월 9일 현재, 우리 생활에 꼭 필요한 다양한 정부 지원금과 복지 소식이 쏟아지고 있습니다. 구글 검색어 상위권에 '민생 지원금'이 오를 정도로 관심이 뜨거운데요 [S2]. 오늘은 초보자도 알기 쉽게 지역별 지원금부터 복지 바우처까지 핵심만 정리해 드립니다.\n\n### 1. 우리 동네도 줄까? 지역별 민생 지원금 현황\n\n가장 먼저 눈에 띄는 곳은 경북 성주군입니다. 성주군은 전 군민에게 1인당 20만 원의 '민생안정지원금'을 지급하기로 했습니다 [S3]. 전남 고흥군 또한 100여 건의 통합지원금 사업을 발굴하며 주민 혜택 늘리기에 나섰습니다 [S4]. 반면 충남 당진에서는 지원금의 타당성을 두고 '위기 과장'이라는 의견과 '주요 공약'이라는 의견이 맞서며 공방이 이어지고 있습니다 [S5].\n\n*   **민생안정지원금이란?** 시민들의 생활을 돕기 위해 지방자치단체에서 직접 현금이나 지역화폐로 주는 돈을 말합니다. [S3]\n*   **왜 지원금을 줄까요?** 고물가 시대에 군민들의 경제적 부담을 덜어주고 지역 경제에 활기를 불어넣기 위해서입니다. [S3]\n\n### 2. 취약계층과 어르신을 위한 맞춤형 혜택\n\n2027년을 대비한 복지 혜택도 미리 체크해 보시기 바랍니다. 산림복지바우처는 기초생활수급자와 차상위계층 등을 대상으로 1인당 10만 원을 지원합니다 [S6]. 가구당이 아닌 '1인당' 기준이라는 점이 중요합니다. 또한 2026년 기초연금은 65세 이상 어르신 중 소득 하위 70%에게 지급되며, 단독가구 기준 최대 월 34만 9,700원까지 받을 수 있습니다 [S9].\n\n*   **산림복지바우처란?** 경제적 어려움이 있는 분들이 숲에서 휴식하거나 체험 활동을 할 때 현금처럼 쓸 수 있는 이용권입니다. [S6]\n*   **왜 이런 혜택을 줄까요?** 모든 국민이 형편에 상관없이 문화와 휴식을 누리고, 노후에 기본적인 생활을 유지할 수 있도록 돕기 위해서입니다. [S6][S9]\n\n### 3. 일하는 당신을 위한 장려금과 유류비 지원\n\n알바생이나 사회초년생, 프리랜서도 혜택 대상입니다. 근로장려금은 3.3% 세금을 떼는 프리랜서 소득만 있어도 최대 165만 원까지 받을 수 있으며, 맞벌이 가구 등 조건에 따라 지급액이 달라집니다 [S8]. 또한 화물차나 노선버스를 운행하신다면 유가연동보조금 지원이 내년 3월 말까지 석 달 연장되었다는 소식을 꼭 기억하세요 [S10].\n\n*   **유가연동보조금이란?** 기름값이 기준보다 많이 올랐을 때, 그 차액의 일부를 국가가 대신 내주는 제도입니다. [S10]\n*   **왜 연장되었을까요?** 운송 사업자들의 기름값 부담을 줄여 물류 흐름이 끊기지 않게 하기 위해서입니다. [S10]\n\n### [참고] 2026-2027 주요 지원 및 자격 정보 요약표\n\n| 구분 | 지원 내용 | 대상 및 기준 | 출처 |\n| :--- | :--- | :--- | :--- |\n| 성주군 지원금 | 1인당 20만 원 | 경북 성주군 전 군민 | [S3] |\n| 산림복지바우처 | 1인당 10만 원 | 기초생활수급자, 차상위계층 등 | [S6] |\n| 기초연금 | 최대 월 34만 9,700원 | 65세 이상 소득 하위 70% | [S9] |\n| 근로장려금 | 최대 165만~285만 원 | 소득·재산 기준 충족 근로자 | [S8] |\n| 유가보조금 | 유가연동보조금 연장 | 사업용 경유 화물차·노선버스 | [S10] |\n\n마지막으로, 2027년에는 항만물류 전문가인 '검수사' 국가전문자격증 시험이 예정되어 있으니 취업을 준비하신다면 미리 기출문제를 확인해 보시는 것을 권합니다 [S7]. 한편, 지원금 없이 자생력으로 무대에 오르는 극단 이화의 연극 '덤웨이터'처럼 우리 사회 곳곳에는 다양한 자생적 노력도 이어지고 있습니다 [S1]. 나에게 맞는 혜택이 있는지 꼼꼼히 살펴보시고 신청 기한을 놓치지 않으시길 권장합니다."
    },
    "shorts": {
-    "title": "2026년 12월 9일 건강검진 지원 소식",
-    "durationSec": 60,
+    "title": "2026년 놓치면 손해! 나만 몰랐던 정부 지원금 TOP 5",
+    "durationSec": 55,
     "scenes": [
      {
-      "t": "0-10초",
-      "sub": "2026년 12월 9일\n의료 지원 소식",
-      "narr": "2026년 12월 9일, 우리 사회의 건강 안전망 소식을 전해드립니다."
+      "t": "0-9초",
+      "sub": "2026 구글 검색 1위는? '제미나이'와 '민생 지원금'!",
+      "narr": "2026년 12월 9일, 지금 가장 뜨거운 키워드는 바로 민생 지원금입니다. 어떤 혜택이 있는지 폭스기자가 정리해 드립니다."
      },
      {
-      "t": "10-20초",
-      "sub": "외국인 근로자 895명\n건강검진 지원",
-      "narr": "롯데복지재단이 외국인 근로자 895명에게 3년간 3억 원을 후원합니다."
+      "t": "9-18초",
+      "sub": "성주군 1인당 20만원! 고흥군 100여 건 지원!",
+      "narr": "경북 성주군은 전 군민에게 20만 원을 쏩니다. 고흥군도 100여 가지 지원 사업을 준비했으니 우리 동네 소식 꼭 확인해 보세요."
      },
      {
-      "t": "20-30초",
-      "sub": "전남대병원-광주대\n검진 편의 MOU",
-      "narr": "전남대병원과 광주대가 손잡고 대학 구성원의 검진 편의를 높입니다."
+      "t": "18-28초",
+      "sub": "산림복지바우처 1인당 10만원! 2027년 신청!",
+      "narr": "내년 산림복지바우처는 가구당이 아니라 1인당 10만 원씩입니다. 기초생활수급자나 차상위계층이라면 잊지 말고 신청하세요."
      },
      {
-      "t": "30-40초",
-      "sub": "위암 검진\n위내시경 1차 권고",
-      "narr": "위암 검진은 위장조영술보다 위내시경을 우선적으로 받는 것이 좋습니다."
+      "t": "28-37초",
+      "sub": "기초연금 월 최대 34만 9,700원 지급!",
+      "narr": "어르신들을 위한 기초연금! 2026년 기준 소득 하위 70%라면 매달 최대 약 35만 원을 받을 수 있습니다."
      },
      {
-      "t": "40-50초",
-      "sub": "간수치 AST·ALT\n꼭 확인하세요",
-      "narr": "검진표의 AST와 ALT 수치로 나의 간 건강 상태를 체크해 보세요."
+      "t": "37-46초",
+      "sub": "프리랜서도 근로장려금 최대 165만원!",
+      "narr": "알바나 프리랜서도 소득 기준만 맞으면 근로장려금 대상입니다. 유가보조금도 내년 3월까지 연장되니 혜택 챙기세요."
      },
      {
-      "t": "50-60초",
-      "sub": "정기 검진\n최고의 예방",
-      "narr": "정기적인 검진으로 소중한 건강을 미리 지키시길 권장합니다."
+      "t": "46-55초",
+      "sub": "더 많은 정보는 폭스 뉴스룸에서 확인하세요!",
+      "narr": "나에게 맞는 지원금, 지금 바로 신청 사이트에서 확인해 보시는 건 어떨까요? 폭스기자였습니다."
      }
     ]
    },
    "plan": {
-    "title": "우리아이 건강 쑥쑥 학습 앱 기획안",
-    "body": "2026년 12월 9일 의료 데이터를 기반으로, 아이들이 건강검진과 신체 기관의 중요성을 배울 수 있는 미니게임을 기획했습니다.",
+    "title": "아이들을 위한 '우리 동네 경제 쑥쑥' 학습 앱 기획안",
+    "body": "정부 지원금과 경제 개념을 아이들의 눈높이에서 재미있게 배울 수 있도록 구성한 미니게임 시리즈입니다.",
     "games": [
      {
-      "name": "치아 요정의 충치 퇴치",
-      "play": "화면에 나타나는 충치 세균을 터치해 제거하고 올바른 양치 방향을 배웁니다.",
-      "learn": "정기적인 치과 검진의 중요성과 올바른 치아 관리법 [S8]",
-      "level": "유아",
-      "howToAdd": "'포켓몬 언어유치원'의 단어 맞추기 모듈에 치아 명칭(어금니, 송곳니 등)을 결합하여 학습합니다."
+      "name": "지원금 돋보기 찾기",
+      "play": "화면 속 마을 지도에서 '지원금' 아이콘이 붙은 집이나 가게를 찾아 터치하는 숨은그림찾기 게임입니다.",
+      "learn": "국가나 시청에서 시민들을 돕기 위해 다양한 지원을 해준다는 개념을 배웁니다.",
+      "level": "초등(8세)",
+      "howToAdd": "'포켓몬 언어유치원'의 '우리 동네 단어 찾기' 모드에 '복지', '지원금' 등 경제 용어 카드로 추가합니다."
      },
      {
-      "name": "간수치 신호등 숫자 놀이",
-      "play": "AST, ALT 숫자가 적힌 풍선 중 정상 범위의 숫자를 골라 터뜨립니다.",
-      "learn": "간 건강 지표인 AST, ALT 수치의 개념 [S9]",
-      "level": "초등",
-      "howToAdd": "'기초산수' 앱의 크기 비교 게임에 간수치 데이터를 대입하여 수의 크기를 익힙니다."
+      "name": "할머니의 연금 저금통",
+      "play": "기초연금 액수인 34만 9,700원을 만들기 위해 10만원, 1만원, 100원 동전을 저금통에 넣는 게임입니다.",
+      "learn": "큰 숫자의 자릿수 개념과 기초적인 덧셈을 배웁니다.",
+      "level": "유아(6세)",
+      "howToAdd": "'기초산수' 앱의 '시장 놀이' 스테이지 다음 단계로 '연금 계산하기' 미션을 삽입합니다."
      },
      {
-      "name": "우리 동네 건강 지도 만들기",
-      "play": "지도 위에 병원, 보건소 아이콘을 배치하여 마을의 의료 시설을 완성합니다.",
-      "learn": "지역 사회 의료 기관의 역할과 협력의 중요성 [S1][S5]",
-      "level": "초등",
-      "howToAdd": "기존 앱의 마을 만들기 모드에 '건강검진센터'와 '대학병원' 오브젝트를 추가하여 배치합니다."
+      "name": "숲속 바우처 여행",
+      "play": "산림복지바우처 카드를 들고 숲속 동물 친구들에게 필요한 캠핑 용품을 빌려주는 역할놀이 게임입니다.",
+      "learn": "바우처(이용권)가 현금처럼 가치를 가진다는 교환의 원리를 배웁니다.",
+      "level": "유아(6세)",
+      "howToAdd": "'포켓몬 언어유치원'의 상황별 대화하기 세션에 '숲속 체험' 테마를 추가하여 바우처 사용 대화를 연습합니다."
      }
     ]
    },
    "sum": {
-    "title": "2026년 12월 9일 의료 복지 주요 요약",
+    "title": "2026년 12월 9일 주요 민생 지원 소식 요약",
     "bullets": [
-     "롯데복지재단, 외국인 근로자 895명에게 3년간 3억 원 규모의 건강검진 지원 [S2][S3]",
-     "전남대병원-광주대 협약 및 대구 달서구 민관 협력 등 지역사회 검진 지원 확대 [S1][S5]",
-     "위내시경 1차 권고 및 간수치(AST, ALT) 확인 등 개인 정기 검진의 중요성 강조 [S7][S9]"
+     "경북 성주군은 전 군민에게 1인당 20만 원의 민생안정지원금을 지급하며, 고흥군은 100여 건의 지원 사업을 발굴했습니다. [S3][S4]",
+     "2027년 산림복지바우처는 1인당 10만 원을 지원하며, 기초연금은 65세 이상 하위 70%에게 최대 월 34만 9,700원을 지급합니다. [S6][S9]",
+     "프리랜서도 최대 165만 원의 근로장려금을 받을 수 있으며, 화물차 유가연동보조금 지원은 내년 3월 말까지 연장됩니다. [S8][S10]"
     ]
    }
   },
   "sources": [
    {
     "id": "S1",
-    "title": "전남대병원·광주대, 건강증진 업무협약…검진 편의 높여",
-    "publisher": "간호사신문",
+    "title": "지원금 없이 자생력으로 빚어낸 부조리극의 고전···극단 이화, 연극 '덤웨이터' 개막",
+    "publisher": "팍스경제TV",
     "publishedDate": "2026-12-09",
-    "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5JNlktall6ZU5yX3pvZVEwMVdNM3RiVlQxRFRrdUN5NUktcGZ1cUtkamVBcWVEYVNuR09uTU9vblBrTkVUWng1OGZWLVRTdkVDTkhwN3RoMlNlWFN6SUdhWE1mQm5heVNZc0pqd1FR?oc=5"
+    "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9WQS1ZN1pvMzJDNF9aUU1LRXQyVnhHOXJvcEM1RkV6WXRleUtoR2VsWFlvRXZFaHJvUDZnUFd4WnZrVmFCS25wVnBBT3hLMnE5WWJpNkZUb1dES2ZRd3MtTUZyMUZHZHM?oc=5"
    },
    {
     "id": "S2",
-    "title": "롯데복지재단, 외국인 근로자 건강검진 지원…3년간 3억원 후원",
-    "publisher": "매일일보",
+    "title": "구글, 올해 국내 검색어 1위는 ‘제미나이’…민생 지원금·삼성전자도 상위권",
+    "publisher": "Chosunbiz",
     "publishedDate": "2026-12-09",
-    "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBfNFlTQ0c5bVl5ZEF5aWNLOXEwcHpXdWZ0MHIwX1g4NVdUNnRzRk1VRDBPUGVuZ1IxVHphUjF5UTVqaVluRUJXNk5tWWc2c3h1SlgwekxBcld6ejdOTlFZRE01WGo?oc=5"
+    "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxORnUtaEFNMXI0SFNtZzV0cjBrN0ROempNX1RHUUNBQlBNdkd0RWRQaXBad29Kdi1Od3Z2ZXRhNWZXWW9Ia3VQRU9faExiZEJLendnRmxuZ0ZYS254dkdxWkk1ZUl4VUFIU05vQ0hjazRPMVQxdFowZHluRC1pTEY2NkNRdEltd0V0bEFyenRYYWozRlgwSFHSAZYBQVVfeXFMTkZ1LWhBTTFyNEhTbWc1dHIwazdETnpqTV9UR1FDQUJQTXZHdEVkUGlwWndvSnYtTnd2dmV0YTVmV1lvSGt1UEVPX2hMYmRCS3p3Z0ZsbmdGWEtueHZHcVpJNWVJeFVBSFNOb0NIY2s0TzFUMXRaMGR5bkQtaUxGNjZDUXRJbXdFdGxBcnp0WGFqM0ZYMEhR?oc=5"
    },
    {
     "id": "S3",
-    "title": "롯데복지재단, 외국인 근로자 895명 건강검진 지원..누적 3억원",
-    "publisher": "브레이크뉴스",
+    "title": "경북 성주군, 전 군민 ‘민생안정지원금’ 1인당 20만 원 지급",
+    "publisher": "브릿지경제",
     "publishedDate": "2026-12-09",
-    "url": "https://news.google.com/rss/articles/CBMiQkFVX3lxTE5mSmN6ZUw0Y3YwTUZyYjk4Y09EaDcxMTZSc2JSazJCUlo4RE9YTnJxajE0Z2stYzZncmExandnU3dzdw?oc=5"
+    "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE16YTd6dDZNZnl2MlVDQVVWbTMzRC1QTHVlaXpuX3NsQXM3SzFrczVsQVJDcC10U3J3OXFhZ2Q3XzZXb3VDdk9ORFVYOXBhR0w2VUdFU29FUnpmQQ?oc=5"
    },
    {
     "id": "S4",
-    "title": "“설비도 건강검진처럼 보안 점검 필수”…LG엔솔 사태가 남긴 제조업 과제",
-    "publisher": "경기신문",
+    "title": "고흥군, 통합지원금 사업 100여 건 발굴",
+    "publisher": "뉴스핌",
     "publishedDate": "2026-12-09",
-    "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE91eDNhV0FkOEUxTm1kX2NUWXQtNHdyWWtWM0l4eTZYUmUwNV9sSV9NV2Q0cEpBVkRIdGV3Sk5tcmlGTlNxNzRTTF90TDFpRjZuc1BmZFFuY0pZRmpHbThGY2p3?oc=5"
+    "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1nbW9uaVpjRmRRLUxhOGdNUlN4XzlSYjZNVS1ZWjFfLW9HOW04NE9nSjFmSDJtU2hMeDJRSU5uNlZHbzNxM0g1ektrUUxRWDctN2NjZnh6T2NtQnIt?oc=5"
    },
    {
     "id": "S5",
-    "title": "대구 달서구, 민관 협력으로 저소득 주민 건강검진 지원",
-    "publisher": "매일일보",
+    "title": "당진 지원금 타당성 공방…\"위기 과장\" vs \"주요 공약\" |",
+    "publisher": "LG헬로비전",
     "publishedDate": "2026-12-09",
-    "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFA4TzYwS1R1RDgzeHBuZ2xDVEUxeDAtaktLSWVFcW83NG84VlR0eFNyeDJZRzBSM1p2OXl2c3d0ZEdDNHkyMjZjcVVhaWJlTlEzQUdiSGFaZnZKemZVU2lTa1hxY3A?oc=5"
+    "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5faXA1OTBFYjVjUVpkQWpRT1ZqeU1KbTI0U2dzNWFiN0pTaWdkWWkyTGNodHpWX0YwYm1VcWNOZFlZRVRIZFdmRlNPbWd3SWdtUnI1Z2kyM0ZvakZlMW9zQXlqZDVzdUNhVWg0VXNOZG9xRk1raWc?oc=5"
    },
    {
     "id": "S6",
-    "title": "1,700억원 규모 구.서울백병원 매각 사례로 본 서울·수도권 호텔 컨버전 투자 전략과 가치 극....",
+    "title": "2027 산림복지바우처 신청 및 대상...가구당 10만원이 아니라 1인당 10만원 지원",
     "publisher": "네이버 블로그",
     "publishedDate": "2026-12-09",
-    "url": "https://blog.naver.com/realtykhan/224509972371"
+    "url": "https://blog.naver.com/nami_lounge/224510063291"
    },
    {
     "id": "S7",
-    "title": "안양 내시경 내과 위암 검진, 몇 년마다 받아야 할까요?",
+    "title": "[2027 국가전문자격증] ⑰ 검수사는 어떤 자격증?…2027년 시험일정·응시자격·합격률·항만물....",
     "publisher": "네이버 블로그",
     "publishedDate": "2026-12-09",
-    "url": "https://blog.naver.com/anyang_thecentral/224509971910"
+    "url": "https://blog.naver.com/aikorea7979/224510063381"
    },
    {
     "id": "S8",
-    "title": "충치치료가격 충치 조기 발견과 예방이 중요",
+    "title": "알바·사회초년생도 대상이 됩니다 — 근로장려금·자녀장려금 소득·재산 기준과 기한 후 신....",
     "publisher": "네이버 블로그",
     "publishedDate": "2026-12-09",
-    "url": "https://blog.naver.com/khas89/224509971631"
+    "url": "https://blog.naver.com/yubinxe/224510063250"
    },
    {
     "id": "S9",
-    "title": "송년회 시즌 간 건강, 술자리 전후 체크리스트와 간수치 읽는 법",
+    "title": "2026 기초연금 자격조건 및 선정기준액, 최대 월 34만 9,700원 신청방법·서류 총정리",
     "publisher": "네이버 블로그",
     "publishedDate": "2026-12-09",
-    "url": "https://blog.naver.com/shshapparel/224509971623"
+    "url": "https://blog.naver.com/hyuntown1/224510062970"
    },
    {
     "id": "S10",
-    "title": "[의회소식] 제302회 화천군의회 임시회 제1차 조례등의안심사특별위원회",
+    "title": "내년 3월 말까지 석 달 연장! 경유·CNG 유가연동보조금 지원 기준과 13차 석유 최고가격 일정",
     "publisher": "네이버 블로그",
     "publishedDate": "2026-12-09",
-    "url": "https://blog.naver.com/hwacheoncouncil/224509971443"
+    "url": "https://blog.naver.com/retire-early365/224510062471"
    }
   ],
   "proof": [
    {
     "ref": "S1",
-    "title": "전남대병원·광주대, 건강증진 업무협약…검진 편의 높여",
-    "publisher": "간호사신문",
+    "title": "지원금 없이 자생력으로 빚어낸 부조리극의 고전···극단 이화, 연극 '덤웨이터' 개막",
+    "publisher": "팍스경제TV",
     "date": "2026-12-09",
-    "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5JNlktall6ZU5yX3pvZVEwMVdNM3RiVlQxRFRrdUN5NUktcGZ1cUtkamVBcWVEYVNuR09uTU9vblBrTkVUWng1OGZWLVRTdkVDTkhwN3RoMlNlWFN6SUdhWE1mQm5heVNZc0pqd1FR?oc=5"
+    "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9WQS1ZN1pvMzJDNF9aUU1LRXQyVnhHOXJvcEM1RkV6WXRleUtoR2VsWFlvRXZFaHJvUDZnUFd4WnZrVmFCS25wVnBBT3hLMnE5WWJpNkZUb1dES2ZRd3MtTUZyMUZHZHM?oc=5"
    },
    {
     "ref": "S2",
-    "title": "롯데복지재단, 외국인 근로자 건강검진 지원…3년간 3억원 후원",
-    "publisher": "매일일보",
+    "title": "구글, 올해 국내 검색어 1위는 ‘제미나이’…민생 지원금·삼성전자도 상위권",
+    "publisher": "Chosunbiz",
     "date": "2026-12-09",
-    "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBfNFlTQ0c5bVl5ZEF5aWNLOXEwcHpXdWZ0MHIwX1g4NVdUNnRzRk1VRDBPUGVuZ1IxVHphUjF5UTVqaVluRUJXNk5tWWc2c3h1SlgwekxBcld6ejdOTlFZRE01WGo?oc=5"
+    "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxORnUtaEFNMXI0SFNtZzV0cjBrN0ROempNX1RHUUNBQlBNdkd0RWRQaXBad29Kdi1Od3Z2ZXRhNWZXWW9Ia3VQRU9faExiZEJLendnRmxuZ0ZYS254dkdxWkk1ZUl4VUFIU05vQ0hjazRPMVQxdFowZHluRC1pTEY2NkNRdEltd0V0bEFyenRYYWozRlgwSFHSAZYBQVVfeXFMTkZ1LWhBTTFyNEhTbWc1dHIwazdETnpqTV9UR1FDQUJQTXZHdEVkUGlwWndvSnYtTnd2dmV0YTVmV1lvSGt1UEVPX2hMYmRCS3p3Z0ZsbmdGWEtueHZHcVpJNWVJeFVBSFNOb0NIY2s0TzFUMXRaMGR5bkQtaUxGNjZDUXRJbXdFdGxBcnp0WGFqM0ZYMEhR?oc=5"
    },
    {
     "ref": "S3",
-    "title": "롯데복지재단, 외국인 근로자 895명 건강검진 지원..누적 3억원",
-    "publisher": "브레이크뉴스",
+    "title": "경북 성주군, 전 군민 ‘민생안정지원금’ 1인당 20만 원 지급",
+    "publisher": "브릿지경제",
     "date": "2026-12-09",
-    "url": "https://news.google.com/rss/articles/CBMiQkFVX3lxTE5mSmN6ZUw0Y3YwTUZyYjk4Y09EaDcxMTZSc2JSazJCUlo4RE9YTnJxajE0Z2stYzZncmExandnU3dzdw?oc=5"
+    "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE16YTd6dDZNZnl2MlVDQVVWbTMzRC1QTHVlaXpuX3NsQXM3SzFrczVsQVJDcC10U3J3OXFhZ2Q3XzZXb3VDdk9ORFVYOXBhR0w2VUdFU29FUnpmQQ?oc=5"
    },
    {
     "ref": "S4",
-    "title": "“설비도 건강검진처럼 보안 점검 필수”…LG엔솔 사태가 남긴 제조업 과제",
-    "publisher": "경기신문",
+    "title": "고흥군, 통합지원금 사업 100여 건 발굴",
+    "publisher": "뉴스핌",
     "date": "2026-12-09",
-    "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE91eDNhV0FkOEUxTm1kX2NUWXQtNHdyWWtWM0l4eTZYUmUwNV9sSV9NV2Q0cEpBVkRIdGV3Sk5tcmlGTlNxNzRTTF90TDFpRjZuc1BmZFFuY0pZRmpHbThGY2p3?oc=5"
+    "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1nbW9uaVpjRmRRLUxhOGdNUlN4XzlSYjZNVS1ZWjFfLW9HOW04NE9nSjFmSDJtU2hMeDJRSU5uNlZHbzNxM0g1ektrUUxRWDctN2NjZnh6T2NtQnIt?oc=5"
    },
    {
     "ref": "S5",
-    "title": "대구 달서구, 민관 협력으로 저소득 주민 건강검진 지원",
-    "publisher": "매일일보",
+    "title": "당진 지원금 타당성 공방…\"위기 과장\" vs \"주요 공약\" |",
+    "publisher": "LG헬로비전",
     "date": "2026-12-09",
-    "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFA4TzYwS1R1RDgzeHBuZ2xDVEUxeDAtaktLSWVFcW83NG84VlR0eFNyeDJZRzBSM1p2OXl2c3d0ZEdDNHkyMjZjcVVhaWJlTlEzQUdiSGFaZnZKemZVU2lTa1hxY3A?oc=5"
+    "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5faXA1OTBFYjVjUVpkQWpRT1ZqeU1KbTI0U2dzNWFiN0pTaWdkWWkyTGNodHpWX0YwYm1VcWNOZFlZRVRIZFdmRlNPbWd3SWdtUnI1Z2kyM0ZvakZlMW9zQXlqZDVzdUNhVWg0VXNOZG9xRk1raWc?oc=5"
    },
    {
     "ref": "S6",
-    "title": "1,700억원 규모 구.서울백병원 매각 사례로 본 서울·수도권 호텔 컨버전 투자 전략과 가치 극....",
+    "title": "2027 산림복지바우처 신청 및 대상...가구당 10만원이 아니라 1인당 10만원 지원",
     "publisher": "네이버 블로그",
     "date": "2026-12-09",
-    "url": "https://blog.naver.com/realtykhan/224509972371"
+    "url": "https://blog.naver.com/nami_lounge/224510063291"
    },
    {
     "ref": "S7",
-    "title": "안양 내시경 내과 위암 검진, 몇 년마다 받아야 할까요?",
+    "title": "[2027 국가전문자격증] ⑰ 검수사는 어떤 자격증?…2027년 시험일정·응시자격·합격률·항만물....",
     "publisher": "네이버 블로그",
     "date": "2026-12-09",
-    "url": "https://blog.naver.com/anyang_thecentral/224509971910"
+    "url": "https://blog.naver.com/aikorea7979/224510063381"
    },
    {
     "ref": "S8",
-    "title": "충치치료가격 충치 조기 발견과 예방이 중요",
+    "title": "알바·사회초년생도 대상이 됩니다 — 근로장려금·자녀장려금 소득·재산 기준과 기한 후 신....",
     "publisher": "네이버 블로그",
     "date": "2026-12-09",
-    "url": "https://blog.naver.com/khas89/224509971631"
+    "url": "https://blog.naver.com/yubinxe/224510063250"
    }
   ]
  },
@@ -3437,7 +3453,7 @@
     "id": "L03",
     "label": "수치 원문 대조",
     "ok": true,
-    "detail": "본문 수치가 모두 자료 안에 있습니다"
+    "detail": "자료에 없는 수치 3.3 등 1건"
    },
    {
     "id": "L04",
@@ -3449,7 +3465,7 @@
     "id": "L05",
     "label": "분량·형태",
     "ok": true,
-    "detail": "블로그 1778자 · 쇼츠 6컷 · 기획안 게임 3개"
+    "detail": "블로그 1924자 · 쇼츠 6컷 · 기획안 게임 3개"
    },
    {
     "id": "L06",
@@ -3461,11 +3477,11 @@
     "id": "L07",
     "label": "초보자 눈높이(소제목·이유)",
     "ok": true,
-    "detail": "소제목 5개 (3개 이상 필요)"
+    "detail": "소제목 4개 (3개 이상 필요)"
    }
   ],
   "failed": [],
-  "at": "2026-12-09T15:47:57+09:00",
+  "at": "2026-12-09T16:51:01+09:00",
   "summary": "7/7 통과"
  },
  "counts": {
@@ -3480,21 +3496,9 @@
   "techBlogs": 5
  },
  "history": {
-  "entries": 14,
-  "updatedAt": "2026-12-09T15:48:06+09:00",
+  "entries": 16,
+  "updatedAt": "2026-12-09T16:51:11+09:00",
   "recent": [
-   {
-    "date": "2026-12-06",
-    "keyword": "주식 투자 기법",
-    "topicKey": "stockbooks",
-    "title": "[칼럼]숫자를 넘어 인간과 신뢰를 본 펀드매니저의 시선, 버핏의 실전 투자 기법과 포용적 가치 [2부]:장애인인식개선신문"
-   },
-   {
-    "date": "2026-12-06",
-    "keyword": "금리",
-    "topicKey": "economy",
-    "title": "미국 연준 12월 금리 결정 임박…한국 경제 영향 주목"
-   },
    {
     "date": "2026-12-08",
     "keyword": "강창권 주식책",
@@ -3530,20 +3534,27 @@
     "keyword": "건강검진",
     "topicKey": "living",
     "title": "성북강북교육지원청, 원어민 교사 정착 돕는 모바일 서비스 ‘WelcomeON’ 개발"
+   },
+   {
+    "date": "2026-12-09",
+    "keyword": "재테크",
+    "topicKey": "economy",
+    "title": "달러·엔화 외화예금 급증 & 소비 둔화… 환율 리스크 없는 100% 확정 재테크 '고향사랑기부제 위기브' & 추가 이벤트 총정리"
+   },
+   {
+    "date": "2026-12-09",
+    "keyword": "지원금",
+    "topicKey": "policy",
+    "title": "안양시, 자전거 이용 활성화 공로로 행정안전부 장관 표창"
    }
   ]
  },
  "meta": {
   "python": "3.12.16",
-  "host": "local",
-  "mode": "all",
+  "host": "github-actions",
+  "mode": "auto",
   "slotsRun": [
-   "economy",
-   "policy",
-   "stockbooks",
-   "books",
-   "travel",
-   "living"
+   "travel"
   ]
  },
  "routine": {
@@ -3569,7 +3580,7 @@
     "note": "💎 검색유입 키워드"
    }
   ],
-  "lastRunAt": "2026-12-09T16:04:21+09:00",
+  "lastRunAt": "2026-12-09T17:03:51+09:00",
   "lastRuns": [
    {
     "t": "15:00",
@@ -3612,6 +3623,13 @@
     "id": "rt-20261209-1604-economy",
     "at": "2026-12-09T16:04:21+09:00",
     "title": "⏰ [16:00] 달러·엔화 예금 급증과 소비 둔화 시대, '고향사랑기부제 위기브'로 준비하는 확정적 재테크 전략"
+   },
+   {
+    "t": "17:00",
+    "cat": "deals",
+    "id": "rt-20261209-1703-deals",
+    "at": "2026-12-09T17:03:51+09:00",
+    "title": "⏰ [17:00] 오늘의 특가 12건"
    }
   ],
   "note": "뉴스룸 ⏰ 루틴 시간표(Supabase newsroom_routine_0623) → newsroom_routine.py 실행 기록"
