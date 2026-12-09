@@ -1440,7 +1440,7 @@ async function fetchStockNews(code, limit, opts) {
     todayCount: todayRows.length,
     total: rows.length,
     basis: todayRows.length
-      ? (recentOlder.length ? '당일 뉴스 + 최근 7일 뉴스 보충' : '당일 뉴스')
+      ? (todayRows.length < want && recentOlder.length ? '당일 뉴스 + 최근 7일 뉴스 보충' : '당일 뉴스')
       : '최근 뉴스(당일 없음)',
     ranking: 'material-first',
     rankingBasis:
