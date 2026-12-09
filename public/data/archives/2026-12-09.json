@@ -4,12 +4,12 @@
  "label": "2026-12-09(수)",
  "kind": "auto",
  "badge": "🤖 자정 자동저장",
- "savedAt": "2026-12-09T18:07:11+09:00",
+ "savedAt": "2026-12-09T20:11:02+09:00",
  "generatedBy": "scripts/archive_daily_snapshot.py",
  "title": "12/09 아카이브 — 직전 정규장(미확인) 종가 코스피 5,260.88 (-1.27%) / 코스닥 724.63 (-0.67%)",
  "closeDate": null,
  "closeMatchesDate": false,
- "summaryLine": "코스피 5,260.88 (-1.27%) · 코스닥 724.63 (-0.67%) · 야간선물 810.95 (+0.10%) · 주도테마 탈모 치료, 출산장려정책, 日제품 불매운동(수혜) · 만쥬 테마 1위 현대약품 · 테마 2위 이랜시스 · 테마 3위 에스투더블유",
+ "summaryLine": "코스피 5,260.88 (-1.27%) · 코스닥 724.63 (-0.67%) · 야간선물 808.95 (-0.14%) · 주도테마 출산장려정책, 제지, 日제품 불매운동(수혜) · 만쥬 테마 1위 현대약품 · 테마 2위 이랜시스 · 테마 3위 나무가",
  "indices": {
   "kospi": {
    "name": "코스피",
@@ -36,24 +36,24 @@
   "source": "fox-api /api/stock-live"
  },
  "nightFutures": {
-  "value": "810.95",
-  "pct": "+0.10%",
-  "raw": 810.95,
-  "pctRaw": 0.1,
+  "value": "808.95",
+  "pct": "-0.14%",
+  "raw": 808.95,
+  "pctRaw": -0.14,
   "label": "KIS 야간선물",
   "source": "fox-api"
  },
  "nightFuturesNote": "생성 시점에 관제탑이 표기한 야간선물 값입니다. 세션 진행 중이면 진행 값, 마감 뒤면 마감 확정값입니다.",
  "nasdaqFutures": {
-  "value": "26,512.25",
-  "pct": "-0.75%",
-  "asOf": "12-09 17:56",
+  "value": "26,485.50",
+  "pct": "-0.85%",
+  "asOf": "12-09 20:00",
   "symbol": "NQ=F",
   "source": "fox-api"
  },
  "fx": {
-  "value": "1,320.90",
-  "pct": "+0.11%",
+  "value": "1,321.20",
+  "pct": "+0.13%",
   "asOf": "2026-12-09",
   "source": "fox-api"
  },
@@ -65,36 +65,36 @@
  "themes": [
   {
    "rank": 1,
-   "name": "탈모 치료",
-   "top4Avg": 12.37,
-   "top5Avg": 12.37,
-   "avgPct": 1.83,
-   "sumValueText": "1,853억",
-   "riseRatio": 58.6,
-   "leader": "현대약품",
-   "leaderPct": 29.92
+   "name": "출산장려정책",
+   "top4Avg": 11.61,
+   "top5Avg": 11.61,
+   "avgPct": 1.87,
+   "sumValueText": "148억",
+   "riseRatio": 73.9,
+   "leader": "깨끗한나라",
+   "leaderPct": 29.98
   },
   {
    "rank": 2,
-   "name": "출산장려정책",
-   "top4Avg": 11.51,
-   "top5Avg": 11.51,
-   "avgPct": 1.95,
-   "sumValueText": "129억",
-   "riseRatio": 65.2,
+   "name": "제지",
+   "top4Avg": 12.54,
+   "top5Avg": 12.54,
+   "avgPct": 3.77,
+   "sumValueText": "131억",
+   "riseRatio": 71.4,
    "leader": "깨끗한나라",
-   "leaderPct": 29.07
+   "leaderPct": 29.98
   },
   {
    "rank": 3,
    "name": "日제품 불매운동(수혜)",
-   "top4Avg": 8.38,
-   "top5Avg": 8.38,
-   "avgPct": 1.48,
-   "sumValueText": "125억",
-   "riseRatio": 71.4,
+   "top4Avg": 8.64,
+   "top5Avg": 8.64,
+   "avgPct": 1.49,
+   "sumValueText": "131억",
+   "riseRatio": 61.9,
    "leader": "깨끗한나라",
-   "leaderPct": 29.07
+   "leaderPct": 29.98
   }
  ],
  "themeBasis": null,
@@ -112,16 +112,16 @@
    "rank": "테마 2위",
    "code": "264850",
    "name": "이랜시스",
-   "price": "7,180",
-   "plan": "로봇(산업용/협동로봇 등) · +26.63%",
+   "price": "7,080",
+   "plan": "로봇(산업용/협동로봇 등) · +24.87%",
    "source": "fox-api closingPicks.themeTrack"
   },
   {
    "rank": "테마 3위",
-   "code": "488280",
-   "name": "에스투더블유",
-   "price": "16,200",
-   "plan": "지능형로봇/인공지능(AI) · +26.56%",
+   "code": "190510",
+   "name": "나무가",
+   "price": "20,300",
+   "plan": "로봇(산업용/협동로봇 등) · +11.85%",
    "source": "fox-api closingPicks.themeTrack"
   },
   {
@@ -129,15 +129,15 @@
    "code": "012330",
    "name": "현대모비스",
    "price": "378,000",
-   "plan": "+9.57% · 4371억",
+   "plan": "+9.57% · 4459억",
    "source": "fox-api closingPicks.supplyTrack"
   },
   {
    "rank": "수급 2위",
    "code": "042700",
    "name": "한미반도체",
-   "price": "171,500",
-   "plan": "+0.29% · 1226억",
+   "price": "170,600",
+   "plan": "-0.23% · 1268억",
    "source": "fox-api closingPicks.supplyTrack"
   }
  ],
