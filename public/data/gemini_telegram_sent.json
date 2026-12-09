@@ -863,6 +863,43 @@
       "score": 4
      }
     ]
+   },
+   "17:30": {
+    "mode": "after1",
+    "at": "17:31",
+    "measured": "17:30",
+    "message_id": 204,
+    "generator": "gemini",
+    "chars": 1702,
+    "candidates": [
+     {
+      "code": "068270",
+      "name": "셀트리온",
+      "am_pct": 0.46,
+      "am_price": 220500.0,
+      "am_value_eok": 332.55,
+      "total_value_eok": 1044.81,
+      "score": 8
+     },
+     {
+      "code": "207940",
+      "name": "삼성바이오로직스",
+      "am_pct": 4.11,
+      "am_price": 1420000.0,
+      "am_value_eok": 238.39,
+      "total_value_eok": 1212.6,
+      "score": 7
+     },
+     {
+      "code": "086280",
+      "name": "현대글로비스",
+      "am_pct": 3.04,
+      "am_price": 220500.0,
+      "am_value_eok": 207.82,
+      "total_value_eok": 774.55,
+      "score": 7
+     }
+    ]
    }
   }
  }
