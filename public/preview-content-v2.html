@@ -30694,7 +30694,12 @@ var CSVoice = (function () {
   'use strict';
   var W = window, D = document;
   var CFG_KEY = 'cs_wvid_cfg_v1', PRE_KEY = 'cs_wvid_presets_v1', EL_KEY = 'cs_elevenlabs_api_key';
-  var CW = 1080, CH = 1920, GAP = 0.30;      /* ⑤ 컷 사이 호흡 여백 0.30초 */
+  var CW = 1080, CH = 1920, GAP = 0.06;      /* ⑤ 컷 사이 여백 0.06초 — 끝 여유 0.08 + 잘라낸 말 앞뒤 여운 0.04×2 와 합쳐 실제 묵음 0.22초(예전 0.845) */
+  var TAIL = 0.08;                            /* 컷 끝 여유 — 말 끝 여운만 남긴다(예전 0.34초) */
+  var SIL_THRESH = 0.008;                     /* TTS 앞뒤 무음 트리밍 임계값 — 진폭 0.008(-42dB) 미만은 무음 */
+  var SIL_KEEP = 0.04;                        /* 말 앞뒤로 남기는 여운 0.04초 */
+  var MAX_SHORTS_SEC = 58.0;                  /* 유튜브 쇼츠 피드 기준 — 58초 안에 자동 맞춤 */
+  var PBR_MAX = 1.38;                         /* 자동 배속 상한 — 음질 열화 방지 */
   var BGM_GAP = 0.28, BGM_DUCK = 0.12;       /* ⑤ BGM 덕킹 — 나레이션 0.12 · 컷 사이 여백 0.28 */
   var FF = "'Pretendard Variable','Pretendard','Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif";
 
@@ -36949,8 +36954,74 @@ var CSVoice = (function () {
     return '✅ 이 브라우저는 정식 MP4 인코더를 지원합니다 — 회전 태그 없는 <b>1080×1920 · 30fps</b>.';
   }
 
+  /* ══════════════════════════════════════════════════════════════════════
+     ✂️ TTS 앞뒤 무음 자동 트리밍 — 컷마다 0.84초씩 말이 뚝 끊기던 원인.
+       ① TTS AudioBuffer 앞뒤에 붙어 오는 무음  ② 컷 끝 고정 여유 0.34초  ③ 전환 GAP 0.30초
+     디코딩된 버퍼의 앞·뒤에서 진폭이 SIL_THRESH 미만인 무음을 잘라내고 말 끝 여운(SIL_KEEP)만 남긴다.
+     잘라낸 앞부분(head)은 단어 타이밍(wt) 보정에 돌려준다.
+     ══════════════════════════════════════════════════════════════════════ */
+  function trimAudioSilence(actx, buf, thresh, keep) {
+    var miss = { buf: buf, head: 0, tail: 0 };
+    if (!buf || !buf.length || !actx || !actx.createBuffer) return miss;
+    var th = (thresh == null ? SIL_THRESH : +thresh), keepSec = (keep == null ? SIL_KEEP : +keep);
+    var sr = buf.sampleRate || 48000, chs = Math.max(1, buf.numberOfChannels || 1), n = buf.length, c, i;
+    var ch = [];
+    for (c = 0; c < chs; c++) ch.push(buf.getChannelData(c));
+    function loud(k) {
+      for (var j = 0; j < chs; j++) { if (Math.abs(ch[j][k]) >= th) return true; }
+      return false;
+    }
+    var s = 0, e = n - 1;
+    while (s < n && !loud(s)) s++;
+    if (s >= n) return miss;                       /* 전부 무음 — 손대지 않는다 */
+    while (e > s && !loud(e)) e--;
+    var pad = Math.round(keepSec * sr);
+    s = Math.max(0, s - pad); e = Math.min(n - 1, e + pad);
+    if (s <= 0 && e >= n - 1) return miss;         /* 잘라낼 무음이 없다 */
+    var len = e - s + 1, out;
+    try { out = actx.createBuffer(chs, len, sr); } catch (err) { return miss; }
+    for (c = 0; c < chs; c++) {
+      try { out.getChannelData(c).set(ch[c].subarray(s, s + len)); } catch (err2) { return miss; }
+    }
+    return { buf: out, head: s / sr, tail: (n - 1 - e) / sr };
+  }
+
+  /* ⏱ 58초 자동 맞춤 — 컷별 재생 배속(pbr)에 같은 배율을 곱해 총 길이를 상한 안에 넣는다.
+     items: [{ audio: 잘라낸 음성 길이(초), pbr: 기본 배속, fixed: 음성이 없을 때 컷 길이 }]
+     반환 { scale, total } — 컷 배속은 PBR_MAX 까지만 올리고, 그 안에서도 넘치면 total 로 알린다. */
+  function fitSpeedsToLimit(items, target, maxPbr) {
+    var n = (items || []).length, i;
+    if (!n) return { scale: 1, total: 0 };
+    var CAP = (maxPbr == null ? PBR_MAX : +maxPbr);
+    function totalAt(scale) {
+      var t = 0, it, pbr;
+      for (var k = 0; k < n; k++) {
+        it = items[k] || {};
+        pbr = Math.min(CAP, (+it.pbr || 1) * scale);
+        t += (it.audio > 0 ? Math.max(1.5, it.audio / pbr + TAIL) : Math.max(1.6, +it.fixed || 2)) + GAP;
+      }
+      return t - GAP;
+    }
+    var base = totalAt(1);
+    if (!(target > 0) || base <= target) return { scale: 1, total: base };
+    var lo = 1, hi = 2, mid, k2, rounded;
+    while (totalAt(hi) > target && hi < 8) hi *= 2;
+    for (k2 = 0; k2 < 60; k2++) { mid = (lo + hi) / 2; if (totalAt(mid) > target) lo = mid; else hi = mid; }
+    rounded = Math.ceil(hi * 100) / 100;
+    /* 소수 둘째 자리로 올림했을 때 목표를 넘으면 한 칸 더 올린다 */
+    while (totalAt(rounded) > target && rounded < 8) rounded = Math.ceil((rounded + 0.005) * 100) / 100;
+    /* 배속 상한에 걸리면 그 이상 올려도 길이가 줄지 않는다 → 배율도 상한까지만 보고한다 */
+    var minBase = 1, seen = false, k3, p0;
+    for (k3 = 0; k3 < n; k3++) {
+      p0 = +(items[k3] || {}).pbr || 1;
+      if (!seen || p0 < minBase) { minBase = p0; seen = true; }
+    }
+    if (rounded > CAP / minBase) rounded = Math.ceil((CAP / minBase) * 100) / 100;
+    return { scale: rounded, total: totalAt(rounded) };
+  }
+
   function buildPlan(actx) {
-    var spec = S.spec, hasVoice = window.CSVoice ? CSVoice.ready(S.cfg.voice) : !!elKey(), failed = [], out = [], t = 0;
+    var spec = S.spec, hasVoice = window.CSVoice ? CSVoice.ready(S.cfg.voice) : !!elKey(), failed = [], out = [];
     var spd = clampSpeed(S.cfg.speed), kv = voiceOf(), isKo = !!(kv && kv.engine === 'ko');
     var seq = Promise.resolve();
     spec.cuts.forEach(function (c, i) {
@@ -36961,23 +37032,46 @@ var CSVoice = (function () {
         var ttsText = S.cfg.numNorm ? koSpeechText(c.tts) : c.tts;
         var p = hasVoice ? ttsTimed(actx, ttsText).catch(function (err) { failed.push(i + 1); try { console.warn('[wvid] ' + (i + 1) + '컷 음성 실패:', (err && err.message) || err); } catch (e0) {} return { buf: null, wt: null }; }) : Promise.resolve({ buf: null, wt: null });
         return p.then(function (got) {
-          var buf = (got && got.buf) || null, wt = (got && got.wt) || null;
-          /* 한국어 성우는 /api/tts 의 rate 로 이미 빨라진 음성이 온다 → 재생 배속 1 · 길이도 그대로 쓴다
-             (1.20x 에서 컷이 음성보다 짧아져 다음 컷과 겹치던 문제 방지) */
+          var raw = (got && got.buf) || null, wt = (got && got.wt) || null;
+          /* ① TTS 앞뒤 무음을 잘라 말이 곧바로 이어지게 — 잘린 앞부분(head)만큼 단어 타이밍도 당긴다 */
+          var tr = raw ? trimAudioSilence(actx, raw) : { buf: null, head: 0, tail: 0 };
+          var buf = tr.buf || null, head = tr.head || 0;
+          /* 한국어 성우는 /api/tts 의 rate 로 이미 빨라진 음성이 온다 → 기본 재생 배속 1
+             (58초를 넘을 때만 아래 autoFit 이 PBR_MAX 까지 올린다) */
           var pbr = isKo ? 1 : spd;
-          var d = buf ? Math.max(1.5, buf.duration / pbr + .34) : c.d;
           var img = S.photos.length ? S.photos[i % S.photos.length] : null;
-          /* 단어 타이밍 — 화면 시간(컷 안쪽 초)으로 환산: 배속만큼 나누고, 없으면 글자 비율로 나눈다 */
-          var spoken = buf ? (buf.duration / pbr) : Math.max(1, d - .34);
-          var wts = wt ? wt.map(function (w) { return { word: w.word, start: w.start / pbr, end: w.end / pbr }; })
-                       : propWordTimings(c.text, spoken);
-          out.push({ text: c.text, tts: c.tts, speech: ttsText, hook: c.hook, dur: d, start: t, end: t + d, buf: buf, wt: wts, img: img, idx: i, pbr: pbr });
-          t += d + GAP;
+          out.push({ text: c.text, tts: c.tts, speech: ttsText, hook: c.hook, buf: buf, img: img, idx: i,
+            audio: buf ? buf.duration : 0, pbr: pbr, fixed: c.d, head: head, wtRaw: wt });
         });
       });
     });
     return seq.then(function () {
-      return { cuts: out, total: Math.max(2, t - GAP), failed: failed };
+      /* ② 58초 자동 맞춤 — 순수 발화 예산(전환 여백 제외)에 맞춰 컷 배속을 한 배율로 올린다 */
+      var target = Math.max(20, MAX_SHORTS_SEC - (S.sigLead || 0));   /* 맨 앞 썸네일 0.35초도 58초 안에 포함 */
+      var fit = fitSpeedsToLimit(out.map(function (c) { return { audio: c.audio, pbr: c.pbr, fixed: c.fixed }; }), target, PBR_MAX);
+      var t = 0;
+      out.forEach(function (c) {
+        var pbr = Math.min(PBR_MAX, (c.pbr || 1) * fit.scale);
+        var d = c.audio > 0 ? Math.max(1.5, c.audio / pbr + TAIL) : Math.max(1.6, +c.fixed || 2);
+        var spoken = c.audio > 0 ? Math.min(d, c.audio / pbr) : Math.max(0.4, d - TAIL);
+        c.pbr = pbr; c.dur = d; c.start = t; c.end = t + d;
+        /* 단어 타이밍 — 화면 시간(컷 안쪽 초)으로 환산: 잘린 앞 무음을 빼고, 배속만큼 나눈다 */
+        c.wt = c.wtRaw ? c.wtRaw.map(function (w) {
+          var s0 = Math.max(0, (+w.start || 0) - c.head), e0 = Math.max(s0, (+w.end || 0) - c.head);
+          return { word: w.word, start: s0 / pbr, end: e0 / pbr };
+        }) : propWordTimings(c.text, spoken);
+        c.wtRaw = null;
+        t += d + GAP;
+      });
+      var total = Math.max(2, t - GAP);
+      S.fit = { scale: fit.scale, total: total, target: target, over: total > target + 0.05 };
+      if (fit.scale > 1.001) {
+        var note = '⏱ 58초 안에 맞추려 ' + fit.scale.toFixed(2) + '배속으로 자동 조정했습니다 — 총 ' + total.toFixed(1) + '초';
+        if (S.fit.over) note = '⏱ 최대 ' + PBR_MAX.toFixed(2) + '배속으로도 ' + total.toFixed(1) + '초 — 컷 대본을 조금 줄여 주세요.';
+        say(note);
+        try { flash(note); } catch (eF) {}
+      }
+      return { cuts: out, total: total, failed: failed, fit: S.fit };
     });
   }
 
@@ -37116,6 +37210,7 @@ var CSVoice = (function () {
       (S.photos.length ? ' · 사진 ' + S.photos.length + '장' : '') +
       ' · ' + ((window.CSVoice && CSVoice.ready(S.cfg.voice)) ? ('성우 ' + CSVoice.label(S.cfg.voice) + ' ' + clampSpeed(S.cfg.speed).toFixed(2) + 'x') : '성우 없음(ElevenLabs 키 없음 · 한국어 무료 성우를 고르면 키 없이 됩니다)') +
       (S.cfg.bgm !== 'none' ? ' · BGM 포함' : '') +
+      (S.fit && S.fit.scale > 1.001 ? ' · ⏱ 자동맞춤 ' + S.fit.scale.toFixed(2) + '배속' + (S.fit.over ? '(58초 초과)' : '') : '') +
       (info ? ' · ' + info : '') +
       '. 아래 [⬇ 영상 저장]으로 내려받으세요.', 'good');
     S.running = false; S.abort = false;
