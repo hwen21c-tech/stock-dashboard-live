@@ -1,50 +1,138 @@
 {
  "schema": "fox-stock-snapshot/v1",
- "updatedAt": "2026-12-08T20:09:49+09:00",
+ "updatedAt": "2026-12-09T20:12:21+09:00",
  "basis": "네이버 일봉 마지막 거래일 종가(장 마감 후 스냅샷) · 실시간은 /api/stock-live",
- "tradeDate": "2026-12-08",
+ "tradeDate": "2026-12-09",
  "indices": [
   {
    "key": "KOSPI",
    "name": "코스피",
-   "price": 5328.41,
-   "open": 5113.64,
-   "high": 5328.41,
-   "low": 5105.98,
-   "changePct": 2.0
+   "price": 5260.88,
+   "open": 5241.31,
+   "high": 5309.76,
+   "low": 5227.81,
+   "changePct": -1.27
   },
   {
    "key": "KOSDAQ",
    "name": "코스닥",
-   "price": 729.53,
-   "open": 695.84,
-   "high": 729.55,
-   "low": 690.22,
-   "changePct": 3.15
+   "price": 724.63,
+   "open": 721.78,
+   "high": 735.4,
+   "low": 715.51,
+   "changePct": -0.67
   }
  ],
  "stocks": [
   {
    "code": "053300",
    "name": "한국정보인증",
-   "tradeDate": "2026-12-08",
-   "open": 11020.0,
-   "high": 11920.0,
-   "low": 10310.0,
-   "close": 11030.0,
-   "changePct": 0.82,
-   "valueEok": 3073.0
+   "tradeDate": "2026-12-09",
+   "open": 10600.0,
+   "high": 11880.0,
+   "low": 9870.0,
+   "close": 10000.0,
+   "changePct": -9.34,
+   "valueEok": 3690.0
   },
   {
-   "code": "158430",
-   "name": "아톤",
-   "tradeDate": "2026-12-08",
-   "open": 8720.0,
-   "high": 9590.0,
-   "low": 8180.0,
-   "close": 9190.0,
-   "changePct": 0.22,
-   "valueEok": 2544.0
+   "code": "053300",
+   "name": "한국정보인증",
+   "tradeDate": "2026-12-09",
+   "open": 10600.0,
+   "high": 11880.0,
+   "low": 9870.0,
+   "close": 10000.0,
+   "changePct": -9.34,
+   "valueEok": 3690.0
+  },
+  {
+   "code": "443670",
+   "name": "에스피소프트",
+   "tradeDate": "2026-12-09",
+   "open": 9900.0,
+   "high": 10100.0,
+   "low": 8880.0,
+   "close": 9150.0,
+   "changePct": -8.32,
+   "valueEok": 3411.0
+  },
+  {
+   "code": "443670",
+   "name": "에스피소프트",
+   "tradeDate": "2026-12-09",
+   "open": 9900.0,
+   "high": 10100.0,
+   "low": 8880.0,
+   "close": 9150.0,
+   "changePct": -8.32,
+   "valueEok": 3411.0
+  },
+  {
+   "code": "006400",
+   "name": "삼성SDI",
+   "tradeDate": "2026-12-09",
+   "open": 465000.0,
+   "high": 480000.0,
+   "low": 457000.0,
+   "close": 461000.0,
+   "changePct": -2.43,
+   "valueEok": 1480.0
+  },
+  {
+   "code": "067920",
+   "name": "이글루",
+   "tradeDate": "2026-12-09",
+   "open": 12530.0,
+   "high": 14430.0,
+   "low": 11770.0,
+   "close": 12590.0,
+   "changePct": 0.08,
+   "valueEok": 1230.0
+  },
+  {
+   "code": "067920",
+   "name": "이글루",
+   "tradeDate": "2026-12-09",
+   "open": 12530.0,
+   "high": 14430.0,
+   "low": 11770.0,
+   "close": 12590.0,
+   "changePct": 0.08,
+   "valueEok": 1230.0
+  },
+  {
+   "code": "277810",
+   "name": "레인보우로보틱스",
+   "tradeDate": "2026-12-09",
+   "open": 516000.0,
+   "high": 542000.0,
+   "low": 510000.0,
+   "close": 529000.0,
+   "changePct": 1.93,
+   "valueEok": 1216.0
+  },
+  {
+   "code": "136540",
+   "name": "윈스테크넷",
+   "tradeDate": "2026-12-09",
+   "open": 18970.0,
+   "high": 20450.0,
+   "low": 17520.0,
+   "close": 17940.0,
+   "changePct": -4.57,
+   "valueEok": 1025.0
+  },
+  {
+   "code": "170790",
+   "name": "파이오링크",
+   "tradeDate": "2026-12-09",
+   "open": 19260.0,
+   "high": 21000.0,
+   "low": 18160.0,
+   "close": 18820.0,
+   "changePct": -3.44,
+   "valueEok": 487.0
   }
  ]
 }

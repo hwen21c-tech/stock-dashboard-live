@@ -1,19 +1,261 @@
 {
  "schema": "fox-signal-scorecard/v1",
- "updatedAt": "2026-12-08T20:09:49+09:00",
- "asOfTradingDay": "2026-12-08",
+ "updatedAt": "2026-12-09T20:12:21+09:00",
+ "asOfTradingDay": "2026-12-09",
  "basis": "네이버 일봉(OHLC) 실측 · 브리핑·초안에 적힌 종목·기준선만 채점(해석 없음)",
- "headline": "한국정보인증 3073억 +0.82% · 아톤 2544억 +0.22%",
+ "headline": "한국정보인증 3690억 -9.34% · 한국정보인증 3690억 -9.34% · 에스피소프트 3411억 -8.32%",
  "summary": {
-  "measured": 15,
-  "up": 6,
-  "down": 4,
+  "measured": 26,
+  "up": 9,
+  "down": 11,
   "held": 3,
-  "broken": 2,
+  "broken": 3,
   "pending": 0,
-  "items": 15
+  "items": 26
  },
  "items": [
+  {
+   "id": "stock:053300:2026-12-09:07:30 장전 시황 브리핑",
+   "kind": "stock",
+   "name": "한국정보인증",
+   "code": "053300",
+   "source": "briefings/2026-12-09_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-09T07:30:00+09:00",
+   "targetTradeDate": "2026-12-09",
+   "valueEok": 3690.0,
+   "verdict": "하락",
+   "result": {
+    "tradeDate": "2026-12-09",
+    "prevClose": 11030.0,
+    "open": 10600.0,
+    "high": 11880.0,
+    "low": 9870.0,
+    "close": 10000.0,
+    "changePct": -9.34,
+    "verdict": "하락"
+   }
+  },
+  {
+   "id": "stock:067920:2026-12-09:07:30 장전 시황 브리핑",
+   "kind": "stock",
+   "name": "이글루",
+   "code": "067920",
+   "source": "briefings/2026-12-09_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-09T07:30:00+09:00",
+   "targetTradeDate": "2026-12-09",
+   "valueEok": 1230.0,
+   "verdict": "상승",
+   "result": {
+    "tradeDate": "2026-12-09",
+    "prevClose": 12580.0,
+    "open": 12530.0,
+    "high": 14430.0,
+    "low": 11770.0,
+    "close": 12590.0,
+    "changePct": 0.08,
+    "verdict": "상승"
+   }
+  },
+  {
+   "id": "stock:443670:2026-12-09:07:30 장전 시황 브리핑",
+   "kind": "stock",
+   "name": "에스피소프트",
+   "code": "443670",
+   "source": "briefings/2026-12-09_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-09T07:30:00+09:00",
+   "targetTradeDate": "2026-12-09",
+   "valueEok": 3411.0,
+   "verdict": "하락",
+   "result": {
+    "tradeDate": "2026-12-09",
+    "prevClose": 9980.0,
+    "open": 9900.0,
+    "high": 10100.0,
+    "low": 8880.0,
+    "close": 9150.0,
+    "changePct": -8.32,
+    "verdict": "하락"
+   }
+  },
+  {
+   "id": "stock:006400:2026-12-09:07:30 장전 시황 브리핑",
+   "kind": "stock",
+   "name": "삼성SDI",
+   "code": "006400",
+   "source": "briefings/2026-12-09_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-09T07:30:00+09:00",
+   "targetTradeDate": "2026-12-09",
+   "valueEok": 1480.0,
+   "verdict": "하락",
+   "result": {
+    "tradeDate": "2026-12-09",
+    "prevClose": 472500.0,
+    "open": 465000.0,
+    "high": 480000.0,
+    "low": 457000.0,
+    "close": 461000.0,
+    "changePct": -2.43,
+    "verdict": "하락"
+   }
+  },
+  {
+   "id": "stock:277810:2026-12-09:07:30 장전 시황 브리핑",
+   "kind": "stock",
+   "name": "레인보우로보틱스",
+   "code": "277810",
+   "source": "briefings/2026-12-09_0730.md",
+   "sourceLabel": "07:30 장전 시황 브리핑",
+   "signalAt": "2026-12-09T07:30:00+09:00",
+   "targetTradeDate": "2026-12-09",
+   "valueEok": 1216.0,
+   "verdict": "상승",
+   "result": {
+    "tradeDate": "2026-12-09",
+    "prevClose": 519000.0,
+    "open": 516000.0,
+    "high": 542000.0,
+    "low": 510000.0,
+    "close": 529000.0,
+    "changePct": 1.93,
+    "verdict": "상승"
+   }
+  },
+  {
+   "id": "stock:053300:2026-12-08:20:00 애프터장 최종 마감 · 12/8 하루 완전 결산",
+   "kind": "stock",
+   "name": "한국정보인증",
+   "code": "053300",
+   "source": "briefings/2026-12-08_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/8 하루 완전 결산",
+   "signalAt": "2026-12-08T20:00:00+09:00",
+   "targetTradeDate": "2026-12-09",
+   "valueEok": 3690.0,
+   "verdict": "하락",
+   "result": {
+    "tradeDate": "2026-12-09",
+    "prevClose": 11030.0,
+    "open": 10600.0,
+    "high": 11880.0,
+    "low": 9870.0,
+    "close": 10000.0,
+    "changePct": -9.34,
+    "verdict": "하락"
+   }
+  },
+  {
+   "id": "stock:170790:2026-12-08:20:00 애프터장 최종 마감 · 12/8 하루 완전 결산",
+   "kind": "stock",
+   "name": "파이오링크",
+   "code": "170790",
+   "source": "briefings/2026-12-08_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/8 하루 완전 결산",
+   "signalAt": "2026-12-08T20:00:00+09:00",
+   "targetTradeDate": "2026-12-09",
+   "valueEok": 487.0,
+   "verdict": "하락",
+   "result": {
+    "tradeDate": "2026-12-09",
+    "prevClose": 19490.0,
+    "open": 19260.0,
+    "high": 21000.0,
+    "low": 18160.0,
+    "close": 18820.0,
+    "changePct": -3.44,
+    "verdict": "하락"
+   }
+  },
+  {
+   "id": "stock:067920:2026-12-08:20:00 애프터장 최종 마감 · 12/8 하루 완전 결산",
+   "kind": "stock",
+   "name": "이글루",
+   "code": "067920",
+   "source": "briefings/2026-12-08_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/8 하루 완전 결산",
+   "signalAt": "2026-12-08T20:00:00+09:00",
+   "targetTradeDate": "2026-12-09",
+   "valueEok": 1230.0,
+   "verdict": "상승",
+   "result": {
+    "tradeDate": "2026-12-09",
+    "prevClose": 12580.0,
+    "open": 12530.0,
+    "high": 14430.0,
+    "low": 11770.0,
+    "close": 12590.0,
+    "changePct": 0.08,
+    "verdict": "상승"
+   }
+  },
+  {
+   "id": "stock:136540:2026-12-08:20:00 애프터장 최종 마감 · 12/8 하루 완전 결산",
+   "kind": "stock",
+   "name": "윈스테크넷",
+   "code": "136540",
+   "source": "briefings/2026-12-08_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/8 하루 완전 결산",
+   "signalAt": "2026-12-08T20:00:00+09:00",
+   "targetTradeDate": "2026-12-09",
+   "valueEok": 1025.0,
+   "verdict": "하락",
+   "result": {
+    "tradeDate": "2026-12-09",
+    "prevClose": 18800.0,
+    "open": 18970.0,
+    "high": 20450.0,
+    "low": 17520.0,
+    "close": 17940.0,
+    "changePct": -4.57,
+    "verdict": "하락"
+   }
+  },
+  {
+   "id": "stock:443670:2026-12-08:20:00 애프터장 최종 마감 · 12/8 하루 완전 결산",
+   "kind": "stock",
+   "name": "에스피소프트",
+   "code": "443670",
+   "source": "briefings/2026-12-08_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/8 하루 완전 결산",
+   "signalAt": "2026-12-08T20:00:00+09:00",
+   "targetTradeDate": "2026-12-09",
+   "valueEok": 3411.0,
+   "verdict": "하락",
+   "result": {
+    "tradeDate": "2026-12-09",
+    "prevClose": 9980.0,
+    "open": 9900.0,
+    "high": 10100.0,
+    "low": 8880.0,
+    "close": 9150.0,
+    "changePct": -8.32,
+    "verdict": "하락"
+   }
+  },
+  {
+   "id": "level:코스피:5305.0:지지:2026-12-08",
+   "kind": "index",
+   "market": "코스피",
+   "name": "코스피",
+   "source": "briefings/2026-12-08_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/8 하루 완전 결산",
+   "signalAt": "2026-12-08T20:00:00+09:00",
+   "targetTradeDate": "2026-12-09",
+   "level": 5305.0,
+   "levelKind": "지지",
+   "verdict": "이탈",
+   "result": {
+    "tradeDate": "2026-12-09",
+    "close": 5260.88,
+    "low": 5227.81,
+    "high": 5309.76,
+    "held": false,
+    "verdict": "이탈",
+    "gapPct": -0.83
+   }
+  },
   {
    "id": "stock:054920:2026-12-08:07:30 장전 시황 브리핑",
    "kind": "stock",
@@ -27,13 +269,12 @@
    "verdict": "하락",
    "result": {
     "tradeDate": "2026-12-08",
-    "prevClose": 7330.0,
+    "prevClose": 7630.0,
     "open": 6810.0,
     "high": 7050.0,
     "low": 6220.0,
     "close": 6870.0,
-    "changePct": -6.28,
-    "changeBasis": "naver-official",
+    "changePct": -9.96,
     "verdict": "하락"
    }
   },
@@ -56,7 +297,6 @@
     "low": 10310.0,
     "close": 11030.0,
     "changePct": 0.82,
-    "changeBasis": "naver-official",
     "verdict": "상승"
    }
   },
@@ -79,7 +319,6 @@
     "low": 58600.0,
     "close": 67500.0,
     "changePct": -4.53,
-    "changeBasis": "naver-official",
     "verdict": "하락"
    }
   },
@@ -102,7 +341,6 @@
     "low": 28950.0,
     "close": 32600.0,
     "changePct": -4.12,
-    "changeBasis": "naver-official",
     "verdict": "하락"
    }
   },
@@ -125,7 +363,6 @@
     "low": 8180.0,
     "close": 9190.0,
     "changePct": 0.22,
-    "changeBasis": "naver-official",
     "verdict": "상승"
    }
   },
@@ -208,13 +445,12 @@
    "verdict": "상승",
    "result": {
     "tradeDate": "2026-12-07",
-    "prevClose": 5900.0,
+    "prevClose": 5670.0,
     "open": 5840.0,
     "high": 7660.0,
     "low": 5760.0,
     "close": 7630.0,
-    "changePct": 29.32,
-    "changeBasis": "naver-official",
+    "changePct": 34.57,
     "verdict": "상승"
    }
   },
@@ -237,7 +473,6 @@
     "low": 8820.0,
     "close": 10940.0,
     "changePct": 29.93,
-    "changeBasis": "naver-official",
     "verdict": "상승"
    }
   },
@@ -254,13 +489,12 @@
    "verdict": "상승",
    "result": {
     "tradeDate": "2026-12-07",
-    "prevClose": 54400.0,
+    "prevClose": 54800.0,
     "open": 57000.0,
     "high": 70700.0,
     "low": 56100.0,
     "close": 70700.0,
-    "changePct": 29.96,
-    "changeBasis": "naver-official",
+    "changePct": 29.01,
     "verdict": "상승"
    }
   },
@@ -277,13 +511,12 @@
    "verdict": "상승",
    "result": {
     "tradeDate": "2026-12-07",
-    "prevClose": 31700.0,
+    "prevClose": 31650.0,
     "open": 31900.0,
     "high": 35550.0,
     "low": 30500.0,
     "close": 34000.0,
-    "changePct": 7.26,
-    "changeBasis": "naver-official",
+    "changePct": 7.42,
     "verdict": "상승"
    }
   },
@@ -300,123 +533,78 @@
    "verdict": "하락",
    "result": {
     "tradeDate": "2026-12-07",
-    "prevClose": 451000.0,
+    "prevClose": 455000.0,
     "open": 456500.0,
     "high": 464000.0,
     "low": 429500.0,
     "close": 444000.0,
-    "changePct": -1.55,
-    "changeBasis": "naver-official",
+    "changePct": -2.42,
     "verdict": "하락"
-   }
-  },
-  {
-   "id": "level:코스피:5548.02:지지:2026-12-07",
-   "kind": "index",
-   "market": "코스피",
-   "name": "코스피",
-   "source": "briefings/2026-12-07_0730.md",
-   "sourceLabel": "07:30 장전 시황 브리핑",
-   "signalAt": "2026-12-07T07:30:00+09:00",
-   "targetTradeDate": "2026-12-07",
-   "level": 5548.02,
-   "levelKind": "지지",
-   "verdict": "이탈",
-   "result": {
-    "tradeDate": "2026-12-07",
-    "close": 5223.94,
-    "low": 5128.12,
-    "high": 5341.44,
-    "held": false,
-    "verdict": "이탈",
-    "gapPct": -5.84
-   }
-  },
-  {
-   "id": "level:코스피:5518.27:지지:2026-12-07",
-   "kind": "index",
-   "market": "코스피",
-   "name": "코스피",
-   "source": "briefings/2026-12-07_0730.md",
-   "sourceLabel": "07:30 장전 시황 브리핑",
-   "signalAt": "2026-12-07T07:30:00+09:00",
-   "targetTradeDate": "2026-12-07",
-   "level": 5518.27,
-   "levelKind": "지지",
-   "verdict": "이탈",
-   "result": {
-    "tradeDate": "2026-12-07",
-    "close": 5223.94,
-    "low": 5128.12,
-    "high": 5341.44,
-    "held": false,
-    "verdict": "이탈",
-    "gapPct": -5.33
    }
   }
  ],
  "pending": [],
  "supply": {
-  "basisLabel": "2026-12-07(월)",
-  "basisDate": "20261207",
+  "basisLabel": "2026-12-08(화)",
+  "basisDate": "20261208",
   "source": "네이버 종목별 투자자별 매매동향(거래소 확정)",
   "confirmed": true,
   "foreignBuy": [
    {
-    "code": "011200",
-    "name": "HMM",
+    "code": "192820",
+    "name": "코스맥스",
     "market": "코스피",
-    "pct": 6.02,
-    "foreignEok": 315.1,
-    "organEok": 50.9,
-    "valueText": "200억"
+    "pct": -3.19,
+    "foreignEok": 158.6,
+    "organEok": -140.5,
+    "valueText": "208억"
    },
    {
-    "code": "003490",
-    "name": "대한항공",
+    "code": "207940",
+    "name": "삼성바이오로직스",
     "market": "코스피",
-    "pct": 4.04,
-    "foreignEok": 205.0,
-    "organEok": 90.4,
-    "valueText": "499억"
+    "pct": 1.57,
+    "foreignEok": 134.2,
+    "organEok": 48.5,
+    "valueText": "969억"
    },
    {
-    "code": "373220",
-    "name": "LG에너지솔루션",
+    "code": "035420",
+    "name": "NAVER",
     "market": "코스피",
-    "pct": -2.72,
-    "foreignEok": 184.0,
-    "organEok": -245.1,
-    "valueText": "1,294억"
+    "pct": 0.68,
+    "foreignEok": 125.7,
+    "organEok": -137.3,
+    "valueText": "638억"
    }
   ],
   "organBuy": [
    {
+    "code": "006400",
+    "name": "삼성SDI",
+    "market": "코스피",
+    "pct": 6.42,
+    "foreignEok": 8.9,
+    "organEok": 484.1,
+    "valueText": "2,034억"
+   },
+   {
     "code": "018260",
     "name": "삼성에스디에스",
     "market": "코스피",
-    "pct": 11.27,
-    "foreignEok": -492.4,
-    "organEok": 735.9,
-    "valueText": "2,489억"
+    "pct": 5.25,
+    "foreignEok": 38.8,
+    "organEok": 460.8,
+    "valueText": "1,675억"
    },
    {
-    "code": "267250",
-    "name": "HD현대",
+    "code": "034730",
+    "name": "SK",
     "market": "코스피",
-    "pct": 13.59,
-    "foreignEok": -277.7,
-    "organEok": 354.2,
-    "valueText": "927억"
-   },
-   {
-    "code": "010130",
-    "name": "고려아연",
-    "market": "코스피",
-    "pct": 12.58,
-    "foreignEok": -129.8,
-    "organEok": 339.9,
-    "valueText": "237억"
+    "pct": 0.84,
+    "foreignEok": -597.7,
+    "organEok": 446.9,
+    "valueText": "977억"
    }
   ],
   "foreignSell": [
@@ -424,28 +612,28 @@
     "code": "000660",
     "name": "SK하이닉스",
     "market": "코스피",
-    "pct": -3.23,
-    "foreignEok": -3436.4,
-    "organEok": -4657.3,
-    "valueText": "38,305억"
+    "pct": 2.77,
+    "foreignEok": -5267.8,
+    "organEok": -961.7,
+    "valueText": "25,296억"
    },
    {
     "code": "005930",
     "name": "삼성전자",
     "market": "코스피",
-    "pct": -2.51,
-    "foreignEok": -1321.0,
-    "organEok": -407.7,
-    "valueText": "20,246억"
+    "pct": 0.05,
+    "foreignEok": -2052.5,
+    "organEok": -105.7,
+    "valueText": "20,358억"
    },
    {
     "code": "009150",
     "name": "삼성전기",
     "market": "코스피",
-    "pct": -2.34,
-    "foreignEok": -853.2,
-    "organEok": -63.7,
-    "valueText": "6,448억"
+    "pct": 0.63,
+    "foreignEok": -685.8,
+    "organEok": -224.7,
+    "valueText": "3,438억"
    }
   ]
  },
@@ -453,34 +641,44 @@
   {
    "name": "한국정보인증",
    "code": "053300",
-   "valueEok": 3073.0,
-   "changePct": 0.82,
-   "close": 11030.0,
-   "tradeDate": "2026-12-08",
-   "theme": null,
-   "themePct": null,
-   "themeRank": null,
-   "lowLiquidity": false,
-   "valueBasis": "KRX 일별매매정보 확정"
+   "valueEok": 3690.0,
+   "changePct": -9.34,
+   "close": 10000.0,
+   "tradeDate": "2026-12-09"
   },
   {
-   "name": "아톤",
-   "code": "158430",
-   "valueEok": 2544.0,
-   "changePct": 0.22,
-   "close": 9190.0,
-   "tradeDate": "2026-12-08",
-   "theme": null,
-   "themePct": null,
-   "themeRank": null,
-   "lowLiquidity": false,
-   "valueBasis": "KRX 일별매매정보 확정"
+   "name": "한국정보인증",
+   "code": "053300",
+   "valueEok": 3690.0,
+   "changePct": -9.34,
+   "close": 10000.0,
+   "tradeDate": "2026-12-09"
+  },
+  {
+   "name": "에스피소프트",
+   "code": "443670",
+   "valueEok": 3411.0,
+   "changePct": -8.32,
+   "close": 9150.0,
+   "tradeDate": "2026-12-09"
+  },
+  {
+   "name": "에스피소프트",
+   "code": "443670",
+   "valueEok": 3411.0,
+   "changePct": -8.32,
+   "close": 9150.0,
+   "tradeDate": "2026-12-09"
+  },
+  {
+   "name": "삼성SDI",
+   "code": "006400",
+   "valueEok": 1480.0,
+   "changePct": -2.43,
+   "close": 461000.0,
+   "tradeDate": "2026-12-09"
   }
  ],
- "leadersBasis": "브리핑·초안 300억↑ 상승 종목(테마 실측 없음) · 2026-12-08",
- "valueBasis": "KRX 확정치를 받지 못해 대금을 비웁니다",
- "themesTop": [],
- "themesBasis": "KRX 확정치를 받지 못해 주도 테마를 세우지 못했습니다",
  "meta": {
   "generator": "scripts/build_signal_scorecard.py",
   "rules": [
@@ -488,13 +686,12 @@
    "지수 지지선: 대상 거래일 종가 ≥ 지지선 → '유지', 아니면 '이탈'.",
    "지수 저항선: 대상 거래일 고가 ≥ 저항선 → '돌파', 아니면 '미달'.",
    "장전(~08:59) 브리핑은 당일, 그 뒤 브리핑·초안은 다음 거래일을 채점한다.",
-   "대상 거래일 봉이 실제로 있을 때만 채점한다 — 장전 기준선을 직전일 종가로 채점하지 않고 '검증 대기'로 남긴다.",
-   "테마 등락률은 구성종목 평균(±100% 이상 이상치 제외)이고, 상승<하락 테마는 주도 테마로 올리지 않는다.",
-   "종목 등락률은 네이버 공식 등락률(기준가 = 전일 최종 체결가, NXT 애프터마켓 포함)을 쓴다 — 일봉 종가끼리 나누면 ±30%를 넘는 가짜 상승률이 나온다.",
-   "leaders(증거카드 ①·1초 체커 상위)는 관제탑 실측 주도 테마의 대장주를 테마 강도순으로 쓰고, 대금은 KRX 일별매매정보 확정(ACC_TRDVAL)만 쓴다. 300억 미만은 '저유동성' 표기."
+   "대상 거래일이 아직 오지 않았거나 시세를 못 받으면 '검증 대기'로 남긴다."
   ],
   "briefings": [
+   "briefings/2026-12-09_0730.md",
    "briefings/2026-12-08_0730.md",
+   "briefings/2026-12-08_2000.md",
    "briefings/2026-12-07_0730.md"
   ]
  }
