@@ -1,17 +1,17 @@
 {
  "schema": "fox-signal-scorecard/v1",
- "updatedAt": "2026-12-09T20:12:21+09:00",
+ "updatedAt": "2026-12-10T07:08:28+09:00",
  "asOfTradingDay": "2026-12-09",
  "basis": "네이버 일봉(OHLC) 실측 · 브리핑·초안에 적힌 종목·기준선만 채점(해석 없음)",
  "headline": "한국정보인증 3690억 -9.34% · 한국정보인증 3690억 -9.34% · 에스피소프트 3411억 -8.32%",
  "summary": {
-  "measured": 26,
-  "up": 9,
-  "down": 11,
+  "measured": 19,
+  "up": 5,
+  "down": 10,
   "held": 3,
-  "broken": 3,
-  "pending": 0,
-  "items": 26
+  "broken": 1,
+  "pending": 5,
+  "items": 24
  },
  "items": [
   {
@@ -431,119 +431,91 @@
     "verdict": "유지",
     "gapPct": 1.94
    }
-  },
+  }
+ ],
+ "pending": [
   {
-   "id": "stock:054920:2026-12-07:07:30 장전 시황 브리핑",
+   "id": "stock:041460:2026-12-09:20:00 애프터장 최종 마감 · 12/9 하루 완전 결산",
    "kind": "stock",
-   "name": "한컴위드",
-   "code": "054920",
-   "source": "briefings/2026-12-07_0730.md",
-   "sourceLabel": "07:30 장전 시황 브리핑",
-   "signalAt": "2026-12-07T07:30:00+09:00",
-   "targetTradeDate": "2026-12-07",
-   "valueEok": 1269.0,
-   "verdict": "상승",
+   "name": "한국전자인증",
+   "code": "041460",
+   "source": "briefings/2026-12-09_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/9 하루 완전 결산",
+   "signalAt": "2026-12-09T20:00:00+09:00",
+   "targetTradeDate": null,
+   "valueEok": 1371.0,
+   "verdict": "검증 대기",
    "result": {
-    "tradeDate": "2026-12-07",
-    "prevClose": 5670.0,
-    "open": 5840.0,
-    "high": 7660.0,
-    "low": 5760.0,
-    "close": 7630.0,
-    "changePct": 34.57,
-    "verdict": "상승"
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
    }
   },
   {
-   "id": "stock:053300:2026-12-07:07:30 장전 시황 브리핑",
-   "kind": "stock",
-   "name": "한국정보인증",
-   "code": "053300",
-   "source": "briefings/2026-12-07_0730.md",
-   "sourceLabel": "07:30 장전 시황 브리핑",
-   "signalAt": "2026-12-07T07:30:00+09:00",
-   "targetTradeDate": "2026-12-07",
-   "valueEok": 923.0,
-   "verdict": "상승",
+   "id": "level:코스피:5305.0:지지:2026-12-09",
+   "kind": "index",
+   "market": "코스피",
+   "name": "코스피",
+   "source": "briefings/2026-12-09_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/9 하루 완전 결산",
+   "signalAt": "2026-12-09T20:00:00+09:00",
+   "targetTradeDate": null,
+   "level": 5305.0,
+   "levelKind": "지지",
+   "verdict": "검증 대기",
    "result": {
-    "tradeDate": "2026-12-07",
-    "prevClose": 8420.0,
-    "open": 8860.0,
-    "high": 10940.0,
-    "low": 8820.0,
-    "close": 10940.0,
-    "changePct": 29.93,
-    "verdict": "상승"
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
    }
   },
   {
-   "id": "stock:263860:2026-12-07:07:30 장전 시황 브리핑",
+   "id": "stock:263860:2026-12-09:20:00 애프터장 최종 마감 · 12/9 하루 완전 결산",
    "kind": "stock",
    "name": "지니언스",
    "code": "263860",
-   "source": "briefings/2026-12-07_0730.md",
-   "sourceLabel": "07:30 장전 시황 브리핑",
-   "signalAt": "2026-12-07T07:30:00+09:00",
-   "targetTradeDate": "2026-12-07",
-   "valueEok": 3581.0,
-   "verdict": "상승",
+   "source": "briefings/2026-12-09_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/9 하루 완전 결산",
+   "signalAt": "2026-12-09T20:00:00+09:00",
+   "targetTradeDate": null,
+   "valueEok": 3132.0,
+   "verdict": "검증 대기",
    "result": {
-    "tradeDate": "2026-12-07",
-    "prevClose": 54800.0,
-    "open": 57000.0,
-    "high": 70700.0,
-    "low": 56100.0,
-    "close": 70700.0,
-    "changePct": 29.01,
-    "verdict": "상승"
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
    }
   },
   {
-   "id": "stock:356680:2026-12-07:07:30 장전 시황 브리핑",
+   "id": "stock:471800:2026-12-09:20:00 애프터장 최종 마감 · 12/9 하루 완전 결산",
    "kind": "stock",
-   "name": "엑스게이트",
-   "code": "356680",
-   "source": "briefings/2026-12-07_0730.md",
-   "sourceLabel": "07:30 장전 시황 브리핑",
-   "signalAt": "2026-12-07T07:30:00+09:00",
-   "targetTradeDate": "2026-12-07",
-   "valueEok": 5934.0,
-   "verdict": "상승",
+   "name": "에이엘로봇",
+   "code": "471800",
+   "source": "briefings/2026-12-09_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/9 하루 완전 결산",
+   "signalAt": "2026-12-09T20:00:00+09:00",
+   "targetTradeDate": null,
+   "valueEok": 4225.0,
+   "verdict": "검증 대기",
    "result": {
-    "tradeDate": "2026-12-07",
-    "prevClose": 31650.0,
-    "open": 31900.0,
-    "high": 35550.0,
-    "low": 30500.0,
-    "close": 34000.0,
-    "changePct": 7.42,
-    "verdict": "상승"
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
    }
   },
   {
-   "id": "stock:006400:2026-12-07:07:30 장전 시황 브리핑",
+   "id": "stock:437730:2026-12-09:20:00 애프터장 최종 마감 · 12/9 하루 완전 결산",
    "kind": "stock",
-   "name": "삼성SDI",
-   "code": "006400",
-   "source": "briefings/2026-12-07_0730.md",
-   "sourceLabel": "07:30 장전 시황 브리핑",
-   "signalAt": "2026-12-07T07:30:00+09:00",
-   "targetTradeDate": "2026-12-07",
-   "valueEok": 2004.0,
-   "verdict": "하락",
+   "name": "삼현",
+   "code": "437730",
+   "source": "briefings/2026-12-09_2000.md",
+   "sourceLabel": "20:00 애프터장 최종 마감 · 12/9 하루 완전 결산",
+   "signalAt": "2026-12-09T20:00:00+09:00",
+   "targetTradeDate": null,
+   "valueEok": 2601.0,
+   "verdict": "검증 대기",
    "result": {
-    "tradeDate": "2026-12-07",
-    "prevClose": 455000.0,
-    "open": 456500.0,
-    "high": 464000.0,
-    "low": 429500.0,
-    "close": 444000.0,
-    "changePct": -2.42,
-    "verdict": "하락"
+    "verdict": "검증 대기",
+    "reason": "다음 거래일이 아직 오지 않았습니다"
    }
   }
  ],
- "pending": [],
  "supply": {
   "basisLabel": "2026-12-08(화)",
   "basisDate": "20261208",
@@ -690,9 +662,9 @@
   ],
   "briefings": [
    "briefings/2026-12-09_0730.md",
+   "briefings/2026-12-09_2000.md",
    "briefings/2026-12-08_0730.md",
-   "briefings/2026-12-08_2000.md",
-   "briefings/2026-12-07_0730.md"
+   "briefings/2026-12-08_2000.md"
   ]
  }
 }
