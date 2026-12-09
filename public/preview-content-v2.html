@@ -37181,7 +37181,7 @@ var CSVoice = (function () {
       (S.photos.length ? ' · 사진 ' + S.photos.length + '장' : '') +
       ' · ' + ((window.CSVoice && CSVoice.ready(S.cfg.voice)) ? ('성우 ' + CSVoice.label(S.cfg.voice) + ' ' + clampSpeed(S.cfg.speed).toFixed(2) + 'x') : '성우 없음(ElevenLabs 키 없음 · 한국어 무료 성우를 고르면 키 없이 됩니다)') +
       (S.cfg.bgm !== 'none' ? ' · BGM 포함' : '') +
-      (S.fit && S.fit.over ? ' · ⏱ ' + S.fit.total.toFixed(1) + '초(대본 분량)' : '') +
+      (S.fit && S.fit.over ? ' · ⏱ 대본 분량(속도 조정 없음)' : '') +
       (info ? ' · ' + info : '') +
       '. 아래 [⬇ 영상 저장]으로 내려받으세요.', 'good');
     S.running = false; S.abort = false;
