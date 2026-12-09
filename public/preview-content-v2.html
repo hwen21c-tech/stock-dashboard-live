@@ -30698,8 +30698,12 @@ var CSVoice = (function () {
   var TAIL = 0.08;                            /* 컷 끝 여유 — 말 끝 여운만 남긴다(예전 0.34초) */
   var SIL_THRESH = 0.008;                     /* TTS 앞뒤 무음 트리밍 임계값 — 진폭 0.008(-42dB) 미만은 무음 */
   var SIL_KEEP = 0.04;                        /* 말 앞뒤로 남기는 여운 0.04초 */
-  var MAX_SHORTS_SEC = 58.0;                  /* 유튜브 쇼츠 피드 기준 — 58초 안에 자동 맞춤 */
-  var PBR_MAX = 1.38;                         /* 자동 배속 상한 — 음질 열화 방지 */
+  var MAX_SHORTS_SEC = 58.0;                  /* 유튜브 쇼츠 피드 기준 — 넘으면 길이만 안내한다(속도는 그대로) */
+  /* 🎚 2026-12-10 이중 배속 제거 — 자동 배속(빨리 감기)을 쓰지 않는다.
+     한국어 성우(/api/tts)는 사용자가 고른 속도(rate)가 이미 적용된 음성으로 오고,
+     ElevenLabs 는 pbr = 사용자가 고른 속도로 재생한다. 여기에 배속을 한 번 더 곱해서
+     1.20 × 1.38 ≈ 1.65배속처럼 들렸다 → 이제 배속은 건드리지 않고
+     무음 트리밍(trimAudioSilence) + 컷 간격 축소(TAIL 0.08 · GAP 0.06)만으로 길이를 줄인다. */
   var BGM_GAP = 0.28, BGM_DUCK = 0.12;       /* ⑤ BGM 덕킹 — 나레이션 0.12 · 컷 사이 여백 0.28 */
   var FF = "'Pretendard Variable','Pretendard','Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif";
 
@@ -36986,40 +36990,6 @@ var CSVoice = (function () {
     return { buf: out, head: s / sr, tail: (n - 1 - e) / sr };
   }
 
-  /* ⏱ 58초 자동 맞춤 — 컷별 재생 배속(pbr)에 같은 배율을 곱해 총 길이를 상한 안에 넣는다.
-     items: [{ audio: 잘라낸 음성 길이(초), pbr: 기본 배속, fixed: 음성이 없을 때 컷 길이 }]
-     반환 { scale, total } — 컷 배속은 PBR_MAX 까지만 올리고, 그 안에서도 넘치면 total 로 알린다. */
-  function fitSpeedsToLimit(items, target, maxPbr) {
-    var n = (items || []).length, i;
-    if (!n) return { scale: 1, total: 0 };
-    var CAP = (maxPbr == null ? PBR_MAX : +maxPbr);
-    function totalAt(scale) {
-      var t = 0, it, pbr;
-      for (var k = 0; k < n; k++) {
-        it = items[k] || {};
-        pbr = Math.min(CAP, (+it.pbr || 1) * scale);
-        t += (it.audio > 0 ? Math.max(1.5, it.audio / pbr + TAIL) : Math.max(1.6, +it.fixed || 2)) + GAP;
-      }
-      return t - GAP;
-    }
-    var base = totalAt(1);
-    if (!(target > 0) || base <= target) return { scale: 1, total: base };
-    var lo = 1, hi = 2, mid, k2, rounded;
-    while (totalAt(hi) > target && hi < 8) hi *= 2;
-    for (k2 = 0; k2 < 60; k2++) { mid = (lo + hi) / 2; if (totalAt(mid) > target) lo = mid; else hi = mid; }
-    rounded = Math.ceil(hi * 100) / 100;
-    /* 소수 둘째 자리로 올림했을 때 목표를 넘으면 한 칸 더 올린다 */
-    while (totalAt(rounded) > target && rounded < 8) rounded = Math.ceil((rounded + 0.005) * 100) / 100;
-    /* 배속 상한에 걸리면 그 이상 올려도 길이가 줄지 않는다 → 배율도 상한까지만 보고한다 */
-    var minBase = 1, seen = false, k3, p0;
-    for (k3 = 0; k3 < n; k3++) {
-      p0 = +(items[k3] || {}).pbr || 1;
-      if (!seen || p0 < minBase) { minBase = p0; seen = true; }
-    }
-    if (rounded > CAP / minBase) rounded = Math.ceil((CAP / minBase) * 100) / 100;
-    return { scale: rounded, total: totalAt(rounded) };
-  }
-
   function buildPlan(actx) {
     var spec = S.spec, hasVoice = window.CSVoice ? CSVoice.ready(S.cfg.voice) : !!elKey(), failed = [], out = [];
     var spd = clampSpeed(S.cfg.speed), kv = voiceOf(), isKo = !!(kv && kv.engine === 'ko');
@@ -37036,8 +37006,7 @@ var CSVoice = (function () {
           /* ① TTS 앞뒤 무음을 잘라 말이 곧바로 이어지게 — 잘린 앞부분(head)만큼 단어 타이밍도 당긴다 */
           var tr = raw ? trimAudioSilence(actx, raw) : { buf: null, head: 0, tail: 0 };
           var buf = tr.buf || null, head = tr.head || 0;
-          /* 한국어 성우는 /api/tts 의 rate 로 이미 빨라진 음성이 온다 → 기본 재생 배속 1
-             (58초를 넘을 때만 아래 autoFit 이 PBR_MAX 까지 올린다) */
+          /* 한국어 성우는 /api/tts 의 rate 로 이미 빨라진 음성이 온다 → 재생 배속 1 (여기서 더 곱하지 않는다) */
           var pbr = isKo ? 1 : spd;
           var img = S.photos.length ? S.photos[i % S.photos.length] : null;
           out.push({ text: c.text, tts: c.tts, speech: ttsText, hook: c.hook, buf: buf, img: img, idx: i,
@@ -37046,12 +37015,13 @@ var CSVoice = (function () {
       });
     });
     return seq.then(function () {
-      /* ② 58초 자동 맞춤 — 순수 발화 예산(전환 여백 제외)에 맞춰 컷 배속을 한 배율로 올린다 */
-      var target = Math.max(20, MAX_SHORTS_SEC - (S.sigLead || 0));   /* 맨 앞 썸네일 0.35초도 58초 안에 포함 */
-      var fit = fitSpeedsToLimit(out.map(function (c) { return { audio: c.audio, pbr: c.pbr, fixed: c.fixed }; }), target, PBR_MAX);
+      /* ② 배속은 건드리지 않는다 — 사용자가 고른 속도(한국어는 /api/tts rate) 그대로,
+         무음만 잘라 낸 자연 길이로 컷을 이어 붙이고 총 길이만 잰다.
+         58초를 넘으면 속도를 올리지 않고 길이만 안내한다(영상은 대본 속도에 맞춰 늘어난다). */
+      var target = Math.max(20, MAX_SHORTS_SEC - (S.sigLead || 0));   /* 맨 앞 썸네일 0.35초도 이 기준에 포함 */
       var t = 0;
       out.forEach(function (c) {
-        var pbr = Math.min(PBR_MAX, (c.pbr || 1) * fit.scale);
+        var pbr = c.pbr || 1;
         var d = c.audio > 0 ? Math.max(1.5, c.audio / pbr + TAIL) : Math.max(1.6, +c.fixed || 2);
         var spoken = c.audio > 0 ? Math.min(d, c.audio / pbr) : Math.max(0.4, d - TAIL);
         c.pbr = pbr; c.dur = d; c.start = t; c.end = t + d;
@@ -37064,10 +37034,11 @@ var CSVoice = (function () {
         t += d + GAP;
       });
       var total = Math.max(2, t - GAP);
-      S.fit = { scale: fit.scale, total: total, target: target, over: total > target + 0.05 };
-      if (fit.scale > 1.001) {
-        var note = '⏱ 58초 안에 맞추려 ' + fit.scale.toFixed(2) + '배속으로 자동 조정했습니다 — 총 ' + total.toFixed(1) + '초';
-        if (S.fit.over) note = '⏱ 최대 ' + PBR_MAX.toFixed(2) + '배속으로도 ' + total.toFixed(1) + '초 — 컷 대본을 조금 줄여 주세요.';
+      S.fit = { scale: 1, total: total, target: target, over: total > target + 0.05 };
+      if (S.fit.over) {
+        /* 속도를 올리지 않는다 — 대본이 길면 영상 길이가 그만큼 늘어난다는 것만 알린다 */
+        var note = '⏱ 대본 분량상 ' + total.toFixed(1) + '초로 생성됩니다 — 속도는 그대로, 길이는 대본 속도에 맞춰 늘어납니다' +
+          ' (60초 이내를 원하면 대본을 조금 줄여 주세요)';
         say(note);
         try { flash(note); } catch (eF) {}
       }
@@ -37210,7 +37181,7 @@ var CSVoice = (function () {
       (S.photos.length ? ' · 사진 ' + S.photos.length + '장' : '') +
       ' · ' + ((window.CSVoice && CSVoice.ready(S.cfg.voice)) ? ('성우 ' + CSVoice.label(S.cfg.voice) + ' ' + clampSpeed(S.cfg.speed).toFixed(2) + 'x') : '성우 없음(ElevenLabs 키 없음 · 한국어 무료 성우를 고르면 키 없이 됩니다)') +
       (S.cfg.bgm !== 'none' ? ' · BGM 포함' : '') +
-      (S.fit && S.fit.scale > 1.001 ? ' · ⏱ 자동맞춤 ' + S.fit.scale.toFixed(2) + '배속' + (S.fit.over ? '(58초 초과)' : '') : '') +
+      (S.fit && S.fit.over ? ' · ⏱ ' + S.fit.total.toFixed(1) + '초(대본 분량)' : '') +
       (info ? ' · ' + info : '') +
       '. 아래 [⬇ 영상 저장]으로 내려받으세요.', 'good');
     S.running = false; S.abort = false;
