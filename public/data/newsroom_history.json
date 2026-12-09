@@ -1,6 +1,6 @@
 {
  "schema": "fox-newsroom-history/v1",
- "updatedAt": "2026-12-08T16:06:11+09:00",
+ "updatedAt": "2026-12-09T15:07:04+09:00",
  "entries": [
   {
    "at": "2026-12-05T11:03:33+09:00",
@@ -195,6 +195,21 @@
     "https://blog.naver.com/xkdl90/224508685217",
     "https://blog.naver.com/salary_lab_biz/224508685587",
     "https://blog.naver.com/pmolive/224508685274"
+   ]
+  },
+  {
+   "at": "2026-12-09T15:07:04+09:00",
+   "date": "2026-12-09",
+   "kind": "deep",
+   "topicKey": "stockbooks",
+   "keyword": "강창권 주식책",
+   "title": "주식투자 단기 트레이딩의 정석 (강창권) 책 리뷰 - \"바꾼 건 기법이 아니라 태도였다\"",
+   "urls": [
+    "https://blog.naver.com/joohy1269/224461409253",
+    "https://blog.naver.com/sankm71/224445391129",
+    "https://blog.naver.com/sstnj/224441054270",
+    "https://blog.naver.com/ascbbs/224421735087",
+    "https://blog.naver.com/viasclee/224415030765"
    ]
   }
  ]
