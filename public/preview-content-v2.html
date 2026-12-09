@@ -1127,6 +1127,9 @@
   .bpick[aria-pressed="true"]{background:linear-gradient(135deg,rgba(250,204,21,.22),rgba(56,189,248,.14));border-color:rgba(250,204,21,.62);color:#fde047}
   .bpick.mine[aria-pressed="true"]{border-color:rgba(56,189,248,.62);color:#7dd3fc;background:linear-gradient(135deg,rgba(56,189,248,.2),rgba(15,23,42,.4))}
   .bpick .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:#22c55e;margin-left:3px;vertical-align:middle}
+  /* ✨ 자동 최적화 — 기본 모드 칩(2026-12-07) */
+  .bpick.auto{flex:1 1 100%;background:linear-gradient(135deg,rgba(168,85,247,.18),rgba(56,189,248,.1));border-color:rgba(168,85,247,.5);color:#e9d5ff}
+  .bpick.auto[aria-pressed="true"]{background:linear-gradient(135deg,rgba(168,85,247,.42),rgba(56,189,248,.22));border-color:rgba(216,180,254,.85);color:#f5f3ff}
   .bpick .dot.off{background:#475569}
   .mybox{margin-top:8px;border:1px dashed rgba(56,189,248,.45);border-radius:10px;background:rgba(8,17,29,.78);padding:9px 10px;display:grid;gap:7px}
   .mybox .mlabel{font-size:11px;font-weight:900;color:#7dd3fc;letter-spacing:-.02em}
@@ -1538,6 +1541,7 @@
   .tagstrip{display:flex;flex-wrap:wrap;gap:6px;padding:8px 11px;border-bottom:1px solid var(--line)}
   .tagstrip .tg{font-size:12px;font-weight:800;color:#3a2c10;background:#f6e199;border-radius:999px;padding:3px 9px;border:1px solid #e8cf8a}
   .outwhite{padding:16px 15px;background:#ffffff;color:#1f2937;max-height:72vh;overflow:auto}
+  .outwhite[hidden]{display:none!important}
   .outwhite .wbnote{font-size:11.5px;color:#64748b;margin:0 0 12px;font-weight:700;line-height:1.6}
   /* 📑 흰종이 미리보기 상단 — 폰에서 길게 눌러 선택·복사하지 않도록 한 번에 전체 선택·복사(2026-12-04) */
   .outwhite .wbselect{position:sticky;top:-16px;z-index:4;display:block;margin:-16px -15px 12px;padding:8px 10px 9px;background:#fff7e6;border-bottom:1px solid #e5d8bd}
@@ -1577,6 +1581,11 @@
   .t11chip{font-size:11.4px;font-weight:800;color:#cbd5e1;background:rgba(148,163,184,.10);border:1px solid rgba(148,163,184,.26);border-radius:999px;padding:3px 9px;cursor:pointer;letter-spacing:0}
   .t11chip:hover{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.42);color:#e0f2fe}
   #t11Canvas{width:100%;max-width:520px;height:auto;display:block;border-radius:13px;border:1px solid var(--line);background:#070c14;margin:6px auto 0}
+  /* 🖼️ 폭스 썸네일·공유 카드 (2026-12-09 추가) */
+  .ogcprev{margin:10px auto 0;max-width:560px;border-radius:13px;border:1px solid var(--line);background:#F7F3E9;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:64px}
+  .ogcprev img{display:block;width:100%;height:auto}
+  .ogchint{display:block;padding:16px 12px;font-size:12px;font-weight:700;color:#8a7a66;text-align:center;letter-spacing:0}
+  .ogcprev.is-share{background:#F7F3E9}
   .t11row{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
   /* 🦊 3초 요약 대표 카드 */
   .sum3wrap{margin-top:0;border-top:0;padding-top:0;min-width:0}
@@ -3039,7 +3048,7 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
   <a class="ss-item" href="https://fox-studio.pages.dev/emoticon/" target="_blank" rel="noopener" title="이모티콘">🎨 이모티콘</a>
   <a class="ss-item" href="https://fox-studio.pages.dev/aura/" target="_blank" rel="noopener" title="작곡">🎵 작곡</a>
   <span class="ss-item ss-money is-on" aria-current="page" title="수익화">💰 수익화</span>
-  <a class="ss-item ss-alt" href="https://stock-dashboard-live-bice.vercel.app/content-v2.html" target="_blank" rel="noopener" title="동적 버전 — Vercel 서버가 Gemini를 대신 호출">⚡</a>
+  <a class="ss-item ss-alt" href="https://foxsignal-app.pages.dev/preview-content-v2" target="_blank" rel="noopener" title="스튜디오 v2">⚡</a>
 </nav>
 
 <header>
@@ -3824,6 +3833,29 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
         <button class="btn small ghost" id="t11ToThumb" type="button">🖼 1200×630 썸네일도 만들기</button>
       </div>
       <p class="hint" style="margin-top:7px">저장 파일명은 <b>제목-1080x1080.png</b>. 배지·워터마크·스타일은 이 브라우저에 저장돼 다음 글에도 그대로 씁니다.</p>
+    </div></details>
+    <details class="cv-fold" id="ogcFold"><summary class="cv-fold-h"><span>🖼️ 폭스 썸네일·공유 카드 (740×486 · 1200×630)</span><span class="bdg real">/api/og-card</span><span class="cv-arw">▾</span></summary><div class="t11wrap" id="ogcWrap">
+      <div class="card-head" style="margin-bottom:6px">
+        <span class="num">🖼️</span><h2>폭스 썸네일·공유 카드</h2>
+        <span class="bdg real" id="ogcStat">740×486 · 서버 생성</span>
+      </div>
+      <p class="hint">블로그 대표 이미지 <b>740×486</b>(크림·버건디 · 공식 여우 · <b>[폭스기자]</b> 배지 · 제목 자동 줄바꿈)와 공유 카드 <b>1200×630</b>(코스피·코스닥·주도테마 요약)를 <b>/api/og-card</b> 로 만듭니다. 제목을 비우면 위 <b>[제목 3종]</b> 제목을, 부제를 비우면 오늘 실측 지수를 씁니다(못 받은 값은 지어내지 않고 <b>—</b>).</p>
+      <div class="t11opts">
+        <input type="text" id="ogcTitle" maxlength="120" placeholder="카드 제목 (비우면 글 제목)" aria-label="카드 제목">
+        <input type="text" id="ogcSub" maxlength="160" placeholder="부제 (비우면 지수·테마 요약)" aria-label="카드 부제">
+        <select id="ogcType" aria-label="카드 종류">
+          <option value="blog" selected>블로그 740×486</option>
+          <option value="share">공유 1200×630</option>
+        </select>
+      </div>
+      <div class="t11row">
+        <button class="btn small primary" id="ogcMake" type="button">🖼️ 썸네일 카드 생성</button>
+        <button class="btn small" id="ogcDl" type="button" disabled>📥 PNG 저장</button>
+        <button class="btn small ghost" id="ogcLink" type="button" disabled>🔗 카드 링크 복사</button>
+        <button class="btn small ghost" id="ogcOpen" type="button" disabled>↗ 새 창에서 열기</button>
+      </div>
+      <div class="ogcprev" id="ogcPrevBox"><span class="ogchint">[🖼️ 썸네일 카드 생성]을 누르면 여기에 카드가 그려집니다.</span></div>
+      <p class="hint" style="margin-top:7px">저장 파일명은 <b>제목-740x486.png</b> / <b>제목-1200x630.png</b>. 카드는 서버가 만든 SVG 한 장이고, PNG 저장은 이 브라우저가 그립니다(같은 그림).</p>
     </div></details>
     <details class="cv-fold"><summary class="cv-fold-h"><span>🦊 3초 요약 대표 카드 (1080×1080)</span><span class="bdg real">지수 실측</span><span class="cv-arw">▾</span></summary><div class="sum3wrap" id="sum3Wrap">
       <div class="card-head" style="margin-bottom:6px">
@@ -4640,7 +4672,7 @@ html[data-theme="light"] .sunote,html[data-theme="light"] .lmnote,html[data-them
                 <details class="outmore" id="shMore">
                   <summary>⋯ 그 밖의 도구 — 2차 검수 · TTS · MP4 JSON · 제휴</summary>
                   <div class="outact">
-                  <button class="btn small primary" id="shProofBtn" type="button" title="쇼츠 전용 5기준으로 다시 점검합니다: 3초 훅 강도·자막 15~20자·구어체·양식 리듬·과장 제거">✨ 2차 검수·다듬기</button>
+                  <button class="btn small primary" id="shProofBtn" type="button" title="쇼츠 전용 5기준으로 다시 점검합니다: 1컷 자막 12자 훅·숫자·손실/위험·궁금증·반전 + 2~6컷 자막 15~20자·구어체·과장 제거">✨ 2차 검수·다듬기</button>
                   <button class="btn small" id="shPickleBtn" type="button" title="쇼츠 테마·1~4번 양식·대본 전체·점검 포인트를 복사합니다">📋 피클 점검용 복사</button>
                   <button class="btn small" id="shTtsBtn" type="button" title="저장한 ElevenLabs 키로 이 대본을 바로 읽어 봅니다">🔊 미리듣기</button>
                   <button class="btn small ghost" id="shTtsMp3" type="button" title="미리듣기로 만든 음성을 .mp3로 저장합니다" disabled>⬇ MP3</button>
@@ -5464,6 +5496,13 @@ window.CSAI = (function () {
   var API_ROOT = 'https://generativelanguage.googleapis.com/v1beta/models/';
   /* 1순위 flash-lite-latest(무료 티어 한도가 넉넉하고 3초대 응답) → 3 Flash → 3.8 Flash */
   var MODEL_ORDER = ['gemini-flash-lite-latest', 'gemini-3-flash-preview', 'gemini-3.8-flash'];
+  /* ✍️ 집필·에디터 패스는 pro 를 먼저 부르고 flash 로 내려온다(2026-12-10 사용자 지시).
+     · 실측(2026-12-10, 이 계정 키): gemini-2.5-pro / gemini-2.5-flash 는 404
+       ("no longer available to new users") — 그래서 최신 pro·flash 를 순서대로 쓴다.
+     · 그라운딩(Google 검색)은 무료 한도에서 429 가 오므로 막히면 워커 검색·원문 읽기로 대체한다. */
+  var WRITE_MODELS = ['gemini-3.1-pro-preview', 'gemini-2.5-pro', 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-flash-lite-latest'];
+  var SEARCH_MODELS = ['gemini-3.5-flash', 'gemini-flash-lite-latest'];
+  var WKR = 'https://fox-api.hwen21c.workers.dev';
   /* thinkingConfig 를 400 INVALID_ARGUMENT 로 거절하는 모델 (실측 2026-11-18) */
   var THINKING_UNSUPPORTED = ['gemini-flash-lite-latest'];
   var THINKING_OFF = { thinkingBudget: 0 };
@@ -6230,6 +6269,17 @@ const FOX_BLOG_PUNCH = [
   '14) 자료에 없는 수치·종목·공시·테마를 만들지 않는다. 모르면 [확인 필요].',
 ].join('\n');
 
+/* 🛡️ 참고자료 가드레일 — 블로그 생성 프롬프트 맨 앞에 붙인다(2026-12-07).
+   · 자료에 없는 수치·날짜·방향을 지어내거나 '유력하다'로 추측하는 것을 막는다. */
+const SRC_GUARD = [
+  '[절대 규칙 — 참고 자료에 없는 사실은 만들지 않는다. 이 규칙이 다른 어떤 지시보다 먼저다]',
+  '- 수치·날짜·기준금리 수준·방향(인상·동결·인하 / 상승·하락)은 [참고 자료]와 [내 경험 메모]에 적힌 것만 쓴다.',
+  '- 자료에 없으면 그 내용을 비우거나, 정말 필요한 값만 정확히 "[확인 필요]"로 남긴다. 빈칸을 그럴듯한 숫자로 채우지 않는다. 같은 표의 칸을 [확인 필요]로 도배하면 실패다 — 그 행은 빼거나 "자료 없음" 한 칸으로 끝낸다.',
+  '- "~가 유력하다"·"~할 가능성이 크다"·"~로 예상된다"처럼 자료에 없는 전제로 방향을 단정하지 않는다. (예: 자료에 동결 결정이 없는데 "금리 인상 유력"이라고 쓰면 실패)',
+  '- 방향이 자료에 없으면 방향 문장을 쓰지 말고, 앞으로 확인할 일정·지표만 정리한다.',
+  '- 제목에서도 확인되지 않은 방향·수치를 단정하지 않는다. 필요하면 "확인 필요"를 제목에 두지 말고 중립적으로 쓴다.',
+].join('\n');
+
 function banLine(banPhrases) {
   const list = (banPhrases && banPhrases.length ? banPhrases : BAN_DEFAULT).slice(0, 30);
   if (!list.length) return '';
@@ -6255,14 +6305,15 @@ function styleBlock(st, opts) {
     rhythmOnly ? '- ⛔ 이 양식의 구성·소제목 뼈대(준비물 / 순서대로 따라하기 1·2·3 / 재료 나열 등)는 절대 가져오지 않는다. 소제목 구성은 [카테고리 구성]이 1순위다.' : '',
     rhythmOnly ? '- ✅ 구성은 카테고리 고유 구성(장단점·비교표 / 책 핵심 요약 / 일정·신청처·조건표 / 구매 전 확인)을 그대로 따른다. 양식에서는 문장 길이·어미·줄바꿈·문단 호흡·말투만 가져온다.' : '',
     rhythmOnly ? '- 형광펜(==...==)은 글 전체 3~5곳 이내.' : '',
-    rhythmOnly ? '' : '- 우선순위: 이 양식의 구성 순서·문단 호흡·기호·말투가 [카테고리 구성]·[글쓰기 톤]·[블로그 구조]보다 먼저다. 충돌하면 이 양식을 따른다.',
+    rhythmOnly ? '' : '- 우선순위: 이 양식의 문단 호흡·기호·말투를 먼저 따르고, 구성 순서는 참고한다(주제에 맞으면 살리고 아니면 자연스럽게 바꾼다).',
     st.prose ? '- 이 양식은 산문이다: "① ② ③" 번호 라벨·"💡 예를 들면" 라벨·체크리스트·비교표로 끊지 않는다. 같은 내용을 이야기 문단으로 푼다.' : '',
     st.who ? `- 이 글이 왜 읽히는가: ${s(st.who, 200)}` : '',
-    struct ? `- 구성 뼈대(위에서부터 이 순서대로 "## " 소제목을 만든다. 번호는 붙이지 않는다):\n${struct}` : '',
+    struct ? `- 글의 흐름(참고 — 주제에 맞지 않는 칸은 합치거나 빼고, "## " 소제목은 주제에 맞게 새로 지어라. 번호는 붙이지 않는다):\n${struct}` : '',
     st.rhythm ? `- 문단 호흡: ${s(st.rhythm, 320)}` : '',
-    symbols ? `- 쓰는 기호·박스(본문에 실제로 넣는다):\n${symbols}` : '',
+    symbols ? `- 필요할 때만 쓰는 기호·박스(양식을 맞추려고 억지로 넣지 않는다 — 내용에 필요할 때만):\n${symbols}` : '',
     st.voice ? `- 말투 DNA: ${s(st.voice, 320)}` : '',
     rules ? `- 지킬 규칙:\n${rules}` : '',
+    '- ⛔ 고정 칸 채우기가 목적이 아니다. 위 흐름은 방향일 뿐이고, 주제·자료에 맞는 자연스러운 글이 먼저다. 빈 칸을 [확인 필요]로 채우거나 "올해 MM/DD 기준" 같은 날짜 열을 만들지 않는다.',
     blocks ? `- 반드시 넣는 블록(아래 문구로 시작하는 '독립된 한 줄'로 쓴다 — 그 줄이 서식 박스로 바뀐다):\n${blocks}` : '',
     '- 저작권: 이 사람의 실제 문장을 옮기지 않는다. 뼈대·호흡·기호·말투만 내 글로 다시 쓴다. 글에 이 사람 이름·블로그 이름을 쓰지 않는다.',
   ]
@@ -6415,7 +6466,7 @@ const LIFE_CATS = {
       '한국 시간 오늘 기준으로 직장인·가계가 지금 실제로 검색하고 읽을 만한 경제·재테크 이슈 — 금리·환율·물가·세금·연말정산·연금·대출·청약·정부 지원금·정책 발표 중 최근 1~2주 안에 보도된 것',
     tone: '숫자와 조건을 먼저 말하고 감정 표현은 뒤로 미룬다. ~입니다체로 담백하게, 단정할 수 없는 것은 조건으로 쓴다.',
     structure:
-      '내 지갑 영향 3단 도미노 — ① 무슨 일이 있었나(확인된 사실·수치) → ② 그래서 내 통장·대출·연금·생활비가 어떻게 흔들리나 → ③ 지금 확인하거나 바꿔 볼 것 3가지',
+      '내 지갑에 닿는 순서 — 무슨 일이 있었나 → 그래서 내 통장·대출·연금·생활비가 어떻게 달라지나 → 지금 확인하거나 바꿔 볼 것. 소제목은 이 흐름을 참고해 주제에 맞게 자연스럽게 짓는다(고정된 칸 이름을 그대로 쓰지 않는다).',
   },
   book: {
     label: '폭스 도서',
@@ -6440,6 +6491,15 @@ const LIFE_CATS = {
     tone: '솔직한 내돈내산 리뷰 톤. 장점만 늘어놓지 않고 아쉬운 점을 먼저 말한다.',
     structure:
       '장단점 표(같은 기준으로 나란히) → 실사용 팁 3개 → 이건 사지 마세요(비추천 대상)',
+  },
+  /* 📊 거시경제·금리·정책 — 금리·연준(FOMC)·환율·물가·국채·관세 전용 구성 (2026-12-07) */
+  macro: {
+    label: '폭스 거시·금리',
+    search:
+      '한국 시간 오늘 기준 금리·연준(FOMC)·물가(CPI)·환율·국채·관세·통화정책 중 최근 1~2주 안에 나온 확인된 발표 — 기준금리 결정, 금통위, CPI 발표, 환율 수준, 국채 금리',
+    tone: '거시 지표를 읽어 주는 전문 해설체. 확정 발표와 시장 전망을 구분해 쓰고 감정 표현은 쓰지 않는다.',
+    structure:
+      '핵심 쟁점 1줄(인상·동결·인하 등 방향) → 왜 지금 이 이슈인가(확인된 수치·배경) → 증시·환율·채권·업종별 파급 → 내 대출·예적금·투자 체크포인트 → 앞으로 확인할 일정·지표',
   },
   /* 📰 생활정보 · 🛍️ 쇼핑 커넥트 — 서버(prompt)와 같은 구성으로 맞춘다(2026-12-03) */
   life: {
@@ -6628,10 +6688,12 @@ function stockbookBlock(b){
   const head = `\n[📘 주식·투자(기법·도서) 전용 양식 — 이 규칙이 카테고리·양식보다 먼저다]
 - 이 글은 책·자료를 읽고 정리한 '실전 투자 기법 분석'이다. 서평(감상)도 시황 브리핑도 아니다.
 - 금지: "직장인이라 바쁘니 매매 주기를 길게" 같은 대상 독자 일반론으로 분량 채우기, 매수/매도 권유, 수익 보장, 리딩방 유도.
-- [참고 자료]에 없는 수치·종목·수익률·기간은 "[확인 필요]", 자료에 아예 없는 항목은 "자료 없음".`;
-  const tail = `\n- 비교표 1개 이상(| 구분 | 기준 | 확인할 값 |). 표의 값은 자료에 있는 것만.
+- 🚫 날짜·집계 문구 금지(2026-12-10): 오늘 날짜, "MM/DD 기준", "올해 MM/DD 기준" 표 열, "관련 뉴스 N건 집계", "최근 7일 자료 0건", "결론부터 — 「키워드」, MM/DD 기준으로 볼 것" 같은 시황·뉴스룸 표현을 제목·소제목·본문·표 어디에도 쓰지 않는다. 이 글의 뼈대는 날짜가 아니라 책의 기준이다.
+- 🚫 [확인 필요] 남발 금지: 자료에 있는 내용은 그대로 쓰고, [확인 필요]는 정말 자료에 없는 값에만 쓴다. 표 한 칸을 전부 [확인 필요]로 채우면 실패다 — 자료에 없는 행은 빼거나 "자료 없음" 한 칸으로 끝내고, 문단은 일반 원칙과 확인된 기준으로 쓴다.
+- 소제목은 책·주제에 맞게 자연스럽게 짓는다(아래 순서는 참고 — 억지로 6칸을 채우지 않는다).`;
+  const tail = `\n- 비교표는 책·기법의 실제 기준으로 만든다: | 구분 | 핵심 기준 | 적용 조건 | (값은 자료에 있는 것만, 날짜·기준일 열은 만들지 않는다).
 - "이 조건이면 관찰한다"로 쓰고 매수·매도는 단정하지 않는다.
-- 분량 2,400~3,200자 · "## " 소제목 6개 이상 · 소제목마다 문단 3개 이상.`;
+- 분량 2,400~3,200자 · "## " 소제목 5개 이상 · 소제목마다 문단 2개 이상.`;
   if (no === 2) {
     return head + `\n- 이번 글의 양식은 「2번 · 도서 심층 분석」다 — 책의 논리를 세우고 그 논리가 매매 규칙이 되는 지점을 따라간다.
 - 소제목은 6단 + 📌 박스 순서("## ", 번호 없음): ① 이 책이 답하는 질문 ② 핵심 논리 3단(주장·근거·전제) ③ 논리가 매매 규칙이 되는 지점(진입·청산) ④ 리스크 관리와 비중 ⑤ 반론과 자료의 한계 → 📌 도서·출처 기본 정보(2열 표 3~6행, 확인된 값만).` + tail;
@@ -6660,7 +6722,7 @@ function catBlock(b){
   return [
     `\n[카테고리 — 「${c.label}」 전용 구성. 이 글은 이 카테고리 독자만 상대한다]`,
     `- 문체: ${c.tone}`,
-    `- 구성(이 순서를 뼈대로 쓴다): ${c.structure}`,
+    `- 흐름(참고 — 소제목은 주제에 맞게 자연스럽게 짓고, 맞지 않는 칸은 합치거나 뺀다): ${c.structure}`,
     '- 위 구성과 [블로그 양식]의 섹션 순서가 부딪히면 이 카테고리 구성을 우선한다(무엇을 말할지가 먼저다).',
     '- 이 카테고리에 맞지 않는 화제(예: 특가 글이 아닌데 매수·매도 타점)를 섞지 않는다.',
     '- [참고 자료]가 이 카테고리와 다른 분야(예: 도서 글에 증시 시황, 여행 글에 종목 수급)면 그 자료를 인용하지 않는다. 그럴 땐 주제와 이 카테고리 구성만으로 쓰고, 자료 속 수치·종목·지수를 옮겨 오지 않는다.',
@@ -6789,6 +6851,42 @@ function promptAppendLong(b, cur){
   };
 }
 
+/* ✨ 자동 최적화 — 판별 결과를 프롬프트에 못 박는다(양식 구성이 1순위). */
+function autoOptBlock(b){
+  if (!b || !b.autoOptimize) return '';
+  return [
+    `\n[✨ 자동 최적화 — 이 글은 「${s(b.autoLabel, 60) || b.autoOptimize}」 성격으로 판별됐다]`,
+    b.autoEvidence ? `- 판별 근거 낱말: ${s(b.autoEvidence, 120)}` : '',
+    '- 위 [블로그 양식]의 구성 뼈대·호흡·기호·말투를 1순위로 따른다. 다른 성격의 틀(지원금 대상표·연말정산 계산·제품 후기 등)을 섞지 않는다.',
+    '- 표와 체크리스트는 양식이 지정한 자리에만 넣고, 표는 같은 조건으로 나란히 비교한다.',
+    '- 확인된 수치·발표일이 없으면 [확인 필요]로 두고, 방향(인상·동결·인하, 상승·하락)을 근거 없이 단정하지 않는다.',
+  ].filter(Boolean).join('\n');
+}
+
+/* 📡 채널 블록 — 글 성격에 따라 폭스시그널 / 폭스 생활정보 톤·서식을 가른다. */
+function autoChannelBlock(b){
+  var ch = s(b && b.autoChannel, 8);
+  if (ch === 'fox'){
+    return [
+      '\n[채널 — 🦊 폭스시그널 · 전문·근거·표 중심]',
+      '- 결론을 첫 3줄에 두고 수치·발표일·조건으로 받친다.',
+      '- 같은 기준으로 나란히 놓는 비교표 1~2개를 넣고, 근거가 되는 자료·발표를 문장 안에 밝힌다.',
+      '- 담백한 ~입니다체. 구어체 감탄·이모지·말줄임·감정 표현은 쓰지 않는다.',
+      '- 애매한 전망은 쓰지 않는다. 확인된 사실과 확인할 일정만 남긴다.',
+    ].join('\n');
+  }
+  if (ch === 'life'){
+    return [
+      '\n[채널 — 📰 폭스 생활정보 · 쉬운 구어체·체크리스트 중심]',
+      '- 어려운 용어는 괄호로 한 줄 풀이를 붙인다(예: 기준금리(한국은행이 정하는 이자 기준)).',
+      '- 해요체로 짧게 끊고, 딱딱한 정의부터 시작하지 않는다.',
+      '- "지금 내가 할 일" 체크리스트(📌)를 넣는다. 표는 1개까지, 계산 예시는 내 경우 한 줄로.',
+      '- 결론은 생활 장면(통장·대출·장바구니)으로 말한다.',
+    ].join('\n');
+  }
+  return '';
+}
+
 function promptBlog(b) {
   if (s(b && b.category, 12) === 'daily' && !isTechniqueTopic(b && b.topic)) return promptDailyEssay(b);
   const sb = isStockbookForm(b);
@@ -6811,7 +6909,8 @@ function promptBlog(b) {
   const note = s(b.experienceNote, 2000);
   const src = s(b.sourceMaterial, 8000);
   const gaps = arr(b.gaps, 6).map((x) => `- ${s(x, 120)}`).join('\n');
-  const style = styleBlock(b.stylePreset, { rhythmOnly: !!catDef });
+  /* ✨ 자동 최적화면 양식이 설계한 구성을 그대로 쓴다(카테고리 구성으로 말투만 빌리는 규칙을 풀어 준다) */
+  const style = styleBlock(b.stylePreset, { rhythmOnly: !!catDef && !b.autoOptimize });
   const photos = blogPhotos(b);
   const photoList = photos.map((p) => `${p.n}) ${p.name}${p.memo ? ' — 메모: ' + p.memo : ''}`).join('\n');
   const photoRule = photos.length
@@ -6828,6 +6927,7 @@ function promptBlog(b) {
   const foxIds = foxIdsFor(b);
   const foxBlock = `\n[여우 스티커 — 본문에 정확히 2~3장. 이 목록의 id 만 쓴다]\n${foxStickerLines(foxIds)}\n- 넣는 자리: 소제목과 소제목 사이(그 섹션 마지막 문단 다음 줄). **반드시 단독 줄로** \`[FOX_STICKER:id]\` 만 쓴다. 다른 말·이모지를 같은 줄에 붙이지 않는다.\n- 도입부 1장 + 중간(핵심) 1장 + 마무리 1장 이하. 같은 id 를 두 번 쓰지 않는다. 표 안에는 넣지 않는다.\n- 결과 JSON 의 stickers 배열에 넣은 id 와 자리(where)를 적는다.`;
   const user = [
+    SRC_GUARD,
     `주제: ${s(b.topic, 200)}`,
     lenContract,
     longBlock,
@@ -6836,7 +6936,9 @@ function promptBlog(b) {
     form.highlight ? `\n[강조 포인트 — 이걸 지켜야 통과]\n${s(form.highlight, 400)}` : '',
     blogToneBlock(b),
     blogStructBlock(b),
-    catBlock(b),
+    b.autoOptimize ? '' : catBlock(b),
+    autoOptBlock(b),
+    autoChannelBlock(b),
     introBlock(intro),
     foxBlock,
     style,
@@ -6847,6 +6949,7 @@ function promptBlog(b) {
     gaps ? `\n[경쟁 글 빈틈 메모 — 본문에서 실제로 메꿔라]\n${gaps}` : '',
     photos.length ? `\n[내 사진 — 이 메시지에 실제로 첨부된 사진 ${photos.length}장. 위에서부터 1번]\n${photoList}` : '',
     b.theme ? `\n참고 카테고리: ${s(b.theme, 40)}` : '',
+    b.searchBrief ? `\n[실시간 검색·원문 근거 — 사실·수치의 근거로만 쓴다. 여기 없는 수치·사건은 만들지 않는다]\n~~~\n` + s(b.searchBrief, 5000) + `\n~~~` : '',
     dnaBlock(b),
     blogExtraBlocks(b),
     banLine(b.banPhrases),
@@ -6872,7 +6975,7 @@ function promptBlog(b) {
    - 사진 태그는 그 줄 하나로 끝낸다(같은 줄에 다른 문장을 붙이지 않는다). 표 안에는 넣지 않는다.
 5) 솔직한 단점을 최소 1줄 쓴다. ("아쉬운 점:" 으로 시작)${b.foxPunch ? ' 시황 글에서는 "아쉬웠던 점:"(놓친 신호·빗나간 예상)으로 바꿔 쓴다.' : ''}
 6) 분량 ${b.foxPunch ? '1,400~1,900자' : (longMode ? '4,500~5,500자(공백 포함)' : (lifePost ? '2,400~3,200자(공백 포함)' : '900~1300자'))}. ${longMode ? '잘리면 실패이므로 사례·장면을 더해 채운다.' : '이 길이를 넘기면 출력이 잘려 실패한다 — 짧고 밀도 있게.'}
-7) 확인 못 한 값은 "[확인 필요]"로 남긴다. (지어내면 안 된다)
+7) 정말 확인이 필요한 값만 "[확인 필요]"로 남긴다. 일반 원칙·조건 설명에는 붙이지 않고, 같은 표의 칸을 [확인 필요]로 도배하지 않는다(그 행은 빼거나 "자료 없음" 한 칸으로 끝낸다). 시점에 따라 달라지는 수치는 문장마다 날짜를 붙이지 말고, 글 끝에 한 줄로 안내한다(예: "금리·한도는 가입 시점에 금융사 공지를 확인하세요").
 8) 제목 3종은 각각 30자 이내(공백 포함) — 세 제목 모두 숫자 1개 이상 + 질문/대비 1개, 메인 키워드는 앞 15자. 제목에 모델명·영문 코드(32JYB70539)를 넣지 않는다. 30자를 넘으면 수식어를 빼고 다시 쓴다.
    - 호기심형: 궁금증을 남기는 질문·반전 (예: "왜 이 시간엔 아무도 안 알려줄까")
    - SEO형: 네이버에서 실제로 검색할 명사구를 앞쪽에 둔다 (예: "연말정산 환급금, 12월에 해야 바뀐다")
@@ -7448,7 +7551,7 @@ function promptAnalyzeStyle(b) {
 }
 
 function promptProofread(b) {
-  if (String((b && b.mode) || '') === 'shorts') return promptProofreadShorts(b);
+  if (String((b && b.mode) || '') === 'shorts') return b.hookRetryPass ? promptProofreadHookRetry(b) : promptProofreadShorts(b);
   const style = styleBlock(b.stylePreset);
   const note = s(b.experienceNote, 1200);
   const pick = Number(b.bloggerNo) >= 1 && Number(b.bloggerNo) <= 4 ? Number(b.bloggerNo) : 0;
@@ -7564,6 +7667,13 @@ g) 시각 표기: '두 시 마흔'·'세 시 넉 분' 같은 순우리말 분을
     - 호기심형: 궁금증을 남기는 질문·반전 (예: "왜 10시엔 아무도 안 사는 걸까")
     - 숫자 직격형: 가장 센 숫자 1개를 앞세운다 (예: "5,000 깨졌다, 오늘 남은 1시간")
     - 비교형: A vs B 구도를 제목에 드러낸다 (예: "엔터 vs 반도체, 오늘 돈은 어디로")
+
+[한 덩어리 스토리 먼저 → 그다음 컷 분할 — 이기는 작법]
+- 처음부터 컷별로 단문을 따로 지어내지 않는다. 먼저 전체를 한 덩어리의 짧은 구어체 스토리로 짠다:
+  "이유(왜 움직였나) → 자금 이동 → 과열·위험(투자경고 등) → 대안·눌림자리".
+- 그 스토리를 컷으로 나눈다. 컷이 나눠졌어도 읽으면 하나의 이야기여야 한다 — 컷을 건너뛰어도 문맥이 끊기지 않는다.
+- 꼬리물기: 각 컷의 끝마디가 다음 컷의 질문·이유를 물고 들어간다. 연결어("그런데 문제는…", "그래서 대신…", "그 돈이 옮겨 앉은 곳에서…")로 이어 쓴다.
+- 이유가 원문에 없으면 지어내지 않는다 — 자료 안의 사실로만 이고, 모르면 "[확인 필요]"로 둔다.
 ${v3Block}
 [출력] title · titleOptions · hook · hookCaption · hookTitle · highlightWords · bgmMood · beats · ending · captionGuide · seriesBadge · ttsVoice · hookAB · loopEnding · commentQuestion · pinnedComment · reelsCaption · reelsHashtags · clipCaption · clipHashtags · warnings JSON.`,
   ]
@@ -7611,18 +7721,79 @@ function promptAnalyzeShortsStyle(b) {
   };
 }
 
+/** 쇼츠 2차 검수 재시도 — 첫 답의 1컷 훅이 80점 미만일 때 한 번만 돌린다. 1컷 자막·나레이션만 고친다. (서버 content-ai.js 원문 그대로) */
+function promptProofreadHookRetry(b) {
+  const user = [
+    `아래 쇼츠 대본의 1컷(첫 3초 훅)이 기계 채점에서 ${Number(b.score) || 0}점(100점 만점)으로 미달했다. 미달 항목: ${s(b.failed, 80)}`,
+    `\n[대본]\n"""${s(b.body, 16000)}"""`,
+    `\n[직전 답의 실패 이유 — 똑같이 반복하지 않는다]\n${s(b.failed, 100)}`,
+    `
+[할 일 — 이것만 한다]
+1) 첫 컷의 "자막:" 줄을 공백 포함 12자 이내로 다시 쓴다. 12자를 넘으면 실패다. 숫자 1개를 남긴다.
+   · 숫자·기호를 한글로 풀어 쓰지 않는다 — "5퍼센트" 금지, "-5%" 그대로. 콤마·소수점도 그대로.
+   · 예(모두 12자 이내): "-5%에 18개 신고" · "-5%인데 18개?" · "3,400억 이탈" · "5,226 지켜지나" · "경고 뒤 2·3등"
+2) 첫 컷의 "나레이션:"을 정확히 2문장으로 쓴다. 둘째 문장은 반드시 "그런데"로 시작하고 그 안에 왜/?가 들어간다.
+   · 숫자를 한글로 풀어 읽지 않는다 — "5퍼센트" 금지, 화면의 "-5%"를 말할 때는 "마이너스 5퍼센트"처럼 읽는 말로 쓴다.
+   · 예) "금요일 지수가 5% 넘게 빠졌는데 신고가가 18개 터졌습니다. 그런데 그 반대로 야간선물은 왜 올랐을까?"
+3) 손실·위험 단어(빠졌·무너진·경고·이탈 등)가 1컷에 남아 있게 한다.
+4) 나머지 컷·구조·시간 구간은 한 글자도 바꾸지 않는다. 1컷 자막·나레이션 줄만 고친다.
+5) 숫자·사실은 원문에 있는 것만 쓴다.
+[출력] body(대본 전체) · fixes(1~2줄) · warnings JSON.`,
+  ].join('\n');
+  return {
+    system: `너는 한국어 쇼츠 대본의 첫 3초 훅만 다듬는 편집장이다. 1컷 자막은 반드시 공백 포함 12자 이내다. ${VOICE} ${HONESTY}`,
+    user,
+    schema: SCHEMA_PROOF,
+    maxTokens: 3000,
+    temperature: 0.3,
+  };
+}
+
 function promptProofreadShorts(b) {
   const style = shortsStyleBlock(b.shortsStyle, Number(b.styleNo) || 0);
+  /* 🎯 화면의 첫 3초 훅 점수표(shHookRender)와 같은 잣대 — 클라이언트가 지금 미달인 기준을 보내면 콕 집어 준다 */
+  const crit = Array.isArray(b.hookCrit) ? b.hookCrit : [];
+  const critTxt = crit.length
+    ? `\n[이 대본 1컷의 현재 점검 결과 — ✖ 미달은 이번 검수에서 반드시 통과시킨다]\n${crit
+        .map((c) => `- ${s(c && c.t, 40)}: ${c && c.ok ? '통과' : '✖ 미달'}`)
+        .join('\n')}`
+    : '';
   const user = [
     b.topic ? `주제: ${s(b.topic, 160)}` : '',
     b.themeName ? `쇼츠 테마: ${s(b.themeName, 40)}` : '',
     style,
     `\n[검수할 쇼츠 대본 — 고치면 이 형식을 그대로 유지한다]\n"""${s(b.body, 16000)}"""`,
     banLine(b.banPhrases),
+    critTxt,
     `
-[해야 할 일 — 쇼츠 편집장 2차 검수. 아래 5가지만 고친다]
-① 첫 3초 훅이 스크롤을 멈출 만큼 날카로운가 — 아니면 결론·숫자·반전으로 다시 쓴다.
-② 자막 한 줄이 모바일 가독성(공백 포함 15~20자)인가 — 길면 끊고, 의미 없는 말은 지운다.
+[해야 할 일 — 쇼츠 편집장 2차 검수]
+⭐ ①~⑤ 중 ①이 가장 중요하다. 1컷(첫 3초 훅)은 이번 검수에서 자막·나레이션을 반드시 새로 쓴다.
+
+[1컷 필수 5기준 — 기계적으로 채점된다. 5개를 모두 채워야 통과]
+① 자막 길이: 공백 포함 12자 이내. 12자를 넘는 1컷 자막을 내보내면 실패다. 숫자 1개 + 훅 한 마디.
+   · 좋은 예(모두 12자 이내): "-5%에 18개 신고"(11자) · "-5%인데 18개?"(10자) · "3,400억 이탈"(9자) · "5,226 지켜지나"(10자) · "경고 뒤 2·3등"(10자)
+   · 나쁜 예: 지표 3개를 한 줄에 늘어놓은 20자 이상 자막(원문 1컷이 보통 이렇다 — 반드시 압축한다)
+② 숫자: 1컷 자막에 숫자 1개 이상 (%, 포인트, 억, 조, 원).
+③ 손실·위험: 자막 또는 1컷 나레이션에 다음 중 하나 — 하락·급락·폭락·경고·이탈·손절·손해·놓치면·위험·리스크·무너·밀려·꺾·깨졌·주의
+④ 궁금증 격차: 1컷 나레이션에 '?' 또는 '왜·이유·정체·뭐가'
+⑤ 반전 예고: 1컷 나레이션에 '그런데·하지만·오히려·반대로·반전' 중 하나
+- 1컷 나레이션은 2문장. 첫 문장은 사실 한 줄, 둘째 문장은 "그런데 왜 …일까?"처럼 궁금증(왜/?/이유)과 반전(그런데/반대로/오히려)을 한 번에 담는다.
+  · 예) "금요일 지수가 5% 넘게 빠졌는데 신고가가 18개 터졌습니다. 그런데 반대로 야간선물은 왜 올랐을까?"
+- 1컷 자막이 12자를 넘으면 뜻을 지키며 압축한다. 조사·단위 중복을 지우고 핵심 숫자 1개만 남긴다.
+- 5기준을 채우려고 숫자·사실을 새로 만들지 않는다. 원문 1컷에 있는 숫자만 쓰고, 없으면 "[확인 필요]"로 둔다.
+
+[스토리 연결 — 1~6컷이 하나의 인과 흐름으로 이어져야 한다]
+- 팩트를 뚝뚝 끊어 나열하지 않는다. 컷마다 '왜 그런지(원인)'가 남고, 그 이유가 다음 컷으로 이어져야 한다.
+- 기본 흐름: 어떤 이유로 → 어디로 돈이 몰렸고 → 많이 올라 어떤 위험(투자경고·과열 등)이 생겼는지 → 그래서 위험한 추격 대신 어떤 눌림자리·대안을 보는지.
+- 컷별 단문을 따로 고치지 않는다. 먼저 전체를 한 덩어리 스토리로 읽는다 — "이유 → 자금 이동 → 과열·위험 → 대안·눌림자리". 그 흐름에서 벗어난 컷이 있으면 이어 붙인다.
+- 꼬리물기: 각 컷의 끝마디가 다음 컷의 질문·이유를 물고 들어간다. 연결어("그런데 문제는…", "그래서 대신…", "그 돈이 옮겨 앉은 곳에서…")를 살린다.
+- 컷을 넘길 때 앞 컷의 결론을 한 조각 받아 시작한다. 예) "그 반도체에서 빠진 돈이 …", "그렇게 몰린 대장에 …", "그래서 오늘 볼 자리는 …" — 접속·지시어로 앞뒤를 묶는다.
+- 컷마다 나레이션은 2문장 이상. 사실만 던지지 말고 "그래서/그런데/그 덕에"로 이유를 붙인다. 단문 나열("A. B. C.")·키워드 낙서는 고친다.
+- 인과가 원문에 없으면 지어내지 않는다 — 원문 사실 안에서 이유를 잇고, 모르면 이유를 단정하지 않고 "[확인 필요]"로 둔다.
+- 위험(투자경고·과열)만 짚고 끝내지 않는다. 오늘 다시 불만한 눌림자리·대안(경고 없는 2·3등, 지지선 등)까지 한 컷 이상 넣어 끝맺는다.
+
+[나머지 검수]
+② 2컷부터 자막 한 줄은 공백 포함 15~20자 — 길면 끊고 의미 없는 말은 지운다. (1컷만 12자 이내)
 ③ 입으로 읽기 편한 구어체인가 — 문어체·번역체·AI 상투어를 고친다.
 ④ 1~4번 양식의 리듬(컷 길이·문장 수·말투)이 살아 있는가 — 빠진 리듬을 되살린다.
 ⑤ 과장·거짓 사실을 지운다 — 확인하지 않은 수치·가격·고유명사·방송 시간은 "[확인 필요]"로 바꾼다.
@@ -7631,17 +7802,17 @@ function promptProofreadShorts(b) {
 - 첫 줄 "🎬 제목", "테마: …" 줄, "[0:00–0:03] 훅" 같은 시간 구간 줄, "말:"·"자막:"·"화면:" 라벨, "[엔딩]", "자막 가이드:" 줄을 그대로 둔다.
 - 컷 수와 시간 구간을 임의로 합치거나 늘리지 않는다. 문장만 고친다.
 - 분량은 원문의 90~115%를 유지한다. 통째로 요약하지 않는다.
-- fixes 에는 실제로 고친 것을 2~3줄로. 안 고쳤으면 "고칠 곳이 없었습니다"라고 사실대로.
+- fixes 에는 실제로 고친 것을 2~3줄로. 1컷 자막을 몇 자로 바꿨는지 반드시 한 줄 넣는다. 안 고쳤으면 "고칠 곳이 없었습니다"라고 사실대로.
 [출력] body(교정한 대본 전체) · fixes(2~3줄) · warnings JSON.`,
   ]
     .filter(Boolean)
     .join('\n');
   return {
-    system: `너는 한국어 쇼츠 대본을 마지막으로 검수하는 편집장이다. 훅 강도·자막 길이·구어체·양식 리듬·과장만 고친다. 사실은 새로 만들지 않는다. ${VOICE} ${HONESTY}`,
+    system: `너는 한국어 쇼츠 대본을 마지막으로 검수하는 편집장이다. 1컷 12자 훅·숫자·손실·궁금증·반전 5기준과 자막 길이·구어체·양식 리듬·과장만 고친다. 사실은 새로 만들지 않는다. ${VOICE} ${HONESTY}`,
     user,
     schema: SCHEMA_PROOF,
     maxTokens: 4200,
-    temperature: 0.55,
+    temperature: 0.4,
   };
 }
 
@@ -8600,7 +8771,11 @@ const GEN_ACTIONS = [
 
   /** 순서대로 시도하고, 실제로 답한 모델을 model 에 정직하게 담는다. */
   async function generate(prompt, deadline) {
-    const order = modelOrder();
+    let order = modelOrder();
+    /* 집필·에디터는 pro 부터(prompt.models) — 요약·분류 같은 다른 작업은 기존 빠른 순서 그대로 */
+    if (prompt && Array.isArray(prompt.models) && prompt.models.length) {
+      order = prompt.models.concat(order.filter((m) => prompt.models.indexOf(m) < 0));
+    }
     const tries = [];
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < order.length; i++) {
@@ -8709,6 +8884,128 @@ function normCutRewrite(data) {
   };
 }
 
+  /* ══════════ 🔎 실시간 검색 보강 + ✍️ 2단계 에디터 (2026-12-10) ══════════
+     문제: 원문 크롤링이 막히면 짧은 요약만으로 글을 써 빈약하고, 규칙이 넣은 날짜·[확인 필요]가
+           본문을 보고서처럼 만들었다.
+     해결: ① Google 검색 그라운딩(평문 · responseMimeType 금지) → 막히면 워커 뉴스 RSS + 원문 딥리치
+           ② 그 근거를 초안 프롬프트에 넣는다 ③ 집필 뒤 에디터 패스가 사람 말투로 다듬는다. */
+
+  /* 평문 생성 — 응답 스키마 없이 텍스트만. 도구(검색)를 쓰려면 JSON 모드를 끄는 것이 필수다. */
+  async function genPlain(prompt, opt) {
+    opt = opt || {};
+    const models = (opt.models || WRITE_MODELS).slice();
+    const body = {
+      contents: [{ role: 'user', parts: [{ text: String(prompt) }] }],
+      generationConfig: {
+        temperature: opt.temperature == null ? 0.6 : opt.temperature,
+        topP: 0.92,
+        maxOutputTokens: opt.maxTokens || 4096
+      }
+    };
+    if (opt.tools) body.tools = [{ google_search: {} }];
+    let lastErr = null;
+    for (const model of models) {
+      const url = API_ROOT + model + ':generateContent?key=' + encodeURIComponent(getKey());
+      try {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (!res.ok) {
+          lastErr = new Error('HTTP ' + res.status);
+          if (opt.tools && (res.status === 400 || res.status === 404 || res.status === 429)) body.tools = undefined;
+          continue;
+        }
+        const j = await res.json().catch(() => null);
+        const cand = ((j && j.candidates) || [])[0] || {};
+        const text = ((cand.content || {}).parts || []).map((p) => p.text || '').join('').trim();
+        if (text) return { text: text, model: model, grounding: !!(cand.groundingMetadata) };
+        lastErr = new Error('빈 응답');
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('모든 모델이 응답하지 않았습니다');
+  }
+
+  function studioNoDate(b) {
+    const id = String((b && b.stylePreset && b.stylePreset.id) || '');
+    if (/^stockbook/i.test(id)) return true;
+    const nm = [id, (b && b.form && b.form.name) || '', (b && b.topic) || ''].join(' ');
+    return /(주식|증권)\s*[·・\/]\s*투자|기법\s*[·・\/]\s*도서|stockbook/i.test(nm);
+  }
+
+  /* 근거 모으기 — 그라운딩이 429 면 워커 뉴스 RSS + 상위 2건 원문으로 실제 내용을 넣는다. */
+  async function studioBrief(b) {
+    const topic = s(b && b.topic, 200);
+    if (!topic) return '';
+    const kw = s(b && b.keyword, 60);
+    const q = (topic + ' ' + kw + ' 최신 조건 수치').replace(/\s+/g, ' ').trim();
+    const parts = [];
+    try {
+      const g = await genPlain(
+        '다음 주제로 블로그 글을 쓸 때 필요한 사실만 8줄 이내로 정리해라. 최신 수치·조건·일정·가격·책 정보를 Google 검색으로 확인하고 각 줄 끝에 출처 사이트 이름을 붙인다. 확인 안 된 값은 쓰지 않는다.\n주제: ' + q,
+        { tools: true, models: SEARCH_MODELS, maxTokens: 1200, temperature: 0.2 }
+      );
+      if (g && g.text && g.text.length > 60) parts.push('[Google 실시간 검색 근거]\n' + g.text.slice(0, 2000));
+    } catch (e) { /* 그라운딩 불가 — 워커 검색으로 */ }
+    try {
+      const r = await fetch(WKR + '/api/content-ai?action=news-rss&n=6&q=' + encodeURIComponent(q.slice(0, 80)), { cache: 'no-store' });
+      const j = await r.json().catch(() => null);
+      const items = ((j && j.items) || []).filter((x) => x && (x.title || x.link));
+      if (items.length) {
+        parts.push('[최신 기사 목록]\n' + items.slice(0, 6).map((x, i) => (i + 1) + ') ' + (x.title || '') + (x.media ? ' (' + x.media + ')' : '')).join('\n'));
+        const posts = await Promise.all(items.slice(0, 2).filter((x) => x.link).map((x) =>
+          fetch(WKR + '/api/content-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'deep_fetch', url: x.link }) })
+            .then((rr) => rr.json()).catch(() => null)));
+        const texts = posts.filter((p) => p && p.ok && p.text).map((p, i) => '── 원문 ' + (i + 1) + ') ' + (p.title || '') + '\n' + String(p.text).slice(0, 1200));
+        if (texts.length) parts.push('[읽은 원문]\n' + texts.join('\n\n'));
+      }
+    } catch (e2) { /* 검색도 실패 — 초안은 자료·주제만으로 */ }
+    return parts.join('\n\n').slice(0, 5000);
+  }
+
+  /* 에디터 패스 — 사실·수치는 그대로 두고 보고서 말투·날짜 메타·[확인 필요] 남발을 걷어낸다. */
+  function editorPromptText(title, draft, noDate) {
+    return '너는 한국어 블로그 편집자다. 아래 초안의 사실·수치·출처 표기는 그대로 두고, 사람이 쓴 글처럼 다시 써라.\n' +
+      '[걷어낼 것]\n- "~확인되었습니다"·"~로 판단됩니다"·"~권고합니다" 같은 보고서 말투\n' +
+      '- "MM/DD 기준"·"오늘 기준"·"발표일·기준일" 같은 날짜 메타 문구' + (noDate ? '(이 글은 도서·기법 글이라 날짜 문구 자체를 쓰지 않는다)' : '') + '\n' +
+      '- "뉴스 N건·블로그 M건"·"핵심은 ~입니다"·"최근 7일 자료 0건" 같은 수집 자기 보고\n' +
+      '- [확인 필요] 남발 — 정말 모르는 값만 남기고 일반 원칙 문장에서는 지운다\n' +
+      '- "중요합니다"·"다양한 측면"·"결론적으로" 상투어와 같은 문장 반복\n' +
+      '[지킬 것]\n- 결론 먼저, 문단 2~4문장, 소제목(##)은 유지하되 주제에 맞게 다듬는다\n' +
+      '- 말투는 하나로 통일, 이모지는 절제, 분량은 초안의 80~115%\n' +
+      '[출력] 본문 마크다운만. 제목·머리말 없이.\n\n[제목] ' + String(title || '') + '\n[초안]\n' + String(draft || '');
+  }
+  /* 모델이 못 지킨 기계 문구의 안전망 — 본문에서 한 번 더 걷어낸다. */
+  function studioClean(body, noDate) {
+    let t = String(body || '');
+    t = t.replace(/^#{1,3}\s*(?:결론부터|핵심부터)\s*[—\-–]?[^\n]*\n+/gm, '');
+    t = t.replace(/[^\n.。]*\d{1,2}\s*\/\s*\d{1,2}\s*기준[^\n.。]*뉴스\s*\d+\s*건[^\n.。]*[.。]?/g, '');
+    t = t.replace(/[^\n.。]*최근\s*7일[^\n.。]*자료가?\s*0건[^\n.。]*[.。]?/g, '');
+    t = t.replace(/[^\n.。]*핵심은\s*"[^"]*"입니다[.。]?/g, '');
+    if (noDate) t = dropDateCols(t);
+    return t.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function dropDateCols(md) {
+    const lines = String(md || '').split('\n');
+    const out = [];
+    let block = [];
+    const flush = () => {
+      if (block.length < 2 || block[0].indexOf('|') < 0) { block.forEach((x) => out.push(x)); block = []; return; }
+      const head = block[0].replace(/^\|/, '').replace(/\|$/, '').split('|').map((x) => x.trim());
+      const drop = {};
+      head.forEach((h, i) => { if (/(올해\s*)?\d{1,2}\s*\/\s*\d{1,2}\s*기준|기준일|오늘\s*날짜/.test(h)) drop[i] = 1; });
+      if (!Object.keys(drop).length) { block.forEach((x) => out.push(x)); block = []; return; }
+      block.forEach((ln) => {
+        const cells = ln.replace(/^\|/, '').replace(/\|$/, '').split('|');
+        out.push('|' + cells.filter((_c, i) => !drop[i]).join('|') + '|');
+      });
+      block = [];
+    };
+    lines.forEach((ln) => {
+      if (ln.trim().charAt(0) === '|') { block.push(ln); return; }
+      flush(); out.push(ln);
+    });
+    flush();
+    return out.join('\n');
+  }
+
   async function run(action, body) {
     body = body || {};
     if (GEN_ACTIONS.indexOf(action) < 0) {
@@ -8726,13 +9023,22 @@ function normCutRewrite(data) {
 
     let prompt;
     let srcMeta = null;
+    /* 🔎 초안 전에 실시간 근거를 모은다 — 크롤링·검색이 막혀도 실제 내용을 넣기 위해서(2026-12-10).
+       실패해도 초안은 그대로 진행한다(근거 없이 쓰되 지어내지 않는다). */
+    let searchBrief = '';
+    if (action === 'blog' || action === 'blog_boost') {
+      try { searchBrief = await studioBrief(body); } catch (eB) { searchBrief = ''; }
+    }
     if (action === 'blog') {
       if (!s(body.topic, 200)) return { ok: false, reason: 'missing_topic', message: '주제(topic)가 필요합니다.' };
-      prompt = promptBlog(Object.assign({}, body, { banPhrases: banPhrases, form: body.form || {} }));
+      prompt = promptBlog(Object.assign({}, body, { banPhrases: banPhrases, form: body.form || {}, searchBrief: searchBrief }));
+      /* 집필은 pro 부터 — 실패하면 generate() 가 기존 빠른 모델로 내려온다 */
+      prompt.models = WRITE_MODELS;
     } else if (action === 'blog_boost') {
       if (!s(body.topic, 200)) return { ok: false, reason: 'missing_topic', message: '주제(topic)가 필요합니다.' };
       if (s(body.body, 16000).length < 200) return { ok: false, reason: 'missing_body', message: '보완할 본문이 필요합니다(200자 이상).' };
-      prompt = promptBlogBoost(Object.assign({}, body, { banPhrases: banPhrases }));
+      prompt = promptBlogBoost(Object.assign({}, body, { banPhrases: banPhrases, searchBrief: searchBrief }));
+      prompt.models = WRITE_MODELS;
     } else if (action === 'video_plan') {
       const clips = arr(body.clips, 6);
       if (!clips.length && !s(body.story, 600)) {
@@ -8949,7 +9255,7 @@ function normCutRewrite(data) {
             : err.status === 504
               ? 'Gemini 응답이 시간 안에 오지 않았습니다. 잠시 뒤 다시 눌러 주세요(긴 글은 한 번 더 걸릴 수 있습니다).'
               : err.code === 'all_models_busy'
-                ? 'Gemini 모델이 지금 몰려 응답하지 않았습니다(lite-latest → 3 Flash → 3.8 Flash 순으로 시도). 1~2분 뒤 다시 눌러 주세요.'
+                ? 'Gemini 모델이 지금 몰려 응답하지 않았습니다(집필은 pro → flash 순으로 시도). 1~2분 뒤 다시 눌러 주세요.'
                 : 'Gemini 호출 실패: ' + String(err.message || '').slice(0, 200);
       return {
         ok: false,
@@ -8987,6 +9293,27 @@ function normCutRewrite(data) {
         } catch (eL) {
           notes.push('장문 보강이 실패했습니다: ' + String((eL && eL.message) || eL).slice(0, 80));
         }
+      }
+      /* ✍️ 2단계 에디터 패스 — 보고서 말투를 사람 말투로(사실·수치는 그대로). 실패해도 초안 유지. */
+      if (!body.skipEditor && String(result.body).length > 300) {
+        try {
+          const noDate = studioNoDate(body);
+          const ed = await genPlain(editorPromptText(result.titles && result.titles[0] ? result.titles[0].text : '', result.body, noDate),
+            { models: WRITE_MODELS, maxTokens: 8192, temperature: 0.5 });
+          const eb = studioClean(String((ed && ed.text) || ''), noDate);
+          /* 사진 자리([📸])를 에디터가 지우면 사진이 빠진다 — 개수가 줄면 초안을 그대로 둔다 */
+          const ph0 = (String(result.body).match(/\[📸/g) || []).length;
+          const ph1 = (String(eb || '').match(/\[📸/g) || []).length;
+          if (eb && ph1 >= ph0 && eb.length > Math.max(500, String(result.body).length * 0.6)) {
+            result.body = eb;
+            notes.push('에디터 패스로 말투를 다듬었습니다(' + eb.length + '자 · ' + (ed.model || '') + ').');
+          }
+        } catch (eE) {
+          notes.push('에디터 패스를 건너뛰었습니다: ' + String((eE && eE.message) || eE).slice(0, 80));
+          result.body = studioClean(String(result.body), studioNoDate(body));
+        }
+      } else {
+        result.body = studioClean(String(result.body), studioNoDate(body));
       }
       if (prompt.meta && prompt.meta.introStyle) result.introStyle = prompt.meta.introStyle;
       if (prompt.meta && prompt.meta.category) result.category = prompt.meta.category;
@@ -9104,7 +9431,11 @@ function normCutRewrite(data) {
     clearKey: clearKey,
     maskKey: maskKey,
     models: MODEL_ORDER.slice(),
-    primary: MODEL_ORDER[0]
+    primary: MODEL_ORDER[0],
+    /* 검증용 — 에디터 안전망·날짜 열 제거·집필 모델 목록을 테스트에서 직접 확인한다(2026-12-10) */
+    writeModels: WRITE_MODELS.slice(),
+    editorClean: studioClean,
+    dropDateCols: dropDateCols
   };
 })();
 </script>
@@ -9712,7 +10043,7 @@ var CSVoice = (function () {
     } else if (p.reason === 'bad_key'){
       msg = '<b>API 키가 거부되었습니다.</b> 키를 다시 복사해 [키 변경]으로 넣어 주세요. ' + esc(String(p.message || '').slice(0, 120));
     } else if (p.reason === 'all_models_busy' || err.status === 503){
-      msg = 'Gemini 모델이 지금 몰려 있습니다(lite-latest → 3 Flash → 3.8 Flash 순으로 시도). 1~2분 뒤 다시 눌러 주세요.';
+      msg = 'Gemini 모델이 지금 몰려 있습니다(집필은 pro → flash 순으로 시도). 1~2분 뒤 다시 눌러 주세요.';
     } else if (p.reason === 'quota_exceeded' || err.status === 429){
       var hrs = p.quota && p.quota.retryDelaySec ? Math.round(p.quota.retryDelaySec / 360) / 10 : null;
       msg = '무료 티어의 <b>모델별 하루 요청 한도</b>를 다 썼습니다.' +
@@ -12415,7 +12746,12 @@ var CSVoice = (function () {
       highlight:'수치는 출처와 시점 병기. 저자 주장과 내 해석을 구분.' },
     { id:'econ', emoji:'💰', name:'경제·재테크', tone:'전문 분석형',
       sections:['한 줄 결론 (무슨 일이 있었고 내 지갑에 어떻게 닿나)','확인된 사실·수치와 발표 시점','내 통장·대출·연금·생활비에 미치는 영향','지금 확인하거나 바꿔 볼 것 3가지','조건·예외와 주의'],
-      highlight:'수치는 출처·시점(발표일·기준일) 병기. 제도·한도는 확인된 값만. 없는 숫자·종목을 만들지 않기.' },
+      highlight:'확인된 수치와 조건만 쓴다. 시점이 꼭 필요한 값만 한 번 밝히고 문장마다 날짜를 붙이지 않는다. [확인 필요]는 정말 모르는 값에만. 없는 숫자·종목을 만들지 않기.' },
+    /* 📊 거시경제·금리·정책 — 2026-12-07 신설. 금리·연준·환율·물가·국채·관세 전용 양식.
+       · econ(생활금융)의 지원금·연말정산 틀을 쓰지 않는다. 방향 → 배경 → 파급 → 내 체크 → 일정. */
+    { id:'macro', emoji:'📊', name:'거시경제·금리·정책', tone:'전문 분석형',
+      sections:['핵심 쟁점 1줄 — 인상·동결·인하 등 방향','왜 지금 이 이슈인가 — 확인된 수치·배경','증시·환율·채권·업종별 파급 영향','내 대출·예적금·투자 체크포인트','앞으로 확인할 일정·지표'],
+      highlight:'금리 방향은 확인된 발표(발표일·기준일)만 쓴다. 확정 발표와 시장 전망을 구분. 지원금·연말정산 대상표 틀을 쓰지 않기. 매수·매도 권유·수익 보장 금지.' },
     { id:'novel', emoji:'📖', name:'도서 · 소설', tone:'스토리텔링형',
       sections:['첫 문장 인상','인물과 갈등 소개 (스포일러 최소)','가장 좋았던 장면','작가가 말하려는 것','추천 대상'],
       highlight:'스포일러 금지. 인용은 짧게, 출처(페이지) 표기.' },
@@ -12882,11 +13218,18 @@ var CSVoice = (function () {
     var th = guessTheme(f);
     if (isLife && th === 'stock') th = 'life';
     var pk = pickOf(themeOfForm(f));
-    var st = (isStyleOn(themeOfForm(f)) && styleOfForm(f)) ? styleOfForm(f) : null;
+    var styOn = isStyleOn(themeOfForm(f));
+    /* ✨ 자동 최적화 — 이 순간의 제목·참고 자료로 성격을 판별해 구성을 설계한다 */
+    var autoD = (styOn && pk === 'auto') ? autoDesign(topic, srcText(), f) : null;
+    var st = autoD ? autoD.preset : ((styOn && styleOfForm(f)) ? styleOfForm(f) : null);
     var out = {
       topic: topic,
       theme: th,
-      bloggerNo: pk,
+      bloggerNo: (typeof pk === 'number') ? pk : 0,
+      autoOptimize: autoD ? autoD.cls : '',
+      autoLabel: autoD ? autoD.label : '',
+      autoEvidence: (autoD && autoD.why.length) ? autoD.why.join(' · ') : '',
+      autoChannel: (autoD && AUTO_CHANNEL[autoD.cls]) ? AUTO_CHANNEL[autoD.cls] : '',
       lengthMode: lenModeVal(),
       stylePreset: st ? {
         id: st.id || '', prose: !!st.prose,
@@ -12908,7 +13251,7 @@ var CSVoice = (function () {
       foxPunch: (window.CS2_IS_FOX && window.CS2_IS_FOX() && window.FOXPUNCH ? '1' : ''),   /* 🦊 시황 글에만 펀치력 프롬프트 */
       toneChoice: lifeTonePick(th),
       blogStructure: lifeStructPick(th),
-      category: (th !== 'stock' && th !== 'stockbook' && window.CS2_LC5 ? window.CS2_LC5.current() : ''),   /* 주식 시황·📘 주식·투자(기법·도서) 글에는 생활 카테고리를 붙이지 않는다 */
+      category: autoD ? autoD.cat : (th !== 'stock' && th !== 'stockbook' && window.CS2_LC5 ? window.CS2_LC5.current() : ''),   /* 자동 최적화는 판별한 성격의 카테고리를 쓴다 */
       photos: MINE.list.map(function(p){ return { name: p.name, mime: p.mime, data: p.b64, memo: p.memo || '' }; })
     };
     if (isLife){
@@ -12973,6 +13316,7 @@ var CSVoice = (function () {
     outEmpty.hidden = true;
     outStat.textContent = badge;
     try { outTitleSync(); } catch (eOTf) {}   /* 📋 제목 바 — 새 본문이 올라올 때마다 제목도 함께 */
+    try { renderWhitePreview(); syncDraftView(); } catch (eW) {}   /* 📄 흰 바탕 미리보기 동기화 */
     state.archiveId = null;
     state.lastDraft = { topic: topic, formId: f.id, text: text };
     resetChecks();
@@ -13081,6 +13425,10 @@ var CSVoice = (function () {
   });
 
   topicEl.addEventListener('keydown', function(e){ if (e.key === 'Enter') $('#genBtn').click(); });
+  /* ✨ 자동 최적화가 켜져 있으면 제목을 고칠 때마다 판별 결과를 다시 보여 준다 */
+  topicEl.addEventListener('input', function(){
+    try { if (pickOf(themeOfForm(getForm(state.selectedFormId))) === 'auto') renderStyle(); } catch (eTA) {}
+  });
 
   /* ================================================================
      ✨ 2차 검수·다듬기 · 📋 피클 점검용 복사
@@ -13093,7 +13441,8 @@ var CSVoice = (function () {
     var f = getForm(state.selectedFormId);
     var th = themeOfForm(f);
     var pk = pickOf(th);
-    return { form: f, theme: th, pick: pk, preset: styleOf(th, pk), themeName: ((REF[th] || {}).name || th) };
+    var autoD = (pk === 'auto') ? autoDesign((state.lastDraft && state.lastDraft.topic) || (topicEl ? topicEl.value : ''), srcText(), f) : null;
+    return { form: f, theme: th, pick: pk, auto: autoD, preset: autoD ? autoD.preset : styleOf(th, pk), themeName: ((REF[th] || {}).name || th) };
   }
   function stylePresetPayload(st){
     if (!st) return null;
@@ -13152,7 +13501,10 @@ var CSVoice = (function () {
       body: affilStrip(String(text)),
       theme: info.theme,
       topic: (state.lastDraft && state.lastDraft.topic) || topicEl.value.trim(),
-      bloggerNo: info.pick,
+      bloggerNo: (typeof info.pick === 'number') ? info.pick : 0,
+      autoOptimize: info.auto ? info.auto.cls : '',
+      autoLabel: info.auto ? info.auto.label : '',
+      autoEvidence: (info.auto && info.auto.why.length) ? info.auto.why.join(' · ') : '',
       experienceNote: expNoteText(),
       banPhrases: banAll(),
       stylePreset: (isStyleOn(info.theme) ? stylePresetPayload(info.preset) : null)
@@ -13187,7 +13539,7 @@ var CSVoice = (function () {
     var body = String(currentDraftText() || '');
     var title = ((state.titles || [])[state.titleIdx] || {}).text || topicEl.value.trim();
     var st = info.preset;
-    var pickLine = info.pick === 4 ? '4번 · 내 블로거 양식' : info.pick + '번 블로거 양식';
+    var pickLine = info.pick === 4 ? '4번 · 내 블로거 양식' : (info.pick === 'auto' ? '✨ 자동 최적화 (AI)' : info.pick + '번 블로거 양식');
     if (st) pickLine += ' (' + st.name + ' 스타일 · 구성 ' + st.structure.length + '단계';
     if (st && st.rhythm) pickLine += ' · 호흡·기호·말투 포함';
     if (st) pickLine += ')';
@@ -15196,34 +15548,50 @@ var CSVoice = (function () {
         return '<div style="margin:4px 0 0;font-size:13.5px;line-height:1.7;color:#334155">· ' + inline(x) + '</div>';
       }).join('');
     }
-    function foxTemp(head, items){
+    function foxTemp(head, items, naverCopy){
       var rest = String(head).replace(/^🦊\s*/, '').replace(/오늘 시장 온도\s*:?\s*/, '');
       var m = /(\d{1,3})/.exec(rest);
       var sc = m ? Math.max(0, Math.min(100, parseInt(m[1], 10))) : null;
       var col = sc == null ? '#64748b' : sc >= 70 ? '#B91C1C' : sc >= 45 ? '#B45309' : '#15803D';
       var word = sc == null ? '확인 필요' : sc >= 70 ? '뜨거움 · 변동성 경계' : sc >= 45 ? '관망 · 방향 확인' : '차가움 · 위험 선호 회복';
-      var h = '<div style="margin:16px 0 18px;padding:14px 16px;border:1px solid #e5d8bd;border-radius:12px;background-color:#fdf8ec">' +
-        '<div style="font-size:12px;font-weight:800;color:#8a7a5c">🦊 오늘 시장 온도</div>' +
-        '<div style="margin-top:3px"><span style="font-size:30px;font-weight:900;line-height:1.1;color:' + col + '">' + (sc == null ? '—' : sc) + '</span>' +
-        '<span style="font-size:13px;font-weight:800;color:#8a7a5c">&nbsp;점' + (sc == null ? '' : ' / 100') + '</span>' +
-        '<span style="margin-left:9px;font-size:12.5px;font-weight:800;color:' + col + '">' + word + '</span></div>';
+      var inner = '<div style="font-size:12px;font-weight:800;color:#8a7a5c">🦊 오늘 시장 온도</div>' +
+        '<div style="margin-top:4px"><span style="font-size:30px;font-weight:900;line-height:1.1;color:' + col + '">' + (sc == null ? '—' : sc) + '</span>' +
+        '<span style="font-size:13px;font-weight:800;color:#8a7a5c">&nbsp;점' + (sc == null ? '' : ' / 100') + '</span>&nbsp;&nbsp;&nbsp;' +
+        '<span style="font-size:12.5px;font-weight:800;color:' + col + '">' + word + '</span></div>';
       if (sc != null){
-        h += '<table role="presentation" style="width:100%;border-collapse:collapse;margin:8px 0 0"><tbody><tr>' +
-          '<td width="' + Math.max(4, sc) + '%" style="height:10px;background-color:' + col + ';font-size:1px;line-height:1px">&nbsp;</td>' +
-          '<td width="' + Math.max(4, 100 - sc) + '%" style="height:10px;background-color:#e2e8f0;font-size:1px;line-height:1px">&nbsp;</td>' +
+        if (naverCopy){
+          var filled = Math.max(1, Math.min(10, Math.round(sc / 10)));
+          var bar = '';
+          for (var bi = 0; bi < 10; bi++) bar += bi < filled ? '■' : '□';
+          inner += '<div style="margin-top:6px;font-size:14px;letter-spacing:2px;color:' + col + '">' + bar + '</div>';
+        } else {
+          inner += '<table role="presentation" style="width:100%;border-collapse:collapse;margin:8px 0 0"><tbody><tr>' +
+            '<td width="' + Math.max(4, sc) + '%" style="height:10px;background-color:' + col + ';font-size:1px;line-height:1px">&nbsp;</td>' +
+            '<td width="' + Math.max(4, 100 - sc) + '%" style="height:10px;background-color:#e2e8f0;font-size:1px;line-height:1px">&nbsp;</td>' +
+            '</tr></tbody></table>';
+        }
+      }
+      if (items.length) inner += '<div style="margin-top:8px;font-size:12.5px;line-height:1.7;color:#8a7a5c">' + items.map(function(x){ return inline(x); }).join(' ') + '</div>';
+      if (naverCopy){
+        return '<table style="width:100%;border-collapse:collapse;margin:16px 0 18px"><tbody><tr>' +
+          '<td style="padding:14px 16px;border:1px solid #e5d8bd;background-color:#fdf8ec">' + inner + '</td>' +
           '</tr></tbody></table>';
       }
-      if (items.length) h += '<div style="margin-top:8px;font-size:12.5px;line-height:1.7;color:#8a7a5c">' + items.map(function(x){ return inline(x); }).join(' ') + '</div>';
-      return h + '</div>';
+      return '<div style="margin:16px 0 18px;padding:14px 16px;border:1px solid #e5d8bd;border-radius:12px;background-color:#fdf8ec">' + inner + '</div>';
     }
-    function foxShortsBox(items){
+    function foxShortsBox(items, naverCopy){
       var sub = items.length
         ? items.map(function(x){ return inline(x); }).join(' ')
         : '장전 · 점심 · 마감 · 애프터 시황을 50초 영상으로 먼저 봅니다.';
-      return '<div style="margin:16px 0;padding:12px 15px;border-radius:12px;background-color:#10202F">' +
-        '<div style="font-size:14.5px;font-weight:800;color:#F8F3EA">▶ 바쁘면 50초 쇼츠로</div>' +
-        '<div style="margin-top:3px;font-size:12.5px;line-height:1.7;color:#d8cfc0">' + sub + '</div>' +
-        '<div style="margin-top:8px"><a href="' + FOX_YT_SHORTS + '" target="_blank" rel="noopener" style="font-size:13px;font-weight:800;color:#F8F3EA;text-decoration:none;border-bottom:1px solid #C9A25E">youtube.com/@폭스시그널 쇼츠 ▶</a></div></div>';
+      var inner = '<div style="font-size:14.5px;font-weight:800;color:#F8F3EA">▶ 바쁘면 50초 쇼츠로</div>' +
+        '<div style="margin-top:4px;font-size:12.5px;line-height:1.7;color:#d8cfc0">' + sub + '</div>' +
+        '<div style="margin-top:8px"><a href="' + FOX_YT_SHORTS + '" target="_blank" rel="noopener" style="font-size:13px;font-weight:800;color:#F8F3EA;text-decoration:none;border-bottom:1px solid #C9A25E">youtube.com/@폭스시그널 쇼츠 ▶</a></div>';
+      if (naverCopy){
+        return '<table style="width:100%;border-collapse:collapse;margin:16px 0"><tbody><tr>' +
+          '<td style="padding:14px 16px;border:1px solid #10202F;background-color:#10202F">' + inner + '</td>' +
+          '</tr></tbody></table>';
+      }
+      return '<div style="margin:16px 0;padding:12px 15px;border-radius:12px;background-color:#10202F">' + inner + '</div>';
     }
     function foxBriefBox(items){
       return '<div style="margin:18px 0;padding:13px 16px;border-left:5px solid #9f1239;border-radius:0 10px 10px 0;background-color:#fdf8ec">' +
@@ -15326,8 +15694,8 @@ var CSVoice = (function () {
     function foxCardAt(t, lines, i){
       var g = null, html = null;
       t = foxClean(t);
-      if (/^🦊\s*오늘 시장 온도/.test(t)) { g = foxLines(lines, i + 1); html = foxTemp(t, g.items); }
-      else if (/^바쁘면\s*50초/.test(t)) { g = foxLines(lines, i + 1); html = foxShortsBox(g.items); }
+      if (/^🦊\s*오늘 시장 온도/.test(t)) { g = foxLines(lines, i + 1); html = foxTemp(t, g.items, COPY && flavor === 'naver'); }
+      else if (/^바쁘면\s*50초/.test(t)) { g = foxLines(lines, i + 1); html = foxShortsBox(g.items, COPY && flavor === 'naver'); }
       else if (/^📌\s*여기까지 10초 정리/.test(t)) { g = foxLines(lines, i + 1); html = foxBriefBox(g.items); }
       else if (/^⚠️\s*오늘의 함정/.test(t)) {
         g = foxLines(lines, i + 1);
@@ -15496,12 +15864,16 @@ var CSVoice = (function () {
     var YT_URL = 'https://www.youtube.com/@폭스시그널';
     function ytBoxHtml(flavor){
       var tis = flavor === 'tistory';
-      return '<div style="margin:26px 0 10px;padding:14px 16px;border:1px solid #e5d8bd;border-left:4px solid ' + MK.up + ';border-radius:10px;background-color:#fdf8ec;color:#2b2b2b">' +
-        '<div style="font-size:12px;font-weight:800;color:#8a7a5c;letter-spacing:.02em">📺 영상으로도 봅니다</div>' +
+      var inner = '<div style="font-size:12px;font-weight:800;color:#8a7a5c;letter-spacing:.02em">📺 영상으로도 봅니다</div>' +
         '<div style="margin-top:5px;font-size:15.5px;font-weight:800;color:#2b2b2b">🦊 폭스시그널 — 오늘의 시장 신호</div>' +
         '<div style="margin-top:5px;font-size:13.5px;line-height:1.7;color:#4a453c">장전 · 점심 · 정규마감 · 애프터장 시황을 영상으로 정리합니다. 글에서 못 다한 수급·재료는 영상에서 이어집니다.</div>' +
-        '<div style="margin-top:9px"><a href="' + YT_URL + '"' + (tis ? ' target="_blank" rel="noopener"' : '') + ' style="font-size:13.5px;font-weight:800;color:#781b33;text-decoration:none;border-bottom:1px solid #781b33;padding-bottom:1px">▶ youtube.com/@폭스시그널</a></div>' +
-        '</div>';
+        '<div style="margin-top:9px"><a href="' + YT_URL + '"' + (tis ? ' target="_blank" rel="noopener"' : '') + ' style="font-size:13.5px;font-weight:800;color:#781b33;text-decoration:none;border-bottom:1px solid #781b33;padding-bottom:1px">▶ youtube.com/@폭스시그널</a></div>';
+      if (!tis){
+        return '<table style="width:100%;border-collapse:collapse;margin:26px 0 10px"><tbody><tr>' +
+          '<td style="padding:14px 16px;border:1px solid #e5d8bd;border-left:4px solid ' + MK.up + ';background-color:#fdf8ec;color:#2b2b2b">' + inner + '</td>' +
+          '</tr></tbody></table>';
+      }
+      return '<div style="margin:26px 0 10px;padding:14px 16px;border:1px solid #e5d8bd;border-left:4px solid ' + MK.up + ';border-radius:10px;background-color:#fdf8ec;color:#2b2b2b">' + inner + '</div>';
     }
     function ytOn(){
       /* 📺 유튜브 박스는 🦊 폭스시그널(주식 시황) 글에만 — ✍️ 생활·수익 글에는 붙이지 않는다 */
@@ -15629,8 +16001,8 @@ var CSVoice = (function () {
       /* 📋 복사본에는 <img> 를 절대 넣지 않는다 — 외부 이미지가 섞이면 네이버 스마트에디터가 글 등록(발행)을 막는다.
          마지막에 한 번 더 걷어 내 어떤 경로로 남은 이미지도 클립보드로 나가지 않게 한다. */
       var inner = pasteHtmlOf(mdToHtml(md, flavor, { copy: true }).replace(/<img\b[^>]*>/gi, ''));
-      /* 바깥 <div> 래퍼 없이 블록만 넘긴다(윗줄 글꼴은 각 블록이 이미 인라인으로 갖고 있다) */
-      var html = inner + pasteHtmlOf(ytBlock(flavor));
+      /* 단일 <div> 루트로 감싸 삼성 인터넷·스마트에디터가 text/html 구조를 버리지 않게 한다 */
+      var html = '<div>' + inner + pasteHtmlOf(ytBlock(flavor)) + '</div>';
       var plain = mdToPlain(md);
       /* 🚫 네이버용은 '클립보드로 나가는 순간'에만 4바이트 이모지를 글자 기호로 바꾼다(화면은 이모지 그대로).
          삼성 인터넷·네이버 모바일 스마트에디터가 서로게이트 페어를 만나면 그 뒤 본문을 통째로 버려서
@@ -15651,12 +16023,7 @@ var CSVoice = (function () {
           '  [' + method + ' · ' + size + ']');
         return true;
       }
-      /* 1️⃣ copy 이벤트에 clipboardData.setData 로 직접 싣는다 — 서식과 이모지 정리가 가장 정확하다.
-         삼성 인터넷은 화면 선택(domCopy)으로는 text/html 을 버리고 평문만, 또는 첫 4바이트 이모지 뒤만 남겼다.
-         임시 textarea 는 execCommand('copy') 가 copy 이벤트를 '확실히' 발사하게 하는 장치다
-         — 빈 선택·포커스 없는 상태에서는 일부 브라우저가 copy 이벤트를 아예 보내지 않는다. */
-      if (copyViaEvent(html, plain)) return Promise.resolve(done('copyViaEvent'));
-      /* 2️⃣ ClipboardItem — 크롬·사파리 표준 경로(서식 유지) */
+      /* 1️⃣ 표준 ClipboardItem 동기 호출 (User Gesture 유지 · 삼성 인터넷/모바일 웹 호환) */
       function clipboardItemCopy(){
         return new Promise(function(resolve){
           try {
@@ -15668,7 +16035,7 @@ var CSVoice = (function () {
           } catch (e) { resolve(false); }
         });
       }
-      /* 3️⃣ 최후 폴백 — 화면 안에 실제로 그려 둔 DOM 을 선택해 복사(삼성 인터넷에서는 서식이 사라질 수 있다) */
+      /* 2️⃣ 최후 폴백 — 화면 안에 실제로 그려 둔 DOM 을 선택해 복사 */
       function domCopy(){
         var ok = false, host = null, sel = null;
         try {
@@ -15695,11 +16062,17 @@ var CSVoice = (function () {
         copyText(plain, '서식 복사가 차단되어 일반 텍스트로 복사했습니다.');
         return false;
       }
-      return clipboardItemCopy().then(function(ok){
-        if (ok) return done('clipboardItemCopy');
-        if (domCopy()) return done('domCopy');
-        return plainCopy();
-      });
+      if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write){
+        return clipboardItemCopy().then(function(ok){
+          if (ok) return done('clipboardItemCopy');
+          if (copyViaEvent(html, plain)) return done('copyViaEvent');
+          if (domCopy()) return done('domCopy');
+          return plainCopy();
+        });
+      }
+      if (copyViaEvent(html, plain)) return Promise.resolve(done('copyViaEvent'));
+      if (domCopy()) return Promise.resolve(done('domCopy'));
+      return Promise.resolve(plainCopy());
     }
     function copyPlain(md, okMsg){
       var plain = mdToPlain(md);
@@ -15955,6 +16328,249 @@ var CSVoice = (function () {
       copyText(list.map(function(t){ return '#' + t; }).join(' '),
         '태그 ' + list.length + '개를 복사했습니다 — 네이버·티스토리 태그 칸에 붙여넣으세요.');
     });
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════════
+     🖼️ 폭스 썸네일·공유 카드 (740×486 · 1200×630) — /api/og-card (2026-12-09 추가)
+     · 기존 기능은 그대로 두고 새 버튼·새 엔드포인트만 더한다(추가 방식).
+     · 서버(fox-api)가 크림·버건디 카드를 SVG 로 만들고, 이 브라우저가 같은 그림을
+       캔버스에 받아 PNG 로 저장한다 — 미리보기와 저장 PNG 가 항상 같다.
+     · 정적 페이지에는 /api 가 없어서 관제탑 동적 오리진(MKT_BASE)으로 부른다.
+     · 부제·지수는 실측만 쓰고, 받지 못한 값은 서버가 '—' 로 남긴다.
+     ══════════════════════════════════════════════════════════════════════ */
+  var OGC = { url: '', w: 740, h: 486, type: 'blog', mkt: null, mktAt: 0, canvas: null, busy: false, title: '' };
+  var OGC_KEY = 'cs2_ogcard_v1';
+  (function ogcRestore(){
+    try {
+      var o = lsGet(OGC_KEY, {});
+      if (o && typeof o === 'object'){
+        if (o.type === 'share') { OGC.type = 'share'; var ts = $('#ogcType'); if (ts) ts.value = 'share'; }
+        if (o.title) { var ti = $('#ogcTitle'); if (ti) ti.value = String(o.title).slice(0, 120); }
+        if (o.sub) { var su = $('#ogcSub'); if (su) su.value = String(o.sub).slice(0, 160); }
+        if (o.wm) OGC.wm = String(o.wm).slice(0, 60);
+      }
+    } catch(e){}
+  })();
+  function ogcSave(){
+    try {
+      lsSet(OGC_KEY, {
+        type: OGC.type,
+        title: String(($('#ogcTitle') || {}).value || '').slice(0, 120),
+        sub: String(($('#ogcSub') || {}).value || '').slice(0, 160)
+      });
+    } catch(e){}
+  }
+  function ogcTitleText(){
+    var v = String((($('#ogcTitle') || {}).value) || '').replace(/\s+/g, ' ').trim();
+    if (v) return v;
+    try {
+      var t = String(t11TitleText() || '').replace(/\s+/g, ' ').trim();
+      if (t && t !== '블로그 제목') return t;
+    } catch(e){}
+    var tp = '';
+    try { tp = String((topicEl && topicEl.value) || '').replace(/\s+/g, ' ').trim(); } catch(e){}
+    return tp;
+  }
+  function ogcSubText(){
+    return String((($('#ogcSub') || {}).value) || '').replace(/\s+/g, ' ').trim();
+  }
+  function ogcDims(){
+    return OGC.type === 'share' ? { w: 1200, h: 630, name: '1200x630' } : { w: 740, h: 486, name: '740x486' };
+  }
+  /* 오늘 실측 지수·주도테마 — 관제탑 API에서만 (실패하면 비우고 서버가 '—' 로 남긴다) */
+  function ogcMarket(force){
+    if (!force && OGC.mkt && Date.now() - OGC.mktAt < 120000) return Promise.resolve(OGC.mkt);
+    var idxP = Promise.resolve(null);
+    try {
+      if (typeof sum3Fetch === 'function') idxP = sum3Fetch(!!force).catch(function(){ return null; });
+    } catch(e){}
+    var tabsP = Promise.resolve(null);
+    try { tabsP = fetchJsonT(MKT_BASE + '/api/tabs-live', 12000).catch(function(){ return null; }); } catch(e){}
+    return Promise.all([idxP, tabsP]).then(function(rs){
+      var idx = rs[0] || {}, tabs = rs[1] || {}, th = '';
+      try {
+        if (tabs && Array.isArray(tabs.themes) && tabs.themes.length){
+          th = String((tabs.themes[0] && tabs.themes[0].name) || '').trim();
+        }
+      } catch(e){}
+      OGC.mkt = { K: idx.K || null, Q: idx.Q || null, theme: th };
+      OGC.mktAt = Date.now();
+      return OGC.mkt;
+    });
+  }
+  function ogcUrl(){
+    var d = ogcDims();
+    var q = ['type=' + (OGC.type === 'share' ? 'share' : 'blog')];
+    var ti = ogcTitleText();
+    var su = ogcSubText();
+    if (ti) q.push('title=' + encodeURIComponent(ti));
+    if (su) q.push('subtitle=' + encodeURIComponent(su));
+    if (OGC.type === 'share' && OGC.mkt){
+      var k = OGC.mkt.K && OGC.mkt.K.price, qq = OGC.mkt.Q && OGC.mkt.Q.price;
+      if (k != null) q.push('kospi=' + encodeURIComponent(String(k)));
+      if (qq != null) q.push('kosdaq=' + encodeURIComponent(String(qq)));
+      if (OGC.mkt.theme) q.push('theme=' + encodeURIComponent(OGC.mkt.theme));
+    }
+    q.push('d=' + d.name);
+    return MKT_BASE + '/api/og-card?' + q.join('&');
+  }
+  function ogcRaster(url, w, h, cb){
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function(){
+      try {
+        var cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        var c2 = cv.getContext('2d');
+        c2.fillStyle = '#F7F3E9'; c2.fillRect(0, 0, w, h);
+        c2.drawImage(img, 0, 0, w, h);
+        cb(null, img, cv);
+      } catch(e){ cb(e, img, null); }
+    };
+    img.onerror = function(){ cb(new Error('img_error'), img, null); };
+    img.src = url;
+  }
+  function ogcShow(img){
+    var box = $('#ogcPrevBox');
+    if (!box) return;
+    box.innerHTML = '';
+    box.appendChild(img);
+    img.style.width = '100%';
+    img.style.height = 'auto';
+    img.style.display = 'block';
+  }
+  function ogcSpinner(on){
+    var b = $('#ogcMake');
+    if (!b) return;
+    if (on){ OGC.btnTxt = OGC.btnTxt || b.textContent; b.disabled = true; b.textContent = '카드 만드는 중…'; }
+    else { b.disabled = false; b.textContent = OGC.btnTxt || '🖼️ 썸네일 카드 생성'; }
+  }
+  function ogcGen(){
+    if (OGC.busy) return;
+    var sel = $('#ogcType');
+    OGC.type = (sel && sel.value === 'share') ? 'share' : 'blog';
+    OGC.busy = true;
+    ogcSpinner(true);
+    ogcSave();
+    var d = ogcDims();
+    var st = $('#ogcStat');
+    if (st) st.textContent = d.w + '×' + d.h + ' · 만드는 중…';
+    var ready = OGC.type === 'share' ? ogcMarket(false) : Promise.resolve(null);
+    ready.then(function(){
+      /* 부제가 비면 — 블로그 카드는 이미 받아 둔 실측 지수만으로 한 줄을 채운다(새 요청 없음) */
+      var suEl = $('#ogcSub');
+      if (OGC.type === 'blog' && suEl && !String(suEl.value || '').trim()){
+        var mk = null;
+        if (OGC.mkt && Date.now() - OGC.mktAt < 120000) mk = OGC.mkt;
+        if (!mk){
+          try {
+            if (typeof SUM3 !== 'undefined' && SUM3.idx && Date.now() - SUM3.at < 120000) mk = { K: SUM3.idx.K, Q: SUM3.idx.Q, theme: '' };
+          } catch(e){}
+        }
+        if (mk){
+          var bit0 = [];
+          function ogcV(x){ var n = Number(x); return isFinite(n) ? n.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : null; }
+          var kv = mk.K ? ogcV(mk.K.price) : null, qv = mk.Q ? ogcV(mk.Q.price) : null;
+          if (kv) bit0.push('코스피 ' + kv);
+          if (qv) bit0.push('코스닥 ' + qv);
+          if (mk.theme) bit0.push('주도테마 ' + mk.theme);
+          if (bit0.length) suEl.value = bit0.join(' · ').slice(0, 160);
+        }
+      }
+      /* 공유 카드 부제가 비었으면 실측 지수로 채운다(값이 없으면 그대로 둔다) */
+      if (OGC.type === 'share' && suEl && !String(suEl.value || '').trim() && OGC.mkt){
+        var k = OGC.mkt.K, q = OGC.mkt.Q, bit = [];
+        if (k && k.pct != null) bit.push('코스피 ' + (Number(k.pct) > 0 ? '+' : '') + Number(k.pct).toFixed(2) + '%');
+        if (q && q.pct != null) bit.push('코스닥 ' + (Number(q.pct) > 0 ? '+' : '') + Number(q.pct).toFixed(2) + '%');
+        if (OGC.mkt.theme) bit.push('주도테마 ' + OGC.mkt.theme);
+        if (bit.length) suEl.value = bit.join(' · ').slice(0, 160);
+      }
+      var url = ogcUrl();
+      OGC.url = url; OGC.w = d.w; OGC.h = d.h; OGC.title = ogcTitleText();
+      ogcRaster(url, d.w, d.h, function(err, img, cv){
+        OGC.busy = false;
+        ogcSpinner(false);
+        var box = $('#ogcPrevBox');
+        if (err){
+          if (st) st.textContent = '카드를 불러오지 못했습니다';
+          if (box) box.innerHTML = '<span class="ogchint">⚠️ 카드를 불러오지 못했습니다 — 잠시 뒤 다시 누르거나 [카드 링크 복사]로 직접 열어 보세요.</span>';
+          toast('카드를 불러오지 못했습니다. 다시 한 번 눌러 주세요.');
+          var lk0 = $('#ogcLink'); if (lk0) lk0.disabled = false;
+          var op0 = $('#ogcOpen'); if (op0) op0.disabled = false;
+          return;
+        }
+        OGC.canvas = cv;
+        ogcShow(img);
+        var dl = $('#ogcDl'); if (dl) dl.disabled = false;
+        var lk = $('#ogcLink'); if (lk) lk.disabled = false;
+        var op = $('#ogcOpen'); if (op) op.disabled = false;
+        if (st) st.textContent = d.w + '×' + d.h + ' · 생성 완료';
+        if (OGC.deep){ try { var pb = $('#ogcPrevBox'); if (pb) pb.scrollIntoView({ block: 'center' }); } catch(e){} }
+        toast('카드를 만들었습니다 — [📥 PNG 저장]으로 내려받으세요.');
+      });
+    }).catch(function(){
+      OGC.busy = false; ogcSpinner(false);
+      toast('카드를 만들지 못했습니다. 다시 한 번 눌러 주세요.');
+    });
+  }
+  function ogcFileName(){
+    var raw = String(OGC.title || ogcTitleText() || 'fox-card');
+    var base;
+    try { base = raw.replace(/[^\p{L}\p{N}]+/gu, '-'); }
+    catch(e){ base = raw.replace(/[^0-9A-Za-z가-힣]+/g, '-'); }
+    base = base.replace(/^-+|-+$/g, '').slice(0, 48).replace(/-+$/, '');
+    var d = ogcDims();
+    return (base || 'fox-card') + '-' + d.name + '.png';
+  }
+  (function ogcBind(){
+    var mk = $('#ogcMake'), dl = $('#ogcDl'), lk = $('#ogcLink'), op = $('#ogcOpen'), sel = $('#ogcType');
+    if (!mk) return;
+    mk.addEventListener('click', ogcGen);
+    if (sel) sel.addEventListener('change', function(){
+      OGC.type = sel.value === 'share' ? 'share' : 'blog';
+      var d = ogcDims(); OGC.canvas = null;
+      if (dl) dl.disabled = true;
+      var st = $('#ogcStat'); if (st) st.textContent = d.w + '×' + d.h + ' · 대기';
+      ogcSave();
+    });
+    if (dl) dl.addEventListener('click', function(){
+      if (!OGC.canvas){ toast('먼저 [🖼️ 썸네일 카드 생성]을 눌러 주세요.'); return; }
+      try {
+        if (OGC.canvas.toBlob){
+          OGC.canvas.toBlob(function(b){
+            if (photoBlobSave(b, ogcFileName())) toast('PNG를 저장했습니다 — ' + ogcFileName());
+            else toast('PNG를 만들지 못했습니다. 다시 한 번 눌러 주세요.');
+          }, 'image/png');
+        } else {
+          triggerDownload(OGC.canvas.toDataURL('image/png'), ogcFileName());
+        }
+      } catch(e){ toast('PNG를 만들지 못했습니다. 다시 한 번 눌러 주세요.'); }
+    });
+    if (lk) lk.addEventListener('click', function(){
+      if (!OGC.url) return;
+      try { copyText(OGC.url, '카드 링크를 복사했습니다 — 어디서든 붙여넣으면 같은 카드가 열립니다.'); } catch(e){ toast('링크 복사에 실패했습니다.'); }
+    });
+    if (op) op.addEventListener('click', function(){
+      if (!OGC.url) return;
+      try { window.open(OGC.url, '_blank', 'noopener'); } catch(e){ toast('새 창을 열지 못했습니다.'); }
+    });
+    var ti = $('#ogcTitle'), su = $('#ogcSub');
+    if (ti) ti.addEventListener('change', ogcSave);
+    if (su) su.addEventListener('change', ogcSave);
+    /* 바로가기 링크 — /preview-content-v2?ogcard=1&type=blog|share&title=… 로 열면 섹션이 펼쳐지고 카드가 바로 그려진다 */
+    try {
+      var sp = new URLSearchParams(location.search);
+      if (sp.get('ogcard')){
+        var fold = document.getElementById('ogcFold');
+        if (fold) fold.open = true;
+        OGC.deep = true;
+        var ty = sp.get('type');
+        if (ty === 'share' && sel){ sel.value = 'share'; OGC.type = 'share'; }
+        var st2 = sp.get('title');
+        if (st2 && ti) ti.value = String(st2).slice(0, 120);
+        setTimeout(ogcGen, 500);
+      }
+    } catch(e){}
   })();
 
   /* ══════════════════════════════════════════════════════════════════════
@@ -16975,32 +17591,34 @@ var CSVoice = (function () {
     /* 💰 경제·재테크 — 도서 서평(economy)과 분리한 기사·이슈용 양식 (2026-12-02)
        · 1·2·3번은 카드 3의 실제 공개 글(econ)에서 구성 DNA만 뽑았다. 책 이야기는 넣지 않는다. */
      econ: {
+      /* 2026-12-10 — 고정 6칸 소제목 틀·기계적 기호 강제를 걷어냈다. 어느 주제에나 같은 칸을
+         끼워맞추면 부자연스러워진다(사용자 제보). 이제 이 양식은 '말투·호흡·무엇을 말할지'만 준다. */
       1: {
         id:'econ', name:'하우스마켓', label:'1번 하우스마켓 스타일',
-        who:'무슨 일이 있었고 내 통장이 어떻게 흔들리는지를 먼저 풀고, 지금 확인할 것 3가지로 닫는 구성',
-        structure:['한 줄 결론 — 지금 내 지갑에 무슨 일이 생겼나','무슨 일이 있었나 — 확인된 사실·수치·발표 시점','그래서 내 통장·대출·연금·생활비가 어떻게 흔들리나','내 경우엔 이렇게 계산된다 — 조건을 넣은 예시 한 줄','지금 확인하거나 바꿔 볼 것 3가지','헷갈리기 쉬운 예외 — 대상에서 빠지는 경우'],
-        rhythm:'2~3문장 단락. 숫자는 조건(날짜·대상·한도)과 한 문장 안에 같이 쓴다. 소제목 첫 문장이 결론, 뒤에 근거.',
-        symbols:['> 한 줄 결론은 인용구로', '| 항목 | 지금 | 바뀌면 | 내 경우 | 표', '📌 지금 확인할 것 3가지', '✔ 대상 / ✖ 제외'],
+        who:'무슨 일이 있었고 내 통장에 어떻게 닿는지를 먼저 풀고, 지금 할 수 있는 일로 닫는 담백한 설명.',
+        structure:['지금 내 지갑에 생긴 변화를 한 줄로','무슨 일이 있었고 언제부터인지 — 확인된 사실만','내 통장·대출·연금·생활비에 어떻게 닿나','내 조건으로 계산한 예시(가정이면 가정이라고 밝힌다)','지금 확인하거나 바꿔 볼 일, 대상에서 빠지는 경우'],
+        rhythm:'2~3문장 단락. 조건이 붙는 숫자는 조건과 한 문장 안에 같이 쓴다. 첫 문장이 결론, 뒤에 근거. 소제목은 주제에 맞게 새로 짓는다.',
+        symbols:['> 핵심 한 줄은 인용구로(필요할 때만)', '조건 비교가 필요할 때만 표로', '📌 마지막에 확인할 것'],
         voice:'"~입니다" 담백한 설명체. 단정할 수 없는 것은 조건으로 쓴다(“총급여 5,500만원 이하면”처럼).',
-        rules:['수치는 출처·시점(발표일·기준일) 없이 쓰지 않는다', '제도·한도는 확인된 값만 쓰고 바뀐 내용은 [확인 필요]로 둔다', '내 소득·대출 조건을 지어내지 않는다(예시는 가정이라고 밝힌다)']
+        rules:['숫자는 자료에 있는 값만 쓴다 — 모르면 그 항목을 빼고 일반 원칙으로 설명한다', '제도·한도는 바뀔 수 있으니 글 끝에 한 줄 안내로 정리한다(예: 금리·한도는 가입 시점에 금융사 공지를 확인)', '내 소득·대출 조건을 지어내지 않는다(예시는 가정이라고 밝힌다)', '"MM/DD 기준"·"발표일·기준일"을 문장마다 붙이지 않는다']
       },
       2: {
         id:'econ2', name:'킴찹', label:'2번 킴찹 스타일',
-        who:'일정 타임라인을 먼저 주고 단계별로 무엇을 언제 하면 되는지 훑게 하는 브리핑형',
-        structure:['한 줄 요약 — 오늘 기준 어디까지 왔나','일정 타임라인 — 무엇이 언제 열리고 언제 마감되나','단계별로 지금 할 일','작년 기준과 달라진 점','표로 한 번에 — 날짜·대상·방법','아쉬운 점 한 줄과 다음에 볼 것'],
-        rhythm:'한 항목 1~2문장. 날짜·기간은 표와 불릿으로 끊고 같은 형식을 반복한다.',
-        symbols:['> 오늘 기준 요약', '📅 일정 표(날짜 | 무엇이 | 대상)', '1️⃣ 2️⃣ 3️⃣ 단계', '✔ 아쉬운 점 한 줄'],
-        voice:'"~예정입니다", "~하시면 됩니다" 안내체. 날짜는 연·월·일까지, 기간은 시작~마감으로.',
-        rules:['일정은 공지·보도로 확인된 것만 쓰고 확인 못 한 날짜는 [확인 필요]로 둔다', '작년 일정과 올해 일정을 섞지 않는다', '마감이 지난 항목은 지났다고 밝힌다']
+        who:'어디까지 왔는지 먼저 주고 무엇을 언제 하면 되는지 단계로 훑게 하는 브리핑형 안내.',
+        structure:['어디까지 왔는지 한 줄','무엇이 언제 열리고 언제 마감되는지','단계별로 지금 할 일','작년과 달라진 점','한눈에 보는 표(필요할 때만)와 마지막 한 줄'],
+        rhythm:'한 항목 1~2문장. 날짜·기간은 짧게 끊고 같은 형식을 반복한다. 소제목은 주제에 맞게 새로 짓는다.',
+        symbols:['> 요약은 인용구로(필요할 때만)', '일정이 여러 개일 때만 표로', '단계는 1) 2) 3) 또는 불릿으로'],
+        voice:'"~예정입니다", "~하시면 됩니다" 안내체. 날짜는 확인된 것만 연·월·일까지.',
+        rules:['일정은 공지·보도로 확인된 것만 쓴다 — 확인 못 한 날짜는 항목을 빼고 "일정은 공지 확인" 한 줄로 끝낸다', '작년 일정과 올해 일정을 섞지 않는다', '마감이 지난 항목은 지났다고 밝힌다']
       },
       3: {
         id:'econ3', name:'꿈그림', label:'3번 꿈그림 스타일',
-        who:'한도·공제율을 숫자로 비교하고 절세·환테크 전략을 목록으로 쌓아 바로 실행하게 하는 구성',
-        structure:['한 줄 결론 — 얼마까지, 무엇이 유리한가','알아야 할 개념 3줄','숫자 비교표 — 한도·공제율·실수령 차이','전략 목록 4~6가지(무엇을 → 조건 → 얼마)','내 경우 계산 예시 한 줄','함정과 체크리스트'],
-        rhythm:'개념은 짧게, 표 다음엔 해석 2~3문장. 전략은 같은 형식으로 반복한다.',
-        symbols:['> 한 줄 결론', '| 구분 | 한도 | 공제·이자 | 내 경우 | 표', '📌 체크리스트', '💸 숫자는 단위·기준연도 병기'],
+        who:'한도·공제율을 숫자로 비교하고 전략을 목록으로 쌓아 바로 실행하게 하는 계산형 설명.',
+        structure:['얼마까지·무엇이 유리한지 한 줄','알아야 할 개념을 짧게','숫자 비교 — 한도·공제율·실수령 차이(자료에 있는 값만)','내 상황에 쓰는 전략 몇 가지(무엇을 → 조건 → 얼마)','내 경우 계산 예시(가정이면 밝힌다)','함정과 체크리스트'],
+        rhythm:'개념은 짧게, 표 다음엔 해석 2~3문장. 전략은 같은 형식으로 반복한다. 소제목은 주제에 맞게 새로 짓는다.',
+        symbols:['> 결론은 인용구로(필요할 때만)', '숫자를 비교할 때만 표로 — 날짜 열은 만들지 않는다', '📌 체크리스트는 필요할 때만'],
         voice:'"~씩 돌려받습니다", "~가 유리합니다" 계산해 주는 설명체. 과장 없이 금액으로 말한다.',
-        rules:['공제율·한도에는 기준연도를 붙인다', '세법·금융 조건은 바뀔 수 있음을 밝히고 확인처를 적는다', '이자·수익률을 보장하지 않는다']
+        rules:['공제율·한도는 자료에 있는 값만 — 기준연도는 한 번만 밝힌다', '세법·금융 조건은 바뀔 수 있음을 밝히고 확인처를 적는다', '이자·수익률을 보장하지 않는다']
       }
     },
     /* 🎁 리뷰 — 살림팁(living) 대신 내돈내산 후기 구성 (2026-12-02) */
@@ -17062,6 +17680,27 @@ var CSVoice = (function () {
         voice:'"~했다", "~더라" 편한 1인칭. 아이 이야기는 장면으로.',
         rules:['요금·시간은 확인한 날짜와 함께 쓴다', '아이 사진·이름 등 개인정보를 노출하지 않는다', '정보만 나열하지 말고 장면과 섞는다']
       }
+    },
+    /* 📊 거시경제·금리·정책 — 2026-12-07 신설. 금리·연준(FOMC)·환율·물가·국채·관세 글 전용 뼈대.
+       · 생활금융(하우스마켓)의 '대상에서 빠지는 경우 / 내 경우 계산' 틀을 쓰지 않는다.
+       · 방향(인상·동결·인하) → 배경 수치 → 자산별 파급 → 내 체크포인트 → 다음 일정 순서. */
+    macro: {
+      1: {
+        id:'macro', name:'거시·금리·정책', label:'1번 거시·금리·정책 스타일',
+        who:'금리 방향을 한 줄로 먼저 못 박고, 확인된 수치로 배경을 세운 뒤 증시·환율·채권·업종 파급과 내 대출·예적금 체크포인트로 내려오는 해설 구성',
+        structure:['핵심 쟁점 1줄 — 인상·동결·인하 등 방향을 결론부터',
+                   '왜 지금 이 이슈가 나왔나 — 확인된 수치·배경(발표일·기준일 병기)',
+                   '증시·환율·채권·업종별 파급 — 자산별로 방향과 이유를 표로 한 번에',
+                   '내 대출·예적금·투자 체크포인트 — 지금 확인할 것',
+                   '앞으로 확인할 일정·지표 — 날짜와 무엇을 보면 되는지'],
+        rhythm:'2~3문장 단락. 첫 문장은 결론, 뒤에 근거 수치. 표 앞에서 결론을 한 줄 먼저 말하고 표 다음에 해석 2~3문장.',
+        symbols:['> 핵심 쟁점은 인용구 한 줄', '| 자산 | 지금 | 영향 방향 | 내 대응 | 표', '📌 내 체크포인트', '📅 다음 일정·지표'],
+        voice:'"~입니다" 담백한 해설체. 확정("금통위는 동결했다")과 전망("시장은 인하를 보고 있다")을 단어로 구분한다.',
+        rules:['금리 수준·발표일은 확인된 값만 쓰고 확인 못 한 값은 [확인 필요]로 둔다',
+               '확정 발표와 시장 전망을 섞지 않는다',
+               '매수·매도 권유와 수익 보장을 쓰지 않는다',
+               '지원금·연말정산 대상표 같은 생활금융 틀을 쓰지 않는다']
+      }
     }
   };
 
@@ -17070,6 +17709,159 @@ var CSVoice = (function () {
   var LSK_PICK = 'cs2_blogger_pick_v1';
   var LSK_MINE = 'cs2_my_style_v1';
   var LSK_MANUAL_PICK = 'cs2_blogger_pick_manual_v1';   /* 카테고리 자동 매칭보다 손으로 고른 번호가 우선 */
+
+  /* ══════════════════ ✨ 자동 최적화 (AI) — 2026-12-07 ══════════════════
+     · 제목·주제·참고 자료를 읽어 글 성격 5종 중 하나로 판별하고, 그 성격에 맞는
+       소제목 뼈대·비교표·체크리스트·말투를 그 자리에서 설계해 생성 프롬프트에 넣는다.
+     · 판별은 낱말 점수다 — 같은 주제면 늘 같은 결과가 나온다(생성마다 흔들리지 않게).
+       판별에 쓰인 낱말을 근거로 같이 보여 주고 프롬프트에도 적는다.
+     · 기존 1·2·3번(하우스마켓·킴찹·꿈그림 등)과 4번(내 블로거)은 손으로 고르는 양식으로 그대로 둔다. */
+  var AUTO_CLASSES = {
+    macro: {
+      label:'📊 거시·금리·정책', cat:'macro',
+      who:'금리 방향을 한 줄로 먼저 못 박고, 확인된 수치로 배경을 세운 뒤 증시·환율·채권·업종 파급과 내 대출·예적금 체크포인트로 내려오는 해설 구성',
+      structure:['핵심 쟁점 1줄 — 인상·동결·인하 등 방향을 결론부터',
+                 '왜 지금 이 이슈가 나왔나 — 확인된 수치·배경(발표일·기준일 병기)',
+                 '증시·환율·채권·업종별 파급 — 자산별로 방향과 이유를 표로 한 번에',
+                 '내 대출·예적금·투자 체크포인트 — 지금 확인할 것',
+                 '앞으로 확인할 일정·지표 — 날짜와 무엇을 보면 되는지'],
+      rhythm:'2~3문장 단락. 첫 문장이 결론, 뒤에 근거 수치. 표 앞에서 결론을 한 줄 먼저 말하고 표 다음에 해석 2~3문장.',
+      symbols:['> 핵심 쟁점은 인용구 한 줄', '| 자산 | 지금 | 영향 방향 | 내 대응 | 표', '📌 내 체크포인트', '📅 다음 일정·지표'],
+      voice:'"~입니다" 담백한 해설체. 확정("금통위는 동결했다")과 전망("시장은 인하를 보고 있다")을 단어로 구분한다.',
+      rules:['금리 수준·발표일은 확인된 값만 쓰고 확인 못 한 값은 [확인 필요]로 둔다',
+             '확정 발표와 시장 전망을 섞지 않는다',
+             '매수·매도 권유와 수익 보장을 쓰지 않는다',
+             '지원금·연말정산 대상표 같은 생활금융 틀을 쓰지 않는다']
+    },
+    life_finance: {
+      label:'💰 생활금융·지원금·세금', cat:'econ',
+      who:'무슨 일이 있었고 내 통장에 어떻게 닿는지를 먼저 풀고, 지금 할 수 있는 일로 닫는 담백한 설명',
+      structure:['지금 내 지갑에 생긴 변화를 한 줄로',
+                 '무슨 일이 있었고 언제부터인지 — 확인된 사실만',
+                 '내 통장·대출·연금·생활비에 어떻게 닿나',
+                 '내 조건으로 계산한 예시(가정이면 가정이라고 밝힌다)',
+                 '지금 확인하거나 바꿔 볼 일, 대상에서 빠지는 경우'],
+      rhythm:'2~3문장 단락. 조건이 붙는 숫자는 조건과 한 문장 안에 같이 쓴다. 첫 문장이 결론, 뒤에 근거. 소제목은 주제에 맞게 새로 짓는다.',
+      symbols:['> 핵심 한 줄은 인용구로(필요할 때만)', '조건 비교가 필요할 때만 표로', '📌 마지막에 확인할 것'],
+      voice:'"~입니다" 담백한 설명체. 단정할 수 없는 것은 조건으로 쓴다(“총급여 5,500만원 이하면”처럼).',
+      rules:['숫자는 자료에 있는 값만 쓴다 — 모르면 그 항목을 빼고 일반 원칙으로 설명한다',
+             '제도·한도는 바뀔 수 있으니 글 끝에 한 줄 안내로 정리한다(예: 금리·한도는 가입 시점에 금융사 공지를 확인)',
+             '내 소득·대출 조건을 지어내지 않는다(예시는 가정이라고 밝힌다)',
+             '"MM/DD 기준"·"발표일·기준일"을 문장마다 붙이지 않는다']
+    },
+    stock_tech: {
+      label:'📈 주식·기법·도서', cat:'econ',
+      who:'책·대가의 주장을 실전 기준(진입·손절·비중)으로 바꿔 정리하고, 자료의 한계까지 밝히는 글',
+      structure:['책·대가의 핵심 주장 한 줄',
+                 '실전 기법과 진입 기준 — 조건·수치',
+                 '손절·익절·리스크 관리 원칙',
+                 '비중 조절과 실전 예시',
+                 '초보가 흔히 틀리는 지점과 자료의 한계'],
+      rhythm:'논리 1개 = 문단 1개(3~4문장). 소제목 첫 문장이 주장, 뒤에 근거. 소제목은 책·주제에 맞게 새로 짓는다.',
+      symbols:['> 핵심 주장 한 줄(필요할 때만)', '기준을 비교할 때만 표로 — 날짜 열은 만들지 않는다', '📌 진입·손절 체크는 필요할 때만'],
+      voice:'"~로 본다", "조건을 보면" 전문 분석체. 단정 대신 근거를 먼저 둔다.',
+      rules:['책·자료에 있는 수치·조건만 쓴다 — 없는 종목·수익률은 그 항목을 빼고 원칙으로 설명한다',
+             '매수·매도 권유·수익 보장·리딩방 유도를 쓰지 않는다',
+             '저자 주장과 내 해석을 문단으로 구분한다',
+             '도서·기법 글에는 기준일·"MM/DD 기준"·"뉴스 N건 집계" 같은 시황·뉴스룸 문구를 넣지 않는다']
+    },
+    product_buy: {
+      label:'🛍️ 상품·비교·리뷰', cat:'revu',
+      who:'같은 조건으로 후보를 나란히 놓고 아쉬운 점까지 말해 사도 되는 조건을 남기는 구성',
+      structure:['한 줄 결론 — 이 조건이면 사도 되는가',
+                 '고르기 전 확인할 것 3가지(가격·구성·인증)',
+                 '후보 비교표 — 같은 조건으로 나란히',
+                 '장점 2가지와 아쉬운 점 2가지(실제로 겪은 것)',
+                 '이런 사람에게 / 이런 사람에겐 아쉬움',
+                 '가격·행사 기준일과 구매 팁'],
+      rhythm:'사진 자리 → 짧은 설명 → 다음 항목. 문단은 2~3문장, 항목마다 같은 형식을 반복한다.',
+      symbols:['> 한 줄 결론', '| 제품 | 가격 | 구성 | 아쉬운 점 | 표', '✔ 고르기 전 체크', '👉 구매 링크 자리'],
+      voice:'옆에서 골라 주는 안내체. 단정보다 조건으로 말한다.',
+      rules:['안 써본 제품을 1인칭 후기로 쓰지 않는다',
+             '가격은 확인한 날짜·옵션·배송비 포함 총액으로 쓴다',
+             '체험단·협찬이면 첫머리에 그 사실을 밝힌다']
+    },
+    living_issue: {
+      label:'🌤️ 건강·생활·이슈', cat:'life',
+      who:'지금 무엇을 하면 되는지를 먼저 말하고 확인된 사실·일정·조건으로 받쳐 주는 생활 정보 구성',
+      structure:['한 줄 결론 — 지금 무엇을 하면 되나',
+                 '확인된 사실·일정·조건(기준일 병기)',
+                 '내 생활에 미치는 영향',
+                 '지금 할 일 3가지',
+                 '주의할 예외와 확인처'],
+      rhythm:'한 항목 1~2문장. 날짜·조건은 표와 불릿으로 끊고 같은 형식을 반복한다.',
+      symbols:['> 한 줄 결론', '| 구분 | 내용 | 기준일 | 표', '📌 지금 할 일 3가지', '✔ 확인처'],
+      voice:'"~입니다", "~하시면 됩니다" 안내체. 날짜는 연·월·일까지 쓴다.',
+      rules:['일정·금액은 공지·발표로 확인된 것만 쓰고 확인 못 한 값은 [확인 필요]로 둔다',
+             '건강·의학 정보는 단정하지 않고 확인처(기관·전문가)를 적는다',
+             '마감이 지난 항목은 지났다고 밝힌다']
+    }
+  };
+  var AUTO_WORDS = {
+    macro: { 'fomc':3,'연준':3,'금통위':3,'기준금리':3,'통화정책':3,'국채':3,'cpi':3,'소비자물가':3,'파월':3,
+             '채권':2,'생산자물가':2,'인플레이션':2,'인플레':2,'관세':2,'금리':2,'환율':2,'물가':2,
+             '한국은행':2,'한은':2,'양적완화':2,'양적긴축':2,'경기침체':2,'연착륙':2,'고용지표':2,'실업률':2,
+             'gdp':2,'무역수지':2,'달러인덱스':2,'국제유가':1,'엔화':1,'위안화':1,'원화':1 },
+    life_finance: { '지원금':3,'연말정산':3,'환급':3,'종합소득세':3,'재테크':3,'공제':2,'세금':2,'청약':2,
+                    '대출':2,'적금':2,'예금':2,'연금':2,'건강보험':2,'부가세':2,'한도':1,'보험':1,'상속':1,'증여':1 },
+    stock_tech: { '매매법':3,'타점':3,'손절':3,'수급':3,'기법':3,'트레이딩':3,'주도주':3,'투자법':3,
+                  '주식':2,'매매':3,'익절':2,'차트':2,'대가':2,'코스피':2,'코스닥':2,'종목':2,
+                  '스윙':2,'단타':2,'포트폴리오':2,'비중':1 },
+    product_buy: { '내돈내산':3,'언박싱':3,'써보니':3,'가격비교':3,'리뷰':2,'후기':2,'사용기':2,'최저가':2,
+                   '할인':2,'특가':2,'세일':2,'체험단':2,'쿠팡':2,'직구':2,'제품':1,'추천':1,'구매':1 },
+    living_issue: { '독감':3,'건강':2,'병원':2,'백신':2,'감기':2,'영양제':2,'다이어트':2,'한파':2,'폭염':2,
+                    '축제':2,'미세먼지':2,'전기요금':2,'육아':2,'수면':1,'날씨':1,'행사':1,'교통':1,'지하철':1,'학교':1 }
+  };
+  var AUTO_ORDER = ['macro','life_finance','stock_tech','product_buy','living_issue'];
+  /* ✨ 자동 최적화가 기본인 테마 — 나머지 테마는 기존 블로거 양식이 기본(기존 화면을 바꾸지 않는다) */
+  var AUTO_DEFAULT_THEMES = ['macro','econ','life'];
+  /* 📡 채널 자동 분기 — 거시·금리·주식·투자는 폭스시그널(전문·근거·표), 생활금융·건강·생활은 폭스 생활정보(쉬운 구어체·체크리스트) */
+  var AUTO_CHANNEL = { macro:'fox', stock_tech:'fox', life_finance:'life', living_issue:'life' };
+  var AUTO_TONE = { fox:'정보 전달 전문가 톤', life:'친근한 육아/생활 구어체' };
+  var LSK_TONE_MANUAL = 'cs2_auto_tone_manual_v1';   /* 성격별로 손수 고른 톤 {cls: tone} — 자동 분기보다 우선 */
+  function autoClassify(topic, material, f){
+    var th = '';
+    try { th = themeOfForm(f); } catch (e0) {}
+    var txt = (String(topic || '') + ' ' + String(material || '').slice(0, 3000)).toLowerCase();
+    var best = '', bestScore = 0, why = [];
+    AUTO_ORDER.forEach(function (k) {
+      var w = AUTO_WORDS[k] || {}, sc = 0, hit = [];
+      Object.keys(w).forEach(function (word) {
+        if (word && txt.indexOf(word) >= 0) { sc += w[word]; hit.push(word); }
+      });
+      if (sc > bestScore) { bestScore = sc; best = k; why = hit; }
+    });
+    if (!best || bestScore < 2){
+      /* 근거 낱말이 없으면 지금 고른 테마의 성격을 그대로 쓴다(없으면 생활 정보) */
+      var def = { macro:'macro', econ:'life_finance', revu:'product_buy', shopping:'product_buy',
+                  stockbook:'stock_tech', book:'stock_tech' }[th] || 'living_issue';
+      return { cls: def, score: bestScore, why: [] };
+    }
+    return { cls: best, score: bestScore, why: why.slice(0, 4) };
+  }
+  function autoDesign(topic, material, f){
+    var d = autoClassify(topic, material, f), c = AUTO_CLASSES[d.cls] || AUTO_CLASSES.living_issue;
+    return {
+      cls: d.cls, label: c.label, cat: c.cat, why: d.why, score: d.score,
+      preset: { id: 'auto-' + d.cls, name: '자동 최적화 · ' + c.label, label: '✨ 자동 최적화 (AI)',
+                auto: true, who: c.who, structure: c.structure, rhythm: c.rhythm,
+                symbols: c.symbols, voice: c.voice, rules: c.rules }
+    };
+  }
+  /* ✨ 자동 최적화로 되돌리기 — 뉴스룸·폭스 컴퍼니 초안이 힌트를 들고 올 때 쓴다(손으로 고른 번호보다 우선) */
+  function forceAutoPick(){
+    try {
+      var th = themeOfForm(getForm(state.selectedFormId));
+      if (!th || th === 'stock') return false;
+      bloggerPick[th] = 'auto';
+      delete manPick[th];
+      try { savePick(); saveMan(); } catch (e1) {}
+      try { setStyleOn(th, true); } catch (e2) {}
+      try { renderStyle(); } catch (e3) {}
+      return true;
+    } catch (e) { return false; }
+  }
+  window.CS2_STYLE_SET_AUTO = forceAutoPick;
   state.styleAuto = true;
   try { state.styleAuto = localStorage.getItem(LSK_STYLE) !== '0'; } catch(e){}
   /* 이 세션의 기본값 — 테마별 설정이 없는 테마는 이 값을 따른다(한 테마를 꺼도 다른 테마는 그대로). */
@@ -17117,6 +17909,11 @@ var CSVoice = (function () {
     if (n === 4) return 4;                                    /* 4번 내 블로거 양식 */
     if ((n === 5 || n === 6) && t && t[n]) return n;           /* 폭스시그널 시간대 양식 */
     if (manPick[theme] != null && n >= 1 && t && t[n]) return n; /* 손으로 고른 번호가 우선 */
+    if (theme === 'stock') return autoNo(theme);   /* 시황 글은 시간대 양식(5·6번)이 기본 */
+    /* 손으로 고른 적이 없으면 기본은 ✨ 자동 최적화 — 예전 기본값(1번 자동 매칭)도 자동으로 읽는다.
+       · 거시·금리 / 생활금융(econ) / 생활정보(life) 테마만 기본 자동. 여행·육아·요리·일상·소설·도서 등은
+         그 테마의 블로거 양식(1·2·3번)이 지금처럼 기본이고, 자동을 원하면 ✨ 칩을 직접 고르면 된다. */
+    if (AUTO_DEFAULT_THEMES.indexOf(theme) >= 0) return 'auto';
     return autoNo(theme);
   }
   /** 이 테마가 가진 양식 번호 — 4번(내 블로거)은 항상 마지막에 둔다. */
@@ -17157,6 +17954,11 @@ var CSVoice = (function () {
     var row = $('#bloggerPick');
     if (!row) return;
     var h = '';
+    if (theme !== 'stock'){
+      h += '<button type="button" class="bpick auto" data-n="auto" aria-pressed="' + (pick === 'auto' ? 'true' : 'false') + '"' +
+        ' title="제목·주제·참고 자료를 읽어 글 성격(거시·금리 / 생활금융 / 주식·기법 / 상품·리뷰 / 건강·생활)에 맞는 구성·표·체크리스트를 자동으로 설계합니다">' +
+        '✨ 자동 최적화 (AI)<span class="dot' + (pick === 'auto' ? '' : ' off') + '" aria-hidden="true"></span></button>';
+    }
     presetNos(theme).forEach(function(n){
       var st = styleOf(theme, n);
       var on = (n === pick);
@@ -17204,6 +18006,44 @@ var CSVoice = (function () {
     if (tg) tg.checked = !!state.styleAuto;
     renderPicker(theme, pick);
     renderMyPanel(theme, pick, st);
+    /* ✨ 자동 최적화 — 지금 주제·자료로 판별한 성격과 설계된 구성을 그대로 보여 준다 */
+    if (pick === 'auto'){
+      var ad = autoDesign(topicEl ? topicEl.value : '', srcText(), f);
+      if (!state.styleAuto){
+        sumSet('(자동 OFF · ✨ 자동 최적화 대기 — 기본 말투로 씁니다)');
+        box.className = 'stnow off';
+        box.innerHTML = '적용 중인 양식: <b>해제됨</b> — 위 스위치를 켜면 제목·자료에 맞춰 구성을 자동 설계합니다.';
+        body.innerHTML = '';
+        return;
+      }
+      box.className = 'stnow';
+      sumSet('(✨ 자동 최적화 · ' + ad.label + ')');
+      /* 📡 채널 자동 분기 — 손으로 톤을 바꾼 적이 없으면 그 채널의 기본 톤으로 맞춘다 */
+      var ch = AUTO_CHANNEL[ad.cls] || '';
+      var tsel = document.getElementById('lifeTone');
+      var toneManual = lsGet(LSK_TONE_MANUAL, null) || {};
+      if (typeof toneManual !== 'object' || !toneManual) toneManual = {};
+      if (ch && tsel && !toneManual[ad.cls]){
+        var wantTone = AUTO_TONE[ch] || '';
+        if (wantTone && tsel.value !== wantTone) tsel.value = wantTone;
+      }
+      box.innerHTML = '적용 중인 양식: <b>✨ 자동 최적화</b> <span class="bdg real">기본 모드</span> — 제목·참고 자료를 읽어 지금 주제의 성격을 판별합니다.' +
+        '<div style="margin-top:5px;font-size:11.4px;font-weight:800;color:#fde047">지금 판별: ' + esc(ad.label) +
+        (ad.why.length ? ' <span style="color:#94a3b8;font-weight:700">· 근거: ' + esc(ad.why.join(' · ')) + '</span>' : ' <span style="color:#94a3b8;font-weight:700">· 근거 낱말 없음 — 테마 기본 성격</span>') +
+        '</div>' +
+        (ch ? '<div style="margin-top:3px;font-size:11.2px;font-weight:800;color:#7dd3fc">채널: ' +
+          (ch === 'fox' ? '🦊 폭스시그널 — 전문·근거·표 중심' : '📰 폭스 생활정보 — 쉬운 구어체·체크리스트') +
+          (toneManual[ad.cls] ? ' · 톤 직접 선택: ' + esc(toneManual[ad.cls]) : ' · 톤 자동(' + esc(AUTO_TONE[ch] || '') + ')') +
+          ' — 위 글쓰기 톤에서 직접 바꿀 수 있습니다</div>' : '');
+      var ha = '<div class="stline"><span class="sk">구성</span><ol class="ststeps">' +
+        ad.preset.structure.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>';
+      ha += '<div class="stline"><span class="sk">호흡</span><span>' + esc(ad.preset.rhythm) + '</span></div>';
+      ha += '<div class="stline"><span class="sk">기호</span><span>' + ad.preset.symbols.map(function(x){ return esc(x); }).join(' · ') + '</span></div>';
+      ha += '<div class="stline"><span class="sk">말투</span><span>' + esc(ad.preset.voice) + '</span></div>';
+      ha += '<div class="stline"><span class="sk">금지</span><span>' + ad.preset.rules.map(function(x){ return esc(x); }).join(' · ') + '</span></div>';
+      body.innerHTML = ha;
+      return;
+    }
     if (!st){
       sumSet('(' + (state.styleAuto ? '자동 ON' : '자동 OFF') + ' · ' + sumName(pick, null) + ' · 등록된 양식 없음)');
       box.className = 'stnow off';
@@ -17246,12 +18086,23 @@ var CSVoice = (function () {
       row.addEventListener('click', function(e){
         var b = e.target.closest('.bpick');
         if (!b) return;
-        var n = Number(b.getAttribute('data-n'));
+        var raw = b.getAttribute('data-n');
         var theme = themeOfForm(getForm(state.selectedFormId));
+        if (raw === 'auto'){
+          bloggerPick[theme] = 'auto';
+          delete manPick[theme];
+          savePick(); saveMan();
+          try { lsSet(LSK_TONE_MANUAL, {}); } catch (eAT) {}   /* 자동 칩을 다시 누르면 톤도 자동 분기로 복귀 */
+          try { setStyleOn(theme, true); } catch (eA) {}
+          renderStyle();
+          toast('✨ 자동 최적화 — 제목·참고 자료를 읽어 글 성격에 맞는 구성·표·체크리스트를 설계합니다.');
+          return;
+        }
+        var n = Number(raw);
         if (!(n === 4 || (n >= 1 && STYLE_PRESETS[theme] && STYLE_PRESETS[theme][n]))) return;
         bloggerPick[theme] = n;
-        /* 자동 매칭 번호를 그대로 누른 것이면 계속 '자동', 다른 번호를 고르면 '손으로 고름'으로 둔다 */
-        if (n !== autoNo(theme)) manPick[theme] = n; else delete manPick[theme];
+        /* 번호를 직접 누르면 '손으로 고름'으로 고정한다(1번도 예외 아님 — ✨ 자동은 auto 칩으로만) */
+        manPick[theme] = n;
         savePick(); saveMan();
         var sbx = document.getElementById('styleDetail');
         if (sbx && n === 4) sbx.open = true;   /* 4번은 링크·본문 입력이 필요하니 상세를 펼쳐 준다 */
@@ -17266,6 +18117,23 @@ var CSVoice = (function () {
         var st = styleOf(theme, n);
         if (st) toast((n === 4 ? '4번 내 블로거' : n + '번 블로거') + ' 양식으로 바꿨습니다 — 미리보기와 생성 프롬프트에 적용됩니다.');
         else toast('4번 양식이 아직 없습니다 — 링크를 분석하거나 본문을 붙여넣어 주세요.');
+      });
+    }
+    /* 📡 자동 최적화 중에 톤을 직접 바꾸면 그 성격에서는 그 톤을 지킨다(자동 분기보다 우선) */
+    var toneSel = document.getElementById('lifeTone');
+    if (toneSel){
+      toneSel.addEventListener('change', function(){
+        try {
+          var f0 = getForm(state.selectedFormId), th0 = themeOfForm(f0);
+          if (pickOf(th0) !== 'auto') return;
+          var ad0 = autoDesign(topicEl ? topicEl.value : '', srcText(), f0);
+          var m0 = lsGet(LSK_TONE_MANUAL, null) || {};
+          if (typeof m0 !== 'object' || !m0) m0 = {};
+          m0[ad0.cls] = String(toneSel.value || '');
+          lsSet(LSK_TONE_MANUAL, m0);
+          renderStyle();
+          toast('톤을 직접 골랐습니다 — 「' + ad0.label + '」 성격에서는 이 톤을 씁니다.');
+        } catch (eTone) {}
       });
     }
     var tg = $('#styleToggle');
@@ -17372,6 +18240,7 @@ var CSVoice = (function () {
   function guessTheme(form){
     if (!form) return null;
     if (form.id === 'stockbook') return 'stockbook';   /* 📘 주식·투자(기법·도서) — 이름의 '주식'에 걸려 stock 으로 새지 않게 먼저 본다 */
+    if (form.id === 'macro') return 'macro';           /* 📊 거시경제·금리·정책 — 이름의 '금리'에 걸려 econ 으로 새지 않게 먼저 본다 */
     if (REF[form.id]) return form.id;
     var n = form.name || '';
     if (/주식|증시|시황/.test(n)) return 'stock';
@@ -17400,6 +18269,7 @@ var CSVoice = (function () {
     var theme = guessTheme(f);
     /* 📘 주식·투자(기법·도서)는 전용 참고 글 목록이 없어 경제·도서(책) 참고 링크를 빌린다 */
     if (theme === 'stockbook') theme = 'economy';
+    if (theme === 'macro') theme = 'econ';             /* 📊 거시·금리 — 경제·재테크 참고 글 묶음을 그대로 쓴다 */
     var badge = $('#refTheme'), list = $('#refList'), btn = $('#refAllBtn');
     if (!theme){
       badge.textContent = '연결 테마 없음';
@@ -17434,6 +18304,7 @@ var CSVoice = (function () {
     selfhelp: { q:'정말 바뀔까?', n:'핵심 3문장 정리', h:'읽고 바꾼 것' },
     economy: { q:'지금 맞는 얘기일까?', n:'핵심 논리 3단 비교', h:'반론까지 솔직 후기' },
     econ: { q:'내 지갑엔 얼마 남을까?', n:'원인·영향·대응 3단', h:'조건까지 따진 계산' },
+    macro: { q:'내 대출·예적금은 어떻게 될까?', n:'방향·파급 3단 정리', h:'초보도 읽는 해설' },
     revu: { q:'써 보고 남는 게 있을까?', n:'장점·단점 3줄 정리', h:'직접 써 본 솔직 후기' },
     daily: { q:'그날의 장면이 남을까?', n:'장면·마음 3줄', h:'조용한 일상 기록' },
     novel: { q:'끝까지 읽을 만할까?', n:'줄거리·인물·문장 3', h:'스포 없이 솔직 후기' },
@@ -17630,7 +18501,7 @@ var CSVoice = (function () {
     travel: ['가격·수수료의 숨은 조건(취소 규정·리조트피) 비교 누락', '초보자가 놓치는 예약 실수 사례 부족'],
     selfhelp: ['읽고 실제로 해본 후기·실패 사례 부족', '내 상황(직장·육아)에 맞춘 적용법 부족'],
     economy: ['반론·한계(이 책이 틀린 경우) 정리 부족', '수치의 기준 시점·출처 표기 부족'],
-    econ: ['내 경우(소득·대출 조건)로 계산한 예시 부족', '발표일·기준일 같은 시점 표기 부족'],
+    econ: ['내 경우(소득·대출 조건)로 계산한 예시 부족', '지금 확인하거나 바꿔 볼 일을 알려 주는 부분 부족'],
     revu: ['안 좋았던 점·추천하지 않는 대상 설명 부족', '가격·구성 같은 확인 정보 부족'],
     daily: ['장면 묘사보다 정리·교훈으로 흘러가는 마무리', '날짜·장소 같은 사실 확인 부족'],
     novel: ['스포일러 없이 호불호 갈리는 지점 설명 부족', '같은 작가 다른 작품과의 비교 부족'],
@@ -18149,6 +19020,7 @@ var CSVoice = (function () {
       if (state.lastDraft) state.lastDraft.text = v;
       state.archiveId = null;
       try { refreshPhotoSlots(false); } catch (e1) {}
+      try { renderWhitePreview(); syncDraftView(); } catch (eW) {}
     }
   };
   function setEditMode(on){
@@ -20568,6 +21440,7 @@ var CSVoice = (function () {
     stockbook: { icon: '📘', name: '주식·투자(기법·도서)',     brand: '📘 주식·투자' },
     economy:   { icon: '💹', name: '도서 · 경제',             brand: '💹 경제' },
     econ:      { icon: '💰', name: '경제·재테크',              brand: '💰 경제·재테크' },
+    macro:     { icon: '📊', name: '거시경제·금리·정책',        brand: '📊 거시·금리' },
     shopping:  { icon: '🛍️', name: '쇼핑 커넥트',             brand: '🛍️ 쇼핑 커넥트' },
     life:      { icon: '📰', name: '생활정보',                 brand: '📰 폭스 생활정보' },
     revu:      { icon: '🎁', name: '리뷰',                     brand: '🎁 리뷰' },
@@ -20619,6 +21492,11 @@ var CSVoice = (function () {
       seo: '제목에 <b>“연말정산 환급”·“금리 인상 대출”·“환율 1,400원”</b>처럼 검색어+숫자, 소제목에 <b>무엇이·얼마나</b>',
       photos: ['[📸 제도·공고 화면]', '[📸 계좌·계산 예시(가림 처리)]', '[📸 일정 표]']
     },
+    macro: {
+      hooks: ['금리 방향만 보면 놓치는 것 — 내 대출·예적금까지 정리했습니다', '이번 결정으로 먼저 달라지는 건 예적금 이자보다 대출 이자입니다'],
+      seo: '제목에 <b>“기준금리 동결”·“FOMC 금리”·“환율 1,400원”</b>처럼 발표+숫자, 소제목에 <b>방향·파급·내 대출</b>',
+      photos: ['[📸 금리 결정 발표 화면]', '[📸 금리·환율 추이 그래프]', '[📸 자산별 영향 표]']
+    },
     shopping: {
       hooks: ['같은 이름인데 3천 원 차이, 안쪽을 보면 이유가 있습니다', '이 제품, 지금 사도 될까요? 가격부터 확인했습니다'],
       seo: '제목에 <b>제품명 + “가격 비교”·“추천”</b>, 소제목에 <b>고르기 전 체크·상황별 추천</b>',
@@ -20658,6 +21536,7 @@ var CSVoice = (function () {
     selfhelp:'selfhelp', '도서자기계발':'selfhelp', '자기계발':'selfhelp', '책':'selfhelp', '독서':'selfhelp',
     economy:'economy', '도서경제':'economy',
     econ:'econ', '경제재테크':'econ', '경제':'econ', '재테크':'econ',
+    macro:'macro', '거시':'macro', '거시경제':'macro', '금리':'macro', '연준':'macro', 'fomc':'macro', '거시금리정책':'macro',
     life:'life', '생활정보':'life', '폭스생활정보':'life', '여행라이프':'travel',
     shopping:'shopping', '쇼핑':'shopping', '쇼핑커넥트':'shopping', '쇼핑연결':'shopping',
     revu:'revu', '리뷰':'revu', '내돈내산':'revu', '체험단':'revu',
@@ -20889,12 +21768,24 @@ var CSVoice = (function () {
   }
   /* ---------- ④ 나머지 6테마 — 프리셋 구조·도입 훅·사진 자리를 참고 틀로 ---------- */
   function blogAutoTemplate(theme){
-    var n = blogAutoSetTheme(theme, 0), st = styleOf(theme, n);
-    return { ok: true, theme: theme, preset: n, presetName: (st && st.name) || '', template: true, chars: 0 };
+    blogAutoSetTheme(theme, 0);
+    var pn = pickOf(theme), st = styleForGuide(theme, pn);
+    return { ok: true, theme: theme, preset: pn, presetName: (st && st.name) || '', template: true, chars: 0 };
   }
   /* ---------- 📋 이 테마 참고 틀 ---------- */
+  function styleForGuide(theme, n){
+    if (n !== 'auto') return styleOf(theme, n);
+    try {
+      var tp = document.getElementById('topic');
+      return autoDesign(tp ? tp.value : '', (typeof srcText === 'function' ? srcText() : ''), getForm(state.selectedFormId)).preset;
+    } catch (e) { return autoDesign('', '', null).preset; }
+  }
+  function pickLabelOf(n, st){
+    if (n === 'auto') return '✨ 자동 최적화';
+    return (n === 4 ? '4번 내 양식' : n + '번 ' + ((st && st.name) || ''));
+  }
   function blogGuideRows(theme){
-    var n = pickOf(theme), st = styleOf(theme, n), tip = BLOG_AUTO_TIPS[theme] || {}, rows = [];
+    var n = pickOf(theme), st = styleForGuide(theme, n), tip = BLOG_AUTO_TIPS[theme] || {}, rows = [];
     if (tip.hooks && tip.hooks.length) rows.push(['도입 훅', tip.hooks.map(function (x) { return '“' + esc(x) + '”'; }).join(' / ')]);
     if (st && st.structure && st.structure.length) rows.push(['구조', st.structure.map(function (x, i) { return (i + 1) + ') ' + esc(x); }).join(' ')]);
     if (st && st.rhythm) rows.push(['호흡', esc(st.rhythm)]);
@@ -20915,8 +21806,8 @@ var CSVoice = (function () {
     var no = document.getElementById('blogAutoGuideNo');
     if (!box || !body) return;
     var meta = BLOG_AUTO_META[theme] || { icon: '📝', name: theme };
-    var n = pickOf(theme), st = styleOf(theme, n), rows = blogGuideRows(theme);
-    if (no) no.textContent = (st ? (n === 4 ? '4번 · 내 양식' : n + '번 ' + (st.name || '')) : '양식 없음');
+    var n = pickOf(theme), st = styleForGuide(theme, n), rows = blogGuideRows(theme);
+    if (no) no.textContent = (st ? (n === 'auto' ? '✨ 자동 최적화' : (n === 4 ? '4번 · 내 양식' : n + '번 ' + (st.name || ''))) : '양식 없음');
     var h = '';
     rows.forEach(function (r) { h += '<div class="brow"><span class="bk">' + esc(r[0]) + '</span><span class="bv">' + r[1] + '</span></div>'; });
     if (!rows.length) h = '<div class="brow"><span class="bk">안내</span><span class="bv">이 테마는 등록된 블로거 양식이 없습니다 — 기본 말투로 씁니다.</span></div>';
@@ -20926,7 +21817,7 @@ var CSVoice = (function () {
     if (openNow) { try { box.open = true; } catch (e) {} }
     var cp = document.getElementById('blogAutoGuideCopy');
     if (cp) cp.onclick = function () {
-      var txt = '[' + (meta.icon + ' ' + meta.name) + ' 참고 틀 — ' + (n === 4 ? '4번 내 양식' : n + '번 ' + ((st && st.name) || '')) + ']\n' + blogGuidePlain(theme);
+      var txt = '[' + (meta.icon + ' ' + meta.name) + ' 참고 틀 — ' + pickLabelOf(n, st) + ']\n' + blogGuidePlain(theme);
       copyText(txt, '이 테마 참고 틀을 복사했습니다.');
     };
   }
@@ -20942,7 +21833,8 @@ var CSVoice = (function () {
     if (theme === 'hottem') return '지금 테마 <b>🏷️ SNS 핫템 가격비교</b> · <b>🐶 시바딜</b> 실측 핫템(국내 최저가 vs 직구)으로 주제·참고 자료·비교 양식을 채웁니다. 누를 때마다 다음 상품으로 바뀝니다.';
     if (theme === 'travel') return '지금 테마 <b>✈️ 여행(특가)</b> · <b>🐧 펭귄특가</b> 실측 30%↑ 특가로 주제·할인율/가격/조건·실가격 비교 양식을 채웁니다.';
     if (theme === 'life') return '지금 테마 <b>📰 생활정보</b> · 지원금·일정·살림 비교 중 고른 세부 성격(지원금·혜택 / 일정·행사 / 육아·살림 / 꿀팁)의 뼈대로 주제·참고 자료·양식을 세팅합니다.';
-    var n = pickOf(theme), st = styleOf(theme, n);
+    var n = pickOf(theme), st = styleForGuide(theme, n);
+    if (n === 'auto') return '지금 테마 <b>' + m.icon + ' ' + esc(m.name) + '</b> · <b>✨ 자동 최적화</b> — 제목·참고 자료를 읽어 글 성격(거시·금리 / 생활금융 / 주식·기법 / 상품·리뷰 / 건강·생활)을 판별해 구성을 설계합니다. <b>[📋 이 테마 참고 틀]</b>에 지금 판별 결과를 올리고 <b>[🤖 AI 본문 생성]</b> 자리로 이동합니다.';
     return '지금 테마 <b>' + m.icon + ' ' + esc(m.name) + '</b> · ' + (st ? esc((n === 4 ? '4번 내 양식' : n + '번 ' + (st.name || ''))) : '기본 양식') +
       '의 구조·호흡·기호·도입 훅·사진 자리를 <b>[📋 이 테마 참고 틀]</b>에 올리고 <b>[🤖 AI 본문 생성]</b> 자리로 이동합니다.';
   }
@@ -20950,7 +21842,8 @@ var CSVoice = (function () {
     var host = document.getElementById('blogAutoThemes');
     if (!host) return;
     /* 📘 주식·투자(기법·도서) — 참고 글 묶음(REF) 없이 전용 양식만 있는 테마라 테마줄 맨 앞에 따로 붙인다(2026-12-04) */
-    var h = '<button type="button" class="bat featured" data-bat="stockbook" aria-pressed="false">📘 주식·투자</button>';
+    var h = '<button type="button" class="bat featured" data-bat="stockbook" aria-pressed="false">📘 주식·투자</button>' +
+      '<button type="button" class="bat featured" data-bat="macro" aria-pressed="false">📊 거시·금리</button>';
     REF_ORDER.forEach(function (k) {
       var t = REF[k] || {};
       var short = { travel: '여행', selfhelp: '자기계발', economy: '경제 책', econ: '경제·재테크', shopping: '쇼핑', life: '생활정보', novel: '소설', stock: '주식', living: '생활', revu: '리뷰', daily: '일상', cooking: '요리', parenting: '육아', hottem: 'SNS핫템' }[k] || t.name || k;
@@ -21044,9 +21937,9 @@ var CSVoice = (function () {
         feedBanner('⚡ <b>블로그 원클릭 세팅</b> — 🐧 펭귄특가 30%↑ 특가 <b>' + esc(String(r.title || '').slice(0, 40)) + '</b> 실측으로 1번 실가격 비교 양식을 올렸습니다 · <b>[🤖 AI 본문 생성]</b>만 누르면 됩니다.');
       } else {
         blogAutoState('<span class="bdg info">참고 틀</span> ✅ <b>' + meta.icon + ' ' + esc(meta.name) + '</b> · ' +
-          (r.preset === 4 ? '4번 내 양식' : r.preset + '번 ' + esc(r.presetName || '')) +
+          (r.preset === 'auto' ? '✨ 자동 최적화' : (r.preset === 4 ? '4번 내 양식' : r.preset + '번 ' + esc(r.presetName || ''))) +
           ' 구조·호흡·도입 훅·사진 자리를 <b>[📋 이 테마 참고 틀]</b>에 올렸습니다. [주제]를 적고 <b>[🤖 AI 본문 생성]</b>만 누르세요.', 'ok');
-        toast('⚡ ' + meta.icon + ' ' + meta.name + ' — ' + (r.preset === 4 ? '4번' : r.preset + '번') + ' 양식 구조를 참고 틀에 올렸습니다. 주제만 적고 생성하세요.');
+        toast('⚡ ' + meta.icon + ' ' + meta.name + ' — ' + (r.preset === 'auto' ? '✨ 자동 최적화' : (r.preset === 4 ? '4번' : r.preset + '번')) + ' 양식 구조를 참고 틀에 올렸습니다. 주제만 적고 생성하세요.');
       }
       window.CS2_BLOG_AUTO_INFO = info;
       try { document.documentElement.setAttribute('data-blog-auto', r.template ? 'template' : 'ready'); } catch (e5) {}
@@ -21870,7 +22763,7 @@ var CSVoice = (function () {
        · deals/revu = data/*.json 실측을 먼저 읽고, 검색어가 있으면 API를 더한다.
        ================================================================== */
     var LC5_ORIGIN = 'https://fox-api.hwen21c.workers.dev';
-    var LC5_THEME_NAME = { economy:'경제 책', selfhelp:'자기계발', hottem:'SNS 핫템 가격비교', living:'생활지혜', travel:'여행(특가)', daily:'일상·에세이', econ:'경제·재테크', revu:'리뷰', life:'생활정보', shopping:'쇼핑 커넥트', stockbook:'주식·투자(기법·도서)' };
+    var LC5_THEME_NAME = { economy:'경제 책', selfhelp:'자기계발', hottem:'SNS 핫템 가격비교', living:'생활지혜', travel:'여행(특가)', daily:'일상·에세이', econ:'경제·재테크', revu:'리뷰', life:'생활정보', shopping:'쇼핑 커넥트', stockbook:'주식·투자(기법·도서)', macro:'거시경제·금리·정책' };
     var LC5_DEF = {
       /* 📘 주식·투자(기법·도서) — 2026-12-04 저녁 신설. 사용자가 "이걸 메인으로 쓴다"고 한 카테고리.
          · theme·양식 = stockbook → 고르면 전용 양식 칩·🏆 블로거 양식 1·2·3번(기법 해설·도서 심층 분석·대가 비교)·
@@ -21895,6 +22788,12 @@ var CSVoice = (function () {
         ph:'예) 체험단으로 받은 텀블러 2주 써보니',
         btn:'🔍 오늘의 리뷰 후보 찾기',
         q:['체험단 후기 쓸 때 꼭 넣는 항목','주방 살림템 3주 실사용','아이 간식 내돈내산','가전 3주 써본 장단점'] },
+      /* 📊 거시경제·금리·정책 — 2026-12-07 신설. 금리·연준(FOMC)·환율·물가·국채·관세 글 전용 카테고리.
+         · 고르면 테마(macro)·전용 양식·블로거 양식까지 한 번에 맞는다. */
+      macro: { label:'거시경제·금리·정책', emoji:'📊', theme:'macro', tone:'정보 전달 전문가 톤', struct:'비교분석형',
+        ph:'예) 미국 기준금리 동결, 내 대출·예적금은 어떻게 되나',
+        btn:'🔍 오늘의 거시·금리 후보 찾기',
+        q:['연준 FOMC 금리 결정 정리','환율 오르면 내 생활은','국채 금리와 대출 금리 관계','관세 인상이 물가에 미치는 영향'] },
       /* 📰 폭스 생활정보 (2026-12-03 — 「여행·라이프」를 전면 개편) */
       life: { label:'폭스 생활정보', emoji:'📰', theme:'life', tone:'정보 전달 전문가 톤', struct:'지원금·혜택 조건표형',
         ph:'예) 12월에 신청할 정부 지원금 3가지',
@@ -21917,7 +22816,7 @@ var CSVoice = (function () {
         q:['어제 대한민국 축구경기 져서 아쉬움','오늘 아이들과 동탄 호수공원 산책','비 오는 일요일 오후에','퇴근길에 본 노을'] }
     };
     /* 📘 주식·투자(기법·도서)를 첫 칸에 둔다 — 사용자가 이 카테고리를 메인으로 쓴다(2026-12-04) */
-    var LC5_ORDER = ['stockbook','econ','book','deals','revu','life','travel','daily'];
+    var LC5_ORDER = ['stockbook','econ','macro','book','deals','revu','life','travel','daily'];
     var LC5_FOX = {
       hello:{ file:'official_1.png', label:'안녕!' },
       best:{ file:'official_2.png', label:'최고👍' },
@@ -24125,6 +25024,8 @@ var CSVoice = (function () {
     $('#shOutEmpty').hidden = true;
     if (badge){ var st = $('#shOutStat'); if (st) st.textContent = badge; }
     try { shFold((opt && opt.noOpen) ? null : true); } catch (e) {}     /* 대본이 나오면 접힌 영역을 자동으로 펼친다(자동 초안 로드는 접은 채 배지만 갱신) */
+    /* 새 대본으로 첫 3초 훅 점수·게이트를 즉시 다시 계산한다(2차 검수·초안 로드·원본 복원 모두) */
+    try { if (window.CS2_GATE && window.CS2_GATE.hook) window.CS2_GATE.hook(); } catch (e) {}
   }
   /* ✍️ 쇼츠 대본 영역(4번 주제·경험 메모 + 결과 카드) — 기본은 접힘 */
   function shFold(open) {
@@ -24147,6 +25048,15 @@ var CSVoice = (function () {
     if (!el) return;
     el.hidden = false;
     var h = '<b>✨ 쇼츠 2차 검수 완료</b>' + (d && d.model ? ' · ' + esc(d.model) : '') + (d && d.chars ? ' · ' + Number(d.chars).toLocaleString('en-US') + '자' : '');
+    if (d && d.hookAfter != null && Number.isFinite(Number(d.hookAfter))){
+      var hb = Number(d.hookBefore), ha = Number(d.hookAfter);
+      var good = ha >= 80, mid = ha >= 70;
+      h += '<div style="margin-top:4px;font-weight:800;color:' + (good ? '#4ade80' : mid ? '#fbbf24' : '#f87171') + '">첫 3초 훅 ' +
+        (Number.isFinite(hb) ? hb + ' → ' : '') + ha + '/100' + (good ? ' · 통과' : mid ? ' · 보통' : ' · 1컷을 더 다듬으세요') + '</div>';
+      if (d.hookCrit2 && d.hookCrit2.length){
+        h += '<div class="hint" style="margin:2px 0 0;font-weight:600">' + d.hookCrit2.map(function (x) { return (x.ok ? '✔ ' : '✖ ') + esc(x.t); }).join(' · ') + '</div>';
+      }
+    }
     if ((fixes || []).length){
       h += '<ul>' + fixes.slice(0, 3).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
     } else {
@@ -24324,6 +25234,13 @@ var CSVoice = (function () {
       shortsStyle: (on && st) ? shStylePayload(st) : null,
       banPhrases: banAll()
     };
+    /* 1컷 5기준 중 지금 ✖인 항목을 같이 보낸다 — 서버 프롬프트가 그 항목을 콕 집어 고친다 */
+    var hi = null;
+    try { hi = (window.CS2_GATE && window.CS2_GATE.hookInfo) ? window.CS2_GATE.hookInfo() : null; } catch (e) { hi = null; }
+    if (hi && hi.rows && hi.rows.length){
+      payload.hookScore = hi.score;
+      payload.hookCrit = hi.rows.map(function(x){ return { k: x.k, t: x.t, ok: !!x.ok }; });
+    }
     try {
       var j = await callAI('proofread_draft', payload, $('#shProofBtn'), '쇼츠 편집장 검수 중…');
       var d = (j && j.data) || {};
@@ -24331,8 +25248,55 @@ var CSVoice = (function () {
       if (!next.trim()) throw Object.assign(new Error('교정 대본이 비어 왔습니다. 다시 눌러 주세요.'), { status: 200, payload: {} });
       var before = String(text);
       SH.orig = before;
+      var hookBefore = hi ? hi.score : null;
+      var hookAfter = null, hookRows2 = null;
+      var viaServer = !!(d.hook && Number.isFinite(Number(d.hook.score)));
+      if (viaServer){
+        /* 워커 경로 — 서버가 이미 재검수·안전망까지 돌린 점수를 그대로 쓴다 */
+        hookAfter = Number(d.hook.score);
+        hookRows2 = (d.hook.rows || []).map(function (x) { return { k: x.k, t: x.t, ok: !!x.ok }; });
+      } else {
+        /* 브라우저 키 경로 — 서버와 같은 규칙을 여기서도 돌린다: 80점 미만이면 한 번 더,
+           그래도 미달이면 화면의 [1컷 적용] 대안과 같은 검증 템플릿으로 1컷만 교체(사실 추가 없음). */
+        var scoreText = (window.CS2_GATE && window.CS2_GATE.hookScoreText) ? window.CS2_GATE.hookScoreText : null;
+        try { var h1 = scoreText ? scoreText(next) : null; hookAfter = h1 ? h1.score : null; } catch (e) { hookAfter = null; }
+        if (hookAfter != null && hookAfter < 80){
+          var failedTxt = '';
+          try { failedTxt = (scoreText(next).rows || []).filter(function(x){ return !x.ok; }).map(function(x){ return x.t; }).join(' · '); } catch (e) {}
+          try {
+            var j2 = await callAI('proofread_draft', Object.assign({}, payload, { body: next, hookRetryPass: true, hookFailed: failedTxt, hookScore: hookAfter }), null, '1컷 훅 다시 다듬는 중…');
+            var d2 = (j2 && j2.data) || {};
+            var next2 = String(d2.body || '');
+            if (next2.trim()){
+              var h2 = scoreText ? scoreText(next2) : null;
+              var s2 = h2 ? h2.score : null;
+              if (s2 != null && s2 > hookAfter){
+                next = next2; hookAfter = s2;
+                d.fixes = (d2.fixes || []).concat(d.fixes || []).slice(0, 3);
+              }
+            }
+          } catch (e2) {}
+          if (hookAfter == null || hookAfter < 80){
+            try {
+              var fx = (window.CS2_GATE && window.CS2_GATE.hookTemplateFix) ? window.CS2_GATE.hookTemplateFix(next) : null;
+              if (fx && fx.score >= 80){
+                next = fx.body; hookAfter = fx.score;
+                d.fixes = ['1컷 자막·나레이션을 검증된 훅 템플릿으로 교체했습니다(사실 추가 없음 — [↩ 원본 복원] 가능).'].concat(d.fixes || []).slice(0, 3);
+              }
+            } catch (e3) {}
+          }
+        }
+      }
       shShowOut(next, '✨ 2차 검수 완료');
-      shShowProofNote(d.fixes || [], Object.assign({}, d, { model: (j && j.model) || AI.model }), before.length);
+      try { if (window.CS2_GATE && window.CS2_GATE.hook) window.CS2_GATE.hook(); } catch (e) {}
+      var hookCrit2 = hookRows2;
+      if (!hookCrit2){
+        try {
+          var hi3 = (window.CS2_GATE && window.CS2_GATE.hookInfo) ? window.CS2_GATE.hookInfo() : null;
+          hookCrit2 = hi3 ? hi3.rows.map(function(x){ return { k: x.k, t: x.t, ok: !!x.ok }; }) : null;
+        } catch (e) { hookCrit2 = null; }
+      }
+      shShowProofNote(d.fixes || [], Object.assign({}, d, { model: (j && j.model) || AI.model, hookBefore: hookBefore, hookAfter: hookAfter, hookCrit2: hookCrit2 }), before.length);
       toast('쇼츠 2차 검수를 마쳤습니다 — 고친 점은 대본 위 배지에 있습니다.');
     } catch(err){
       var el = $('#shProofNote');
@@ -32225,7 +33189,7 @@ var CSVoice = (function () {
       var cx = inner.x + (i % 2) * (tw + gap), cy = gy + Math.floor(i / 2) * (th + gap);
       panel(ctx, cx, cy, tw, th, 16, IM.soft, IM.edge, 1.5, 'im-tile');
       txLine(ctx, r.k || '', cx + 18, cy + 28, '800 19px ' + FF, IM.sub, 'left', 'im-tile-k');
-      var col = r.tone === 'safe' ? IM.green : (r.tone === 'up' ? IM.up : r.tone === 'down' ? IM.down : imCol(r.pct));
+      var col = (r.tone === 'safe' || r.tone === 'good') ? IM.green : (r.tone === 'up' ? IM.up : r.tone === 'down' ? IM.down : imCol(r.pct));
       var vf = fitText(ctx, r.v || '', { w: tw - 34, h: 54, base: 40, min: 22, weight: 900, lh: 1.04 });
       txLine(ctx, vf.lines[0] || '', cx + 18, cy + Math.round(th * 0.54), vf.font, col, 'left', 'im-tile-v');
       if (r.n) {
@@ -32295,26 +33259,54 @@ var CSVoice = (function () {
     return false;
   }
   function imThemes(ctx, ic, x, y, w, h) {
-    var inner = imCard(ctx, x, y, w, h, ic.title || '오늘 돈이 몰린 주도 테마 Top 4', ic.note || '');
-    var list = imListOf(ic.themes).slice(0, 4).map(function (t) { return imObjOf(t, 'name'); });
+    var inner = imCard(ctx, x, y, w, h, ic.title || "오늘 돈이 몰린 주도 테마 Top 4", ic.note || "");
+    var src = imListOf(ic.themes);
+    if (!src.length) src = imListOf(ic.rows || ic.top);
+    var list = src.slice(0, 4).map(function (t) { return imObjOf(t, "name"); });
     if (!list.length) return false;
-    var footH = ic.foot ? 44 : 0, rowH = (inner.h - footH) / list.length;
-    var maxE = 1, pal = ['#F97316', '#EA580C', '#FB923C', '#FDBA74'];
+    var footH = ic.foot ? 44 : 0, availH = inner.h - footH;
+    var n = list.length;
+    var rowH = availH / n;
+    var big = (n <= 2);
+    var titlePx = n === 1 ? 30 : (n === 2 ? 26 : 23);
+    var amtPx = n === 1 ? 30 : (n === 2 ? 26 : 24);
+    var pctPx = n === 1 ? 26 : (n === 2 ? 22 : 19);
+    var barH = n === 1 ? 24 : (n === 2 ? 18 : 14);
+    var maxE = 1, pal = ["#F97316", "#EA580C", "#FB923C", "#FDBA74"];
     list.forEach(function (t) { maxE = Math.max(maxE, Number(t.eok) || 0); });
     list.forEach(function (t, i) {
       var ry = inner.y + i * rowH;
-      txLine(ctx, t.name || '', inner.x, ry + 22, '900 23px ' + FF, IM.ink, 'left', 'im-th-n');
-      if (t.count) txLine(ctx, t.count, inner.x, ry + 48, '800 15px ' + FF, IM.sub, 'left', 'im-th-c');
+      var subTxt = "";
+      var amtTxt = String(t.amt || "").trim();
+      if (amtTxt.replace(/\s/g, "").length > 14) { subTxt = amtTxt; amtTxt = ""; }
+      if (!amtTxt && t.eok != null && isFinite(Number(t.eok))) amtTxt = Number(t.eok).toLocaleString("ko-KR") + "억";
+      if (t.count) subTxt = subTxt ? (String(t.count) + " · " + subTxt) : String(t.count);
       var pctTxt = imPct(t.pct);
-      ctx.font = '900 19px ' + FF;
+      ctx.font = "900 " + pctPx + "px " + FF;
       var pw = pctTxt ? ctx.measureText(pctTxt).width : 0;
-      if (pctTxt) txLine(ctx, pctTxt, inner.x + inner.w, ry + 22, '900 19px ' + FF, imCol(t.pct), 'right', 'im-th-pct');
-      txLine(ctx, t.amt || '', inner.x + inner.w - pw - 12, ry + 22, '900 24px ' + FF, IM.ink, 'right', 'im-th-amt');
-      panel(ctx, inner.x, ry + 58, inner.w, 14, 7, '#F1F5F9', null, 0, 'im-th-track');
-      panel(ctx, inner.x, ry + 58, Math.max(10, inner.w * (Number(t.eok) || 0) / maxE), 14, 7, pal[i % pal.length], null, 0, 'im-th-fill');
-      if (t.why) {
-        var wf = fitText(ctx, t.why, { w: inner.w, h: 30, base: 17, min: 12, weight: 700, lh: 1.1 });
-        txLine(ctx, wf.lines[0] || '', inner.x, ry + 86, wf.font, IM.sub, 'left', 'im-th-why');
+      var sf2 = subTxt ? fitText(ctx, subTxt, { w: inner.w, h: big ? 48 : 24, base: big ? 19 : 15, min: 11, weight: 800, lh: 1.22 }) : null;
+      var wf = t.why ? fitText(ctx, t.why, { w: inner.w, h: big ? Math.max(44, rowH - 120) : 34, base: big ? 21 : 17, min: 12, weight: 700, lh: 1.25 }) : null;
+      var subH = sf2 ? (sf2.height + 6) : 0;
+      var whyH = wf ? (wf.height + 8) : 0;
+      var blockH = (titlePx + 6) + subH + (barH + 14) + whyH;
+      var cy = ry + Math.max(8, Math.round((rowH - blockH) / 2));
+      txLine(ctx, t.name || "", inner.x, cy + titlePx * 0.55, "900 " + titlePx + "px " + FF, IM.ink, "left", "im-th-n");
+      if (pctTxt) txLine(ctx, pctTxt, inner.x + inner.w, cy + titlePx * 0.55, "900 " + pctPx + "px " + FF, imCol(t.pct), "right", "im-th-pct");
+      txLine(ctx, amtTxt, inner.x + inner.w - pw - 12, cy + titlePx * 0.55, "900 " + amtPx + "px " + FF, IM.ink, "right", "im-th-amt");
+      cy += titlePx + 8;
+      if (sf2) {
+        for (var a = 0; a < sf2.lines.length; a++) {
+          txLine(ctx, sf2.lines[a], inner.x, cy + a * sf2.lineH + sf2.lineH / 2, sf2.font, IM.sub, "left", "im-th-c");
+        }
+        cy += sf2.height + 6;
+      }
+      panel(ctx, inner.x, cy, inner.w, barH, Math.round(barH / 2), "#F1F5F9", null, 0, "im-th-track");
+      panel(ctx, inner.x, cy, Math.max(12, inner.w * (Number(t.eok) || 0) / maxE), barH, Math.round(barH / 2), pal[i % pal.length], null, 0, "im-th-fill");
+      cy += barH + 12;
+      if (wf) {
+        for (var k = 0; k < wf.lines.length; k++) {
+          txLine(ctx, wf.lines[k], inner.x, cy + k * wf.lineH + wf.lineH / 2, wf.font, IM.sub, "left", "im-th-why");
+        }
       }
     });
     imFoot(ctx, inner, ic.foot);
@@ -32322,30 +33314,38 @@ var CSVoice = (function () {
   }
   function imGroupCol(ctx, list, x, y, w, h, head, upSide) {
     var col = upSide ? IM.up : IM.down;
-    panel(ctx, x, y, w, h, 16, upSide ? '#FFF1F2' : '#E6F0FF', upSide ? '#FECDD3' : '#BFDBFE', 1.5, 'im-rg-col');
-    txLine(ctx, head, x + 16, y + 26, '900 19px ' + FF, col, 'left', 'im-rg-head');
-    /* 🛡️ 모델이 흔들려도 카드가 통째로 사라지지 않게(2026-12-03):
-       · out/in 이 배열이 아니면 빈 배열 · 항목이 문자열이면 group 으로 감싼다
-       · g.stocks 가 문자열("기술 -0.89% · SOX -2.59%")로 와도 .map 으로 터지지 않는다 */
-    if (!Array.isArray(list)) list = (list == null || list === '') ? [] : [list];
-    list = list.map(function (g) { return (g && typeof g === 'object') ? g : { group: String(g == null ? '' : g) }; });
+    panel(ctx, x, y, w, h, 16, upSide ? "#FFF1F2" : "#E6F0FF", upSide ? "#FECDD3" : "#BFDBFE", 1.5, "im-rg-col");
+    txLine(ctx, head, x + 16, y + 26, "900 19px " + FF, col, "left", "im-rg-head");
+    if (!Array.isArray(list)) list = (list == null || list === "") ? [] : [list];
+    list = list.map(function (g) { return (g && typeof g === "object") ? g : { group: String(g == null ? "" : g) }; });
     var n = Math.max(1, list.length), rowH = (h - 46) / n;
+    var big = (n === 1);
+    var tagPx = big ? 26 : 20, pctPx = big ? 24 : 19;
     list.forEach(function (g, i) {
       var ry = y + 42 + i * rowH, ch = rowH - 8;
-      panel(ctx, x + 10, ry, w - 20, ch, 12, '#FFFFFF', IM.edge, 1, 'im-rg-card');
+      panel(ctx, x + 10, ry, w - 20, ch, 12, "#FFFFFF", IM.edge, 1, "im-rg-card");
       var pw = imPct(g.pct);
-      var titleTxt = g.tag || g.group || '';
-      txLine(ctx, titleTxt, x + 22, ry + 24, '900 20px ' + FF, IM.ink, 'left', 'im-rg-tag');
-      if (pw) txLine(ctx, pw, x + w - 22, ry + 24, '900 19px ' + FF, imCol(g.pct), 'right', 'im-rg-pct');
+      var titleTxt = g.tag || g.group || "";
       var st = Array.isArray(g.stocks)
-        ? g.stocks.map(function (s) { return (s && typeof s === 'object') ? (s.name + ' ' + imPct(s.pct)) : String(s == null ? '' : s); }).join(' · ')
-        : String(g.stocks == null ? '' : g.stocks);
-      var sy1 = ry + Math.round(ch * .52), sy2 = ry + Math.round(ch * .76);
-      var sf = fitText(ctx, st, { w: w - 44, h: 26, base: 16, min: 11, weight: 800, lh: 1.1 });
-      txLine(ctx, sf.lines[0] || '', x + 22, sy1, sf.font, IM.sub, 'left', 'im-rg-stk');
-      if (g.reason) {
-        var rf = fitText(ctx, g.reason, { w: w - 44, h: 24, base: 14, min: 10, weight: 700, lh: 1.1 });
-        txLine(ctx, rf.lines[0] || '', x + 22, sy2, rf.font, 'rgba(100,116,139,.92)', 'left', 'im-rg-why');
+        ? g.stocks.map(function (s) { return (s && typeof s === "object") ? (s.name + " " + imPct(s.pct)) : String(s == null ? "" : s); }).join(" · ")
+        : String(g.stocks == null ? "" : g.stocks);
+      var sf = st ? fitText(ctx, st, { w: w - 44, h: big ? Math.round(ch * 0.42) : 34, base: big ? 22 : 16, min: 11, weight: 800, lh: 1.28 }) : null;
+      var rf = g.reason ? fitText(ctx, g.reason, { w: w - 44, h: big ? Math.round(ch * 0.34) : 28, base: big ? 19 : 14, min: 10, weight: 700, lh: 1.28 }) : null;
+      var blockH = (tagPx + 10) + (sf ? sf.height + 10 : 0) + (rf ? rf.height : 0);
+      var cy = ry + Math.max(14, Math.round((ch - blockH) / 2));
+      txLine(ctx, titleTxt, x + 22, cy + tagPx * 0.55, "900 " + tagPx + "px " + FF, IM.ink, "left", "im-rg-tag");
+      if (pw) txLine(ctx, pw, x + w - 22, cy + tagPx * 0.55, "900 " + pctPx + "px " + FF, imCol(g.pct), "right", "im-rg-pct");
+      cy += tagPx + 12;
+      if (sf) {
+        for (var a = 0; a < sf.lines.length; a++) {
+          txLine(ctx, sf.lines[a], x + 22, cy + a * sf.lineH + sf.lineH / 2, sf.font, IM.sub, "left", "im-rg-stk");
+        }
+        cy += sf.height + 10;
+      }
+      if (rf) {
+        for (var b = 0; b < rf.lines.length; b++) {
+          txLine(ctx, rf.lines[b], x + 22, cy + b * rf.lineH + rf.lineH / 2, rf.font, "rgba(100,116,139,.92)", "left", "im-rg-why");
+        }
       }
     });
   }
@@ -32395,16 +33395,34 @@ var CSVoice = (function () {
     list.forEach(function (s, i) {
       var ry = top + i * (rowH + 12);
       panel(ctx, x + 20, ry, w - 40, rowH, 16, '#FFF7ED', '#FED7AA', 1.5, 'im-sig-row');
-      var cf = fitText(ctx, s.cond || '', { w: w - 124, h: 36, base: 20, min: 12, weight: 900, lh: 1.2 });
-      var mf = fitText(ctx, s.meaning || '', { w: w - 124, h: rowH - 88, base: 17, min: 11, weight: 700, lh: 1.34 });
-      var blockH = 34 + cf.lineH + 10 + mf.height;
+      /* 2026-12-07 — 실측 모델 두 형식을 모두 읽는다:
+         · 장전(content_auto) {n:"①", t:"제목", d:"설명"}  · 점심·마감(수동) {no, label, cond, meaning}
+         예전에는 no/label/cond/meaning 만 읽어 장전 신호 ①·② 가 번호만 남고 빈 칸으로 그려졌다. */
+      var noTxt = s.no || s.n || String(i + 1);
+      var headTxt = s.label || s.t || s.title || '';
+      var condTxt = s.cond || '';
+      var meanTxt = s.meaning || s.d || s.desc || '';
+      var hf = fitText(ctx, headTxt, { w: w - 130, h: 56, base: 26, min: 14, weight: 900, lh: 1.2 });
+      var cf = fitText(ctx, condTxt, { w: w - 130, h: 40, base: 20, min: 12, weight: 800, lh: 1.2 });
+      var mf = fitText(ctx, meanTxt, { w: w - 130, h: Math.max(24, rowH - 96), base: 20, min: 12, weight: 700, lh: 1.34 });
+      var condH = condTxt ? (cf.lineH + 8) : 0, meanGap = (meanTxt && (hf.height || condH)) ? 8 : 0;
+      var blockH = (headTxt ? hf.height : 0) + condH + meanGap + (meanTxt ? mf.height : 0);
       var y0 = ry + Math.max(18, Math.round((rowH - blockH) / 2));
-      panel(ctx, x + 34, y0 - 12, 44, 44, 22, IM.orange, null, 0, 'im-sig-no-bg');
-      txLine(ctx, s.no || String(i + 1), x + 56, y0 + 11, '900 22px ' + FF, '#FFFFFF', 'center', 'im-sig-no');
-      txLine(ctx, s.label || '', x + 94, y0, '900 20px ' + FF, IM.ink, 'left', 'im-sig-l');
-      txLine(ctx, cf.lines[0] || '', x + 94, y0 + 28, cf.font, IM.orange, 'left', 'im-sig-cond');
-      for (var k = 0; k < mf.lines.length; k++) {
-        txLine(ctx, mf.lines[k], x + 94, y0 + 28 + cf.lineH + 8 + k * mf.lineH, mf.font, IM.sub, 'left', 'im-sig-m');
+      panel(ctx, x + 34, y0 - 16, 50, 50, 25, IM.orange, null, 0, 'im-sig-no-bg');
+      txLine(ctx, noTxt, x + 59, y0 + 10, '900 25px ' + FF, '#FFFFFF', 'center', 'im-sig-no');
+      var cy = y0;
+      if (headTxt) {
+        for (var a = 0; a < hf.lines.length; a++) txLine(ctx, hf.lines[a], x + 100, cy + a * hf.lineH + hf.lineH / 2, hf.font, IM.ink, 'left', 'im-sig-l');
+        cy += hf.height;
+      }
+      if (condTxt) {
+        cy += 4;
+        txLine(ctx, cf.lines[0] || '', x + 100, cy + cf.lineH / 2, cf.font, IM.orange, 'left', 'im-sig-cond');
+        cy += cf.lineH + 4;
+      }
+      if (meanTxt) {
+        cy += meanGap;
+        for (var k = 0; k < mf.lines.length; k++) txLine(ctx, mf.lines[k], x + 100, cy + k * mf.lineH + mf.lineH / 2, mf.font, IM.sub, 'left', 'im-sig-m');
       }
     });
     imFoot(ctx, { x: x + 20, y: y + h - 54, w: w - 40, h: 40 }, ic.foot);
@@ -32557,6 +33575,27 @@ var CSVoice = (function () {
   }
   /* ⑥ 엔딩 시그니처 — 헤드라인·KPI·시각물 밴드를 덮는 카드 */
   var FX_NEXT = { '1': '☀️ 점심 시황', '2': '🌆 정규마감 시황', '3': '🌙 애프터장 결산', '4': '🌅 내일 장전 시황', '5': '🌙 애프터장 결산' };
+  /* 2026-12-07 — 엔딩 카드 왼쪽 아래가 휑하던 자리를 '마지막 컷 결론'으로 채운다.
+     · 모델의 마지막 컷이 결론(role:'conclusion')이면 그 제목·3줄(지킬 선 등)을 쓰고,
+     · 모델이 없으면(샘플·수동 대본) 마지막 컷 자막을 그대로 한 줄 쓴다. 결론이 없으면 박스를 그리지 않는다. */
+  function foxEndingConclusion() {
+    var cuts = S.cuts || [], last = cuts.length ? cuts[cuts.length - 1] : null;
+    var m = S.model, mc = (m && m.cuts && m.cuts.length) ? m.cuts[m.cuts.length - 1] : null;
+    var out = { label: '', lines: [] };
+    if (mc && mc.role === 'conclusion') {
+      out.label = String(mc.title || '오늘 지킬 선');
+      imListOf(mc.lines).slice(0, 3).forEach(function (v) {
+        var t = String(imLineText(v) || '').replace(/<[^>]+>/g, '').trim();
+        if (t) out.lines.push(t);
+      });
+      if (!out.lines.length && mc.foot) out.lines.push(String(mc.foot));
+    }
+    if (!out.lines.length && last && last.text) {
+      out.label = '오늘의 결론';
+      out.lines.push(String(last.text));
+    }
+    return out.lines.length ? out : null;
+  }
   function drawFoxEnding(ctx, cut, tIn) {
     var T = toneSkin();       /* ⏱️ 시간대 템플릿이면 그 시간대 색(장마감=버건디·크림 등), 아니면 기본 */
     var left = (cut && cut.dur ? cut.dur : 0) - tIn;
@@ -32591,9 +33630,40 @@ var CSVoice = (function () {
     ctx.font = bf;
     var bw = Math.min(w - 200, ctx.measureText(lab).width + 60);
     panel(ctx, x + 78, cy0 + 148, bw, 60, 30, T ? T.band : FX.navy, null, 0, 'fx-end-next');
-    txLine(ctx, lab, x + 78 + bw / 2, cy0 + 179, bf, T ? T.ink : FX.cream, 'center', 'fx-end-next-t');
+    /* 2026-12-07 — 버튼 바탕(T.band: 장전 #0B1F3A 등)은 모두 어두운 색인데 글자에 T.ink(장전도 #0B1F3A)를
+       써서 장전 컷에서 '☀️' 이모지 말고는 글씨가 바탕에 묻혔다 → 어두운 바탕 위에는 흰 글자로 고정. */
+    txLine(ctx, lab, x + 78 + bw / 2, cy0 + 179, bf, T ? '#FFFFFF' : FX.cream, 'center', 'fx-end-next-t');
     panel(ctx, x + 78, cy0 + 238, 120, 6, 3, 'rgba(16,32,47,.14)', null, 0, 'fx-end-rule2');
     txLine(ctx, 'youtube.com/@폭스시그널', x + 78, cy0 + 282, '800 26px ' + FF, toneAccent(), 'left', 'fx-end-3');
+    /* 🧭 마지막 컷 결론 박스 — youtube 아래·여우 왼쪽의 빈 자리를 지킬 선/기준선 요약으로 채운다 */
+    var cc = foxEndingConclusion();
+    if (cc) {
+      var cn = cc.lines.length;
+      var cx0 = x + 48, cw0 = Math.min(540, w - 420);
+      var chMax = (y + h - 104) - (cy0 + 316);
+      var chMin = (cn > 1) ? 300 : 236, chWant = 96 + cn * 118 + 30;
+      var ch = Math.min(chMax, Math.max(chMin, chWant));
+      var cy1 = (y + h - 104) - ch;
+      if (ch > 220 && cw0 > 300) {
+        panel(ctx, cx0, cy1, cw0, ch, 20, 'rgba(255,255,255,.82)', T ? T.rule : 'rgba(15,23,42,.14)', 2, 'fx-end-concl');
+        var pf = '900 19px ' + FF;
+        ctx.font = pf;
+        var pw2 = Math.min(cw0 - 44, ctx.measureText(cc.label).width + 40);
+        panel(ctx, cx0 + 24, cy1 + 24, pw2, 40, 20, toneAccent(), null, 0, 'fx-end-concl-badge');
+        txLine(ctx, cc.label, cx0 + 24 + pw2 / 2, cy1 + 45, pf, toneInk(), 'center', 'fx-end-concl-badge-t');
+        var ltop = cy1 + 90, lav = (cy1 + ch - 26) - ltop, rowH2 = lav / cn;
+        cc.lines.forEach(function (t, i) {
+          var ry2 = ltop + i * rowH2;
+          if (i) panel(ctx, cx0 + 24, ry2, cw0 - 48, 1.5, .75, 'rgba(15,23,42,.10)', null, 0, 'fx-end-concl-rule');
+          panel(ctx, cx0 + 24, ry2 + Math.round(rowH2 / 2) - 6, 12, 12, 6, toneAccent(), null, 0, 'fx-end-concl-dot');
+          var cf2 = fitText(ctx, t, { w: cw0 - 88, h: Math.max(26, rowH2 - 22), base: (cn === 1 ? 27 : 25), min: 15, weight: 800, lh: 1.26 });
+          var ty = ry2 + Math.round((rowH2 - cf2.height) / 2);
+          for (var k2 = 0; k2 < cf2.lines.length; k2++) {
+            txLine(ctx, cf2.lines[k2], cx0 + 52, ty + k2 * cf2.lineH + cf2.lineH / 2, cf2.font, T ? T.band : FX.navy, 'left', 'fx-end-concl-t');
+          }
+        });
+      }
+    }
     var fs = 320;
     drawFox(ctx, foxPoseOf(cut, 0), x + w - fs - 40, y + h - fs - 46, fs);
     var noteTxt = '폭스시그널 · 고밀도 리서치 노트 · 1080 × 1920';
@@ -39374,7 +40444,7 @@ var CSVoice = (function () {
       if (!cur) return;
       if (/^자막\s*2\s*[:：]?/.test(s) || /^자막2/.test(s)) { cur.subN++; return; }
       if (/^자막\s*[:：]/.test(s)) { cur.sub = s.replace(/^자막\s*[:：]\s*/, ''); cur.subN++; return; }
-      if (/^나레이션\s*[:：]/.test(s)) { cur.nar = (cur.nar + ' ' + s.replace(/^나레이션\s*[:：]\s*/, '')).trim(); cur.narN++; return; }
+      if (/^(?:나레이션|말)\s*[:：]/.test(s)) { cur.nar = (cur.nar + ' ' + s.replace(/^(?:나레이션|말)\s*[:：]\s*/, '')).trim(); cur.narN++; return; }
     });
     return cuts;
   }
@@ -39497,11 +40567,12 @@ var CSVoice = (function () {
 
   /* ── D-3 첫 3초 훅 100점 + 대안 3개 ── */
   var HOOK_CRIT = [
+    /* · 이 점수표와 서버 프롬프트(proofread_draft · mode=shorts)가 같은 5기준을 쓴다 */
     { k: 'num', t: '숫자 포함', re: /\d/ },
-    { k: 'loss', t: '손실·위험 제시', re: /(급락|폭락|하락|손실|손해|위험|리스크|경고|놓치|후회|마이너스|빠져|밀려|깨졌|털렸)/ },
-    { k: 'q', t: '궁금증 격차', re: /(\?|？|왜|이유|비밀|정체|알고 ?보면|사실은|뭐가|무엇이|어떻게|…|\.\.\.|그런데)/ },
+    { k: 'loss', t: '손실·위험 제시', re: /(급락|폭락|하락|손실|손해|위험|리스크|경고|놓치|후회|마이너스|빠지|빠져|빠졌|빠진|밀리|밀려|꺾|깨졌|이탈|무너|물리|주의|손절|휘청|흔들|떨어|털렸|날아)/ },
+    { k: 'q', t: '궁금증 격차', re: /(\?|？|왜|이유|비밀|정체|알고 ?보면|사실은|뭐가|무엇이|어떻게|…|\.\.\.|그런데|뭘까|뭐지)/ },
     { k: 'sub12', t: '자막 12자 이내', re: null },
-    { k: 'twist', t: '반전 예고', re: /(반전|그런데|근데|하지만|결국|사실|알고 ?보면|이게|그랬더니|진짜)/ }
+    { k: 'twist', t: '반전 예고', re: /(반전|그런데|근데|하지만|결국|사실|알고 ?보면|이게|그랬더니|진짜|오히려|반대로|정작|뜻밖|그렇지만|다만)/ }
   ];
   function hookScore(sub, nar) {
     var s = 0, rows = [];
@@ -39581,6 +40652,42 @@ var CSVoice = (function () {
   }
   function shRefresh() { try { shHookRender(); } catch (e) {} }
 
+  /* 🛟 1컷 훅 안전망 — AI 재검수 후에도 80점 미만이면 [1컷 적용] 대안과 같은 검증 템플릿으로
+     1컷만 교체한다(사실 추가 없음: 자막은 원문 1컷의 숫자 + 고정 훅 문구, 나레이션은 범용 궁금증 문장만 덧붙임).
+     서버(content-ai.js fixHookCut)와 같은 규칙 — 어느 쪽 경로로 검수해도 같은 결과가 나오게 한다. */
+  function hookTemplateFix(text) {
+    var cuts = parseCuts(text);
+    var first = cuts[0];
+    if (!first) return null;
+    var m = String(first.sub + ' ' + first.nar).match(/[+\-−]?\d[\d,]*(?:\.\d+)?\s*(?:%|퍼센트|pt|억|조|원|배|개|p)/);
+    var num = m ? m[0].replace(/−/g, '-').replace(/퍼센트/, '%').trim() : '';
+    var sub = '';
+    if (num) {
+      [num + ' 놓치면 손해?', num + ' 손해?', num + ' 왜?'].some(function (c) {
+        if (Array.from(c).length <= 12) { sub = c; return true; }
+        return false;
+      });
+    }
+    var nar = String(first.nar || '').trim() + ' 그런데 왜 이렇게 갈렸을까?';
+    var lines = String(text).split('\n'), headAt = -1, endAt = lines.length;
+    for (var i = 0; i < lines.length; i++) {
+      if (CUT_HEAD.test(lines[i].trim())) { if (headAt < 0) headAt = i; else { endAt = i; break; } }
+    }
+    if (headAt < 0) return null;
+    var block = lines.slice(headAt, endAt), hasSub = false, hasNar = false;
+    for (var j = 0; j < block.length; j++) {
+      if (/^자막\s*[:：]/.test(block[j].trim())) { if (sub) block[j] = '  자막: ' + sub; hasSub = true; }
+      else if (/^(?:나레이션|말)\s*[:：]/.test(block[j].trim())) { block[j] = '  나레이션: ' + nar; hasNar = true; }
+    }
+    if (!hasSub && sub) block.push('  자막: ' + sub);
+    if (!hasNar) block.push('  나레이션: ' + nar);
+    var next = lines.slice(0, headAt).concat(block, lines.slice(endAt)).join('\n');
+    var c2 = parseCuts(next)[0];
+    if (!c2) return null;
+    var r2 = hookScore(c2.sub, c2.nar);
+    return { body: next, score: r2.score, sub: sub || first.sub, numFound: !!num };
+  }
+
   /* ══════════════════ ⑤ 발행 전 버튼 배선 ══════════════════ */
   (function () {
     var g = document.getElementById('shGateBtn');
@@ -39620,7 +40727,25 @@ var CSVoice = (function () {
   })();
 
   /* ══════════════════ D-5 카테고리 실측 표 자동 삽입 ══════════════════ */
-  var FACT = { at: 0, busy: false };
+  var FACT = { at: 0, busy: false, warnAt: 0 };
+  /* 환율·금리·거시 주제인가 — econ 글이라도 이 주제일 때만 실측 표를 붙인다(2026-12-10) */
+  var ECON_FACT_RE = /환율|달러|원화|금리|기준금리|국고채|채권|물가|CPI|FOMC|연준|VIX|거시|경기침체/;
+  /* 📘 주식·투자(기법·도서) 양식인가 — 이 양식에는 환율·금리 표를 절대 붙이지 않는다.
+     · CS2_STATE.selectedFormId(기본·내 양식) → 화면 양식칩(.fchip.on) → 카테고리(LC5=stockbook) 순으로 본다. */
+  function stockbookNow() {
+    try {
+      var st = window.CS2_STATE || {};
+      if (/^stockbook/i.test(String(st.selectedFormId || ''))) return true;
+      var on = document.querySelector('#formChips .fchip.on');
+      if (on) {
+        if (/^stockbook/i.test(String(on.getAttribute('data-id') || ''))) return true;
+        if (/(주식|증권)\s*[·・\/]\s*투자|기법\s*[·・\/]\s*도서/.test(String(on.textContent || ''))) return true;
+      }
+      var lc = (window.CS2_LC5 && window.CS2_LC5.current) ? window.CS2_LC5.current() : '';
+      if (lc === 'stockbook') return true;
+    } catch (e) {}
+    return false;
+  }
   function catNow() { try { return (window.CS2_LC5 && window.CS2_LC5.current) ? window.CS2_LC5.current() : ''; } catch (e) { return ''; } }
   function won(n) { return (n == null || !isFinite(Number(n))) ? '—' : Number(n).toLocaleString('ko-KR') + '원'; }
   function tableMd(title, head, rows, srcLine) {
@@ -39709,6 +40834,24 @@ var CSVoice = (function () {
     var fn = FACT_SRC[cat];
     var host = document.getElementById('numGateCard');
     if (!fn) { if (showFail) toast('실측 표는 경제·도서·특가·리뷰·여행 카테고리에서 만듭니다 — ①에서 카테고리를 골라 주세요.'); return; }
+    /* 🚦 표 게이트 — ① 📘 기법·도서 양식에는 절대 붙이지 않는다 ② econ 은 실제 환율·금리·거시 주제일 때만.
+       자동 삽입(afterFill)은 조용히 건너뛰고, 버튼으로 직접 눌렀을 때만 이유를 알린다. */
+    if (cat === 'econ') {
+      if (stockbookNow()) {
+        if (showFail) toast('📘 주식·투자(기법·도서) 글에는 환율·금리 표를 넣지 않습니다 — 표는 책·자료의 기준(진입·손절·비중)으로 씁니다.', 5400);
+        return;
+      }
+      if (!ECON_FACT_RE.test(factTopic())) {
+        if (!showFail) return;
+        var tNow = Date.now();
+        if ((tNow - (FACT.warnAt || 0)) < 15000) { FACT.warnAt = 0; }
+        else {
+          FACT.warnAt = tNow;
+          toast('지금 제목은 환율·금리·거시 주제가 아닙니다 — 이 글에 넣어도 맞지 않습니다. 그래도 넣으려면 15초 안에 한 번 더 눌러 주세요.', 5600);
+          return;
+        }
+      }
+    }
     var body = draft();
     if (!body || body.length < 200) return;
     if (body.indexOf('📊 실측 표 —') >= 0) return;
@@ -39734,7 +40877,30 @@ var CSVoice = (function () {
       setTimeout(function () { try { factEnsure(); } catch (e) {} }, 900);
     }
   };
-  window.CS2_GATE = { shGate: shGateRun, hook: shHookRender, numGate: function () { numGate(draft(), document.getElementById('numGateCard')); } };
+  window.CS2_GATE = {
+    shGate: shGateRun, hook: shHookRender,
+    /* 점수표·서버 프롬프트가 같이 쓰는 1컷 5기준을 그대로 돌려준다(2차 검수 요청에 실어 보냄) */
+    hookInfo: function () {
+      try {
+        var cuts = parseCuts((typeof shText === 'function' ? shText() : ''));
+        var c = cuts[0];
+        if (!c) return null;
+        var r = hookScore(c.sub, c.nar);
+        return { score: r.score, rows: r.rows, sub: c.sub, nar: c.nar };
+      } catch (e) { return null; }
+    },
+    /* DOM을 거치지 않고 임의 대본 텍스트의 1컷을 채점한다(재검수 루프용) */
+    hookScoreText: function (t) {
+      try {
+        var c = parseCuts(t || '')[0];
+        if (!c) return null;
+        var r = hookScore(c.sub, c.nar);
+        return { score: r.score, rows: r.rows, sub: c.sub, nar: c.nar };
+      } catch (e) { return null; }
+    },
+    hookTemplateFix: function (t) { try { return hookTemplateFix(t); } catch (e) { return null; } },
+    numGate: function () { numGate(draft(), document.getElementById('numGateCard')); }
+  };
 })();
 </script>
 
@@ -43725,7 +44891,7 @@ var CSVoice = (function () {
   var LS_CACHE = 'fox_company_artifacts_cache';
   /* 산출물 cat(부서 분류) → ✍️ 생활 카테고리 5종 */
   var CAT_MAP = { shop:'shopping', shopping:'shopping', review:'revu', revu:'revu', book:'book',
-                  econ:'econ', battery:'life', deep:'life', content:'life', life:'life',
+                  econ:'econ', macro:'macro', battery:'life', deep:'life', content:'life', life:'life',
                   secretary:'life', game:'life', ops:'life', travel:'travel', daily:'daily' };
   function q(sel){ return document.querySelector(sel); }
   function say(msg, ms){
@@ -43763,6 +44929,8 @@ var CSVoice = (function () {
     var t = [o.title, o.headline, o.kind, o.request, String(o.body || o.text || '').slice(0, 500)].join(' ');
     if (/도서|책|신간|서평|그림책|독서/.test(t)) return 'book';
     if (/체험단|내돈내산|리뷰|후기|사용기|써보니/.test(t)) return 'revu';
+    /* 📊 거시·금리 — 연준·금통위·국채·CPI·환율·관세 낱말은 생활금융(econ)보다 먼저 거시로 보낸다(2026-12-07) */
+    if (/(연준|fomc|금통위|기준금리|통화정책|국채|채권|cpi|소비자물가|생산자물가|인플레이션|관세|환율)/i.test(t)) return 'macro';
     if (/지원금|연말정산|금리|대출|적금|예금|재테크|세금|물가|환율|청약/.test(t)) return 'econ';
     if (/접시|그릇|주방|가전|가구|가방|상품|구매|가격|배송|언박싱|핫템|육아템|쇼핑|커넥트/.test(t)) return 'shopping';
     return 'life';
@@ -43893,10 +45061,13 @@ var CSVoice = (function () {
       ensureView('life');
       if (stockBook) pickStockbookForm();   /* 주식·투자 책 → 전용 양식(카테고리 대신) */
       else setLifeCat(cat);                 /* 카테고리 → 테마·톤·구조까지 자동 정렬 */
+      /* ✨ 뉴스룸·폭스 컴퍼니가 autoOptimize 힌트를 주면, 손으로 고른 번호가 있어도 자동 최적화로 되돌린다(2026-12-07) */
+      if (o.autoOptimize || o.hint === 'macro' || cat === 'macro'){ try { if (window.CS2_STYLE_SET_AUTO) window.CS2_STYLE_SET_AUTO(); } catch (eA1) {} }
     }
     if (title) setVal('#topic', Array.from(title).slice(0, 80).join(''));
     if (material) setVal('#srcMaterial', material);
-    window.__foxHandoffApplied = { stock: stock, cat: cat, stockBook: stockBook, title: title, chars: material.length, from: (opts && opts.from) || '' };
+    window.__foxHandoffApplied = { stock: stock, cat: cat, stockBook: stockBook, title: title, chars: material.length,
+      autoOptimize: !!o.autoOptimize, hint: String(o.hint || ''), from: (opts && opts.from) || '' };
     /* 🦊 첫 화면 자동 전환(boot)이 ✍️ 를 덮지 않게 — 생활 초안일 때만 */
     window.__CS2_SKIP_BOOT_FOX = !stock;
     if (!stock && !window.__CS2_BOOT_GUARD){
@@ -43908,6 +45079,7 @@ var CSVoice = (function () {
             window.__CS2_SKIP_BOOT_FOX = true;
             ensureView('life');
             if (stockBook) pickStockbookForm(); else setLifeCat(cat);
+            if (o.autoOptimize || o.hint === 'macro' || cat === 'macro'){ try { if (window.CS2_STYLE_SET_AUTO) window.CS2_STYLE_SET_AUTO(); } catch (eA2) {} }
             if (title && !q('#topic').value) setVal('#topic', Array.from(title).slice(0, 80).join(''));
             if (material && !q('#srcMaterial').value) setVal('#srcMaterial', material);
           }
@@ -44099,16 +45271,39 @@ var CSVoice = (function () {
     /* 격리 규칙(뷰 전환·카테고리·증시 초안 걷어 내기)은 CS2_FOX_DRAFT 한 곳에서 처리한다 */
     if (typeof window.CS2_FOX_DRAFT === 'function'){
       var r = window.CS2_FOX_DRAFT(h, { from: 'handoff' });
-      var nm = { shopping:'🛍️ 쇼핑 커넥트', revu:'🎁 리뷰', book:'📚 도서', econ:'💰 경제·재테크', life:'📰 폭스 생활정보', travel:'✈️ 여행·라이프', daily:'☕ 일상·에세이' }[r.cat] || '🦊 폭스시그널';
+      var nm = { shopping:'🛍️ 쇼핑 커넥트', revu:'🎁 리뷰', book:'📚 도서', econ:'💰 경제·재테크', macro:'📊 거시·금리', life:'📰 폭스 생활정보', travel:'✈️ 여행·라이프', daily:'☕ 일상·에세이' }[r.cat] || '🦊 폭스시그널';
+      /* 📌 하단 고정이 '티스토리/본문 복사' 버튼을 가리던 문제 — 상단 띠로 올리고 6초 뒤 본문 위 작은 안내줄로 접는다(2026-12-07) */
       var b=document.createElement('div');
-      b.style.cssText='position:fixed;right:12px;bottom:12px;z-index:99999;max-width:330px;background:#101A2C;color:#EDF2FA;border:1px solid #FF6B2C;border-radius:12px;padding:10px;font:12px/1.5 system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.5)';
+      b.id='foxHandoffBar';
+      b.setAttribute('role','status');
+      b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#101A2C;color:#EDF2FA;border-bottom:2px solid #FF6B2C;padding:8px 10px 9px;font:12px/1.45 system-ui,sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.45);display:flex;gap:8px;align-items:flex-start';
+      var col=document.createElement('div');
+      col.style.cssText='flex:1 1 auto;min-width:0';
+      function collapseBar(){
+        if(!b.parentNode) return;
+        try { b.parentNode.removeChild(b); } catch(e){}
+        try{
+          if (document.getElementById('foxHandoffChip')) return;
+          var tp=document.getElementById('topic'); if(!tp) return;
+          var chip=document.createElement('div');
+          chip.id='foxHandoffChip';
+          chip.style.cssText='margin:0 0 8px;padding:6px 9px;border:1px solid rgba(255,107,44,.5);border-radius:9px;background:rgba(255,107,44,.1);color:#FFB98A;font:11.4px/1.4 system-ui,sans-serif;font-weight:800;letter-spacing:0';
+          chip.textContent='🏭 '+(((h&&h.from==='newsroom'))?'폭스 뉴스룸':'폭스 컴퍼니')+' 초안 도착 · '+(h.title||'제목 없음')+' — 제목·본문을 채웠습니다.';
+          var host=tp.closest('.field')||tp.parentNode;
+          if (host && host.parentNode) host.parentNode.insertBefore(chip,host);
+        }catch(e2){}
+      }
+      setTimeout(collapseBar, 6000);
       var ttl=document.createElement('div');ttl.style.cssText='font-weight:800;color:#FF8F52;margin-bottom:4px';ttl.textContent=(h&&h.from==='newsroom')?'🏭 폭스 뉴스룸 초안 도착':'🦊 폭스 컴퍼니 초안 도착';
       var sub=document.createElement('div');sub.style.cssText='font-size:11px;color:#C3CFE2;margin-bottom:6px';
       sub.textContent=(h.title||'제목 없음')+' — '+nm+' 화면으로 옮기고 주제·자료를 채웠습니다. ▶ 생성만 누르세요.';
       var cp=document.createElement('button');cp.textContent='📋 본문 복사';cp.style.cssText='background:#1B2740;color:#EDF2FA;border:1px solid #334155;border-radius:8px;padding:4px 8px;cursor:pointer;margin-right:6px';
       cp.onclick=function(){try{navigator.clipboard.writeText(String(h.body||'').replace(/\[FOX_STICKER:[a-z0-9_]+\]/g,'').replace(/\n{3,}/g,'\n\n'));cp.textContent='✅ 복사됨';}catch(e){}};
-      var x=document.createElement('button');x.textContent='✕';x.style.cssText='background:none;border:0;color:#8EA2BF;cursor:pointer';x.onclick=function(){b.remove();};
-      b.appendChild(ttl);b.appendChild(sub);b.appendChild(cp);b.appendChild(x);document.body.appendChild(b);
+      var x=document.createElement('button');x.type='button';x.setAttribute('aria-label','알림 닫기');x.textContent='✕';x.style.cssText='background:none;border:0;color:#8EA2BF;cursor:pointer;padding:2px 4px';x.onclick=collapseBar;
+      var cprow=document.createElement('div');cprow.style.cssText='display:flex;gap:6px;align-items:center;margin-top:5px';
+      cprow.appendChild(cp);
+      col.appendChild(ttl);col.appendChild(sub);col.appendChild(cprow);
+      b.appendChild(col);b.appendChild(x);document.body.appendChild(b);
       return;
     }
     /* 폴백(구버전 화면) — 최소 동작만 */
@@ -44122,5 +45317,5 @@ var CSVoice = (function () {
 }catch(e){}})();
 </script>
 </body>
-<!-- deploy-stamp: studio-3step-light-2026-11-22 -->
+<!-- deploy-stamp: studio-3step-light-2026-11-22 · macro-auto-optimize-2026-12-07 -->
 </html>

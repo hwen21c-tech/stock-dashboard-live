@@ -27,7 +27,7 @@ const PRIMARY_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
    → 품질 1순위 3.8(PRIMARY)은 한 번만 먼저 두고, 그 뒤는 429 여유가 큰 lite 계열을 앞쪽에 둔다.
      429 는 0.1~0.3초에 돌아오므로 순서를 앞에 두어도 손해가 없고, 살아 있는 모델에 가장 먼저 닿는다.
      3.6 은 살아 있을 때 문장이 좋아 lite 다음의 첫 무거운 모델로 남긴다. */
-const FALLBACK_MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.7-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+const FALLBACK_MODELS = ['gemini-3.1-pro-preview', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.7-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 // thinkingConfig 를 400 INVALID_ARGUMENT 로 거절하는 모델 (실측 2026-11-17 / gemini-3.5-flash-lite 추가 2026-12-07)
 //   → 목록에 없으면 400 을 한 번 받고 옵션을 빼서 다시 부르느라 왕복 1회를 버린다.
 const THINKING_UNSUPPORTED = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
@@ -8045,6 +8045,33 @@ const NEWSROOM_OPS = {
     plain: true,   /* 기존 호환 유지 — 연결 확인은 평문 그대로 */
     system: '연결 확인용 응답이다. 사용자가 요청한 형식만 그대로 출력한다.',
   },
+  /* 🔍 실시간 검색 근거(2026-12-10) — Google 검색 그라운딩으로 최신 수치·조건·책 정보를 모은다.
+     · 반드시 plain(JSON 모드 금지): tools + responseMimeType 을 같이 보내면 400 이 난다.
+     · 무료 한도에서 그라운딩이 429 면 서버가 도구를 빼고 한 번 더 시도한다(모델 지식 기반). */
+  search: {
+    tokens: 1400,
+    temp: 0.2,
+    deadline: 22000,
+    plain: true,
+    models: ['gemini-3.5-flash', 'gemini-flash-lite-latest'],
+    tools: [{ google_search: {} }],
+    system:
+      '너는 폭스 뉴스룸 리서처다. 주제의 최신 사실·수치·조건·일정·책 정보를 Google 검색으로 확인해 8줄 이내로 정리한다. ' +
+      '각 줄 끝에 출처 사이트 이름을 붙이고, 확인되지 않은 값은 쓰지 않는다. JSON·머리말 없이 평문 목록만 쓴다.',
+  },
+  /* ✍️ 에디터 패스(2026-12-10) — 초안의 보고서 말투·날짜 메타·수집 자기 보고를 걷어낸다. */
+  rewrite: {
+    tokens: 8192,
+    temp: 0.5,
+    deadline: 40000,
+    plain: true,
+    models: ['gemini-3.1-pro-preview', 'gemini-3.8-flash', 'gemini-3.5-flash'],
+    system:
+      '너는 한국어 블로그 편집자다. 초안의 사실·수치·출처 표기는 그대로 두고, 사람이 쓴 글처럼 다시 쓴다. ' +
+      '"~확인되었습니다"·"~권고합니다" 같은 보고서 말투, "MM/DD 기준"·"발표일·기준일" 같은 날짜 메타, ' +
+      '"뉴스 N건·블로그 M건"·"핵심은 ~입니다" 같은 수집 자기 보고, [확인 필요] 남발을 걷어낸다. ' +
+      '결론을 먼저 쓰고 문단은 2~4문장. 본문 마크다운만 출력한다.',
+  },
 };
 
 /* 뉴스룸 draft·repair 응답에서 JSON 객체만 꺼낸다 — 배열·빈 객체는 형식 오류로 본다. */
@@ -8095,18 +8122,33 @@ async function handleNewsroom(res, body, keyConfigured) {
     });
   }
   const started = Date.now();
-  const jsonOp = conf.plain === false;
-  const callNewsroom = (user, endAt) => generate({
+  const jsonOp = conf.plain === false && !(body && body.ground);
+  const callNewsroom = (user, endAt, extra) => generate(Object.assign({
     system: conf.system,
     user,
     plain: conf.plain !== false,
     maxTokens: conf.tokens,
     temperature: conf.temp,
-  }, endAt);
+  }, extra || {}), endAt);
+  /* 🔍 그라운딩 요청(body.ground)은 JSON 모드로 보낼 수 없다(400) — 평문으로 돌린다. */
+  const wantGround = !!(body && body.ground) && (op === 'draft' || op === 'search');
+  const extra0 = {};
+  if (conf.models) extra0.models = conf.models;
+  if (conf.tools) extra0.tools = conf.tools;
   let out;
   try {
-    out = await callNewsroom(prompt, started + Math.min(conf.deadline, DEADLINE_MS));
+    out = await callNewsroom(prompt, started + Math.min(conf.deadline, DEADLINE_MS), extra0);
+    /* 그라운딩이 한도(429)·도구 미지원(400)으로 막히면 도구만 빼고 한 번 더 — 글은 반드시 남긴다 */
+    if (conf.tools && !(out && out.grounding) && Date.now() - started < 14000) {
+      try { out = await callNewsroom(prompt, started + Math.min(conf.deadline, DEADLINE_MS), { models: conf.models }); } catch (e2) {}
+    }
   } catch (err) {
+    if (conf.tools && Date.now() - started < 14000) {
+      try {
+        out = await callNewsroom(prompt, started + Math.min(conf.deadline, DEADLINE_MS), { models: conf.models });
+      } catch (e2) { err = e2; }
+    }
+    if (!out) {
     const status = err.code === 'quota_exceeded' ? 429 : 503;
     const message =
       err.code === 'location_blocked'
@@ -8121,6 +8163,7 @@ async function handleNewsroom(res, body, keyConfigured) {
       message, keyConfigured: true, model: out && out.model,
       retryDelaySec: err && err.retryDelaySec ? err.retryDelaySec : undefined,
     });
+    }
   }
   let text = String((out && out.text) || '').trim();
   if (!text) {
@@ -8171,6 +8214,7 @@ async function handleNewsroom(res, body, keyConfigured) {
     op,
     text,
     data,
+    grounded: !!(out && out.grounding) || (conf.tools ? false : undefined),
     model: out.model,
     primaryModel: PRIMARY_MODEL,
     keySlot: out.keySlot || 1,   /* 🔑 몇 번째 키가 답했는지(값 아님) — 한도 진단용 */

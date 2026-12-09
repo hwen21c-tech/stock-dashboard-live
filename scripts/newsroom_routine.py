@@ -151,9 +151,11 @@ def due_slots(slots, now: datetime, window: int):
     return out
 
 
-def run_pipeline(topic: str, out_path: Path) -> tuple[bool, str]:
+def run_pipeline(topic: str, out_path: Path, query: str = "") -> tuple[bool, str]:
     cmd = [sys.executable, str(HERE / "newsroom_pipeline.py"), "--topic", topic,
            "--out", str(out_path), "--history", str(DATA / "newsroom_history.json"), "--quiet"]
+    if (query or "").strip():
+        cmd.extend(["--query", query.strip()])
     try:
         p = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=600)
         if p.returncode != 0:
@@ -167,7 +169,9 @@ def card_from_topic(topic: str, slot: dict, test: bool) -> dict:
     label = CATS.get(topic, (topic, topic))[0]
     variants, verify, sources, gen = {}, {}, [], ""
     if not test:
-        ok, err = run_pipeline(topic, TMP_OUT)
+        raw_note = (slot.get("note") or "").strip()
+        q_arg = "" if (not raw_note or raw_note == label or raw_note == "메모(선택)") else raw_note
+        ok, err = run_pipeline(topic, TMP_OUT, query=q_arg)
         if not ok:
             return {"dept": "research", "title": f"⏰ [{slot['t']}] {label} — 조사 실패",
                     "subtitle": "루틴 실행", "body": f"자동 조사가 실패했습니다: {err}\n\n다음 회차에 다시 시도합니다.",
@@ -251,6 +255,13 @@ def card_revu(slot: dict) -> dict:
     today = now_kst().strftime("%Y-%m-%d")
     open_rows = [r for r in rows if str(r.get("deadline") or "") >= today]
     open_rows.sort(key=lambda r: str(r.get("deadline") or "9999"))
+    kw = (slot.get("note") or "").strip()
+    if kw in ("체험단", "🎁 체험단", "메모(선택)"):
+        kw = ""
+    if kw:
+        matched = [r for r in open_rows if kw.lower() in f"{r.get('title','')} {r.get('offer','')} {r.get('region','')} {r.get('type','')}".lower()]
+        if matched:
+            open_rows = matched
     items = []
     for r in revu_dedupe(open_rows)[:10]:
         rate = ""
@@ -274,7 +285,15 @@ def card_revu(slot: dict) -> dict:
 
 def card_deals(slot: dict) -> dict:
     d = read_json(DATA / "latest_scanned_deals.json", {}) or {}
-    rows = (d.get("travelDeals") or [])[:6] + (d.get("kidsDeals") or [])[:6]
+    all_rows = (d.get("travelDeals") or []) + (d.get("kidsDeals") or [])
+    kw = (slot.get("note") or "").strip()
+    if kw in ("특가", "🏷️ 특가", "쇼핑·특가", "메모(선택)"):
+        kw = ""
+    if kw:
+        matched = [r for r in all_rows if kw.lower() in f"{r.get('title','')} {r.get('region','')} {r.get('location','')} {r.get('category','')}".lower()]
+        rows = (matched[:12] if matched else ((d.get("travelDeals") or [])[:6] + (d.get("kidsDeals") or [])[:6]))
+    else:
+        rows = (d.get("travelDeals") or [])[:6] + (d.get("kidsDeals") or [])[:6]
     items = []
     for r in rows:
         items.append({"title": r.get("title") or "", "url": r.get("link") or r.get("url") or "",
@@ -397,9 +416,9 @@ MONEY_PROMPT = """너는 네이버 블로그 '폭스 생활정보'에 쓰는 기
 주제(검색유입 키워드): {topic}
 
 이 글은 '{topic}'를 검색해 들어온 초보 독자가 조건·가격·신청·비교를 바로 알도록 쓰는 완성본이다.
-본문은 아래 마크다운 형식을 그대로 지켜 쓴다(형식이 틀리면 폐기된다):
+본문은 아래 마크다운 형식을 그대로 지켜 쓴다(형식이 틀리면 폐기된다). 단, 소제목 문구를 그대로 복사하지 말고 주제에 맞게 자연스럽게 다듬는다:
 ```
-## 결론부터 — (검색어), 핵심은 이렇습니다
+## 한 줄 결론 — (검색어)에서 먼저 볼 것
 (검색한 사람이 궁금한 답을 3~4문장으로. 인사말·서론 금지. 출처 [S1] 표기)
 
 ## (질문1: ~인가요?)
@@ -419,11 +438,13 @@ MONEY_PROMPT = """너는 네이버 블로그 '폭스 생활정보'에 쓰는 기
 (공식 출처 안내 1~2줄 + 부드러운 권고 1줄) — 폭스기자 [폭스기자]
 ```
 - 소제목은 반드시 `## `로 시작하고 **전부 질문형**('~인가요?', '~어떻게 하나요?', '~얼마인가요?')이어야 한다.
-- 비교표는 `|`로 만든 마크다운 표 1개 이상. 자료에 있는 값만 넣고, 없으면 '공식 확인 필요'라고 적는다.
+- 비교표는 `|`로 만든 마크다운 표 1개 이상. 자료에 있는 값만 넣고, 없으면 그 행을 빼거나 '자료 없음' 한 칸으로 끝낸다(표를 '공식 확인 필요'로 도배하지 않는다).
+- 날짜는 출처 목록에만 둔다. 본문 문장마다 "MM/DD 기준"을 붙이지 않는다.
 
 규칙(어기면 폐기):
-- 아래 자료에 있는 사실만 쓴다. 모든 사실 주장 뒤에 [S1] 같은 출처 번호를 붙인다.
-- 자료에 없는 수치·조건·가격은 쓰지 않는다. 모르면 '확인되지 않음 · 공식 확인 필요'.
+- 아래 자료·[실시간 근거]에 있는 사실만 쓴다. 모든 사실 주장 뒤에 [S1] 같은 출처 번호를 붙인다.
+- 자료에 없는 수치·조건·가격은 쓰지 않는다. 정말 필요한 값만 '확인되지 않음 · 공식 확인 필요'로 남긴다.
+- "뉴스 N건·블로그 M건", "핵심은 ~입니다" 같은 수집 자기 보고를 쓰지 않는다. 검색자가 궁금한 답으로 바로 시작한다.
 - '무조건', '100%', '반드시 오른다' 같은 단정과 매수·매도 권유 금지. 부드러운 권고형.
 - 이모지 금지(🦊 포함). 과장·낚시 금지. 초보자 눈높이로 쉬운 말 + 한 줄 풀이.
 - 분량 1,400~2,200자(공백 제외 1,100자 이상). 제목은 검색어를 앞에 둔 32자 이내.
@@ -434,6 +455,7 @@ MONEY_PROMPT = """너는 네이버 블로그 '폭스 생활정보'에 쓰는 기
 - 오타·비문을 남기지 않는다. 조사와 어미를 자연스럽게 쓰고, 같은 표현을 반복하지 않는다.
 - 검색어 뒤 조사는 자연스럽게 쓴다(예: '계산는' ✗ → '계산은' ○, '적금를' ✗ → '적금을' ○).
 
+{brief}
 자료:
 {sources}
 
@@ -766,11 +788,13 @@ def card_moneykw(slot: dict) -> dict:
                                skipped=skipped, stages=sstat.get("stages")))
 
     import newsroom_pipeline as np
-    src_block = "\n".join(
-        f'[S{i}] {x["title"]} / {x["publisher"]} / {x["publishedDate"]} / {x["url"]}'
-        + (f'\n     요약: {x["summary"][:220]}' if x.get("summary") else "")
-        for i, x in enumerate(srcs, 1))
-    got = np.gemini_json(MONEY_PROMPT.replace("{topic}", kw).replace("{sources}", src_block), timeout=120)
+    # 2026-12-10 — 220자 요약만 넘기지 않고, 워커가 원문을 읽어 본문을 근거로 넣는다(막힌 링크만 요약).
+    n_full = np.fetch_full_texts(srcs, limit=6)
+    if n_full:
+        print(f"  · 원문 본문 {n_full}건 확보 — 초안 근거로 사용", file=sys.stderr)
+    brief = np.search_brief(f"{kw} 조건 금액 신청 기한") if os.environ.get("NEWSROOM_GROUND") != "0" else ""
+    src_block = np.src_block(srcs)
+    got = np.gemini_json(MONEY_PROMPT.replace("{topic}", kw).replace("{brief}", brief).replace("{sources}", src_block), timeout=150)
     gen = "gemini"
     if not got or not str(got.get("body") or "").strip():
         gen = "규칙엔진"
@@ -788,6 +812,9 @@ def card_moneykw(slot: dict) -> dict:
                          f"## 어디서 확인하나요?\n위 출처의 공식 안내를 먼저 확인하세요. — 폭스기자 [폭스기자]"))
     title = str(got.get("title") or f"{kw} 정리")[:80]
     body = money_fix_headings(str(got.get("body") or "").strip())
+    # ✍️ 에디터 패스 — 보고서 말투·수집 자기 보고를 걷어낸다(사실·수치는 그대로)
+    if gen == "gemini" and os.environ.get("NEWSROOM_EDITOR") != "0" and len(body) > 400:
+        body = np.editor_rewrite(title, body)
     verify = verify_money(title, body, srcs, kw)
     full = f"**제목:** {title}\n\n{body}\n\n---\n**검색유입 근거**\n- {deck}\n"
     full += (f"- 출처 관련성: 수집 {sum(s.get('got', 0) for s in (sstat.get('stages') or []))}건 중 "
@@ -837,6 +864,8 @@ def append_pending(card: dict, path=None) -> str:
     card = dict(card)
     card["id"] = cid
     card["at"] = now_kst().isoformat(timespec="seconds")
+    if not card.get("status"):
+        card["status"] = "대기"
     items = [x for x in items if x.get("id") != cid]
     items.append(card)
     items = items[-60:]

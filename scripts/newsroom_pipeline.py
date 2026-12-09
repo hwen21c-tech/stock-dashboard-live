@@ -407,7 +407,7 @@ def build_candidates(topics: list[dict], seen_keywords: set[str] | None = None) 
     """
     cands = []
     for t in topics:
-        news = [x for x in t["news"] if x.get("title")]
+        news = [x for x in (t.get("news") or []) if x.get("title")] or [x for x in (t.get("blogs") or []) if x.get("title")]
         if not news:
             continue
         deep = (BY_KEY.get(t["key"], {}) or {}).get("deep") or []
@@ -513,61 +513,200 @@ def build_tech() -> dict:
 # ══════════════════════════════════════════════════════════════════════════
 # Gemini (키가 있을 때만) — 초안·기획안
 # ══════════════════════════════════════════════════════════════════════════
-def gemini_key() -> str:
+def gemini_keys() -> list[str]:
     if os.environ.get("NEWSROOM_NO_GEMINI") == "1":
-        return ""
-    k = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-    if k:
-        return k.strip()
-    for p in (WORKSPACE / ".env.gemini.local", ROOT / ".env.gemini.local"):
+        return []
+    out: list[str] = []
+    for p in (WORKSPACE / ".env.gemini.newsroom", ROOT / ".env.gemini.newsroom",
+              WORKSPACE / ".env.gemini.local", ROOT / ".env.gemini.local"):
         try:
             for line in p.read_text(encoding="utf-8").splitlines():
                 if line.strip().startswith("GEMINI_API_KEY="):
-                    return line.split("=", 1)[1].strip()
+                    val = line.split("=", 1)[1].strip()
+                    if val and val not in out:
+                        out.append(val)
         except OSError:
             continue
+    for ek in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        val = (os.environ.get(ek) or "").strip()
+        if val and val not in out:
+            out.append(val)
+    return out
+
+
+def gemini_key() -> str:
+    ks = gemini_keys()
+    return ks[0] if ks else ""
+
+
+def gemini_json(prompt: str, model: str = "gemini-3-flash-preview", timeout: int = 90) -> dict | None:
+    keys = gemini_keys()
+    if not keys:
+        return None
+    data = json.dumps({
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3},
+    }).encode("utf-8")
+    models = [model, "gemini-3-flash-preview", "gemini-3.5-flash", "gemini-3.5-flash-lite"]
+    seen_m = []
+    for _m in models:
+        if _m not in seen_m:
+            seen_m.append(_m)
+    attempt = 0
+    for key in keys:
+        for cur_m in seen_m:
+            attempt += 1
+            url = (f"https://generativelanguage.googleapis.com/v1beta/models/{cur_m}:generateContent?key=" + urllib.parse.quote(key))
+            try:
+                req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    j = json.load(r)
+                txt = "".join(p.get("text", "") for p in j["candidates"][0]["content"]["parts"])
+                txt = re.sub(r"^```(?:json)?|```$", "", txt.strip(), flags=re.M).strip()
+                return json.loads(txt)
+            except Exception as e:                                     # noqa: BLE001
+                print(f"  ! Gemini 실패({cur_m} #{attempt}): {str(e)[:180]}", file=sys.stderr)
+                time.sleep(0.8)
+    return None
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# 📄 원문 본문 · 🔎 실시간 검색 근거 · ✍️ 에디터 패스 (2026-12-10)
+#   문제: 파이프라인이 220자 요약만 Gemini 에 넘겨 글이 빈약했다(사용자 제보).
+#   해결: 워커가 원문을 직접 읽어(?action=texts, 막히면 content-ai deep_fetch) 본문을 넘기고,
+#         Google 검색 그라운딩으로 최신 근거를 보강한 뒤, 에디터 패스로 보고서 말투를 걷어낸다.
+# ══════════════════════════════════════════════════════════════════════════
+WORKER_TEXTS = "https://fox-newsroom-search.hwen21c.workers.dev/?action=texts"
+FOX_API = "https://fox-api.hwen21c.workers.dev/api/content-ai"
+WRITE_MODELS = ["gemini-3.1-pro-preview", "gemini-2.5-pro", "gemini-3.8-flash", "gemini-3.5-flash", "gemini-flash-lite-latest"]
+SEARCH_MODELS = ["gemini-3.5-flash", "gemini-flash-lite-latest"]
+
+
+def _post_json(url: str, payload: dict, timeout: int = 40) -> dict:
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def fetch_full_texts(items: list[dict], limit: int = 6, timeout: int = 45) -> int:
+    """원문 본문을 items[i]['fullText'] 에 채운다. 실패한 링크는 요약 그대로 둔다(전체 실패 금지)."""
+    urls = [str(x.get("url") or "") for x in items if str(x.get("url") or "").startswith("http")][:limit]
+    if not urls:
+        return 0
+    got = 0
+    try:
+        j = _post_json(WORKER_TEXTS, {"urls": urls}, timeout)
+        for it in (j.get("items") or []):
+            u, t = it.get("url"), str(it.get("text") or "")
+            if it.get("ok") and len(t) >= 200:
+                for x in items:
+                    if x.get("url") == u and not x.get("fullText"):
+                        x["fullText"] = t[:2500]
+                        got += 1
+    except Exception as e:                                            # noqa: BLE001
+        print(f"  ! 원문 본문(texts) 실패: {str(e)[:120]}", file=sys.stderr)
+    missing = [x for x in items if str(x.get("url") or "").startswith("http") and not x.get("fullText")][:2]
+    for x in missing:
+        try:
+            j = _post_json(FOX_API, {"action": "deep_fetch", "url": x["url"]}, 35)
+            t = str(j.get("text") or "")
+            if j.get("ok") and len(t) >= 200:
+                x["fullText"] = t[:2500]
+                got += 1
+        except Exception:                                             # noqa: BLE001
+            continue
+    return got
+
+
+def gemini_text(prompt: str, models: list[str] | None = None, tools: bool = False,
+                timeout: int = 150, temperature: float = 0.5) -> str:
+    """평문 생성 — 응답 스키마 없이. tools(검색 그라운딩)는 JSON 모드와 함께 보낼 수 없다."""
+    keys = gemini_keys()
+    if not keys:
+        return ""
+    body = {"contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": temperature, "maxOutputTokens": 8192}}
+    if tools:
+        body["tools"] = [{"google_search": {}}]
+    for key in keys[:2]:
+        for m in (models or WRITE_MODELS):
+            try:
+                url = ("https://generativelanguage.googleapis.com/v1beta/models/"
+                       + m + ":generateContent?key=" + urllib.parse.quote(key))
+                req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),
+                                             headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    j = json.load(r)
+                parts = ((j.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+                out = "".join(p.get("text", "") for p in parts).strip()
+                if out:
+                    return out
+            except urllib.error.HTTPError as e:
+                if tools and e.code in (400, 404, 429):
+                    body.pop("tools", None)      # 그라운딩이 막히면 도구만 빼고 계속
+                continue
+            except Exception:                                         # noqa: BLE001
+                continue
     return ""
 
 
-def gemini_json(prompt: str, model: str = "gemini-3.5-flash", timeout: int = 90) -> dict | None:
-    key = gemini_key()
-    if not key:
-        return None
-    url = (f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key=" + urllib.parse.quote(key))
-    body = dict(contents=[dict(parts=[dict(text=prompt)])],
-                generationConfig=dict(temperature=0.45, topP=0.9, responseMimeType="application/json",
-                                      maxOutputTokens=4096))
-    data = json.dumps(body, ensure_ascii=False).encode()
-    for attempt in range(2):
-        try:
-            req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                j = json.load(r)
-            txt = "".join(p.get("text", "") for p in j["candidates"][0]["content"]["parts"])
-            txt = re.sub(r"^```(?:json)?|```$", "", txt.strip(), flags=re.M).strip()
-            return json.loads(txt)
-        except Exception as e:                                     # noqa: BLE001
-            print(f"  ! Gemini 실패({attempt+1}): {str(e)[:180]}", file=sys.stderr)
-            time.sleep(1.5)
-            if model != "gemini-3.5-flash-lite":
-                model = "gemini-3.5-flash-lite"
-                url = (f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key=" + urllib.parse.quote(key))
-    return None
+def search_brief(topic: str, timeout: int = 90) -> str:
+    """Google 검색 그라운딩으로 최신 수치·조건·일정 근거를 모은다(막히면 빈 문자열)."""
+    p = ("다음 주제로 글을 쓸 때 필요한 사실만 8줄 이내로 정리해라. 최신 수치·조건·일정·책 정보를 "
+         "Google 검색으로 확인하고 각 줄 끝에 출처 사이트 이름을 붙인다. 확인 안 된 값은 쓰지 않는다.\n주제: " + topic)
+    t = gemini_text(p, models=SEARCH_MODELS, tools=True, timeout=timeout, temperature=0.2)
+    return ("[Google 실시간 검색 근거]\n" + t[:2000]) if len(t) > 60 else ""
+
+
+ROBOT_LINE_RES = [
+    r"^#{1,3}\s*(?:결론부터|핵심부터)\s*[—\-–]?[^\n]*\n+",
+    r"[^\n.。]*\d{1,2}\s*/\s*\d{1,2}\s*기준[^\n.。]*뉴스\s*\d+\s*건[^\n.。]*[.。]?",
+    r"[^\n.。]*최근\s*7일[^\n.。]*자료가?\s*0건[^\n.。]*[.。]?",
+    r"[^\n.。]*핵심은\s*\"[^\"]*\"입니다[.。]?",
+]
+
+
+def clean_robot_text(body: str) -> str:
+    t = str(body or "")
+    for pat in ROBOT_LINE_RES:
+        t = re.sub(pat, "", t, flags=re.M)
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
+
+
+def editor_rewrite(title: str, body: str, timeout: int = 150) -> str:
+    """보고서 말투·날짜 메타·수집 자기 보고를 걷어낸다. 실패하거나 크게 줄면 원문 유지."""
+    p = ("너는 한국어 블로그 편집자다. 아래 초안의 사실·수치·출처 표기는 그대로 두고 사람이 쓴 글처럼 다시 써라.\n"
+         "[걷어낼 것]\n- '~확인되었습니다'·'~로 판단됩니다'·'~권고합니다' 같은 보고서 말투\n"
+         "- 'MM/DD 기준'·'오늘 기준'·'발표일·기준일' 같은 날짜 메타 문구\n"
+         "- '뉴스 N건·블로그 M건'·'핵심은 ~입니다'·'최근 7일 자료 0건' 같은 수집 자기 보고\n"
+         "- [확인 필요] 남발 — 정말 모르는 값만 남긴다\n"
+         "[지킬 것]\n- 결론 먼저, 문단 2~4문장, 소제목(##) 유지\n- 분량은 초안의 80~115%\n"
+         "[출력] 본문 마크다운만.\n\n[제목] " + str(title or "") + "\n[초안]\n" + str(body or ""))
+    out = gemini_text(p, models=WRITE_MODELS, timeout=timeout)
+    if not out or len(out) < max(500, len(body) * 0.6):
+        return clean_robot_text(body)
+    return clean_robot_text(out)
 
 
 def src_block(items: list[dict]) -> str:
     lines = []
     for i, x in enumerate(items, 1):
         lines.append(f'[S{i}] {x.get("title","")} / {x.get("publisher","")} / {x.get("publishedDate","")} / {x.get("url","")}')
-        if x.get("summary"):
+        full = re.sub(r"\s+", " ", str(x.get("fullText") or "")).strip()
+        if full:
+            lines.append(f'     본문: {full[:1800]}')
+        elif x.get("summary"):
             lines.append(f'     요약: {x["summary"][:200]}')
     return "\n".join(lines)
 
 
 CONTENT_PROMPT = """너는 '폭스 뉴스룸' 콘텐츠부 기자(필명 폭스기자)다. 아래 실측 자료만 써서 초안을 만든다.
 규칙(위반 금지):
-1) 모든 사실 주장 뒤에 [S1] 같은 출처 번호를 붙인다. 자료에 없는 수치·기사·사건은 쓰지 않는다.
-2) 날짜(자료 발행일)를 본문에 드러낸다. 오늘 날짜를 사실처럼 단정하지 않는다.
+1) 모든 사실 주장 뒤에 [S1] 같은 출처 번호를 붙인다. 자료·[실시간 근거]에 없는 수치·기사·사건은 쓰지 않는다.
+1-1) "뉴스 N건·블로그 M건", "핵심은 ~입니다", "최근 7일 자료 0건" 같은 수집 자기 보고를 쓰지 않는다. 독자에게 쓸 내용으로 바로 시작한다.
+1-2) [확인 필요]는 정말 모르는 값에만 쓴다 — 표·문단을 [확인 필요]로 도배하지 않는다(없는 행은 빼거나 "자료 없음" 한 칸).
+2) 날짜는 자료의 발행일(출처 목록)에만 둔다. 본문 문장마다 "MM/DD 기준"을 붙이지 않고, 기준일이 꼭 필요한 값만 한 번 밝힌다.
 3) '무조건', '반드시 오른다', '100%' 같은 단정과 매수·매도 권유 금지. 부드러운 권고형으로 쓴다.
 4) 초보자 눈높이 — 결론을 먼저, 어려운 말은 한 줄 풀이, 결론마다 '왜'를 한 줄 붙인다.
 5) 한국어. 과장·낚시 금지. 이모지는 절제해서 쓴다.
@@ -576,6 +715,7 @@ CONTENT_PROMPT = """너는 '폭스 뉴스룸' 콘텐츠부 기자(필명 폭스�
 8) 학습 앱 기획안: 아이들(초등 8세·유아 6세)용 미니게임 3개 — 게임 방법·배우는 것·난이도·기존 앱(포켓몬 언어유치원·기초산수)에 붙이는 방법.
 
 주제: {topic}
+{brief}
 자료:
 {sources}
 
@@ -622,10 +762,21 @@ def build_content(deep: dict) -> tuple[dict, dict]:
     srcs = deep["news"] + deep["blogs"]
     topic = deep["candidate"]["title"]
     gen = "gemini"
-    got = gemini_json(CONTENT_PROMPT.replace("{topic}", topic).replace("{sources}", src_block(srcs)))
+    # 📄 220자 요약만 넘기지 않는다 — 워커가 원문을 읽어 본문을 넣고, 검색 근거를 보강한다(2026-12-10)
+    n_full = fetch_full_texts(srcs, limit=6)
+    if n_full:
+        print(f"  · 원문 본문 {n_full}건 확보 — 초안 근거로 사용", file=sys.stderr)
+    brief = search_brief(topic) if os.environ.get("NEWSROOM_GROUND") != "0" else ""
+    got = gemini_json(CONTENT_PROMPT.replace("{topic}", topic)
+                      .replace("{brief}", brief).replace("{sources}", src_block(srcs)))
     if not got or not (got.get("blog") or {}).get("body"):
         gen = "규칙엔진"
         got = rule_based_content(deep)
+    elif os.environ.get("NEWSROOM_EDITOR") != "0" and str((got.get("blog") or {}).get("body") or "").strip():
+        # ✍️ 에디터 패스 — 보고서 말투를 사람 말투로(사실·수치는 그대로)
+        eb = editor_rewrite(str(got.get("blog").get("title") or topic), str(got["blog"]["body"]))
+        if eb:
+            got["blog"]["body"] = eb
     variants = dict(blog=got.get("blog") or {}, shorts=sanitize_shorts(got.get("shorts") or {}),
                     plan=got.get("plan") or {}, sum=got.get("sum") or {})
     content = dict(topic=topic, keyword=deep["keyword"], generatedBy=gen,
@@ -648,9 +799,11 @@ def rule_based_content(deep: dict) -> dict:
     b_lines = "\n".join(f'- {x["title"]} — {x.get("blogger") or x.get("publisher")} · {x.get("publishedDate") or "작성일 미상"} [S{i+len(news)+1}]'
                         for i, x in enumerate(blogs))
     nums = ", ".join(n["value"] for n in deep["numbers"][:6]) or "자료에서 확인된 수치 없음"
-    body = f"""## 결론부터 — 「{kw}」는 오늘 이렇게 봅니다
-{now_kst().strftime('%m/%d')} 기준 실측 자료 {len(news)}건(뉴스)과 {len(blogs)}건(블로그)을 모았습니다. 핵심은 "{topic}"입니다. [S1]
-왜 지금인가 — 최근 7일 안에 발행된 자료가 {sum(1 for x in news + blogs if (x.get('ageDays') or 99) <= 7)}건이라, 지난주와 비교해 새로 달라진 부분만 골라 읽으면 됩니다. [S1]
+    top = (news or blogs or [{}])[0]
+    gist = str(top.get("title") or topic)[:90]
+    body = f"""## 먼저 볼 결론 — 「{kw}」
+{gist} — 이 글은 자료에 적힌 내용만 골라 순서대로 정리했습니다. [S1]
+왜 지금 이 주제인가 — 최근 자료에서 확인된 변화라, 지난 글과 달라진 부분부터 읽으면 됩니다. [S1]
 
 ## 뉴스에서 확인된 것
 {n_lines}
@@ -842,6 +995,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", default="auto", help="auto | all | <topic key>")
     ap.add_argument("--topic", default="", help="특정 카테고리 키")
+    ap.add_argument("--query", default="", help="루틴 메모 등 사용자 지정 검색어")
     ap.add_argument("--no-gemini", action="store_true")
     ap.add_argument("--out", default=str(OUT_LATEST))
     ap.add_argument("--history", default=str(OUT_HISTORY))
@@ -886,6 +1040,9 @@ def main(argv=None) -> int:
     topic_rows = []
     for k in keys:
         t = BY_KEY[k]
+        if (args.query or "").strip():
+            q = args.query.strip()
+            t = dict(t, news=q, blog=q, newsAlt=[q], deep=[q] + list(t.get("deep") or []))
         if not args.quiet:
             print(f"· 리서치 [{t['label']}] 수집 중…")
         row = build_topic(t, urls_seen)
@@ -902,10 +1059,15 @@ def main(argv=None) -> int:
         print("· 딥리서치 후보·심층 수집 중…")
     seen_kw = {kw for (_k, kw) in topics_seen}
     cands = build_candidates([merged[k] for k in ORDER if k in merged], seen_kw)
+    if args.topic and (args.query or "").strip():
+        _q = args.query.strip()
+        for _c in cands:
+            if _c.get("topicKey") == args.topic:
+                _c["keyword"] = _q
     packs = {}
     for c in cands:
         packs[c["id"]] = build_deep(c, urls_seen)
-    selected = pick_selected(cands)
+    selected = (next((c for c in cands if c.get("topicKey") == args.topic), None) if args.topic else None) or pick_selected(cands)
     deep = packs.get(selected["id"]) if selected else None
 
     if not args.quiet:
@@ -995,6 +1157,11 @@ def main(argv=None) -> int:
         meta=dict(python=sys.version.split()[0], host=os.environ.get("GITHUB_ACTIONS") and "github-actions" or "local",
                   mode=mode, slotsRun=keys),
     )
+    # ⏰ 루틴 기록 보존 — routine(시간표·최근 실행)은 newsroom_routine.py 가 쓰는 값이라
+    #    이 파이프라인이 갱신할 때 지우면 안 된다(1시간 순번 자동 갱신이 매번 덮어쓰던 문제).
+    if prev.get("routine"):
+        out["routine"] = prev["routine"]
+
     outp = Path(args.out)
     outp.parent.mkdir(parents=True, exist_ok=True)
     tmp = outp.with_suffix(".tmp")
