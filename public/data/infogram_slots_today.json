@@ -802,8 +802,8 @@
    "expected": "20:05",
    "date": "2026-12-09",
    "dateLabel": "2026-12-09(수)",
-   "measuredAt": "17:31",
-   "measuredIso": "2026-12-09T17:31:12+09:00",
+   "measuredAt": "19:01",
+   "measuredIso": "2026-12-09T19:01:23+09:00",
    "sessionLabel": "정규장 마감 (15:30 이후 · 시간외 반영)",
    "indices": [
     {
@@ -846,138 +846,120 @@
     }
    ],
    "futures": {
-    "value": 810.1,
-    "pct": -1.3,
+    "value": 809.55,
+    "pct": -0.07,
     "label": "코스피200 선물",
-    "session": "15:45 마감",
-    "basis": 0.15,
-    "asOf": "17:30:41"
+    "session": "18:00~06:00 실시간",
+    "basis": 0.0,
+    "asOf": "19:00:47"
    },
    "supply": {
-    "foreign": -9222,
-    "organ": -3710,
-    "personal": 3437,
+    "foreign": -9332,
+    "organ": -3619,
+    "personal": 3458,
     "etc": null,
     "futForeign": -1666,
-    "basis": "시간외 집계 17:31",
+    "basis": "시간외 집계 19:01",
     "from": "시간별 흐름",
     "bizdate": "20261209",
     "verdict": {
      "label": "쌍매도",
-     "spot": -10512.0,
+     "spot": -10604.0,
      "fut": -1666.0,
-     "text": "쌍매도 — 현물 -10,512억 / 선물 -1,666억"
+     "text": "쌍매도 — 현물 -10,604억 / 선물 -1,666억"
     }
    },
    "kosdaqSupply": {
-    "foreign": -1290,
-    "organ": 792,
-    "personal": 668,
-    "at": "17:31"
+    "foreign": -1272,
+    "organ": 795,
+    "personal": 651,
+    "at": "19:01"
    },
    "themes": [
     {
-     "name": "지능형로봇/인공지능(AI)",
-     "pct": 1.45,
+     "name": "로봇(산업용/협동로봇 등)",
+     "pct": 2.41,
      "pctBasis": "대금 300억↑ 3종목 평균",
-     "valueEok": 3023,
-     "rise": 38,
-     "fall": 29,
-     "count": 72,
+     "valueEok": 7947,
+     "rise": 60,
+     "fall": 20,
+     "count": 82,
+     "leader": "에이엘로봇",
+     "leaderPct": 18.28,
+     "stocks": [
+      {
+       "name": "에이엘로봇",
+       "pct": 18.28,
+       "eok": 4178,
+       "price": 20450
+      },
+      {
+       "name": "삼현",
+       "pct": 9.33,
+       "eok": 2545,
+       "price": 66800
+      },
+      {
+       "name": "이랜시스",
+       "pct": 28.57,
+       "eok": 1224,
+       "price": 7290
+      },
+      {
+       "name": "우림피티에스",
+       "pct": 12.77,
+       "eok": 74,
+       "price": 9980
+      }
+     ]
+    },
+    {
+     "name": "토스(toss)",
+     "pct": 4.13,
+     "pctBasis": "대금 300억↑ 1종목 평균",
+     "valueEok": 1341,
+     "rise": 5,
+     "fall": 1,
+     "count": 6,
      "leader": "한국전자인증",
      "leaderPct": 17.02,
      "stocks": [
       {
        "name": "한국전자인증",
        "pct": 17.02,
-       "eok": 1319,
+       "eok": 1341,
        "price": 5190
-      },
-      {
-       "name": "에스투더블유",
-       "pct": 26.88,
-       "eok": 1003,
-       "price": 16240
-      },
-      {
-       "name": "매드업",
-       "pct": 16.54,
-       "eok": 701,
-       "price": 10850
       }
      ]
     },
     {
-     "name": "로봇(산업용/협동로봇 등)",
-     "pct": 2.34,
-     "pctBasis": "대금 300억↑ 3종목 평균",
-     "valueEok": 7849,
-     "rise": 60,
-     "fall": 17,
-     "count": 82,
-     "leader": "에이엘로봇",
-     "leaderPct": 18.57,
+     "name": "냉각시스템(액침냉각 등)",
+     "pct": 1.92,
+     "pctBasis": "대금 300억↑ 1종목 평균",
+     "valueEok": 424,
+     "rise": 7,
+     "fall": 5,
+     "count": 13,
+     "leader": "워트",
+     "leaderPct": 7.87,
      "stocks": [
       {
-       "name": "에이엘로봇",
-       "pct": 18.57,
-       "eok": 4151,
-       "price": 20500
+       "name": "워트",
+       "pct": 7.87,
+       "eok": 424,
+       "price": 6440
       },
       {
-       "name": "삼현",
-       "pct": 9.17,
-       "eok": 2517,
-       "price": 66700
+       "name": "S-Oil",
+       "pct": 2.68,
+       "eok": 249,
+       "price": 103500
       },
       {
-       "name": "이랜시스",
-       "pct": 26.46,
-       "eok": 1182,
-       "price": 7170
-      },
-      {
-       "name": "우림피티에스",
-       "pct": 11.75,
-       "eok": 72,
-       "price": 9890
-      }
-     ]
-    },
-    {
-     "name": "탈모 치료",
-     "pct": 1.61,
-     "pctBasis": "대금 300억↑ 2종목 평균",
-     "valueEok": 2169,
-     "rise": 17,
-     "fall": 11,
-     "count": 29,
-     "leader": "현대약품",
-     "leaderPct": 29.92,
-     "stocks": [
-      {
-       "name": "현대약품",
-       "pct": 29.92,
-       "eok": 1679,
-       "price": 8380
-      },
-      {
-       "name": "올릭스",
-       "pct": 4.65,
-       "eok": 490,
-       "price": 108100
-      },
-      {
-       "name": "타임X AI",
-       "pct": 7.88,
-       "eok": 123,
-       "price": 2080
-      },
-      {
-       "name": "명문제약",
-       "pct": 6.81,
-       "eok": 51,
-       "price": 1113
+       "name": "케이엔솔",
+       "pct": 15.8,
+       "eok": 177,
+       "price": 9160
       }
      ]
     }
@@ -1015,7 +997,7 @@
     }
    ],
    "after": {
-    "label": "12/9(수) 17:30",
+    "label": "12/9(수) 19:00",
     "sessionLabel": "시간외 세션 진행 중 (NXT 애프터마켓 15:30~20:00 · 시간외 단일가 16:00~18:00)",
     "withAfter": 48,
     "universe": 71,
@@ -1023,34 +1005,34 @@
      {
       "name": "SK하이닉스",
       "overPct": -3.23,
-      "overValueText": "9,196억"
+      "overValueText": "9,621억"
      },
      {
       "name": "현대모비스",
       "overPct": 9.42,
-      "overValueText": "1,677억"
+      "overValueText": "1,702억"
      },
      {
       "name": "삼현",
-      "overPct": 9.17,
-      "overValueText": "1,439억"
+      "overPct": 9.49,
+      "overValueText": "1,459억"
      }
     ],
     "nxtTop": [
      {
       "name": "씨메스로보틱스",
-      "pct": 11.82,
-      "valueText": "339억"
+      "pct": 12.29,
+      "valueText": "342억"
      },
      {
       "name": "한미사이언스",
-      "pct": 10.19,
-      "valueText": "58억"
+      "pct": 10.0,
+      "valueText": "60억"
      },
      {
-      "name": "삼현",
-      "pct": 9.33,
-      "valueText": "1,439억"
+      "name": "현대모비스",
+      "pct": 9.57,
+      "valueText": "1,702억"
      }
     ]
    },
@@ -1060,29 +1042,29 @@
     "down": 390.0
    },
    "dartAsOf": "",
-   "briefSummary": "코스피 5,260.88 (-1.27%) · 외인 -9,222억 · 대금 1위 지능형로봇/인공지능(AI) +1.45%",
+   "briefSummary": "코스피 5,260.88 (-1.27%) · 외인 -9,332억 · 대금 1위 로봇(산업용/협동로봇 등) +2.41%",
    "sources": [
     {
      "label": "네이버 지수 실측",
-     "asOf": "17:31"
+     "asOf": "19:01"
     },
     {
      "label": "관제탑 테마 실측",
-     "asOf": "17:30:41"
+     "asOf": "19:00:47"
     },
     {
      "label": "투자자별 수급",
-     "asOf": "17:31"
+     "asOf": "19:01"
     },
     {
      "label": "DART 공시",
-     "asOf": "17:31"
+     "asOf": "19:01"
     }
    ],
    "errors": [],
    "savedBy": "intraday_gemini_telegram"
   }
  },
- "updatedAt": "17:31",
+ "updatedAt": "19:01",
  "note": "정시(장전·점심·장마감·통합마감) 실측 스냅샷 — 스튜디오 인포그램이 이 값을 우선 쓴다"
 }
