@@ -826,6 +826,43 @@
     "generator": "gemini",
     "chars": 1794,
     "candidates": []
+   },
+   "16:05": {
+    "mode": "close",
+    "at": "16:05",
+    "measured": "16:05",
+    "message_id": 202,
+    "generator": "gemini",
+    "chars": 1941,
+    "candidates": [
+     {
+      "code": "207940",
+      "name": "삼성바이오로직스",
+      "am_pct": 4.25,
+      "am_price": 1422000.0,
+      "am_value_eok": 233.94,
+      "total_value_eok": 1202.92,
+      "score": 5
+     },
+     {
+      "code": "012330",
+      "name": "현대모비스",
+      "am_pct": 8.99,
+      "am_price": 376000.0,
+      "am_value_eok": 1643.73,
+      "total_value_eok": 4301.39,
+      "score": 4
+     },
+     {
+      "code": "086280",
+      "name": "현대글로비스",
+      "am_pct": 3.27,
+      "am_price": 221000.0,
+      "am_value_eok": 204.46,
+      "total_value_eok": 764.6,
+      "score": 4
+     }
+    ]
    }
   }
  }
