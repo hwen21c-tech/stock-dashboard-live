@@ -1177,16 +1177,157 @@ async function handleKisTest(res, q, fresh) {
 
 /* ------------------- 종목별 최신 뉴스 (?code=005930&news=1) ------------------- */
 /**
- * 관제탑 종목 모달 하단의 '📰 관련 최신 뉴스' 전용 라우트.
+ * 관제탑 종목 모달·증시노트 1초 진단 하단의 '📰 관련 재료·최신 뉴스' 전용 라우트.
  *  · Vercel Hobby 함수 12개 한도가 꽉 차 있어 새 api/*.js 를 만들지 않고 여기에 news=1 로 붙인다.
  *  · 소스: 네이버 증권 모바일 종목 뉴스 API (m.stock.naver.com/api/news/stock/{code})
- *    → 기사마다 {total, items:[…]} 그룹으로 내려오므로 items 를 펼쳐 최신순으로 정렬한다.
+ *    → 기사마다 {total, items:[…]} 그룹으로 내려오므로 items 를 펼친다.
  *  · 제목·시각·언론사·링크만 그대로 옮긴다. 없는 뉴스는 만들지 않는다(news: [] + message).
+ *
+ *  📌 2026-12-09 사용자 지시 — "급등 재료가 사회공헌·단순 시황 기사에 묻히지 않게".
+ *   · 원인: 20건을 **최신 시각순으로만** 잘라 5건을 내려서, 장 마감 뒤 올라온 사회공헌 보도자료와
+ *     지수 시황 기사가 실제 재료(수주·핫종목·그룹 수급)를 4~5번째로 밀어냈다(현대모비스 012330 실측).
+ *   · 해결: 30건을 받아 ① 같은 기사 중복 제거 ② 제목·요약에 실제로 적힌 단어로만 재료성 점수를 매겨
+ *     **재료 우선 정렬** ③ 상위 5건(요청 시 7건) 반환. 기사 내용을 새로 쓰거나 사유를 합성하지 않는다.
+ *   · 점수는 제목의 재료 키워드(+), 사회공헌·지면 안내·단순 시황(−), 종목명 등장(+)으로 계산하고,
+ *     **같은 점수대(4점 폭) 안에서는 최신 시각순**을 지킨다(사용자 지시: "같은 점수대에서는 최신 시간순").
  */
 const NEWS_CACHE_CONTROL = 'public, s-maxage=60, stale-while-revalidate=120';
 const NEWS_TTL_MS = 60000;
 const NEWS_MAX = 5;
+const NEWS_MAX_LIMIT = 7;
+const NEWS_RAW_PAGESIZE = 30;
 const newsCache = new Map();
+
+/* 재료성 가중치 — 기사 **제목**에 실제로 적힌 단어만 센다(추측·사유 합성 없음).
+ *  POS: 재료·주가 동인 / NEG: 사회공헌·지면 안내·단순 시황 (뒤로 보낸다) */
+const NEWS_POS_RULES = [
+  [/\[특징주\]/i, 7, '특징주'],
+  [/\[핫종목\]/i, 7, '핫종목'],
+  [/\[종목\s*NOW\]/i, 5, '종목NOW'],
+  [/\[단독\]/i, 2, '단독'],
+  [/(상한가|하한가)/, 6, '상한가'],
+  [/(급등|폭등|급반등|폭락)/, 6, '급등'],
+  [/(신고가|신저가)/, 5, '신고가'],
+  [/돌파/, 4, '돌파'],
+  [/수주/, 6, '수주'],
+  [/계약/, 4, '계약'],
+  [/공급/, 3, '공급'],
+  [/(업무협약|MOU)/, 4, 'MOU'],
+  [/(인수|합병|빅딜)/, 5, '인수합병'],
+  [/(유상증자|무상증자|감자|액면분할)/, 4, '자본변동'],
+  [/(실적|어닝)/, 5, '실적'],
+  [/(영업익|영업이익|흑자|적자|매출)/, 4, '실적지표'],
+  [/(임상|FDA|허가|신약|승인)/, 5, '임상허가'],
+  [/(개발|출시|공개|선보)/, 2, '개발출시'],
+  [/CES/, 4, 'CES'],
+  [/(AI|인공지능)/i, 2, 'AI'],
+  [/(로봇|휴머노이드|자율주행)/, 3, '로봇'],
+  [/(목표가|목표주가)/, 5, '목표가'],
+  [/(상향|하향)/, 3, '목표가조정'],
+  [/(수혜|기대감|모멘텀|재료)/, 3, '수혜기대'],
+  [/(외국인|기관|순매수)/, 2, '수급'],
+  [/(세액공제|보조금|지원금|규제완화)/, 4, '정책'],
+  [/특허/, 2, '특허'],
+  [/(증설|공장|진출)/, 2, '증설진출'],
+  [/(강세|약세)/, 3, '강약세'],
+];
+const NEWS_NEG_RULES = [
+  [/(사회공헌|봉사|기부|나눔|헌혈|무료급식|환경정화)/, -14, '사회공헌'],
+  [/(유공자|시상식|수상|어워즈|공로|표창)/, -10, '시상'],
+  [/(캠페인|장학|후원|전시회|박람회)/, -8, '캠페인'],
+  [/(어린이|교통안전|교육기부|멘토링)/, -5, '교육행사'],
+  [/(부고|인사|동정|포토|화보)/, -10, '지면안내'],
+  [/(다이제스트|프리미엄9|오늘의 운세|날씨)/, -8, '묶음·생활'],
+  [/\[증시\s*인사이트\]/, -8, '시황코너'],
+  [/\[(오늘의증시|오늘의 증시)\]/, -6, '시황코너'],
+];
+const NEWS_STOCK_TAG_HITS = ['특징주', '핫종목', '종목NOW', '종목명', '종목명(요약)', '종목명(목적어)'];
+
+/** 제목에서 공백·문장부호를 지운 키 — 같은 기사가 두 번 오는 것을 막는다 */
+function newsTitleKey(t) {
+  return String(t || '').replace(/[^0-9A-Za-z가-힣]/g, '').toLowerCase();
+}
+
+/**
+ * 기사 1건의 재료성 점수 — 제목의 키워드 + 종목명 등장 위치로만 계산한다.
+ *  · 종목명이 제목에 있으면 +14, 다만 "케이엔알시스템, 현대모비스 인도법인에…"처럼
+ *    **다른 회사가 주어이고 우리 종목이 목적어로만** 나오면 +5로 낮춘다(타사 수주 기사).
+ *  · 종목명이 요약(네이버가 주는 본문 앞부분)에만 있으면 +9.
+ *  · 종목명이 제목·요약 어디에도 없으면 재료 점수를 ½로 줄인다 — 네이버 태그 목록에는
+ *    다른 종목의 핫종목·상한가 기사도 섞여 오기 때문에, 종목이 직접 언급된 기사가 먼저 와야 한다.
+ *  · 종목명·특별코너 없이 코스피/코스닥/증시/지수만 다루면 −6(지수 시황).
+ */
+function scoreNewsItem(row, stockName) {
+  const title = String(row.title || '');
+  const body = String(row.excerpt || '');
+  let score = 0;
+  const hits = [];
+  for (const rule of NEWS_POS_RULES) {
+    if (rule[0].test(title)) { score += rule[1]; hits.push(rule[2]); }
+  }
+  for (const rule of NEWS_NEG_RULES) {
+    if (rule[0].test(title)) { score += rule[1]; hits.push(rule[2]); }
+  }
+  const name = String(stockName || '').trim();
+  let named = false;
+  if (name) {
+    const at = title.indexOf(name);
+    if (at >= 0) {
+      const asObject = /,\s*$/.test(title.slice(0, at));
+      score += asObject ? 5 : 14;
+      hits.push(asObject ? '종목명(목적어)' : '종목명');
+      named = true;
+    } else if (body.indexOf(name) >= 0) {
+      score += 9;
+      hits.push('종목명(요약)');
+      named = true;
+    }
+  }
+  const stockCentric = hits.some((h) => NEWS_STOCK_TAG_HITS.indexOf(h) >= 0);
+  if (!stockCentric) {
+    if (/(코스피|코스닥|국내증시|증시|지수)/.test(title)) {
+      score -= 6;
+      hits.push('지수시황');
+    }
+    if (/(마감|체크포인트|마켓시그널|애프터마켓|시황|장세|개장|휴장)/.test(title)) {
+      score -= 4;
+      hits.push('시장Wrap');
+    }
+  }
+  if (name && !named) {
+    score = Math.round(score * 0.5 * 10) / 10;
+    hits.push('종목명없음');
+  }
+  return { score, hits };
+}
+
+/** 재료 우선 정렬 — 같은 점수대(4점 폭)에서는 최신 시각순을 유지한다 */
+function rankNewsRows(rows, stockName) {
+  const scored = rows.map((r) => {
+    const s = scoreNewsItem(r, stockName);
+    return Object.assign({}, r, { materialScore: s.score, materialHits: s.hits });
+  });
+  scored.sort((a, b) => {
+    const bandA = Math.floor(a.materialScore / 4);
+    const bandB = Math.floor(b.materialScore / 4);
+    if (bandA !== bandB) return bandB - bandA;
+    return String(b.datetime).localeCompare(String(a.datetime));
+  });
+  return scored;
+}
+
+/** 종목명 — 뉴스 점수에 쓰려고 네이버 기본 정보에서 읽는다(실패하면 null, 점수는 제목 키워드만) */
+async function fetchStockNameForNews(code) {
+  try {
+    const d = await fetchJson(`https://m.stock.naver.com/api/stock/${code}/basic`, {
+      headers: NAVER_HEADERS,
+      timeout: 5000,
+    });
+    return d && d.stockName ? String(d.stockName).trim() : null;
+  } catch (e) {
+    return null;
+  }
+}
 
 function decodeNewsEntities(s) {
   return String(s == null ? '' : s)
@@ -1211,9 +1352,18 @@ function parseNewsStamp(raw) {
   return { date, time, isToday: date === today };
 }
 
-async function fetchStockNews(code, limit) {
-  const url = `https://m.stock.naver.com/api/news/stock/${code}?pageSize=20&page=1`;
-  const data = await fetchJson(url, { headers: NAVER_HEADERS, timeout: 6000 });
+async function fetchStockNews(code, limit, opts) {
+  const o = opts || {};
+  const want = Math.min(NEWS_MAX_LIMIT, Math.max(1, limit || NEWS_MAX));
+  const url = `https://m.stock.naver.com/api/news/stock/${code}?pageSize=${NEWS_RAW_PAGESIZE}&page=1`;
+  /* 종목명 조회는 뉴스와 동시에 — 뉴스 라우트가 한 번 더 기다리지 않게 한다 */
+  const namePromise = o.withName
+    ? fetchStockNameForNews(code).then((n) => n || o.fallbackName || null)
+    : Promise.resolve(o.stockName || null);
+  const [data, stockName] = await Promise.all([
+    fetchJson(url, { headers: NAVER_HEADERS, timeout: 6000 }),
+    namePromise,
+  ]);
   const groups = Array.isArray(data) ? data : data && data.items ? [data] : [];
   const flat = [];
   for (const g of groups) {
@@ -1222,33 +1372,61 @@ async function fetchStockNews(code, limit) {
     }
   }
   const seen = new Set();
+  const seenTitle = new Set();
   const rows = [];
   for (const it of flat) {
     const key = String(it.id || `${it.officeId}-${it.articleId}` || it.title);
     if (seen.has(key)) continue;
     seen.add(key);
+    const title = decodeNewsEntities(it.titleFull || it.title);
+    const tKey = newsTitleKey(title);
+    if (tKey && seenTitle.has(tKey)) continue; // 같은 기사가 다른 묶음으로 중복될 때
+    if (tKey) seenTitle.add(tKey);
     const stamp = parseNewsStamp(it.datetime);
     rows.push({
-      title: decodeNewsEntities(it.titleFull || it.title),
+      title,
       press: it.officeName || null,
       datetime: String(it.datetime || ''),
       date: stamp.date,
       time: stamp.time,
       isToday: stamp.isToday,
+      /* 요약 앞부분 — 화면에는 내보내지 않고 재료 점수(종목명 등장)에만 쓴다 */
+      excerpt: decodeNewsEntities(it.body || '').slice(0, 300),
       url:
         it.mobileNewsUrl ||
         (it.officeId && it.articleId ? `https://n.news.naver.com/mnews/article/${it.officeId}/${it.articleId}` : null),
       source: 'naver-stock-news',
     });
   }
-  rows.sort((a, b) => String(b.datetime).localeCompare(String(a.datetime)));
-  const todayRows = rows.filter((r) => r.isToday);
+  /* 최신 시각순 원본 — 테마 탭의 '최근/과거 재료' 나눗셈은 이 순서를 그대로 쓴다 */
+  const byTime = rows.slice().sort((a, b) => String(b.datetime).localeCompare(String(a.datetime)));
+  const todayRows = byTime.filter((r) => r.isToday);
+  const pool = todayRows.length ? todayRows : byTime;
+  const ranked = rankNewsRows(pool, stockName);
   return {
     code,
-    news: (todayRows.length ? todayRows : rows).slice(0, limit || NEWS_MAX),
+    stockName: stockName || null,
+    news: ranked.slice(0, want).map((r) => ({
+      title: r.title,
+      press: r.press,
+      datetime: r.datetime,
+      date: r.date,
+      time: r.time,
+      isToday: r.isToday,
+      url: r.url,
+      materialScore: r.materialScore,
+      materialHits: r.materialHits,
+      source: r.source,
+    })),
+    /* 화면·다른 라우트가 최신순이 필요할 때 쓰는 원본(전체 30건, 요약 포함) */
+    allNews: pool,
     todayCount: todayRows.length,
     total: rows.length,
     basis: todayRows.length ? '당일 뉴스' : '최근 뉴스(당일 없음)',
+    ranking: 'material-first',
+    rankingBasis:
+      '제목의 재료 키워드(특징주·핫종목·수주·급등·목표가 등)와 종목명 등장으로 점수를 매겨 재료 기사 우선, ' +
+      '같은 점수대는 최신순. 사회공헌·지면 안내·단순 지수 시황은 뒤로. 기사 원문 제목 그대로이며 사유를 합성하지 않습니다.',
     source: 'naver-stock-news',
   };
 }
@@ -1412,11 +1590,17 @@ async function handleStockNews(res, q, fresh) {
     }
   }
   try {
-    const out = await fetchStockNews(code);
+    const wantN = Number(q.n);
+    const out = await fetchStockNews(code, Number.isFinite(wantN) ? wantN : NEWS_MAX, {
+      withName: true,
+      fallbackName: q.nm ? String(q.nm).trim() : null,
+    });
+    /* allNews(정렬 전 원본 30건)는 서버 내부용이다 — 응답에는 싣지 않는다(용량·요약문 노출 방지) */
+    const { allNews, ...pub } = out;
     const body = {
       ok: true,
       mode: 'stock-news',
-      ...out,
+      ...pub,
       message: out.news.length ? null : '최근 관련 속보 없음',
       generatedAt: new Date().toISOString(),
       generatedAtKst,
@@ -1787,27 +1971,35 @@ async function handleStockTheme(res, q, fresh) {
     }
   }
 
-  /* 재료 — 네이버 종목뉴스 실측 20건에서 최근/과거를 나눈다(해석·추정 없음) */
+  /* 재료 — 네이버 종목뉴스 실측 20건에서 최근/과거를 나눈다(해석·추정 없음).
+   *  · 2026-12-09 뉴스 라우트가 '재료 우선 정렬'로 바뀌었지만, 이 테마 화면의 '최근/과거'는
+   *    시각 기준이어야 하므로 정렬 전 원본(allNews)을 쓴다. */
   let recent = [];
   let past = [];
   let newsMeta = null;
   try {
     const out = await fetchStockNews(code, 20);
-    const all = out.news || [];
+    const all = out.allNews || out.news || [];
     const ageDays = (n) => {
       const raw = String((n && n.datetime) || '');
       const iso = raw.replace(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/, '$1-$2-$3T$4:$5:00+09:00');
       const t = Date.parse(iso);
       return isFinite(t) ? (Date.now() - t) / 86400000 : null;
     };
-    recent = all.slice(0, 3);
+    /* allNews 행에는 재료 점수용 요약(excerpt)이 붙어 있다 — 화면으로는 내보내지 않는다 */
+    const pub = (r) => {
+      const { excerpt, ...rest } = r;
+      return rest;
+    };
+    recent = all.slice(0, 3).map(pub);
     past = all
       .slice(3)
       .filter((n) => {
         const d = ageDays(n);
         return d == null || d >= 1.5;
       })
-      .slice(0, 3);
+      .slice(0, 3)
+      .map(pub);
     newsMeta = {
       total: out.total || all.length,
       todayCount: out.todayCount || 0,
@@ -4113,6 +4305,10 @@ module.exports = async function handler(req, res) {
   res.setHeader('X-Cache', 'MISS');
   return sendJson(res, 200, body, CACHE_CONTROL);
 };
+
+/* 🧪 2026-12-09: 종목 뉴스 '재료 우선 정렬' 규칙을 실측 뉴스로 검증하는 훅.
+ *    (핸들러 런타임에는 영향 없음 — 아래 guard 가 Object.assign 으로 속성을 그대로 옮긴다) */
+module.exports.__news = { scoreNewsItem, rankNewsRows, fetchStockNews, fetchStockNameForNews };
 
 /* 🛡️ 2026-11-27: 예기치 못한 예외가 500(빈 응답)으로 나가지 않도록 핸들러를 감싼다.
  *    · 프론트는 ok:false + reason:'internal_error' 를 받고 직전 값을 유지한다.
