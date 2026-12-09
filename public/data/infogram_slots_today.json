@@ -505,8 +505,296 @@
    ],
    "errors": [],
    "savedBy": "intraday_gemini_telegram"
+  },
+  "close": {
+   "slot": "close",
+   "type": "B",
+   "label": "장마감",
+   "kicker": "CLOSE",
+   "expected": "16:05",
+   "date": "2026-12-09",
+   "dateLabel": "2026-12-09(수)",
+   "measuredAt": "16:05",
+   "measuredIso": "2026-12-09T16:05:48+09:00",
+   "sessionLabel": "정규장 마감 (15:30 이후 · 시간외 반영)",
+   "indices": [
+    {
+     "name": "코스피",
+     "value": "5,260.88",
+     "change": "-67.53p",
+     "pct": -1.27,
+     "stale": false,
+     "prevClose": 5328.41,
+     "open": 5241.31,
+     "high": 5309.76,
+     "low": 5227.81,
+     "valueText": "12,067,961백만",
+     "breadth": {
+      "up": 475.0,
+      "down": 390.0,
+      "flat": 44.0,
+      "upper": 4.0,
+      "lower": 0.0
+     }
+    },
+    {
+     "name": "코스닥",
+     "value": "724.63",
+     "change": "-4.90p",
+     "pct": -0.67,
+     "stale": false,
+     "prevClose": 729.53,
+     "open": 721.78,
+     "high": 735.4,
+     "low": 715.51,
+     "valueText": "6,332,974백만",
+     "breadth": {
+      "up": 773.0,
+      "down": 872.0,
+      "flat": 102.0,
+      "upper": 1.0,
+      "lower": 1.0
+     }
+    }
+   ],
+   "futures": {
+    "value": 810.1,
+    "pct": -1.3,
+    "label": "코스피200 선물",
+    "session": "15:45 마감",
+    "basis": 0.15,
+    "asOf": "16:05:25"
+   },
+   "supply": {
+    "foreign": -9223,
+    "organ": -3714,
+    "personal": 3447,
+    "etc": null,
+    "futForeign": 971,
+    "basis": "정규장 확정",
+    "from": "시간별 흐름",
+    "bizdate": "20261209",
+    "verdict": {
+     "label": "엇갈림(현물 매도·선물 매수)",
+     "spot": -10482.0,
+     "fut": 971.0,
+     "text": "엇갈림(현물 매도·선물 매수) — 현물 -10,482억 / 선물 +971억"
+    }
+   },
+   "kosdaqSupply": {
+    "foreign": -1259,
+    "organ": 780,
+    "personal": 645,
+    "at": "16:05"
+   },
+   "themes": [
+    {
+     "name": "지능형로봇/인공지능(AI)",
+     "pct": 1.58,
+     "pctBasis": "대금 300억↑ 3종목 평균",
+     "valueEok": 2957,
+     "rise": 39,
+     "fall": 29,
+     "count": 72,
+     "leader": "한국전자인증",
+     "leaderPct": 19.73,
+     "stocks": [
+      {
+       "name": "한국전자인증",
+       "pct": 19.73,
+       "eok": 1282,
+       "price": 5310
+      },
+      {
+       "name": "에스투더블유",
+       "pct": 27.19,
+       "eok": 983,
+       "price": 16280
+      },
+      {
+       "name": "매드업",
+       "pct": 16.76,
+       "eok": 692,
+       "price": 10870
+      }
+     ]
+    },
+    {
+     "name": "로봇(산업용/협동로봇 등)",
+     "pct": 2.43,
+     "pctBasis": "대금 300억↑ 3종목 평균",
+     "valueEok": 6326,
+     "rise": 60,
+     "fall": 21,
+     "count": 82,
+     "leader": "에이엘로봇",
+     "leaderPct": 19.43,
+     "stocks": [
+      {
+       "name": "에이엘로봇",
+       "pct": 19.43,
+       "eok": 4106,
+       "price": 20650
+      },
+      {
+       "name": "이랜시스",
+       "pct": 26.46,
+       "eok": 1149,
+       "price": 7170
+      },
+      {
+       "name": "KH바텍",
+       "pct": 9.3,
+       "eok": 1071,
+       "price": 17160
+      },
+      {
+       "name": "우림피티에스",
+       "pct": 10.17,
+       "eok": 71,
+       "price": 9750
+      }
+     ]
+    },
+    {
+     "name": "탈모 치료",
+     "pct": 1.89,
+     "pctBasis": "대금 300억↑ 2종목 평균",
+     "valueEok": 2163,
+     "rise": 17,
+     "fall": 11,
+     "count": 29,
+     "leader": "현대약품",
+     "leaderPct": 29.92,
+     "stocks": [
+      {
+       "name": "현대약품",
+       "pct": 29.92,
+       "eok": 1678,
+       "price": 8380
+      },
+      {
+       "name": "올릭스",
+       "pct": 5.61,
+       "eok": 485,
+       "price": 109100
+      },
+      {
+       "name": "타임X AI",
+       "pct": 8.92,
+       "eok": 122,
+       "price": 2100
+      },
+      {
+       "name": "명문제약",
+       "pct": 7.1,
+       "eok": 50,
+       "price": 1116
+      }
+     ]
+    }
+   ],
+   "timeline": [
+    {
+     "t": "08:50",
+     "kospi": "",
+     "kospiPct": null,
+     "foreign": null,
+     "organ": null,
+     "personal": null,
+     "lead": "삼성에스디에스",
+     "leadPct": "+2.72%"
+    },
+    {
+     "t": "11:00",
+     "kospi": "5,288.33",
+     "kospiPct": -0.75,
+     "foreign": -2930,
+     "organ": -3027,
+     "personal": 3260,
+     "lead": "한국전자인증",
+     "leadPct": "+29.88%"
+    },
+    {
+     "t": "15:00",
+     "kospi": "5,257.55",
+     "kospiPct": -1.33,
+     "foreign": -9673,
+     "organ": -3169,
+     "personal": 3344,
+     "lead": "한국전자인증",
+     "leadPct": "+23.79%"
+    }
+   ],
+   "after": {
+    "label": "12/9(수) 16:05",
+    "sessionLabel": "시간외 세션 진행 중 (NXT 애프터마켓 15:30~20:00 · 시간외 단일가 16:00~18:00)",
+    "withAfter": 48,
+    "universe": 71,
+    "top": [
+     {
+      "name": "SK하이닉스",
+      "overPct": -3.07,
+      "overValueText": "8,846억"
+     },
+     {
+      "name": "현대모비스",
+      "overPct": 9.13,
+      "overValueText": "1,644억"
+     },
+     {
+      "name": "삼현",
+      "overPct": 9.33,
+      "overValueText": "1,408억"
+     }
+    ],
+    "nxtTop": [
+     {
+      "name": "씨메스로보틱스",
+      "pct": 12.53,
+      "valueText": "337억"
+     },
+     {
+      "name": "한미사이언스",
+      "pct": 10.94,
+      "valueText": "57억"
+     },
+     {
+      "name": "삼현",
+      "pct": 9.33,
+      "valueText": "1,408억"
+     }
+    ]
+   },
+   "disclosures": [],
+   "breadth": {
+    "up": 475.0,
+    "down": 390.0
+   },
+   "dartAsOf": "",
+   "briefSummary": "코스피 5,260.88 (-1.27%) · 외인 -9,223억 · 대금 1위 지능형로봇/인공지능(AI) +1.58%",
+   "sources": [
+    {
+     "label": "네이버 지수 실측",
+     "asOf": "16:05"
+    },
+    {
+     "label": "관제탑 테마 실측",
+     "asOf": "16:05:25"
+    },
+    {
+     "label": "투자자별 수급",
+     "asOf": "16:05"
+    },
+    {
+     "label": "DART 공시",
+     "asOf": "16:05"
+    }
+   ],
+   "errors": [],
+   "savedBy": "intraday_gemini_telegram"
   }
  },
- "updatedAt": "12:20",
+ "updatedAt": "16:05",
  "note": "정시(장전·점심·장마감·통합마감) 실측 스냅샷 — 스튜디오 인포그램이 이 값을 우선 쓴다"
 }
