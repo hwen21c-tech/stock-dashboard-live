@@ -1403,12 +1403,23 @@ async function fetchStockNews(code, limit, opts) {
   const byTime = rows.slice().sort((a, b) => String(b.datetime).localeCompare(String(a.datetime)));
   const todayRows = byTime.filter((r) => r.isToday);
   const olderRows = byTime.filter((r) => !r.isToday);
-  /* 당일 뉴스가 5건보다 적으면(종목에 따라 3건뿐인 날이 있다) 직전 뉴스로 5건을 채운다.
-   *  · 순서는 '당일(재료 우선) → 이전(재료 우선)' — 오래된 기사가 오늘 기사보다 앞서지 않는다.
-   *  · 이전 기사는 화면에 날짜(MM-DD)를 함께 찍어 오늘 기사와 구분된다. */
+  /* 당일 뉴스가 5건보다 적으면(종목에 따라 3건뿐인 날이 있다) **최근 7일 이내** 뉴스로만 채운다.
+   *  · 7일을 넘긴 기사(예: 한국전자인증 6월 자사주 소각)를 '최신 뉴스'처럼 보여 주면 오해를 만든다.
+   *  · 순서는 '당일(재료 우선) → 최근 7일(재료 우선)' — 오래된 기사가 오늘 기사보다 앞서지 않는다.
+   *  · 이전 기사는 화면에 날짜(MM-DD)를 함께 찍어 오늘 기사와 구분한다. */
+  const ageDays = (raw) => {
+    const m = String(raw || '').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/);
+    if (!m) return null;
+    const t = Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00+09:00`);
+    return isFinite(t) ? (Date.now() - t) / 86400000 : null;
+  };
+  const recentOlder = olderRows.filter((r) => {
+    const d = ageDays(r.datetime);
+    return d !== null && d <= 7;
+  });
   const ranked = todayRows.length
-    ? rankNewsRows(todayRows, stockName).concat(rankNewsRows(olderRows.slice(0, 20), stockName))
-    : rankNewsRows(olderRows, stockName);
+    ? rankNewsRows(todayRows, stockName).concat(rankNewsRows(recentOlder.slice(0, 20), stockName))
+    : rankNewsRows(recentOlder.length ? recentOlder : olderRows, stockName);
   return {
     code,
     stockName: stockName || null,
@@ -1429,7 +1440,7 @@ async function fetchStockNews(code, limit, opts) {
     todayCount: todayRows.length,
     total: rows.length,
     basis: todayRows.length
-      ? (todayRows.length < want ? '당일 뉴스 + 이전 뉴스 보충' : '당일 뉴스')
+      ? (recentOlder.length ? '당일 뉴스 + 최근 7일 뉴스 보충' : '당일 뉴스')
       : '최근 뉴스(당일 없음)',
     ranking: 'material-first',
     rankingBasis:
