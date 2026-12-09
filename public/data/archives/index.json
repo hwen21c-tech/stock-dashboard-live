@@ -1,9 +1,139 @@
 {
  "schema": 1,
- "updatedAt": "2026-12-08T21:10:17+09:00",
- "count": 2,
- "latest": "2026-12-08",
+ "updatedAt": "2026-12-09T16:11:21+09:00",
+ "count": 3,
+ "latest": "2026-12-09",
  "entries": [
+  {
+   "date": "2026-12-09",
+   "label": "2026-12-09(수)",
+   "kind": "auto",
+   "badge": "🤖 자정 자동저장",
+   "savedAt": "2026-12-09T16:11:21+09:00",
+   "title": "12/09 아카이브 — 직전 정규장(미확인) 종가 코스피 5,260.88 (-1.27%) / 코스닥 724.63 (-0.67%)",
+   "closeDate": null,
+   "closeMatchesDate": false,
+   "kospi": {
+    "name": "코스피",
+    "value": "5,260.88",
+    "pct": "-1.27%",
+    "raw": 5260.88,
+    "pctRaw": -1.27,
+    "status": "CLOSE",
+    "asOf": "",
+    "closeDate": null,
+    "source": "fox-api /api/stock-live"
+   },
+   "kosdaq": {
+    "name": "코스닥",
+    "value": "724.63",
+    "pct": "-0.67%",
+    "raw": 724.63,
+    "pctRaw": -0.67,
+    "status": "CLOSE",
+    "asOf": "",
+    "closeDate": null,
+    "source": "fox-api /api/stock-live"
+   },
+   "nightFutures": {
+    "value": "813.75",
+    "pct": "-0.85%",
+    "raw": 813.75,
+    "pctRaw": -0.85,
+    "label": "KIS 야간선물",
+    "source": "fox-api"
+   },
+   "supply": {
+    "scanBasis": "2026-12-08(화)",
+    "scanConfirmed": true,
+    "scanSource": "sd_live/public/data/supply-latest.json"
+   },
+   "themes": [
+    {
+     "rank": 1,
+     "name": "탈모 치료",
+     "top4Avg": 12.85,
+     "top5Avg": 12.85,
+     "avgPct": 1.79,
+     "sumValueText": "1,850억",
+     "riseRatio": 62.1,
+     "leader": "현대약품",
+     "leaderPct": 29.92
+    },
+    {
+     "rank": 2,
+     "name": "출산장려정책",
+     "top4Avg": 11.45,
+     "top5Avg": 11.45,
+     "avgPct": 2.03,
+     "sumValueText": "132억",
+     "riseRatio": 69.6,
+     "leader": "깨끗한나라",
+     "leaderPct": 28.08
+    },
+    {
+     "rank": 3,
+     "name": "제지",
+     "top4Avg": 13.85,
+     "top5Avg": 13.85,
+     "avgPct": 3.4,
+     "sumValueText": "115억",
+     "riseRatio": 57.1,
+     "leader": "깨끗한나라",
+     "leaderPct": 28.08
+    }
+   ],
+   "themeBasis": null,
+   "manjuPicks": [
+    {
+     "rank": "테마 1위",
+     "code": "004310",
+     "name": "현대약품",
+     "price": "8,380",
+     "plan": "탈모 치료 · +29.92%",
+     "source": "fox-api closingPicks.themeTrack"
+    },
+    {
+     "rank": "테마 2위",
+     "code": "264850",
+     "name": "이랜시스",
+     "price": "7,150",
+     "plan": "로봇(산업용/협동로봇 등) · +26.10%",
+     "source": "fox-api closingPicks.themeTrack"
+    },
+    {
+     "rank": "테마 3위",
+     "code": "012330",
+     "name": "현대모비스",
+     "price": "377,000",
+     "plan": "피지컬 AI/휴머노이드 로봇 · +9.28%",
+     "source": "fox-api closingPicks.themeTrack"
+    },
+    {
+     "rank": "수급 1위",
+     "code": "012330",
+     "name": "현대모비스",
+     "price": "377,000",
+     "plan": "+9.28% · 4307억",
+     "source": "fox-api closingPicks.supplyTrack"
+    },
+    {
+     "rank": "수급 2위",
+     "code": "042700",
+     "name": "한미반도체",
+     "price": "171,400",
+     "plan": "+0.23% · 1208억",
+     "source": "fox-api closingPicks.supplyTrack"
+    }
+   ],
+   "manjuNote": "fox-api 2트랙 종가베팅 실측",
+   "briefingCount": 3,
+   "missing": [
+    "수급 기준일 불일치( mood 20261202 ≠ 20261209 ) — 확정치로 쓰지 않음",
+    "종목별 수급 스캔 기준일(20261208)이 아카이브 날짜(20261209)와 다름"
+   ],
+   "path": "data/archives/2026-12-09.json"
+  },
   {
    "date": "2026-12-08",
    "label": "2026-12-08(화)",
