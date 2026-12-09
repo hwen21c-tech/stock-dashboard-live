@@ -1,6 +1,6 @@
 {
  "schema": "fox-newsroom-history/v1",
- "updatedAt": "2026-12-09T15:39:56+09:00",
+ "updatedAt": "2026-12-09T15:48:06+09:00",
  "entries": [
   {
    "at": "2026-12-05T11:03:33+09:00",
@@ -230,6 +230,46 @@
     "https://blog.naver.com/boms_garden/224509959474",
     "https://blog.naver.com/thecollector_/224509959578",
     "https://blog.naver.com/juuuhooo/224509959354"
+   ]
+  },
+  {
+   "at": "2026-12-09T15:42:44+09:00",
+   "date": "2026-12-09",
+   "kind": "deep",
+   "topicKey": "economy",
+   "keyword": "물가",
+   "title": "신현송 총재 \"K자형 경제\"…물가 2% 확신까지 긴축 유지",
+   "urls": [
+    "https://news.google.com/rss/articles/CBMibkFVX3lxTE5QVmpDN0NhUGtoOFdKdVhLSkVyZy1EQ1NyVVg0ZTVhQzNUX1g5RHVyakxyQXI5UnN0NTVMRU9FdlRvRkc1NlU3QVQ4Z3R3dGQ5MTBpckY2VWxQX0R2aThKa0pYN1k3RUFGaUhmUUhn?oc=5",
+    "https://news.google.com/rss/articles/CBMiX0FVX3lxTE90Yng2MnI1RXdKTzkwWWhheWtqd1dOWTFEcmtKanpFMFdGRkNxdWd4Tm9LNWFHbGxWX1RkUG5WVWVaMXdJN3pXdXBrODB0LVluWkRKWS03ZEQxQWFMdDZZ?oc=5",
+    "https://news.google.com/rss/articles/CBMiW0FVX3lxTE52QUI1NFBHU3FvYUNQVHd0OFg4VVMwYXFBUnY0bGh0cHA3SWVRMFFocE9oSF9aenAxXzI3UmxJT2N5VTFpbzBfYXRoQml3VjZVVExqSkp3MjEtcWc?oc=5",
+    "https://news.google.com/rss/articles/CBMiW0FVX3lxTE5nVE9Ld1VkdmlzMWp6WW0xS3pVTlVtQVJnQjdBM3lNQ1hjYWJfeFVEQWNtdUJYS2RXQVFDV0lKOVdkNDJLd2ppbk1tdTN3TmI3Z3l4Rk9pRXZnVzDSAWBBVV95cUxONXJMZ0RmM3ZxREpkdmVNVUxmVnh4NVZ2Z3EtclB1V294YjlTY2U1cWYyZWx5RFJYVWNEaGVkY3VKYzZRWDN2M0ZQcXMxYUVLWkZKVWNRZHB0VnZMR2JSWGE?oc=5",
+    "https://news.google.com/rss/articles/CBMiYEFVX3lxTE1rNDA0OFZyT1llSDlCOW9haWhMTjltNjRaUlAxbXZxWEJXMEw3ZDVoUUtlclpPYUsyR014X2lZa0M1aUM5SE9VMFdPOGJYV0FsOTEzMl9jZmFkdUZUb0N1cdIBeEFVX3lxTE1SbnkxV2x0ZXEzNUlnd3YyOTZ0SXdpal9wb0FjRmUycFJnNXR1MDU5MV9hSDN0LXBkYl9BVUF4QlpoWTdrekdYU0d1YzJ6NDEtSHplVnljRWdFZHBRVFRxZW5QaV9PbGZPZ1JBQW4zdl9LRk9XbXE3eQ?oc=5",
+    "https://blog.naver.com/isomis/224509962993",
+    "https://blog.naver.com/strawberryic63/224509962693",
+    "https://blog.naver.com/parksj3377/224509962052",
+    "https://blog.naver.com/scar_let0815/224509960916",
+    "https://blog.naver.com/marktinsight/224509961937"
+   ]
+  },
+  {
+   "at": "2026-12-09T15:48:06+09:00",
+   "date": "2026-12-09",
+   "kind": "deep",
+   "topicKey": "living",
+   "keyword": "건강검진",
+   "title": "성북강북교육지원청, 원어민 교사 정착 돕는 모바일 서비스 ‘WelcomeON’ 개발",
+   "urls": [
+    "https://news.google.com/rss/articles/CBMibkFVX3lxTE5JNlktall6ZU5yX3pvZVEwMVdNM3RiVlQxRFRrdUN5NUktcGZ1cUtkamVBcWVEYVNuR09uTU9vblBrTkVUWng1OGZWLVRTdkVDTkhwN3RoMlNlWFN6SUdhWE1mQm5heVNZc0pqd1FR?oc=5",
+    "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBfNFlTQ0c5bVl5ZEF5aWNLOXEwcHpXdWZ0MHIwX1g4NVdUNnRzRk1VRDBPUGVuZ1IxVHphUjF5UTVqaVluRUJXNk5tWWc2c3h1SlgwekxBcld6ejdOTlFZRE01WGo?oc=5",
+    "https://news.google.com/rss/articles/CBMiQkFVX3lxTE5mSmN6ZUw0Y3YwTUZyYjk4Y09EaDcxMTZSc2JSazJCUlo4RE9YTnJxajE0Z2stYzZncmExandnU3dzdw?oc=5",
+    "https://news.google.com/rss/articles/CBMiYkFVX3lxTE91eDNhV0FkOEUxTm1kX2NUWXQtNHdyWWtWM0l4eTZYUmUwNV9sSV9NV2Q0cEpBVkRIdGV3Sk5tcmlGTlNxNzRTTF90TDFpRjZuc1BmZFFuY0pZRmpHbThGY2p3?oc=5",
+    "https://news.google.com/rss/articles/CBMiZEFVX3lxTFA4TzYwS1R1RDgzeHBuZ2xDVEUxeDAtaktLSWVFcW83NG84VlR0eFNyeDJZRzBSM1p2OXl2c3d0ZEdDNHkyMjZjcVVhaWJlTlEzQUdiSGFaZnZKemZVU2lTa1hxY3A?oc=5",
+    "https://blog.naver.com/realtykhan/224509972371",
+    "https://blog.naver.com/anyang_thecentral/224509971910",
+    "https://blog.naver.com/khas89/224509971631",
+    "https://blog.naver.com/shshapparel/224509971623",
+    "https://blog.naver.com/hwacheoncouncil/224509971443"
    ]
   }
  ]
