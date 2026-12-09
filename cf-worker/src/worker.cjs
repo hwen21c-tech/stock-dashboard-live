@@ -24,6 +24,9 @@ const picksSearch = require('../../api/picks-search.js');
 /* 🌍 글로벌 이슈 레이더 (2026-12-08) — 무료 공개 RSS → 국내 섹터 태그.
    Vercel 12함수 한도를 넘기지 않게 api/ 가 아니라 lib/ 에 둔다. */
 const globalRadar = require('../../lib/global-radar.js');
+/* 🖼️ 폭스 썸네일·공유카드 (2026-12-09) — 기존 기능은 그대로 두고 새 엔드포인트만 추가.
+   무료 플랜 CPU·번들 한도 때문에 래스터(PNG)는 브라우저 캔버스가 맡고, 서버는 SVG 를 돌려준다. */
+const ogCard = require('../../lib/og-card.js');
 /* 🔋 호출 1회 단위 subrequest 계량(AsyncLocalStorage) — 2026-12-07 */
 const subreq = require('./subreq.mjs');
 
@@ -46,6 +49,7 @@ const HANDLERS = {
   tts: pick(ttsApi),
   'picks-search': pick(picksSearch),
   'global-radar': pick(globalRadar),
+  'og-card': pick(ogCard),
 };
 
 /* ---------------------------- 오리진 잠금 (2026-12-06) ----------------------------
