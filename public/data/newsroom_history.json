@@ -1,6 +1,6 @@
 {
  "schema": "fox-newsroom-history/v1",
- "updatedAt": "2026-12-09T15:07:04+09:00",
+ "updatedAt": "2026-12-09T15:39:56+09:00",
  "entries": [
   {
    "at": "2026-12-05T11:03:33+09:00",
@@ -210,6 +210,26 @@
     "https://blog.naver.com/sstnj/224441054270",
     "https://blog.naver.com/ascbbs/224421735087",
     "https://blog.naver.com/viasclee/224415030765"
+   ]
+  },
+  {
+   "at": "2026-12-09T15:39:56+09:00",
+   "date": "2026-12-09",
+   "kind": "deep",
+   "topicKey": "travel",
+   "keyword": "항공권",
+   "title": "베트남 여행객들이 연말 휴가를 위해 항공권을 예매하고 새로운 경험을 찾아 나서고 있습니다.",
+   "urls": [
+    "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBpeU8zUEVkTFhLMndNSUJzSDc3TU4xeFJfV0VsaEpUd0NXbWl0VFJYMFdmRkQ5RFhDV1ZRQkJXSG9QU3hidWhUUHo5eFVHeXh2?oc=5",
+    "https://news.google.com/rss/articles/CBMiZEFVX3lxTFAzY2hxOVlUNlFSclN4a3I4M2FJTHZTNnhjNXVZbVF0SDhhTEs5U3ZEZzROdmpER0NlZHl4Rkdwa0pwQ0ZzTWVnMkNCYUhHTnYzc181ZkVWWDdUMG5meUdlaklFUmk?oc=5",
+    "https://news.google.com/rss/articles/CBMiVEFVX3lxTE5LM0JOLU5qTEZxVUdYcGI2eVB0SnhRWDc0QkVLVzA0dHhDdXlIdUotMDVvcl9pbXBhdmE1Rnk4STJSU1VKR2IxZVVvZzh2RFZzSGFuZA?oc=5",
+    "https://news.google.com/rss/articles/CBMib0FVX3lxTE0xaG12OUQ2NU9DNmlucGY3dDNPR1BYQWJ5X0VpOU5vMXB5NDhPLU4xSUlRc09ZMm8waUNRd05DSGFRYnRERHZyeEhESkozb1l6anp2cTh0a0VoS1lseGpGSTVPaFdwWjFoY3dET3NUSdIBb0FVX3lxTE0xaG12OUQ2NU9DNmlucGY3dDNPR1BYQWJ5X0VpOU5vMXB5NDhPLU4xSUlRc09ZMm8waUNRd05DSGFRYnRERHZyeEhESkozb1l6anp2cTh0a0VoS1lseGpGSTVPaFdwWjFoY3dET3NUSQ?oc=5",
+    "https://news.google.com/rss/articles/CBMibkFVX3lxTE8xM2NuWV9raE1wU19ycDZxMUV0QmlIazVLTUhlMHY2SWVWbHBVelpONnZOb1ZqazR5VzJtQVdhTFozZURLTkY0VUdvLWdXMGhXaEdZQ0dNRmRGYVMyS1ZKeEdnbG1UQnhYck1KRE13?oc=5",
+    "https://blog.naver.com/dbslghksl/224509960018",
+    "https://blog.naver.com/hanna8478/224509960422",
+    "https://blog.naver.com/boms_garden/224509959474",
+    "https://blog.naver.com/thecollector_/224509959578",
+    "https://blog.naver.com/juuuhooo/224509959354"
    ]
   }
  ]
