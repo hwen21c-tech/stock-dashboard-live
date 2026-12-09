@@ -1402,8 +1402,13 @@ async function fetchStockNews(code, limit, opts) {
   /* 최신 시각순 원본 — 테마 탭의 '최근/과거 재료' 나눗셈은 이 순서를 그대로 쓴다 */
   const byTime = rows.slice().sort((a, b) => String(b.datetime).localeCompare(String(a.datetime)));
   const todayRows = byTime.filter((r) => r.isToday);
-  const pool = todayRows.length ? todayRows : byTime;
-  const ranked = rankNewsRows(pool, stockName);
+  const olderRows = byTime.filter((r) => !r.isToday);
+  /* 당일 뉴스가 5건보다 적으면(종목에 따라 3건뿐인 날이 있다) 직전 뉴스로 5건을 채운다.
+   *  · 순서는 '당일(재료 우선) → 이전(재료 우선)' — 오래된 기사가 오늘 기사보다 앞서지 않는다.
+   *  · 이전 기사는 화면에 날짜(MM-DD)를 함께 찍어 오늘 기사와 구분된다. */
+  const ranked = todayRows.length
+    ? rankNewsRows(todayRows, stockName).concat(rankNewsRows(olderRows.slice(0, 20), stockName))
+    : rankNewsRows(olderRows, stockName);
   return {
     code,
     stockName: stockName || null,
@@ -1419,11 +1424,13 @@ async function fetchStockNews(code, limit, opts) {
       materialHits: r.materialHits,
       source: r.source,
     })),
-    /* 화면·다른 라우트가 최신순이 필요할 때 쓰는 원본(전체 30건, 요약 포함) */
-    allNews: pool,
+    /* 화면·다른 라우트가 최신순이 필요할 때 쓰는 원본(요약 포함) */
+    allNews: todayRows.length ? todayRows : olderRows,
     todayCount: todayRows.length,
     total: rows.length,
-    basis: todayRows.length ? '당일 뉴스' : '최근 뉴스(당일 없음)',
+    basis: todayRows.length
+      ? (todayRows.length < want ? '당일 뉴스 + 이전 뉴스 보충' : '당일 뉴스')
+      : '최근 뉴스(당일 없음)',
     ranking: 'material-first',
     rankingBasis:
       '제목의 재료 키워드(특징주·핫종목·수주·급등·목표가 등)와 종목명 등장으로 점수를 매겨 재료 기사 우선, ' +
