@@ -1600,7 +1600,10 @@ async function handleStockNews(res, q, fresh) {
       'no-store',
     );
   }
-  const key = `news:${code}`;
+  /* 캐시 키에 요청 건수를 넣는다 — 5건을 캐시한 뒤 7건을 달라고 하면 5건이 그대로 나가던 문제 방지 */
+  const wantN0 = Number(q.n);
+  const wantN = Number.isFinite(wantN0) ? Math.min(NEWS_MAX_LIMIT, Math.max(1, Math.round(wantN0))) : NEWS_MAX;
+  const key = `news:${code}:${wantN}`;
   if (!fresh) {
     const hit = newsCache.get(key);
     if (hit && Date.now() - hit.at < NEWS_TTL_MS) {
@@ -1609,8 +1612,7 @@ async function handleStockNews(res, q, fresh) {
     }
   }
   try {
-    const wantN = Number(q.n);
-    const out = await fetchStockNews(code, Number.isFinite(wantN) ? wantN : NEWS_MAX, {
+    const out = await fetchStockNews(code, wantN, {
       withName: true,
       fallbackName: q.nm ? String(q.nm).trim() : null,
     });
