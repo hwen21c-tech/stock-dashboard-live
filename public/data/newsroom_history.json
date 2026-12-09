@@ -1,6 +1,6 @@
 {
  "schema": "fox-newsroom-history/v1",
- "updatedAt": "2026-12-09T15:48:06+09:00",
+ "updatedAt": "2026-12-09T16:04:21+09:00",
  "entries": [
   {
    "at": "2026-12-05T11:03:33+09:00",
@@ -270,6 +270,26 @@
     "https://blog.naver.com/khas89/224509971631",
     "https://blog.naver.com/shshapparel/224509971623",
     "https://blog.naver.com/hwacheoncouncil/224509971443"
+   ]
+  },
+  {
+   "at": "2026-12-09T16:04:21+09:00",
+   "date": "2026-12-09",
+   "kind": "deep",
+   "topicKey": "economy",
+   "keyword": "재테크",
+   "title": "달러·엔화 외화예금 급증 & 소비 둔화… 환율 리스크 없는 100% 확정 재테크 '고향사랑기부제 위기브' & 추가 이벤트 총정리",
+   "urls": [
+    "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5yZGNrV0JsVGxJNlhFSGdfZFhHQm9jNHFRZUo1Ry1nT2tyaDVMcnRENDBSU1hseDZOdjc0NjZPRGVVYUxpaXdSVVFoOXlGWkV5TFFjbld3?oc=5",
+    "https://news.google.com/rss/articles/CBMibkFVX3lxTE8ybU1sWEZXalVJdGc2NVpoRnZEVm5BZnAtbmxCQWlJbzVPWjlCQldrZ0hpcWZTWmZlQ21qbVR3ZmdaRlBXR1BwVUpDem5GUDRvODR1RVB6WmQ0Rkx5dTdqdzFwNU5ScmYzbTRVZjZ3?oc=5",
+    "https://news.google.com/rss/articles/CBMiYEFVX3lxTE1zTlo5MkFaQU9uTWZwU0ZlcGhNdnpVeS1meWZNVDVXLTFXTHNEaFZLbzJwUkhjN1BWR3ZuREZaRG8tUDVPS3kyRHR4dk1MMUxZOTBaeVRzRzl2dWlWdlVuVg?oc=5",
+    "https://news.google.com/rss/articles/CBMiYEFVX3lxTE12eTRjOG1UNWlxMF9kbXFtWlVGZ2F3bzBmWnU2TldQM2kzaWd2SElSaXY0U2FVUnVwOFFLRTdJWVBCbWdYRXdKcURkS3NZRjVVOG5zQUtLbFc4aGxwWkNjVQ?oc=5",
+    "https://news.google.com/rss/articles/CBMiggJBVV95cUxPNVUyeUlQRUp6c3JqYzJIODhHWmhKR3BNSUM4UWV3Z1piaGRMa2FuQXdnOUdwMFZFWUhUYTV5ZE53dHBIWk5NZ3FtbDJoWkRxS1MzLXlxWGMycC1DblpDWnpWS0tjQWNrdkxiMEdXTnN6YjYtY0dueGhzODZETW5COHgyNnJGYVJNczlrQVBCeDc5dE1VYnZPUnU5TXZFZ2N0b295aDJUWkdvZnA2ZWlYNkdBTnltNW04T2FtR1ppelljSEJCLTJXYktSN0ZyT2ZEVTZtRFp1Ukd0WnBpV1ZkZzlCY1pEVjcwSFFVS3huOXFFNXo5ZHFTOVZaUDhNbzZrUHc?oc=5",
+    "https://blog.naver.com/snow123415/224509992876",
+    "https://blog.naver.com/snow123415/224509990147",
+    "https://blog.naver.com/sosonewss/224509989735",
+    "https://blog.naver.com/image040/224509988717",
+    "https://blog.naver.com/apgujeong_bubu/224509986763"
    ]
   }
  ]
