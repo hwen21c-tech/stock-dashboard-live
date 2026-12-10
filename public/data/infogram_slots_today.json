@@ -517,8 +517,278 @@
    ],
    "errors": [],
    "savedBy": "intraday_gemini_telegram"
+  },
+  "close": {
+   "slot": "close",
+   "type": "B",
+   "label": "장마감",
+   "kicker": "CLOSE",
+   "expected": "16:05",
+   "date": "2026-12-10",
+   "dateLabel": "2026-12-10(목)",
+   "measuredAt": "16:05",
+   "measuredIso": "2026-12-10T16:05:56+09:00",
+   "sessionLabel": "정규장 마감 (15:30 이후 · 시간외 반영)",
+   "indices": [
+    {
+     "name": "코스피",
+     "value": "5,351.09",
+     "change": "+90.21p",
+     "pct": 1.71,
+     "stale": false,
+     "prevClose": 5260.88,
+     "open": 5424.23,
+     "high": 5445.97,
+     "low": 5292.49,
+     "valueText": "19,859,063백만",
+     "breadth": {
+      "up": 431.0,
+      "down": 426.0,
+      "flat": 53.0,
+      "upper": 1.0,
+      "lower": 0.0
+     }
+    },
+    {
+     "name": "코스닥",
+     "value": "733.78",
+     "change": "+9.15p",
+     "pct": 1.26,
+     "stale": false,
+     "prevClose": 724.63,
+     "open": 740.9,
+     "high": 746.43,
+     "low": 721.36,
+     "valueText": "9,686,572백만",
+     "breadth": {
+      "up": 963.0,
+      "down": 667.0,
+      "flat": 116.0,
+      "upper": 5.0,
+      "lower": 0.0
+     }
+    }
+   ],
+   "futures": {
+    "value": 819.05,
+    "pct": 1.98,
+    "label": "코스피200 선물",
+    "session": "15:45 마감",
+    "basis": 3.33,
+    "asOf": "16:05:24"
+   },
+   "supply": {
+    "foreign": -4581,
+    "organ": 2079,
+    "personal": -6955,
+    "etc": null,
+    "futForeign": -3354,
+    "basis": "정규장 확정",
+    "from": "시간별 흐름",
+    "bizdate": "20261210",
+    "verdict": {
+     "label": "쌍매도(적극)",
+     "spot": -4158.0,
+     "fut": -3354.0,
+     "text": "쌍매도(적극) — 현물 -4,158억 / 선물 -3,354억"
+    }
+   },
+   "kosdaqSupply": {
+    "foreign": 423,
+    "organ": 505,
+    "personal": -766,
+    "at": "16:05"
+   },
+   "themes": [
+    {
+     "name": "피지컬 AI/휴머노이드 로봇",
+     "pct": 4.45,
+     "pctBasis": "대금 300억↑ 3종목 평균",
+     "valueEok": 11342,
+     "rise": 43,
+     "fall": 5,
+     "count": 49,
+     "leader": "삼현",
+     "leaderPct": 24.4,
+     "stocks": [
+      {
+       "name": "삼현",
+       "pct": 24.4,
+       "eok": 7644,
+       "price": 83100
+      },
+      {
+       "name": "한국피아이엠",
+       "pct": 20.48,
+       "eok": 2019,
+       "price": 70600
+      },
+      {
+       "name": "한라캐스트",
+       "pct": 19.28,
+       "eok": 1679,
+       "price": 14540
+      },
+      {
+       "name": "크라우드웍스",
+       "pct": 29.91,
+       "eok": 66,
+       "price": 760
+      }
+     ]
+    },
+    {
+     "name": "전자결제(전자화폐)",
+     "pct": 4.12,
+     "pctBasis": "대금 300억↑ 1종목 평균",
+     "valueEok": 1443,
+     "rise": 11,
+     "fall": 2,
+     "count": 13,
+     "leader": "한국정보통신",
+     "leaderPct": 16.39,
+     "stocks": [
+      {
+       "name": "한국정보통신",
+       "pct": 16.39,
+       "eok": 1443,
+       "price": 11220
+      },
+      {
+       "name": "NHN",
+       "pct": 5.8,
+       "eok": 242,
+       "price": 67500
+      },
+      {
+       "name": "NHN KCP",
+       "pct": 8.92,
+       "eok": 137,
+       "price": 13670
+      }
+     ]
+    },
+    {
+     "name": "퓨리오사AI",
+     "pct": 3.87,
+     "pctBasis": "대금 300억↑ 1종목 평균",
+     "valueEok": 339,
+     "rise": 9,
+     "fall": 1,
+     "count": 11,
+     "leader": "아이티센글로벌",
+     "leaderPct": 11.62,
+     "stocks": [
+      {
+       "name": "아이티센글로벌",
+       "pct": 11.62,
+       "eok": 339,
+       "price": 24500
+      }
+     ]
+    }
+   ],
+   "timeline": [
+    {
+     "t": "08:50",
+     "kospi": "",
+     "kospiPct": null,
+     "foreign": null,
+     "organ": null,
+     "personal": null,
+     "lead": "SK하이닉스",
+     "leadPct": "+5.70%"
+    },
+    {
+     "t": "11:00",
+     "kospi": "5,339.88",
+     "kospiPct": 1.5,
+     "foreign": -349,
+     "organ": 1370,
+     "personal": -2799,
+     "lead": "한국정보통신",
+     "leadPct": "+18.98%"
+    },
+    {
+     "t": "15:00",
+     "kospi": "5,374.82",
+     "kospiPct": 2.17,
+     "foreign": -2938,
+     "organ": 1556,
+     "personal": -8025,
+     "lead": "삼성전자",
+     "leadPct": "+3.23%"
+    }
+   ],
+   "after": {
+    "label": "12/10(목) 16:05",
+    "sessionLabel": "시간외 세션 진행 중 (NXT 애프터마켓 15:30~20:00 · 시간외 단일가 16:00~18:00)",
+    "withAfter": 48,
+    "universe": 71,
+    "top": [
+     {
+      "name": "SK하이닉스",
+      "overPct": 3.09,
+      "overValueText": "17,899억"
+     },
+     {
+      "name": "삼현",
+      "overPct": 24.4,
+      "overValueText": "4,036억"
+     },
+     {
+      "name": "삼성에스디에스",
+      "overPct": 5.4,
+      "overValueText": "1,897억"
+     }
+    ],
+    "nxtTop": [
+     {
+      "name": "삼현",
+      "pct": 24.4,
+      "valueText": "4,035억"
+     },
+     {
+      "name": "한국피아이엠",
+      "pct": 20.65,
+      "valueText": "1,095억"
+     },
+     {
+      "name": "더핑크퐁컴퍼니",
+      "pct": 19.14,
+      "valueText": "60억"
+     }
+    ]
+   },
+   "disclosures": [],
+   "breadth": {
+    "up": 431.0,
+    "down": 426.0
+   },
+   "dartAsOf": "",
+   "briefSummary": "코스피 5,351.09 (+1.71%) · 외인 -4,581억 · 대금 1위 피지컬 AI/휴머노이드 로봇 +4.45%",
+   "sources": [
+    {
+     "label": "네이버 지수 실측",
+     "asOf": "16:05"
+    },
+    {
+     "label": "관제탑 테마 실측",
+     "asOf": "16:05:24"
+    },
+    {
+     "label": "투자자별 수급",
+     "asOf": "16:05"
+    },
+    {
+     "label": "DART 공시",
+     "asOf": "16:05"
+    }
+   ],
+   "errors": [],
+   "savedBy": "intraday_gemini_telegram"
   }
  },
- "updatedAt": "12:20",
+ "updatedAt": "16:05",
  "note": "정시(장전·점심·장마감·통합마감) 실측 스냅샷 — 스튜디오 인포그램이 이 값을 우선 쓴다"
 }
