@@ -957,6 +957,15 @@
     "generator": "gemini",
     "chars": 2122,
     "candidates": []
+   },
+   "10:00": {
+    "mode": "intraday",
+    "at": "10:01",
+    "measured": "10:00",
+    "message_id": 212,
+    "generator": "gemini",
+    "chars": 3257,
+    "candidates": []
    }
   }
  }
