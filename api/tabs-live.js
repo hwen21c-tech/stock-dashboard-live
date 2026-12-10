@@ -63,6 +63,9 @@ const prof = (name, t0) => {
 const fkzone = require('../lib/fkzone');
 /* 🍔 불개미 햄버거 — 과거 장대양봉 날의 시동 3분봉 대금과 오늘 장초반 3분봉을 대조한다(2026-11-27). */
 const hamburger = require('../lib/hamburger');
+/* 🔥 시세 초입(D+0) · 🤝 짝짓기 2등주 — 2026-12-10 신설(메인 탭 F존 박스 위).
+ *  시세 초입 판별·테마 대장 연동 규칙은 lib/early-trend.js 한 곳에 있다(화면은 계산하지 않는다). */
+const earlyTrend = require('../lib/early-trend');
 /* 🔗 수급 연속성(5일)·단기과열 — 네이버 일별 확정 수급/종가. 종목별 10분 캐시 공유 */
 const supplyContinuity = require('../lib/supply-continuity');
 /* 🌅 프리마켓(NXT) 테마 집계 — 08:00~09:00 에 KRX 테마가 전부 0.00%로 내려오므로
@@ -234,6 +237,9 @@ const KRX_RANK_URL = 'https://stock.naver.com/api/domestic/market/stock/default'
 const KRX_RANK_TIMEOUT = 4500;
 const KRX_PCT_TOP = 60; // 등락률 상위
 const KRX_VALUE_TOP = 40; // 거래대금 상위
+/* 🔥 시세 초입(2026-12-10) — 300억↑ 종목을 넓게 잡으려고 거래대금 상위를 100까지 받는다.
+ *  전략 탭의 valueRank(40)는 그대로 두고, 이 목록은 시세 초입·짝짓기 후보 탐색에만 쓴다. */
+const ET_VALUE_TOP = 100;
 const FCHART_URL = 'https://fchart.stock.naver.com/sise.nhn?symbol=';
 const FCHART_TIMEOUT = 3200;
 const CANDLE_COUNT = 125; // 120일 전고점 + 60일 전고점 + 20일 평균거래량
@@ -1946,6 +1952,9 @@ function normalizeRankItem(d, basisText) {
     upperLimit: String(d.upDownGb) === '1',
     halted: String(d.tradeStopYn || '').toUpperCase() === 'Y',
     manageStatusGb: d.manageStatusGb || null,
+    /* 🚨 시장경보 코드(네이버 랭킹) — 00 없음 · 01 투자주의 · 02 투자경고 · 03 투자위험.
+     *  `🔥 시세 초입`은 투자경고 이상을 제외하는 데 이 값을 쓴다(2026-12-10). */
+    marketAlertType: d.marketAlertType === null || d.marketAlertType === undefined ? null : String(d.marketAlertType),
     sessionType: d.tradingSessionType || null,
     marketStatus: d.marketStatus || null,
     source: 'naver-rank',
@@ -3981,6 +3990,79 @@ async function buildHamburger(ctx) {
 
   if (out.items && out.items.length) HAM_CACHE = { at: Date.now(), value: out };
   return out;
+}
+
+/* ============================================================================
+ * 🔥 시세 초입(D+0) · 🤝 짝짓기 2등주 — 2026-12-10 신설(메인 탭 · F존 박스 바로 위)
+ * ----------------------------------------------------------------------------
+ *  사용자 지시: "F존 박스 위에 시세 초입(D+0)과 짝짓기 2등주 박스를 실시간으로".
+ *  규칙·판정은 lib/early-trend.js 한 곳에 있고, 이 함수는 재료(랭킹·테마 풀·일봉·통합시세)만
+ *  모아 넘긴다 — 화면이 숫자를 만들지 않는 기존 원칙 그대로다.
+ *    · 후보 목록   : KRX 등락률 상위 60 + 거래대금 상위 100 (전략 탭과 별도 목록)
+ *    · 테마명·짝짓기: 오늘 실시간 주도 테마 상위 10개 전체 구성종목(fetchClosingThemeMembers)
+ *    · 시세 초입    : 네이버 일봉(fetchDailyBars · 10분 캐시)으로 급등 이력·20일 고점 판정
+ *    · 최종 값      : 네이버 polling 통합 시세(pollQuotes)로 대금·현재가·양봉을 한 번 더 실측
+ * ========================================================================== */
+function earlyWarnOf(code) {
+  const snap = loadKrxWarnSnapshot();
+  const row = snap && snap.map ? snap.map.get(String(code)) : null;
+  if (!row) return null;
+  return {
+    warn: row.warn || null,
+    warnLabel: row.warnLabel || null,
+    managed: Boolean(row.managed),
+    halt: Boolean(row.halt),
+    notice: Boolean(row.notice),
+  };
+}
+
+async function buildEarlyTrendLive(opts) {
+  const o = opts || {};
+  const now = o.now || new Date();
+  const p = kstParts(now);
+  const session = o.session || sessionOf(p, null);
+  const rows = [];
+  const seen = new Set();
+  try {
+    const lists = await Promise.all([o.rankUp, o.rankValue]);
+    lists.forEach((list) => {
+      (Array.isArray(list) ? list : []).forEach((r) => {
+        if (!r || !r.code || seen.has(r.code)) return;
+        seen.add(r.code);
+        rows.push(r);
+      });
+    });
+  } catch (e) {
+    /* 랭킹 한쪽이 죽으면 받은 쪽만으로 후보를 만든다 */
+  }
+  let memberRows = [];
+  try {
+    const raw = o.memberRows ? await o.memberRows : null;
+    memberRows = (raw && raw.rows) || (Array.isArray(raw) ? raw : []);
+  } catch (e) {
+    memberRows = [];
+  }
+  let news = [];
+  try {
+    const nb = o.news ? await o.news : [];
+    news = Array.isArray(nb) ? nb : (nb && Array.isArray(nb.items) ? nb.items : []);
+  } catch (e) {
+    news = [];
+  }
+  return earlyTrend.buildEarlyTrend({
+    now,
+    session,
+    generatedAtKst: `${pad2(p.hh)}:${pad2(p.mi)}`,
+    generatedAtLabel: `${p.y}-${pad2(p.m)}-${pad2(p.d)} ${pad2(p.hh)}:${pad2(p.mi)} KST`,
+    todayYmd: `${p.y}${pad2(p.m)}${pad2(p.d)}`,
+    rows,
+    memberRows,
+    news,
+    barsOf: (code) => fetchDailyBars(code),
+    probe: (codes) => pollQuotes(codes),
+    warnOf: earlyWarnOf,
+    budgetLeft,
+  });
 }
 
 async function buildIntradayHong(ctx) {
@@ -8116,6 +8198,65 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 200, body, policy);
   }
 
+  /* ------------------------------------------------------------------
+   * 🔥 ?only=earlyTrend — 시세 초입·짝짓기 경량 경로 (2026-12-10)
+   *   본 호출은 테마맵·목록·뉴스·전략까지 한 번에 돌아 수십 초 걸린다 → 그 응답을 기다리면
+   *   이 박스가 30초마다 갱신되지 않는다. 이 경로는 필요한 만큼만 조회한다:
+   *     등락률 상위 1 + 거래대금 상위 1 + 테마 랭킹 1 + 구성종목 ~10 + 일봉 ≤8 + 통합시세 1
+   *   응답 모양은 본 호출과 같다 — 화면은 같은 파서를 쓴다.
+   * ------------------------------------------------------------------ */
+  if (String(q.only || '').toLowerCase() === 'earlytrend') {
+    const t0 = Date.now();
+    const pf = kstParts(new Date());
+    const session = sessionOf(pf, null);
+    const weekend = pf.wd === 'Sat' || pf.wd === 'Sun';
+    let et = null;
+    if (weekend || pf.minutes < 9 * 60) {
+      /* 주말·장전에는 랭킹이 직전 거래일 값을 돌려준다 → 카드를 만들지 않는다(옛 값 금지). */
+      et = await buildEarlyTrendLive({
+        now: new Date(),
+        session,
+        rankUp: Promise.resolve([]),
+        rankValue: Promise.resolve([]),
+        memberRows: Promise.resolve([]),
+        news: Promise.resolve([]),
+      });
+    } else {
+      const rankUp = fetchKrxRank('up', KRX_PCT_TOP).catch((e) => []);
+      const rankValue = fetchKrxRank('quantTop', ET_VALUE_TOP).catch((e) => []);
+      const memberPromise = fetchClosingThemeMembers().catch((e) => ({
+        ok: false, rows: [], themeCount: 0, errors: [String((e && e.message) || e)],
+      }));
+      const newsPromise = fetchNews().catch(() => ({ items: [], via: null, errors: [] }));
+      et = await buildEarlyTrendLive({
+        now: new Date(), session, rankUp, rankValue, memberRows: memberPromise, news: newsPromise,
+      }).catch((e) => ({
+        ok: false,
+        phase: session.phase,
+        phaseLabel: session.label,
+        generatedAtKst: `${pad2(pf.hh)}:${pad2(pf.mi)}`,
+        rules: earlyTrend.publicRules(),
+        earlyEntries: [],
+        pairings: [],
+        counts: { scanned: 0, shortlisted: 0, earlyShown: 0, pairThemes: 0, pairShown: 0,
+          dropped: {}, freshDropped: {} },
+        note: '',
+        errors: [String((e && e.message) || e)],
+      }));
+    }
+    const body = {
+      ok: Boolean(et && et.ok !== false),
+      mode: 'earlyTrend',
+      generatedAt: new Date().toISOString(),
+      generatedAtKst: `${pad2(pf.hh)}:${pad2(pf.mi)}:${pad2(pf.ss)}`,
+      elapsedMs: Date.now() - t0,
+      earlyTrend: et,
+    };
+    const policy = q.fresh === '1' ? REFRESH_CACHE_CONTROL : 'public, s-maxage=15, stale-while-revalidate=45';
+    applyCacheHeaders(res, policy);
+    return sendJson(res, 200, body, policy);
+  }
+
   const fresh = q.fresh === '1' || q.fresh === 'true';
   const cacheKey = 'tabs-live';
 
@@ -8464,6 +8605,38 @@ module.exports = async function handler(req, res) {
     null;
   const session = sessionOf(p, naverStatus);
 
+  /* 🔥 시세 초입(D+0) · 🤝 짝짓기 2등주 — 2026-12-10 신설(메인 탭 · F존 박스 바로 위)
+   *   · 후보 목록: 전략 탭이 이미 받은 등락률 상위 60(krxRankPromise) + 거래대금 상위 100(여기서 1회 추가)
+   *   · 테마명·짝짓기: 종가베팅·F존과 같은 테마 풀(cpMembersPromise)을 그대로 공유(추가 조회 0)
+   *   · 재료: 같은 응답의 오늘 속보(newsPromise)에서 종목코드로 잡히는 기사만
+   *   · 일봉·통합시세는 라이브러리가 상위 후보·최종 후보만 조회한다. */
+  const etRankValueWide = fetchKrxRank('quantTop', ET_VALUE_TOP).catch(() => []);
+  const etRankUp = krxRankPromise
+    .then((r) => (r && r[0] && r[0].status === 'fulfilled' ? r[0].value : []))
+    .catch(() => []);
+  const earlyTrendPromise = markWhen(buildEarlyTrendLive({
+    now,
+    session,
+    rankUp: etRankUp,
+    rankValue: etRankValueWide,
+    memberRows: cpMembersPromise,
+    news: newsPromise,
+  }).catch((e) => ({
+    ok: false,
+    phase: session.phase,
+    phaseLabel: session.label,
+    generatedAtKst: `${pad2(p.hh)}:${pad2(p.mi)}`,
+    rules: earlyTrend.publicRules(),
+    earlyEntries: [],
+    pairings: [],
+    counts: {
+      scanned: 0, shortlisted: 0, earlyShown: 0, pairThemes: 0, pairShown: 0,
+      dropped: {}, freshDropped: {},
+    },
+    note: '',
+    errors: [String((e && e.message) || e)],
+  })), 'earlyTrend');
+
   /* ==========================================================================
    * ⚡ 전략·종가베팅·F존·5분버킷은 서로 독립 — 동시에 돌리고 끝난 것부터 이어 붙인다.
    *   (예전: 전략(1초) → 종가베팅(1.5초) → F존(0.6초) → 5분버킷(0.7초) 순차 = 3.8초)
@@ -8542,7 +8715,7 @@ module.exports = async function handler(req, res) {
   });
 
   /* 세 개를 기다리는 동안 위의 독립 작업도 같이 돌아간다 */
-  const [strategyRes, closingRes, fkZoneRes, hamRes] = await Promise.all([
+  const [strategyRes, closingRes, fkZoneRes, hamRes, earlyTrendRes] = await Promise.all([
     strategyPromise,
     closingPicksPromise.catch((e) => {
       errors.push('closingPicks: ' + String((e && e.message) || e));
@@ -8553,6 +8726,11 @@ module.exports = async function handler(req, res) {
       hamPromise,
       new Promise((resolve) => setTimeout(() => resolve(null), HAM_RULES.budgetMs + 1500)),
     ]),
+    /* 🔥 시세 초입은 일봉·통합시세를 직접 기다린다 — 예산(5초)을 넘기면 이번 응답은 비고 다음 폴링·경량 경로에 온다 */
+    Promise.race([
+      earlyTrendPromise,
+      new Promise((resolve) => setTimeout(() => resolve(null), 5000)),
+    ]),
   ]);
   strategyLive = strategyRes;
   closingPicks = closingRes;
@@ -8562,6 +8740,8 @@ module.exports = async function handler(req, res) {
 
   /* ⚡ 장중매매 후보 (F존·K존) — 위에서 이미 출발시켰다(테마 대장·부대장 + 1분봉 파동, 60초 캐시) */
   const fkZone = fkZoneRes;
+  /* 🔥 시세 초입(D+0) · 🤝 짝짓기 2등주 — 3초 예산을 넘기면 null 로 두고 화면은 경량 경로(?only=earlyTrend)로 받는다 */
+  const earlyTrendSec = earlyTrendRes || null;
   /* 🍔 장중매매 후보 (불개미·햄버거) — 예산을 넘기면 null 로 두고 다음 폴링에서 받는다 */
   const hamburgerSec = hamRes || {
     ok: false, items: [], themes: [], generatedAtKst: `${pad2(p.hh)}:${pad2(p.mi)}`,
@@ -8743,6 +8923,7 @@ module.exports = async function handler(req, res) {
     intradayHong: (strategyLive && strategyLive.intradayHong) || null,
     fkZone,
     hamburger: hamburgerSec,
+    earlyTrend: earlyTrendSec,
     high52,
     upperLimit,
     aftermarket,

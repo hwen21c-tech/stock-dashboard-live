@@ -7305,6 +7305,272 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
 })();
 /* HAMBURGER_ENGINE_END */
 </script>
+<!-- 🔥 시세 초입(D+0) · 🤝 짝짓기 2등주 — 2026-12-10 신설(사용자 지시) · 1번 메인 탭 · ⚡ 장중매매 후보(F존·K존) 박스 바로 위
+     값은 /api/tabs-live?only=earlyTrend 의 earlyTrend 만 쓴다 — 화면은 계산·추정하지 않는다.
+       · 시세 초입 = 대금 300억↑ · 당일 양봉 +4~+22% · 윗꼬리 5%↓ · 투자경고/단기과열/관리종목 제외
+                    + 일봉 실측으로 '직전 10거래일 +15%↑ 급등 이력 없음 · 20일 고점 -3% 안(막 돌파 포함)'
+       · 짝짓기   = 오늘 실시간 주도 테마 1등이 +18%↑(또는 상한가)일 때 같은 테마 2·3등 후발주
+                    (대금 300억↑ · +3~+16% 양봉)
+     카드를 누르면 관제탑 종목 상세 모달(5·10일선 차트 + 급등 재료 뉴스)이 그대로 열린다. -->
+<style id="earlyTrendCss">
+#earlyTrendBox{border-color:rgba(244,63,94,0.42);}
+#earlyTrendBox .et-sec-h{display:flex;align-items:baseline;gap:7px;margin:11px 0 1px;flex-wrap:wrap;
+  border-left:3px solid #f43f5e;padding-left:7px;}
+#earlyTrendBox .et-sec-h b{font-size:12px;font-weight:900;}
+#earlyTrendBox .et-sec-h span{font-size:9.5px;color:#94a3b8;}
+#earlyTrendBox .et-sec-h.pair{border-left-color:#a855f7;}
+#earlyTrendBox .op-card{border-color:rgba(244,63,94,0.28);}
+#earlyTrendBox .op-card:hover{border-color:rgba(244,63,94,0.75);background:rgba(41,20,26,0.85);}
+#earlyTrendBox .op-card.et-pair{border-color:rgba(168,85,247,0.3);}
+#earlyTrendBox .op-card.et-pair:hover{border-color:rgba(168,85,247,0.75);background:rgba(30,20,45,0.85);}
+#earlyTrendBox.collapsed #etBody,#earlyTrendBox.collapsed .op-note,
+#earlyTrendBox.collapsed .op-principle,#earlyTrendBox.collapsed .op-foot{display:none;}
+#etLine{display:none;font-size:10px;color:#fda4af;line-height:1.5;margin:5px 0 0;}
+#earlyTrendBox.collapsed #etLine{display:block;}
+</style>
+<div class="op-box" id="earlyTrendBox">
+  <div class="op-head">
+    <div class="op-title">🔥 시세 초입(D+0) · 🤝 짝짓기 2등주 <span class="op-sub">(300억↑ · 첫 분출/테마 대장 연동)</span></div>
+    <div class="op-badges">
+      <span class="op-badge op-time" id="etTimeBadge">⏱ 대기</span>
+      <span class="op-badge" id="etCountBadge">⏱ 로딩 중</span>
+      <button type="button" class="op-toggle" id="etToggleBtn" aria-expanded="true">접기</button>
+    </div>
+  </div>
+  <div class="op-note" id="etNote"></div>
+  <div id="etLine"></div>
+  <div id="etBody"></div>
+  <div class="op-principle" id="etPrinciple"></div>
+  <div class="op-foot" id="etFoot"></div>
+</div>
+<script>
+/* EARLY_TREND_ENGINE_START — 🔥 시세 초입(D+0) · 🤝 짝짓기 2등주 (2026-12-10) */
+(function () {
+  'use strict';
+  var LIVE_MS = 30 * 1000;          /* 장중 30초 — '전 탭 실시간' 원칙 */
+  var IDLE_MS = 5 * 60 * 1000;      /* 장외·마감 후 */
+  var HIDDEN_MS = 10 * 60 * 1000;   /* 화면이 꺼져 있을 때 */
+  var DATA = null;
+  var FAIL = null;
+  var busy = false;
+  var timer = null;
+  var BY_CODE = {};
+
+  function $(id) { return document.getElementById(id); }
+  function esc(v) {
+    return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function isNum(v) { return typeof v === 'number' && isFinite(v); }
+  function comma(v) { return isNum(v) ? Math.round(v).toLocaleString('ko-KR') : '—'; }
+  function won(v) { return isNum(v) ? Math.round(v).toLocaleString('ko-KR') + '원' : '—'; }
+  function pctf(v) { return isNum(v) ? (v > 0 ? '+' : '') + v.toFixed(2) + '%' : '—'; }
+  function eok(v) { return isNum(v) ? (v >= 100 ? comma(v) : v.toFixed(1)) + '억' : '—'; }
+  function upColor(v) { return !isNum(v) ? '#cbd5e1' : (v > 0 ? '#f43f5e' : v < 0 ? '#38bdf8' : '#cbd5e1'); }
+  function apiBase() { try { return window.__API_BASE || ''; } catch (e) { return ''; } }
+  function apiOn() { try { return !!(window.__API_BASE) || !/\.github\.io$/i.test(location.hostname); } catch (e) { return true; } }
+  function nowKst() {
+    var d = new Date();
+    try {
+      var f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short' }).formatToParts(d);
+      var o = {};
+      f.forEach(function (p) { o[p.type] = p.value; });
+      var hh = parseInt(o.hour, 10) % 24;
+      return { min: hh * 60 + parseInt(o.minute, 10), wd: o.weekday || '' };
+    } catch (e) {
+      return { min: d.getHours() * 60 + d.getMinutes(), wd: '' };
+    }
+  }
+  function inSession() { var n = nowKst(); return n.wd !== 'Sat' && n.wd !== 'Sun' && n.min >= 540 && n.min <= 930; }
+  function chip(text, cls) { return '<span class="op-chip ' + (cls || 'mute') + '">' + esc(text) + '</span>'; }
+
+  /* ① 시세 초입 카드 — 서버가 준 값만 그린다 */
+  function entryCard(it, i) {
+    if (!it || !it.code) return '';
+    var chips = [];
+    if (it.themeName) chips.push(chip('🔥 ' + it.themeName + (it.themeRank ? ' ' + it.themeRank + '위' : ''), 'ok'));
+    else chips.push(chip('테마 미확인', 'weak'));
+    if (isNum(it.valueEok)) chips.push(chip('대금 ' + eok(it.valueEok), 'mute'));
+    if (isNum(it.bodyPct)) chips.push(chip('몸통 +' + it.bodyPct.toFixed(2) + '%', 'warm'));
+    if (isNum(it.upperWickPct)) chips.push(chip('윗꼬리 ' + it.upperWickPct.toFixed(2) + '%', 'mute'));
+    if (it.state === 'break') chips.push(chip('🚀 20일 고점 돌파', 'hot'));
+    else if (isNum(it.fromHi20Pct)) chips.push(chip('📌 고점 ' + it.fromHi20Pct.toFixed(2) + '% 자리', 'warm'));
+    if (it.alert) chips.push(chip(it.alert, 'wait'));
+    if (it.valueBasis && String(it.valueBasis).indexOf('통합') === 0) chips.push(chip('통합 대금', 'weak'));
+
+    return '<div class="op-card" data-et-code="' + esc(it.code) + '" role="button" tabindex="0">' +
+      '<div class="op-card-top"><span class="op-rank">' + (i + 1) + '</span>' +
+      '<b class="op-name">' + esc(it.name) + '</b>' +
+      '<span style="font-size:9.5px;color:#94a3b8;">' + esc(it.code) + '</span>' +
+      '<span class="op-price">' + won(it.price) + '</span>' +
+      '<span class="op-chg" style="color:' + upColor(it.pct) + ';">' + pctf(it.pct) + '</span></div>' +
+      '<div class="op-chips">' + chips.join('') + '</div>' +
+      (it.reason ? '<div class="op-why">' + esc(it.reason) + '</div>' : '') +
+      '</div>';
+  }
+
+  /* ② 짝짓기 카드 — 대장 → 후발주 */
+  function pairCard(it, i) {
+    if (!it || !it.code) return '';
+    var chips = [];
+    chips.push(chip('🤝 ' + (it.themeName || '테마 미확인') + (it.themeRank ? ' ' + it.themeRank + '위' : ''), 'ok'));
+    chips.push(chip(it.role || '2등주', 'warm'));
+    if (isNum(it.valueEok)) chips.push(chip('대금 ' + eok(it.valueEok), 'mute'));
+    if (isNum(it.bodyPct)) chips.push(chip('몸통 +' + it.bodyPct.toFixed(2) + '%', 'warm'));
+    if (isNum(it.upperWickPct)) chips.push(chip('윗꼬리 ' + it.upperWickPct.toFixed(2) + '%', 'mute'));
+
+    return '<div class="op-card et-pair" data-et-code="' + esc(it.code) + '" role="button" tabindex="0">' +
+      '<div class="op-card-top"><span class="op-rank">' + (i + 1) + '</span>' +
+      '<b class="op-name">' + esc(it.name) + '</b>' +
+      '<span style="font-size:9.5px;color:#94a3b8;">' + esc(it.code) + '</span>' +
+      '<span class="op-price">' + won(it.price) + '</span>' +
+      '<span class="op-chg" style="color:' + upColor(it.pct) + ';">' + pctf(it.pct) + '</span></div>' +
+      '<div class="op-chips">' + chips.join('') + '</div>' +
+      '<div class="op-chips">' + chip('👑 대장 ' + (it.leaderName || '—') + ' ' + pctf(it.leaderPct), 'hot') + '</div>' +
+      (it.note ? '<div class="op-why">' + esc(it.note) + '</div>' : '') +
+      '</div>';
+  }
+
+  function secHead(title, sub, color, pair) {
+    return '<div class="et-sec-h' + (pair ? ' pair' : '') + '">' +
+      '<b style="color:' + color + ';">' + esc(title) + '</b>' +
+      '<span>' + esc(sub) + '</span></div>';
+  }
+
+  function render() {
+    var body = $('etBody');
+    if (!body) return;
+    var noteEl = $('etNote');
+    var lineEl = $('etLine');
+    var d = DATA;
+    if (!d) {
+      body.innerHTML = '';
+      if (noteEl) noteEl.textContent = FAIL ? ('시세 초입·짝짓기를 불러오지 못했습니다 — ' + FAIL) : '시세 초입·짝짓기 후보를 불러오는 중입니다…';
+      if ($('etFoot')) $('etFoot').textContent = '';
+      if (lineEl) lineEl.textContent = '';
+      return;
+    }
+    var entries = (d.earlyEntries || []).filter(function (x) { return x && x.code; });
+    var pairs = (d.pairings || []).filter(function (x) { return x && x.code; });
+    var RL = d.rules || {};
+
+    $('etTimeBadge').textContent = '⏱ ' + (d.generatedAtKst || '—') + ' 기준';
+    $('etCountBadge').textContent = '초입 ' + entries.length + ' · 짝짓기 ' + pairs.length;
+    $('etCountBadge').className = 'op-badge' + ((entries.length + pairs.length) ? '' : ' closed');
+    if (lineEl) {
+      lineEl.innerHTML = (entries.length + pairs.length)
+        ? '<b>접힘 요약</b> · 시세 초입 ' + entries.length + '종목 · 짝짓기 2등주 ' + pairs.length + '종목 — 펼치면 실시간 카드가 열립니다 (' + esc(d.generatedAtKst || '') + ' 기준)'
+        : '<b>접힘 요약</b> · 현재 조건 충족 종목 없음 — 장중 실시간 감시 중 (' + esc(d.generatedAtKst || '') + ' 기준)';
+    }
+
+    var html = '';
+    var earlySub = '대금 ' + (RL.minValueEok || 300) + '억↑ · +' + (RL.minPct || 4) + '~' + (RL.maxPct || 22) + '% 양봉 · 윗꼬리 ' + (RL.maxUpperWickPct || 5) + '%↓ · 급등 이력 없는 첫 분출/고점 돌파';
+    html += secHead('🔥 시세 초입 (D+0)', earlySub, '#fda4af', false);
+    html += entries.length
+      ? '<div class="op-grid">' + entries.map(entryCard).join('') + '</div>'
+      : '<div class="op-card" style="opacity:.85;"><div style="font-size:11px;color:#94a3b8;line-height:1.6;">현재 조건 충족 종목 없음 (장중 실시간 감시 중)<br>기준을 임의로 완화하지 않습니다.</div></div>';
+
+    var pairSub = '테마 1등 +' + (RL.pairLeaderPct || 18) + '%↑ 또는 상한가 · 같은 테마 ' + (RL.pairMinPct || 3) + '~' + (RL.pairMaxPct || 16) + '% 양봉 · 대금 ' + (RL.pairMinValueEok || 300) + '억↑';
+    html += secHead('🤝 짝짓기 2등주', pairSub, '#d8b4fe', true);
+    html += pairs.length
+      ? '<div class="op-grid">' + pairs.map(pairCard).join('') + '</div>'
+      : '<div class="op-card" style="opacity:.85;"><div style="font-size:11px;color:#94a3b8;line-height:1.6;">테마 1등이 +' + (RL.pairLeaderPct || 18) + '%↑로 끌고 가는 자리가 아직 없습니다 — 붙는 즉시 실시간으로 올립니다.</div></div>';
+
+    body.innerHTML = html;
+    if (noteEl) noteEl.innerHTML = d.note || '';
+
+    $('etPrinciple').innerHTML = '<b>📐 판정 기준</b> ' + esc(RL.earlyRule || '') +
+      '<br><b>🆕 시세 초입</b> ' + esc(RL.freshRule || '') +
+      '<br><b>🤝 짝짓기</b> ' + esc(RL.pairRule || '');
+    $('etFoot').textContent = '※ 값은 /api/tabs-live?only=earlyTrend 가 계산한 것만 그립니다(화면은 추정하지 않습니다). 거래대금은 통합(KRX+NXT) 실측이고, ' +
+      '카드를 누르면 그 종목의 5·10일선 차트와 급등 재료 뉴스가 바로 열립니다. 30초마다 자동 갱신합니다.';
+  }
+
+  function schedule() {
+    if (timer) clearTimeout(timer);
+    var wait = document.hidden ? HIDDEN_MS : (inSession() ? LIVE_MS : IDLE_MS);
+    timer = setTimeout(function () { if (!document.hidden) load(); else schedule(); }, wait);
+  }
+
+  function load() {
+    if (busy) return;
+    if (!apiOn()) {
+      FAIL = '정적 미러 — 시세 초입 계산은 동적 서버(/api/tabs-live)에서만 됩니다';
+      render();
+      return;
+    }
+    busy = true;
+    var t0 = Date.now();
+    function fetchTab(u) {
+      return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    }
+    /* 경량 경로(?only=earlyTrend)로 따로 받는다 — 본 호출은 테마맵·전략까지 한 번에 돌아 수십 초 걸린다. */
+    fetchTab(apiBase() + '/api/tabs-live?only=earlyTrend&_=' + t0)
+      .then(function (j) {
+        var d = j && j.earlyTrend;
+        if (d) return d;
+        /* 구버전 서버(경량 경로 없음) — 본 호출에 실린 earlyTrend 로 한 번 더 시도한다 */
+        return fetchTab(apiBase() + '/api/tabs-live?_=' + t0).then(function (j2) {
+          var d2 = j2 && j2.earlyTrend;
+          if (!d2) throw new Error('earlyTrend 없음(서버 구버전)');
+          return d2;
+        });
+      })
+      .then(function (d) {
+        DATA = d;
+        FAIL = null;
+        BY_CODE = {};
+        (d.earlyEntries || []).concat(d.pairings || []).forEach(function (x) { if (x && x.code) BY_CODE[x.code] = x; });
+        window.ET_BY_CODE = BY_CODE;
+        render();
+      })
+      .catch(function (e) { FAIL = String((e && e.message) || e); render(); })
+      .finally(function () { busy = false; schedule(); });
+  }
+
+  function bindToggle() {
+    var btn = $('etToggleBtn');
+    var box = $('earlyTrendBox');
+    if (!btn || !box) return;
+    /* 접는 박스는 기본 접힘 — 저장값과 무관하게 접힌 채로 뜨고, 펼침 요약줄을 보여 준다 */
+    if (box.className.indexOf('collapsed') < 0) box.className += ' collapsed';
+    btn.textContent = '펼치기';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.addEventListener('click', function () {
+      var col = box.className.indexOf('collapsed') >= 0;
+      box.className = col ? box.className.replace(/\s*collapsed/g, '') : box.className + ' collapsed';
+      btn.textContent = col ? '접기' : '펼치기';
+      btn.setAttribute('aria-expanded', col ? 'true' : 'false');
+      try { window.localStorage.setItem('earlyTrendCollapsed', col ? '0' : '1'); } catch (e) {}
+    });
+  }
+
+  function bindClicks() {
+    /* 문서 단일 위임 — 배포 핫스왑이 탭 HTML 을 갈아끼워도 카드 클릭이 살아 있게 한다 */
+    if (window.__etClickReady) return;
+    window.__etClickReady = true;
+    document.addEventListener('click', function (e) {
+      var cardEl = e.target && e.target.closest ? e.target.closest('#etBody [data-et-code]') : null;
+      if (!cardEl) return;
+      var code = cardEl.getAttribute('data-et-code');
+      var nameEl = cardEl.querySelector('.op-name');
+      var name = nameEl ? nameEl.textContent : code;
+      var it = BY_CODE[code] || null;
+      var v1 = it && isNum(it.price) ? (won(it.price) + ' · ' + pctf(it.pct)) : '';
+      var v2 = it ? ('🔥 시세 초입 · ' + (it.themeName || '테마 미확인') + (isNum(it.valueEok) ? ' · ' + eok(it.valueEok) : '')) : '🔥 시세 초입';
+      if (typeof window.openDetail === 'function') {
+        window.openDetail(name + ' (' + code + ')', v1, v2, it && it.reason ? esc(it.reason) : '');
+      }
+    }, true);
+  }
+
+  function init() { bindToggle(); bindClicks(); render(); load(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+/* EARLY_TREND_ENGINE_END */
+</script>
 <!-- ⚡ 장중매매 후보 (F존·K존) — 2026-11-26 신설 · 1번 메인 탭 · 홍인기 D+0 박스 바로 아래
      원전: 보유 자료 「3강 F존, 38스윙」
        · F존 = 당일 고가(H0) 대비 B1 -8% / B2 -10% / B3 -12% 밴드에서 눌림을 받는 자리
@@ -24474,6 +24740,7 @@ window.addEventListener('DOMContentLoaded', function(){
     ihToggleBtn: { box: 'intradayHongBox',   cls: 'collapsed',    ls: 'intradayHongCollapsed' },
     hbToggleBtn: { box: 'hamburgerBox',      cls: 'collapsed',    ls: 'hamburgerCollapsed' },
     fkToggleBtn: { box: 'fkZoneBox',         cls: 'collapsed',    ls: 'fkZoneCollapsed' },
+    etToggleBtn: { box: 'earlyTrendBox',     cls: 'collapsed',    ls: 'earlyTrendCollapsed' },
     cpToggleBtn: { box: 'closingPicksBox',   cls: 'collapsed',    ls: null }
   };
   /* 엔진이 공개한 토글을 먼저 쓴다 — 내부 상태 변수(pmCollapsed 등)까지
@@ -24515,7 +24782,7 @@ window.addEventListener('DOMContentLoaded', function(){
     if (!t || !t.closest) return;
 
     /* ① 접기/펼치기 버튼 (pm·se·op·ih·hb·fk·cp·hf·tl) */
-    var btn = t.closest('#pmToggleBtn,#seToggleBtn,#opToggleBtn,#ihToggleBtn,#hbToggleBtn,#fkToggleBtn,#cpToggleBtn,#hfToggleBtn,#tlToggleBtn');
+    var btn = t.closest('#pmToggleBtn,#seToggleBtn,#opToggleBtn,#ihToggleBtn,#hbToggleBtn,#fkToggleBtn,#etToggleBtn,#cpToggleBtn,#hfToggleBtn,#tlToggleBtn');
     if (btn && btn.id) {
       ev.preventDefault();
       ev.stopPropagation();
