@@ -1085,6 +1085,43 @@
       "score": 5
      }
     ]
+   },
+   "19:00": {
+    "mode": "after2",
+    "at": "19:01",
+    "measured": "19:00",
+    "message_id": 222,
+    "generator": "gemini",
+    "chars": 2059,
+    "candidates": [
+     {
+      "code": "018260",
+      "name": "삼성에스디에스",
+      "am_pct": 6.47,
+      "am_price": 296000.0,
+      "am_value_eok": 2064.52,
+      "total_value_eok": 4872.69,
+      "score": 7
+     },
+     {
+      "code": "192820",
+      "name": "코스맥스",
+      "am_pct": 3.31,
+      "am_price": 343000.0,
+      "am_value_eok": 81.03,
+      "total_value_eok": 384.33,
+      "score": 6
+     },
+     {
+      "code": "124500",
+      "name": "아이티센글로벌",
+      "am_pct": 11.39,
+      "am_price": 24450.0,
+      "am_value_eok": 146.22,
+      "total_value_eok": 353.39,
+      "score": 5
+     }
+    ]
    }
   }
  }
