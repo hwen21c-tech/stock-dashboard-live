@@ -84,10 +84,22 @@ def krx_api_key() -> str:
 
 # ────────────────────────────────────────────────────────── KRX 확정 일별매매정보
 def _daily_path(bas_dd: str) -> str | None:
+    """확정치(stocks) 스키마를 가진 스냅샷만 인정한다.
+
+    같은 이름(krx_daily_YYYYMMDD.json)으로 '종가만(closes)' 담는 캐시를 쓰는 스크립트가 있어
+    (save_last_dynamic_themes.py), 스키마를 확인하지 않으면 0종목으로 읽혀 일별 스캔이
+    '확정치 없음'으로 멈춘다(2026-12-10 시초가 후보가 12/08에 멈춘 원인).
+    """
     for d in DATASETS:
         p = os.path.join(d, f"krx_daily_{bas_dd}.json")
-        if os.path.exists(p):
-            return p
+        if not os.path.exists(p):
+            continue
+        try:
+            with open(p, encoding="utf-8") as f:
+                if json.load(f).get("stocks"):
+                    return p
+        except Exception:  # noqa: BLE001
+            continue
     return None
 
 

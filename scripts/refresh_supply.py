@@ -54,7 +54,8 @@ def krx_daily(basis):
         if os.path.exists(p):
             with open(p, encoding="utf-8") as f:
                 data = json.load(f)
-            if str(data.get("basDd")) == basis:
+            # '종가만(closes)' 담는 같은 이름 파일은 확정치가 아니므로 건너뛴다(2026-12-10 스키마 충돌).
+            if str(data.get("basDd")) == basis and data.get("stocks"):
                 log(f"  KRX 확정치 캐시 사용 {p} ({len(data.get('stocks') or {})}종목)")
                 return data.get("stocks") or {}
     if not os.path.exists(KRX_KEY):
