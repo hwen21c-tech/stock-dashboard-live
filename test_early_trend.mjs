@@ -105,6 +105,14 @@ const today = '20261210';
   const st4 = et.dailyStats(seq([10000, 10100], null), today);
   check('일봉 부족은 pass=false', !et.judgeEarly({ price: 10200 }, st4).pass, st4.reason);
   check('오늘 봉은 판정에서 뺀다', et.dailyStats(seq(new Array(19).fill(10000).concat([99999]), null), today).ok === true);
+
+  /* 단기과열·단기상승(3~5일 누적) — 종가배팅과 같은 기준 */
+  const climbs = seq([10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10800, 11200, 11600], new Array(20).fill(12300));
+  const stHeat = et.dailyStats(climbs, today, 13200);
+  const vHeat = et.judgeEarly({ price: 13200 }, stHeat);
+  check('3~5일 누적 +25%↑(단기상승) → 제외', stHeat.ok && !vHeat.pass && vHeat.reason === 'heat', JSON.stringify({ cum: stHeat.cumPct, days: stHeat.cumDays, heat: stHeat.heat }));
+  const stCool = et.dailyStats(climbs, today, 12200);
+  check('누적 +25% 미만은 과열 아님', stCool.heat === null, JSON.stringify({ cum: stCool.cumPct, heat: stCool.heat }));
 }
 
 /* ---------------- ④ 짝짓기 1차안 ---------------- */

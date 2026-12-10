@@ -7396,6 +7396,7 @@ body.pm-only #tabOverview [data-pm-live="0"]{display:none !important;}
     if (isNum(it.upperWickPct)) chips.push(chip('윗꼬리 ' + it.upperWickPct.toFixed(2) + '%', 'mute'));
     if (it.state === 'break') chips.push(chip('🚀 20일 고점 돌파', 'hot'));
     else if (isNum(it.fromHi20Pct)) chips.push(chip('📌 고점 ' + it.fromHi20Pct.toFixed(2) + '% 자리', 'warm'));
+    if (isNum(it.cumPct) && it.cumPct > 0) chips.push(chip((it.cumDays || 3) + '일 +' + it.cumPct.toFixed(1) + '%', 'weak'));
     if (it.alert) chips.push(chip(it.alert, 'wait'));
     if (it.valueBasis && String(it.valueBasis).indexOf('통합') === 0) chips.push(chip('통합 대금', 'weak'));
 
