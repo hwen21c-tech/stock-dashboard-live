@@ -948,6 +948,15 @@
     "generator": "gemini",
     "chars": 1589,
     "candidates": []
+   },
+   "09:30": {
+    "mode": "intraday",
+    "at": "09:31",
+    "measured": "09:30",
+    "message_id": 211,
+    "generator": "gemini",
+    "chars": 2122,
+    "candidates": []
    }
   }
  }
