@@ -1,9 +1,139 @@
 {
  "schema": 1,
- "updatedAt": "2026-12-09T23:59:35+09:00",
- "count": 3,
- "latest": "2026-12-09",
+ "updatedAt": "2026-12-10T16:10:59+09:00",
+ "count": 4,
+ "latest": "2026-12-10",
  "entries": [
+  {
+   "date": "2026-12-10",
+   "label": "2026-12-10(목)",
+   "kind": "auto",
+   "badge": "🤖 자정 자동저장",
+   "savedAt": "2026-12-10T16:10:59+09:00",
+   "title": "12/10 아카이브 — 직전 정규장(미확인) 종가 코스피 5,351.09 (+1.71%) / 코스닥 733.78 (+1.26%)",
+   "closeDate": null,
+   "closeMatchesDate": false,
+   "kospi": {
+    "name": "코스피",
+    "value": "5,351.09",
+    "pct": "+1.71%",
+    "raw": 5351.09,
+    "pctRaw": 1.71,
+    "status": "CLOSE",
+    "asOf": "",
+    "closeDate": null,
+    "source": "fox-api /api/stock-live"
+   },
+   "kosdaq": {
+    "name": "코스닥",
+    "value": "733.78",
+    "pct": "+1.26%",
+    "raw": 733.78,
+    "pctRaw": 1.26,
+    "status": "CLOSE",
+    "asOf": "",
+    "closeDate": null,
+    "source": "fox-api /api/stock-live"
+   },
+   "nightFutures": {
+    "value": "820.35",
+    "pct": "+2.14%",
+    "raw": 820.35,
+    "pctRaw": 2.14,
+    "label": "KIS 야간선물",
+    "source": "fox-api"
+   },
+   "supply": {
+    "scanBasis": "2026-12-09(수)",
+    "scanConfirmed": true,
+    "scanSource": "sd_live/public/data/supply-latest.json"
+   },
+   "themes": [
+    {
+     "rank": 1,
+     "name": "피지컬 AI/휴머노이드 로봇",
+     "top4Avg": 23.38,
+     "top5Avg": 23.38,
+     "avgPct": 4.42,
+     "sumValueText": "1조 1,428억",
+     "riseRatio": 87.8,
+     "leader": "크라우드웍스",
+     "leaderPct": 29.91
+    },
+    {
+     "rank": 2,
+     "name": "전자결제(전자화폐)",
+     "top4Avg": 9.77,
+     "top5Avg": 9.77,
+     "avgPct": 4.21,
+     "sumValueText": "1,926억",
+     "riseRatio": 92.3,
+     "leader": "한국정보통신",
+     "leaderPct": 16.29
+    },
+    {
+     "rank": 3,
+     "name": "NI(네트워크통합)",
+     "top4Avg": 7.78,
+     "top5Avg": 7.78,
+     "avgPct": 4.71,
+     "sumValueText": "689억",
+     "riseRatio": 85.7,
+     "leader": "에스넷",
+     "leaderPct": 11.87
+    }
+   ],
+   "themeBasis": null,
+   "manjuPicks": [
+    {
+     "rank": "테마 1위",
+     "code": "437730",
+     "name": "삼현",
+     "price": "82,800",
+     "plan": "피지컬 AI/휴머노이드 로봇 · +23.95%",
+     "source": "fox-api closingPicks.themeTrack"
+    },
+    {
+     "rank": "테마 2위",
+     "code": "125490",
+     "name": "한라캐스트",
+     "price": "14,570",
+     "plan": "피지컬 AI/휴머노이드 로봇 · +19.52%",
+     "source": "fox-api closingPicks.themeTrack"
+    },
+    {
+     "rank": "테마 3위",
+     "code": "011070",
+     "name": "LG이노텍",
+     "price": "334,000",
+     "plan": "피지컬 AI/휴머노이드 로봇 · +8.62%",
+     "source": "fox-api closingPicks.themeTrack"
+    },
+    {
+     "rank": "수급 1위",
+     "code": "005930",
+     "name": "삼성전자",
+     "price": "187,300",
+     "plan": "+2.69% · 61534억",
+     "source": "fox-api closingPicks.supplyTrack"
+    },
+    {
+     "rank": "수급 2위",
+     "code": "000660",
+     "name": "SK하이닉스",
+     "price": "1,266,000",
+     "plan": "+3.01% · 58026억",
+     "source": "fox-api closingPicks.supplyTrack"
+    }
+   ],
+   "manjuNote": "fox-api 2트랙 종가베팅 실측",
+   "briefingCount": 3,
+   "missing": [
+    "수급 기준일 불일치( mood 20261202 ≠ 20261210 ) — 확정치로 쓰지 않음",
+    "종목별 수급 스캔 기준일(20261209)이 아카이브 날짜(20261210)와 다름"
+   ],
+   "path": "data/archives/2026-12-10.json"
+  },
   {
    "date": "2026-12-09",
    "label": "2026-12-09(수)",
