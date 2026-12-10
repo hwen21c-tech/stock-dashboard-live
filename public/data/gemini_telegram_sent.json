@@ -975,6 +975,15 @@
     "generator": "gemini",
     "chars": 3210,
     "candidates": []
+   },
+   "12:20": {
+    "mode": "lunch",
+    "at": "12:21",
+    "measured": "12:20",
+    "message_id": 214,
+    "generator": "gemini",
+    "chars": 2516,
+    "candidates": []
    }
   }
  }
