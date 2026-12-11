@@ -66,6 +66,7 @@ MIRROR_FIELDS = {
     "daily_levels.json": ("date", "🗓️ 지수 기준선"),
     "envelope-latest.json": ("basisDate", "📉 엔벨로프"),
     "namseok-latest.json": ("basisDate", "🎯 남석관"),
+    "yumokmin-latest.json": ("baseDate", "📈 유목민 기준봉"),
     "infogram_slots_today.json": ("date", "📊 인포그램 슬롯"),
     "last-dynamic-themes.json": ("asOfDate", "🔥 전일 주도 테마"),
     "signal_scorecard.json": ("asOfTradingDay", "🏆 시그널 성적표"),

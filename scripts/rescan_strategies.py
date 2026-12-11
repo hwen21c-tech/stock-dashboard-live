@@ -2620,6 +2620,18 @@ def main():
     except Exception as e:      # noqa: BLE001
         log(f"  ! 남석관 스캔 실패: {e}")
 
+    # 📈 유목민 바닥권(224일선 · 300억 기준봉 → 다음날 갭상승·긴 윗꼬리) — 같은 확정 일봉으로 매일 새로 뽑는다(2026-12-11).
+    #   기준봉 후보는 '오늘'과 '직전 거래일' 두 날짜를 함께 저장한다 — 오늘 장중·내일 아침 모두 쓸 수 있게.
+    #   실패해도 다른 탭 결과는 그대로 쓴다(데이터 파일만 못 만든다).
+    yum = None
+    try:
+        import scan_yumokmin
+        yum = scan_yumokmin.build(cache, basis, uni=uni, themes=themes)
+        scan_yumokmin.save(yum, dry=args.dry)
+        log(f"  유목민 기준봉 {yum['counts']['base']}종목 · 오늘 3조건 통과 {yum['counts']['today']['all']}종목")
+    except Exception as e:      # noqa: BLE001
+        log(f"  ! 유목민 스캔 실패: {e}")
+
     payload = {
         "generatedAt": hong["generatedAt"], "basisDate": basis, "days": days,
         "basisLongLabel": hong["basisLongLabel"],
@@ -2634,6 +2646,9 @@ def main():
         "supply": {"count": (sup or {}).get("candidates", 0), "basisDate": (sup or {}).get("basisDate")},
         "namseok": ({"count": nam["counts"]["total"], "ma5": nam["counts"]["ma5"], "n": nam["counts"]["n"],
                      "basisDate": nam["basisDate"]} if nam else None),
+        "yumokmin": ({"base": yum["counts"]["base"], "pass": yum["counts"]["today"]["all"],
+                      "basisDate": yum["baseDate"], "todayDate": yum["todayDate"],
+                      "valueEok": yum["rule"]["valueEok"], "maDays": yum["rule"]["maDays"]} if yum else None),
         "krx": {"basisDate": basis, "stat": krx_stat, "errors": krx_errors[:3]},
     }
     wd = payload["nextLongLabel"].split("(")[-1].rstrip(")")
