@@ -1261,6 +1261,43 @@
       "score": 4
      }
     ]
+   },
+   "19:00": {
+    "mode": "after2",
+    "at": "19:01",
+    "measured": "19:00",
+    "message_id": 240,
+    "generator": "gemini",
+    "chars": 1807,
+    "candidates": [
+     {
+      "code": "277810",
+      "name": "레인보우로보틱스",
+      "am_pct": 0.91,
+      "am_price": 555000.0,
+      "am_value_eok": 1241.08,
+      "total_value_eok": 2396.64,
+      "score": 6
+     },
+     {
+      "code": "307950",
+      "name": "현대오토에버",
+      "am_pct": 0.7,
+      "am_price": 432500.0,
+      "am_value_eok": 308.59,
+      "total_value_eok": 829.27,
+      "score": 6
+     },
+     {
+      "code": "310210",
+      "name": "보로노이",
+      "am_pct": 2.35,
+      "am_price": 178300.0,
+      "am_value_eok": 109.75,
+      "total_value_eok": 353.84,
+      "score": 5
+     }
+    ]
    }
   }
  }
