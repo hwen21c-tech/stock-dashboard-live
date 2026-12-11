@@ -4,12 +4,12 @@
  "label": "2026-12-11(금)",
  "kind": "auto",
  "badge": "🤖 자정 자동저장",
- "savedAt": "2026-12-11T16:11:11+09:00",
+ "savedAt": "2026-12-11T17:58:45+09:00",
  "generatedBy": "scripts/archive_daily_snapshot.py",
  "title": "12/11 아카이브 — 직전 정규장(미확인) 종가 코스피 5,064.32 (-5.36%) / 코스닥 707.88 (-3.53%)",
  "closeDate": null,
  "closeMatchesDate": false,
- "summaryLine": "코스피 5,064.32 (-5.36%) · 코스닥 707.88 (-3.53%) · 야간선물 795.10 (-2.92%) · 주도테마 보안주(물리), 자동차부품, 미디어(방송/신문) · 만쥬 테마 1위 엔키화이트햇 · 테마 2위 브릴스 · 테마 3위 하이젠알앤엠",
+ "summaryLine": "코스피 5,064.32 (-5.36%) · 코스닥 707.88 (-3.53%) · 야간선물 773.60 (0.00%) · 주도테마 마이데이터, 유심(USIM), 자동차부품 · 만쥬 테마 1위 엔키화이트햇 · 테마 2위 브릴스 · 테마 3위 하이젠알앤엠",
  "indices": {
   "kospi": {
    "name": "코스피",
@@ -36,24 +36,24 @@
   "source": "fox-api /api/stock-live"
  },
  "nightFutures": {
-  "value": "795.10",
-  "pct": "-2.92%",
-  "raw": 795.1,
-  "pctRaw": -2.92,
+  "value": "773.60",
+  "pct": "0.00%",
+  "raw": 773.6,
+  "pctRaw": 0,
   "label": "KIS 야간선물",
   "source": "fox-api"
  },
  "nightFuturesNote": "생성 시점에 관제탑이 표기한 야간선물 값입니다. 세션 진행 중이면 진행 값, 마감 뒤면 마감 확정값입니다.",
  "nasdaqFutures": {
-  "value": "25,817.25",
-  "pct": "-0.76%",
-  "asOf": "12-11 16:00",
+  "value": "25,766.25",
+  "pct": "-0.96%",
+  "asOf": "12-11 17:48",
   "symbol": "NQ=F",
   "source": "fox-api"
  },
  "fx": {
-  "value": "1,328.00",
-  "pct": "-0.34%",
+  "value": "1,324.90",
+  "pct": "-0.57%",
   "asOf": "2026-12-11",
   "source": "fox-api"
  },
@@ -65,36 +65,36 @@
  "themes": [
   {
    "rank": 1,
-   "name": "보안주(물리)",
-   "top4Avg": 9.8,
-   "top5Avg": 9.8,
-   "avgPct": 0.7,
-   "sumValueText": "267억",
-   "riseRatio": 23.8,
-   "leader": "인텔리빅스",
-   "leaderPct": 29.96
+   "name": "마이데이터",
+   "top4Avg": 6.57,
+   "top5Avg": 6.57,
+   "avgPct": -0.41,
+   "sumValueText": "498억",
+   "riseRatio": 33.3,
+   "leader": "유비벨록스",
+   "leaderPct": 15.65
   },
   {
    "rank": 2,
-   "name": "자동차부품",
-   "top4Avg": 15.41,
-   "top5Avg": 15.41,
-   "avgPct": 0.2,
-   "sumValueText": "3,263억",
-   "riseRatio": 44.9,
-   "leader": "화신정공",
-   "leaderPct": 18.91
+   "name": "유심(USIM)",
+   "top4Avg": -0.07,
+   "top5Avg": -0.07,
+   "avgPct": -0.46,
+   "sumValueText": "356억",
+   "riseRatio": 20,
+   "leader": "유비벨록스",
+   "leaderPct": 15.65
   },
   {
    "rank": 3,
-   "name": "미디어(방송/신문)",
-   "top4Avg": 3.86,
-   "top5Avg": 3.86,
-   "avgPct": 0.65,
-   "sumValueText": "202억",
-   "riseRatio": 50,
-   "leader": "애니플러스",
-   "leaderPct": 12.12
+   "name": "자동차부품",
+   "top4Avg": 12.99,
+   "top5Avg": 12.99,
+   "avgPct": -0.24,
+   "sumValueText": "3,856억",
+   "riseRatio": 37.4,
+   "leader": "한국피아이엠",
+   "leaderPct": 18.36
   }
  ],
  "themeBasis": null,
@@ -104,16 +104,16 @@
    "rank": "테마 1위",
    "code": "0091L0",
    "name": "엔키화이트햇",
-   "price": "55,200",
-   "plan": "상한가·임박 · +234.55%",
+   "price": "55,600",
+   "plan": "상한가·임박 · +236.97%",
    "source": "fox-api closingPicks.themeTrack"
   },
   {
    "rank": "테마 2위",
    "code": "468670",
    "name": "브릴스",
-   "price": "16,630",
-   "plan": "상한가·임박 · +28.72%",
+   "price": "16,760",
+   "plan": "상한가·임박 · +29.72%",
    "source": "fox-api closingPicks.themeTrack"
   },
   {
@@ -129,7 +129,7 @@
    "code": "108490",
    "name": "로보티즈",
    "price": "290,000",
-   "plan": "+2.84% · 2462억",
+   "plan": "+2.84% · 2505억",
    "source": "fox-api closingPicks.supplyTrack"
   },
   {
@@ -137,7 +137,7 @@
    "code": "034730",
    "name": "SK",
    "price": "575,000",
-   "plan": "-4.49% · 1102억",
+   "plan": "-4.49% · 1106억",
    "source": "fox-api closingPicks.supplyTrack"
   }
  ],
