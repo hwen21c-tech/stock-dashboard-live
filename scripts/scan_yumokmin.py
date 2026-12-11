@@ -3,10 +3,11 @@
 """📈 유목민 바닥권 스캔 — scan_yumokmin.py  (2026-12-11 신설)
 
   부자회사원 × 유목민 4편 원전(work/yt_yumokmin/유목민_4편_기법분석.md)에 사용자가 지정한
-  '기준봉 거래대금 300억'만 적용한다(원전 500억 → 사용자 지정 300억).
+  '기준봉 거래대금 150억 · 등락률 +10% 이상'만 적용한다(원전 500억 → 사용자 지정 150억·10%).
 
   ① 기준봉 후보 (전일 = D-1) — '어제 기준봉'
-     · 거래대금 300억 이상 (종가 × 거래량, 억원)
+     · 거래대금 150억 이상 (종가 × 거래량, 억원)  (2026-12-11 사용자 변경: 300억 → 150억)
+     · 등락률 +10% 이상 ((D-1 종가 − D-2 종가) / D-2 종가 ≥ 0.10)  (2026-12-11 사용자 지정)
      · **D-1에 224일선을 당일 새로 돌파**한 종목만 (사용자 확정 2026-12-11)
          · D-2 종가 ≤ D-2 224일선   또는   D-1 시가 ≤ D-1 224일선   (직전에는 224일선 아래)
          · 그리고 D-1 종가 > D-1 224일선                              (당일 위로 마감)
@@ -52,7 +53,8 @@ STATIC_OUT = os.path.join(REPO_ROOT, "deploy_repo", "data", "yumokmin-latest.jso
 WD = "월화수목금토일"
 
 # ── 사용자 지정·원전 기준 ───────────────────────────────────────────────────
-VALUE_EOK = 300.0        # 기준봉 거래대금 (사용자 지정 — 원전은 500억/150억)
+VALUE_EOK = 150.0        # 기준봉 거래대금 (사용자 지정 2026-12-11 — 300억 → 150억, 원전은 500억/150억)
+MIN_PCT = 10.0           # 기준봉 등락률 하한 % (사용자 지정 2026-12-11 — +10% 이상)
 MA_DAYS = 224            # 유목민이 정의한 바닥권 이동평균
 TAIL_MIN_PCT = 0.5       # 긴 윗꼬리 최소 길이 = 종가의 0.5%
 GAP_BIG_PCT = 3.0        # '큰 갭상승' 인정 기준 — 시가 갭 +3.0% 이상 (음봉이면 ② 허용, 사용자 확정)
@@ -142,11 +144,17 @@ def base_of(code, cs, dates, day, names):
     value_eok = vol * close / 1e8
     if value_eok < VALUE_EOK:
         return None
+    p_close = closes[i - 1]
+    if p_close <= 0:
+        return None
+    pct = (close / p_close - 1) * 100
+    # 기준봉은 'D-1 등락률 +10% 이상'만 — 사용자 지정 2026-12-11
+    if pct < MIN_PCT:
+        return None
     o = float(bar.get("o") or 0)
     ma224 = sum(closes[i - MA_DAYS + 1:i + 1]) / MA_DAYS
     # 기준봉 = '당일(D-1) 224일선 신규 돌파'만 — 사용자 확정 2026-12-11
     #   · 이미 224일선 위에서 놀던 종목(5일 내 돌파·224일선 위)은 후보에서 뺀다
-    p_close = closes[i - 1]
     p_ma = sum(closes[i - MA_DAYS:i]) / MA_DAYS
     if close <= ma224:
         return None           # 당일 종가가 224일선 위여야 돌파 성립
@@ -159,7 +167,6 @@ def base_of(code, cs, dates, day, names):
         return None           # 직전에도 224일선 위 = 새 돌파 아님
     break_type, break_days, break_via = "당일 돌파", 0, "·".join(via)
     h = float(bar.get("h") or 0)
-    pct = (close / p_close - 1) * 100 if p_close else 0.0
     upper = (h - max(o, close)) / close * 100 if close else 0.0
     body = abs(close - o) / close * 100 if close else 0.0
     n = names.get(code) or {}
@@ -322,13 +329,15 @@ def build(cache, basis, uni=None, names=None, dates=None, themes=None):
             "today": counts,
         },
         "rule": {
-            "valueEok": VALUE_EOK, "maDays": MA_DAYS,
+            "valueEok": VALUE_EOK, "maDays": MA_DAYS, "minPct": MIN_PCT,
             "tailMinPct": TAIL_MIN_PCT, "gapBigPct": GAP_BIG_PCT, "minBars": MIN_BARS,
-            "valueText": "기준봉 거래대금 {:,}억 이상".format(int(VALUE_EOK)),
+            "valueText": "기준봉 거래대금 {:,}억 이상 · 등락률 +{:.0f}% 이상".format(int(VALUE_EOK), MIN_PCT),
+            "pctText": "기준봉(D-1) 등락률 +{:.0f}% 이상 — (D-1 종가 − D-2 종가) / D-2 종가 ≥ {:.2f}".format(
+                MIN_PCT, MIN_PCT / 100),
             "maText": "기준봉(D-1)이 {}일선을 당일 새로 돌파 — 직전 종가(또는 당일 시가)가 {}일선 이하 → 당일 종가 {}일선 위".format(
                 MA_DAYS, MA_DAYS, MA_DAYS),
-            "baseText": "기준봉 = {}일선 당일 돌파 + 거래대금 {:,}억 이상 (이미 {}일선 위에서 놀던 종목은 제외)".format(
-                MA_DAYS, int(VALUE_EOK), MA_DAYS),
+            "baseText": "기준봉 = {}일선 당일 돌파 + 등락률 +{:.0f}% 이상 + 거래대금 {:,}억 이상 (이미 {}일선 위에서 놀던 종목은 제외)".format(
+                MA_DAYS, MIN_PCT, int(VALUE_EOK), MA_DAYS),
             "c1Text": "① 시가 갭상승 — 시가 > 기준봉 종가",
             "c2Text": "② 윗꼬리 ≥ 몸통 이고 ≥ 종가의 {:.1f}%  또는  큰 갭상승(시가 갭 ≥ +{:.1f}%) 음봉".format(
                 TAIL_MIN_PCT, GAP_BIG_PCT),
@@ -360,7 +369,7 @@ def save(obj, dry=False):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="유목민 바닥권(224일선·300억·다음날 갭상승 긴윗꼬리) 스캔")
+    ap = argparse.ArgumentParser(description="유목민 바닥권(224일선 당일 돌파·등락률 +10%·150억·다음날 갭상승 긴윗꼬리) 스캔")
     ap.add_argument("--basis", help="기준일 강제(YYYYMMDD) — 과거 검증용")
     ap.add_argument("--dry", action="store_true", help="파일 쓰지 않고 요약만")
     ap.add_argument("--limit", type=int, default=0, help="테스트용 종목 수 제한")

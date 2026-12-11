@@ -1,12 +1,13 @@
 /* ============================================================================
-   📈 유목민 바닥권(224일선 · 300억 기준봉) 전략 탭 — live-yumokmin.js  (2026-12-11 신설)
+   📈 유목민 바닥권(224일선 · 10%↑ · 150억 기준봉) 전략 탭 — live-yumokmin.js  (2026-12-11 신설)
    ----------------------------------------------------------------------------
    사용자 요청: "유목민 기법을 관제탑에 추가 — 기법 설명 + 오늘 조건(어제 기준봉 + 오늘 갭상승·
    긴 윗꼬리·전일 종가 위)에 맞는 종목만 실시간으로, 매일 리셋"
    원전: 부자회사원 × 유목민 4편 (work/yt_yumokmin/유목민_4편_기법분석.md)
-         · 기준봉 거래대금은 사용자 지정 **300억 이상** (원전 500억 → 300억)
+         · 기준봉 거래대금은 사용자 지정 **150억 이상** (원전 500억 → 300억 → 150억, 2026-12-11 변경)
          · 기준봉(D-1) = **224일선을 당일 새로 돌파**(직전 종가·당일 시가가 224일선 이하 → 당일 종가 위)
-                   + 거래대금 300억 이상. 이미 224일선 위에서 놀던 종목은 후보에서 빼다.
+                   + **등락률 +10% 이상**
+                   + 거래대금 150억 이상. 이미 224일선 위에서 놀던 종목은 후보에서 빼다.
    · 오늘(D) ① 시가 갭상승  ② 윗꼬리 긴 캔들 **또는** 큰 갭상승(+3%↑) 음봉  ③ 전일 종가 위
          · 1차 타점 = 기준봉 다음날 갭상승 + 긴 윗꼬리(또는 큰 갭 +3%↑ 음봉) 캔들의 '종가'
          · 2차 타점 = 분출 뒤 8일선 눌림(거래량 감소 + 음봉) · 손절 −3% · 익절은 즉시
@@ -31,7 +32,7 @@
   var LS_FOLD = 'ym.tab.fold.v1';
 
   /* 기준값 — 데이터 파일(rule)이 있으면 그 값을 우선한다(화면과 스캔이 갈라지지 않게) */
-  var RULE = { valueEok: 300, maDays: 224, tailMinPct: 0.5, gapBigPct: 3 };
+  var RULE = { valueEok: 150, maDays: 224, minPct: 10, tailMinPct: 0.5, gapBigPct: 3 };
 
   var COL = {
     ma5: '#22c55e', ma20: '#a78bfa', ma224: '#fb923c',
@@ -227,6 +228,7 @@
     return {
       valueEok: num(r.valueEok) || RULE.valueEok,
       maDays: num(r.maDays) || RULE.maDays,
+      minPct: num(r.minPct) != null ? num(r.minPct) : RULE.minPct,
       tailMinPct: num(r.tailMinPct) != null ? num(r.tailMinPct) : RULE.tailMinPct,
       gapBigPct: num(r.gapBigPct) != null ? num(r.gapBigPct) : RULE.gapBigPct
     };
@@ -388,6 +390,7 @@
     return [
       '<span class="ym-rule-chip">📈 기준봉 = <b>' + r.maDays + '일선 당일 돌파</b></span>',
       '<span class="ym-rule-chip">💰 기준봉 <b>' + r.valueEok + '억↑</b> 거래대금</span>',
+      '<span class="ym-rule-chip">🚀 기준봉 <b>등락률 +' + r.minPct + '%↑</b></span>',
       '<span class="ym-rule-chip no">🚫 이미 ' + r.maDays + '선 위에서 놀던 종목 제외</span>',
       '<span class="ym-rule-chip">① <b>시가 갭상승</b></span>',
       '<span class="ym-rule-chip">② <b>긴 윗꼬리</b> 또는 <b>큰 갭(' + r.gapBigPct + '%↑) 음봉</b></span>',
@@ -403,7 +406,7 @@
     return [
       '<div class="ym-ex">',
       '  <div class="ym-ex-h"><span class="n">1차</span><span>기준봉 다음날 — 갭상승 + 긴 윗꼬리(또는 큰 갭 음봉)</span></div>',
-      '  <div class="ym-ex-b">바닥권에서 <b>' + rule().maDays + '일선을 당일 새로 돌파</b>하면서 <b>' + rule().valueEok + '억</b> 거래대금이 터진 종목이 기준봉입니다. ',
+      '  <div class="ym-ex-b">바닥권에서 <b>' + rule().maDays + '일선을 당일 새로 돌파</b>하면서 <b>+' + rule().minPct + '% 이상 급등</b>하고 <b>' + rule().valueEok + '억</b> 거래대금이 터진 종목이 기준봉입니다. ',
       '  이미 ' + rule().maDays + '일선 위에서 놀던 종목은 <span class="r">기준봉이 아닙니다</span>(새로 올라탄 자리만). ',
       '  그 다음날 <span class="k">시가가 갭상승</span>하고 <span class="k">윗꼬리가 긴 캔들</span>(양봉·음봉 무관) ',
       '  또는 <span class="k">갭이 +' + rule().gapBigPct + '% 이상 크게 뜬 음봉</span>이 나오면 ',
@@ -437,15 +440,15 @@
     return [
       '<div class="ym-rule">',
       '  <div class="ym-rule-h"><span>📈 유목민 원칙 — 바닥권 당일 돌파 다음날 사고, 수익 줄 때 튄다</span>',
-      '    <span class="tag">부자회사원 × 유목민 4편 · 기준봉 거래대금은 사용자 지정 ' + r.valueEok + '억</span></div>',
+      '    <span class="tag">부자회사원 × 유목민 4편 · 기준봉 거래대금·등락률은 사용자 지정 ' + r.valueEok + '억 · +' + r.minPct + '%</span></div>',
       '  <div class="ym-rule-chips">' + ruleChips() + '</div>',
       '</div>',
       '<div class="ym-hero">',
-      '  <div class="ym-h1"><span>📈 유목민 바닥권 — ' + r.maDays + '일선 · ' + r.valueEok + '억 기준봉</span>',
-      '    <span class="ym-tag">기준봉 = ' + r.maDays + '일선 당일 돌파 + ' + r.valueEok + '억 · 오늘 ①갭상승 ②긴 윗꼬리/큰 갭 음봉 ③전일 종가 위</span></div>',
+      '  <div class="ym-h1"><span>📈 유목민 바닥권 — ' + r.maDays + '일선 · +' + r.minPct + '% · ' + r.valueEok + '억 기준봉</span>',
+      '    <span class="ym-tag">기준봉 = ' + r.maDays + '일선 당일 돌파 + 등락률 +' + r.minPct + '%↑ + ' + r.valueEok + '억 · 오늘 ①갭상승 ②긴 윗꼬리/큰 갭 음봉 ③전일 종가 위</span></div>',
       '  <div class="ym-sub" id="ymBasisLine">기준봉 데이터를 불러오는 중입니다…</div>',
       '  <div class="ym-kpis">',
-      '    <div class="ym-kpi"><div class="l">기준봉 후보</div><div class="v" id="ymKpiBase">—</div><div class="s" id="ymKpiBaseS">' + r.valueEok + '억↑ · ' + r.maDays + '선 당일 돌파</div></div>',
+      '    <div class="ym-kpi"><div class="l">기준봉 후보</div><div class="v" id="ymKpiBase">—</div><div class="s" id="ymKpiBaseS">' + r.valueEok + '억↑ · +' + r.minPct + '%↑ · ' + r.maDays + '선 당일 돌파</div></div>',
       '    <div class="ym-kpi"><div class="l">오늘 3조건 통과</div><div class="v" id="ymKpiPass" style="color:#a3e635">—</div><div class="s">오늘 목록</div></div>',
       '    <div class="ym-kpi"><div class="l">① 갭상승</div><div class="v" id="ymKpiC1" style="color:#fb7185">—</div><div class="s">시가 &gt; 기준봉 종가</div></div>',
       '    <div class="ym-kpi"><div class="l">② 윗꼬리/갭음봉</div><div class="v" id="ymKpiC2" style="color:#7dd3fc">—</div><div class="s">윗꼬리 ≥ 몸통·' + rule().tailMinPct + '% or 갭 ' + rule().gapBigPct + '%↑ 음봉</div></div>',
@@ -493,7 +496,7 @@
       '  <div class="ym-fold-h" data-ymfold="rule"><span>📋 이 화면의 기준 · 계산식 · 한계 (정직하게)</span><span class="hint">눌러서 펼치기</span></div>',
       '  <div class="ym-fold-b" id="ymRuleBody" hidden>',
       '    <div class="principles-grid">',
-      '      <div class="principle-item"><div class="principle-tag">① 기준봉 (어제)</div><div class="principle-desc">' + rule().valueEok + '억 이상 거래대금(<span class="highlight">종가 × 거래량</span>) &amp; <span class="highlight">' + rule().maDays + '일선을 당일 새로 돌파</span>. 즉 <b>직전 종가(또는 당일 시가)가 ' + rule().maDays + '일선 이하 → 당일 종가 ' + rule().maDays + '일선 위</b>인 종목만. 이미 ' + rule().maDays + '일선 위에서 놀던 종목(5일 내 돌파·' + rule().maDays + '일선 위)은 <span class="r">기준봉 후보에서 제외</span>합니다.</div></div>',
+      '      <div class="principle-item"><div class="principle-tag">① 기준봉 (어제)</div><div class="principle-desc">' + rule().valueEok + '억 이상 거래대금(<span class="highlight">종가 × 거래량</span>) &amp; <span class="highlight">등락률 +' + rule().minPct + '% 이상</span> &amp; <span class="highlight">' + rule().maDays + '일선을 당일 새로 돌파</span>. 즉 <b>직전 종가(또는 당일 시가)가 ' + rule().maDays + '일선 이하 → 당일 종가 ' + rule().maDays + '일선 위</b>인 종목만. 이미 ' + rule().maDays + '일선 위에서 놀던 종목(5일 내 돌파·' + rule().maDays + '일선 위)은 <span class="r">기준봉 후보에서 제외</span>합니다.</div></div>',
       '      <div class="principle-item"><div class="principle-tag">② 오늘 ①갭상승</div><div class="principle-desc"><span class="highlight">시가 &gt; 기준봉 종가</span> (갭 크면 클수록 좋음).</div></div>',
       '      <div class="principle-item"><div class="principle-tag">③ 오늘 ②윗꼬리 또는 갭음봉</div><div class="principle-desc"><span class="highlight">윗꼬리 ≥ 몸통</span> 이고 <span class="highlight">윗꼬리 ≥ 종가의 ' + rule().tailMinPct + '%</span> <b>또는</b> <span class="highlight">시가 갭 ≥ +' + rule().gapBigPct + '% 이고 음봉(종가 &lt; 시가)</span>. 윗꼬리 = 고가 − max(시가, 종가), 몸통 = |종가 − 시가|. 양봉·음봉 무관한 것은 윗꼬리 쪽이며, 음봉은 <b>갭이 클 때만</b> 인정합니다.</div></div>',
       '      <div class="principle-item"><div class="principle-tag">④ 오늘 ③전일 종가 위</div><div class="principle-desc"><span class="highlight">현재가(종가) &gt; 기준봉 종가</span> — 갭 후에도 전일 종가를 지킨 종목만.</div></div>',
@@ -582,7 +585,7 @@
         var bd = d.baseDates || [];
         var has = bd.some(function (x) { return x.date === e.base; });
         var txt = '기준봉 <b>' + mdLabel(e.base) + '</b> 종가 확정 · 오늘 <b>' + (e.trading ? mdLabel(e.today) : '휴장일') + '</b> — ' +
-          r.valueEok + '억↑ + ' + r.maDays + '일선 당일 돌파 후보 중 오늘 ①②③을 실시간으로 판정합니다.';
+          r.valueEok + '억↑ + 등락률 +' + r.minPct + '%↑ + ' + r.maDays + '일선 당일 돌파 후보 중 오늘 ①②③을 실시간으로 판정합니다.';
         if (!has) {
           txt = '⚠️ 스캔 데이터에 <b>' + mdLabel(e.base) + '</b> 기준봉이 없습니다 (스캔: ' + ((d.baseDates || []).map(function (x) { return mdLabel(x.date); }).join(' · ') || '—') + '). ' +
             '재스캔(평일 15:40) 전이거나 휴장일입니다 — 옛 종목을 오늘 목록으로 쓰지 않습니다.';
@@ -593,7 +596,7 @@
     var c = counts();
     var e2 = $('ymKpiBase'); if (e2) e2.textContent = S.data ? nf(c.base) : '—';
     var e3 = $('ymKpiBaseS');
-    if (e3) e3.textContent = e.trading ? (r.valueEok + '억↑ · ' + mdLabel(e.base) + ' 기준') : '휴장일';
+    if (e3) e3.textContent = e.trading ? (r.valueEok + '억↑ · +' + r.minPct + '%↑ · ' + mdLabel(e.base) + ' 기준') : '휴장일';
     var e4 = $('ymKpiPass'); if (e4) e4.textContent = S.data ? nf(c.pass) : '—';
     var e5 = $('ymKpiC1'); if (e5) e5.textContent = S.data ? nf(c.c1) : '—';
     var e6 = $('ymKpiC2'); if (e6) e6.textContent = S.data ? nf(c.c2) : '—';
@@ -695,7 +698,7 @@
       note.innerHTML = '기준봉 <b style="color:#e2e8f0">' + mdLabel(e.base) + '</b> 종가 + <b style="color:#fb7185">① 시가 갭상승</b> + ' +
         '<b style="color:#7dd3fc">② 윗꼬리 ≥ 몸통·' + rule().tailMinPct + '% 또는 갭 +' + rule().gapBigPct + '%↑ 음봉</b> + ' +
         '<b style="color:#4ade80">③ 현재가 &gt; 기준봉 종가</b> — 3개를 모두 넘은 종목만.<br>' +
-        '<span style="color:#64748b">기준봉은 ' + rule().maDays + '일선을 <b>당일 새로 돌파</b>한 종목만 — 이미 위에서 놀던 종목은 목록에 올리지 않습니다. ' +
+        '<span style="color:#64748b">기준봉은 ' + rule().maDays + '일선을 <b>당일 새로 돌파</b>하고 <b>등락률 +' + rule().minPct + '%↑</b>인 종목만 — 이미 위에서 놀던 종목은 목록에 올리지 않습니다. ' +
         '현재가 옆 등락률은 증권사 전일 종가 기준이라 ③(기준봉 종가 대비)과 숫자가 다를 수 있습니다.</span>';
     }
     if (!S.data) {
@@ -725,7 +728,7 @@
               '옛 기준봉 종목을 오늘 목록으로 쓰지 않습니다(매일 리셋).';
           } else {
             empty.innerHTML = '✅ <b>오늘 조건 충족 종목이 없습니다</b> — 기준봉 <b>' + esc(mdLabel(e.base)) + '</b>에서 ' +
-              rule().valueEok + '억↑ + ' + rule().maDays + '일선 당일 돌파 후보가 없습니다. 가짜 종목을 만들지 않고 <b>없다고 그대로 표시</b>합니다.';
+              rule().valueEok + '억↑ + 등락률 +' + rule().minPct + '%↑ + ' + rule().maDays + '일선 당일 돌파 후보가 없습니다. 가짜 종목을 만들지 않고 <b>없다고 그대로 표시</b>합니다.';
           }
         } else {
           empty.innerHTML = '✅ <b>오늘 3조건을 모두 넘은 종목이 없습니다</b> — 기준봉 후보 ' + list.length + '종목 중 ' +
@@ -753,13 +756,14 @@
     var list = candidates();
     if (ttl) ttl.textContent = '📚 기준봉 후보 전체 (' + list.length + '종목 · ' + mdLabel(expected().base) + ' 종가 기준)';
     if (!list.length) { tbl.innerHTML = '<tr><td>기준봉 후보가 없습니다.</td></tr>'; return; }
-    var head = '<tr><th>종목</th><th>기준봉 대금</th><th>기준봉 종가</th><th>' + rule().maDays + '일선</th><th>이격</th><th>돌파</th><th>당일</th></tr>';
+    var head = '<tr><th>종목</th><th>기준봉 대금</th><th>기준봉 등락</th><th>기준봉 종가</th><th>' + rule().maDays + '일선</th><th>이격</th><th>돌파</th></tr>';
     tbl.innerHTML = head + list.map(function (b) {
       return '<tr><td>' + esc(b.name) + ' <span style="color:#64748b">' + esc(b.code) + '</span></td>' +
-        '<td>' + eok(b.valueEok) + '</td><td>' + nf(b.close) + '</td><td>' + nf(b.ma224) + '</td>' +
+        '<td>' + eok(b.valueEok) + '</td><td style="color:' + upDown(b.pct) + '">' + pct(b.pct) + '</td>' +
+        '<td>' + nf(b.close) + '</td><td>' + nf(b.ma224) + '</td>' +
         '<td>' + pct(b.distMa224, 1) + '</td><td>' + esc(b.breakType || '—') +
         (b.breakVia ? ' <span style="color:#64748b;font-size:9px">' + esc(b.breakVia) + '</span>' : '') +
-        '</td><td>' + pct(b.pct) + '</td></tr>';
+        '</td></tr>';
     }).join('');
   }
 
