@@ -1196,6 +1196,34 @@
     "generator": "fallback",
     "chars": 947,
     "candidates": []
+   },
+   "16:05": {
+    "mode": "close",
+    "at": "16:05",
+    "measured": "16:05",
+    "message_id": 235,
+    "generator": "gemini",
+    "chars": 1811,
+    "candidates": [
+     {
+      "code": "304100",
+      "name": "솔트룩스",
+      "am_pct": 15.05,
+      "am_price": 18650.0,
+      "am_value_eok": 723.3,
+      "total_value_eok": 1203.11,
+      "score": 3
+     },
+     {
+      "code": "486990",
+      "name": "노타",
+      "am_pct": 10.0,
+      "am_price": 16610.0,
+      "am_value_eok": 121.72,
+      "total_value_eok": 309.21,
+      "score": 2
+     }
+    ]
    }
   }
  }
