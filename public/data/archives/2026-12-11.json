@@ -4,12 +4,12 @@
  "label": "2026-12-11(금)",
  "kind": "auto",
  "badge": "🤖 자정 자동저장",
- "savedAt": "2026-12-11T20:11:19+09:00",
+ "savedAt": "2026-12-11T21:32:19+09:00",
  "generatedBy": "scripts/archive_daily_snapshot.py",
  "title": "12/11 아카이브 — 직전 정규장(미확인) 종가 코스피 5,064.32 (-5.36%) / 코스닥 707.88 (-3.53%)",
  "closeDate": null,
  "closeMatchesDate": false,
- "summaryLine": "코스피 5,064.32 (-5.36%) · 코스닥 707.88 (-3.53%) · 야간선물 784.15 (+1.36%) · 주도테마 보안주(물리), 로봇(산업용/협동로봇 등), 피지컬 AI/휴머노이드 로봇 · 만쥬 테마 1위 브릴스 · 테마 2위 케이엔알시스템 · 테마 3위 하이젠알앤엠",
+ "summaryLine": "코스피 5,064.32 (-5.36%) · 코스닥 707.88 (-3.53%) · 야간선물 785.25 (+1.51%) · 주도테마 보안주(물리), 로봇(산업용/협동로봇 등), 피지컬 AI/휴머노이드 로봇 · 만쥬 테마 1위 브릴스 · 테마 2위 케이엔알시스템 · 테마 3위 하이젠알앤엠",
  "indices": {
   "kospi": {
    "name": "코스피",
@@ -36,29 +36,29 @@
   "source": "fox-api /api/stock-live"
  },
  "nightFutures": {
-  "value": "784.15",
-  "pct": "+1.36%",
-  "raw": 784.15,
-  "pctRaw": 1.36,
+  "value": "785.25",
+  "pct": "+1.51%",
+  "raw": 785.25,
+  "pctRaw": 1.51,
   "label": "KIS 야간선물",
   "source": "fox-api"
  },
  "nightFuturesNote": "생성 시점에 관제탑이 표기한 야간선물 값입니다. 세션 진행 중이면 진행 값, 마감 뒤면 마감 확정값입니다.",
  "nasdaqFutures": {
-  "value": "26,058.25",
-  "pct": "+0.17%",
-  "asOf": "12-11 20:00",
+  "value": "26,105.75",
+  "pct": "+0.35%",
+  "asOf": "12-11 21:22",
   "symbol": "NQ=F",
   "source": "fox-api"
  },
  "fx": {
-  "value": "1,324.60",
-  "pct": "-0.59%",
+  "value": "1,324.10",
+  "pct": "-0.63%",
   "asOf": "2026-12-11",
   "source": "fox-api"
  },
  "supply": {
-  "scanBasis": "2026-12-10(목)",
+  "scanBasis": "2026-12-11(금)",
   "scanConfirmed": true,
   "scanSource": "sd_live/public/data/supply-latest.json"
  },
@@ -150,22 +150,15 @@
    "file": "sd_live/public/data/content_auto_latest.json"
   },
   {
-   "time": "12:21",
-   "slot": "lunch",
-   "title": "[폭스기자] 아침에 −2.11% 빠졌다가 다 돌아왔습니다 — 오후 기준은 5,223.94입니다",
-   "file": "sd_live/public/data/content_auto_latest.json"
-  },
-  {
-   "time": "16:06",
-   "slot": "close",
-   "title": "정규장 마감 쇼츠 — Gemini 자동 생성 6컷 + 인포그래픽 모델(1:1). 검증기(validate_shorts_bundle) 통과.",
+   "time": "20:47",
+   "slot": "after",
+   "title": "[폭스기자] 코스피 -5.36% '검은 금요일' — 반도체에서 빠진 돈이 로봇으로 간 이유",
    "file": "sd_live/public/data/content_auto_latest.json"
   }
  ],
- "briefingCount": 3,
+ "briefingCount": 2,
  "missing": [
-  "수급 기준일 불일치( mood 20261202 ≠ 20261211 ) — 확정치로 쓰지 않음",
-  "종목별 수급 스캔 기준일(20261210)이 아카이브 날짜(20261211)와 다름"
+  "수급 기준일 불일치( mood 20261202 ≠ 20261211 ) — 확정치로 쓰지 않음"
  ],
  "note": "자정 23:59 브리핑 종료 후 관제탑 값 그대로 남긴 자동 아카이브입니다. 값이 없으면 null/— 이며 추정치를 넣지 않습니다."
 }
