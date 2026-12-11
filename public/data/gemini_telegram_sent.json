@@ -1224,6 +1224,43 @@
       "score": 2
      }
     ]
+   },
+   "17:30": {
+    "mode": "after1",
+    "at": "17:31",
+    "measured": "17:30",
+    "message_id": 238,
+    "generator": "gemini",
+    "chars": 1710,
+    "candidates": [
+     {
+      "code": "310210",
+      "name": "보로노이",
+      "am_pct": 1.89,
+      "am_price": 177500.0,
+      "am_value_eok": 106.56,
+      "total_value_eok": 349.34,
+      "score": 5
+     },
+     {
+      "code": "017800",
+      "name": "현대엘리베이터",
+      "am_pct": 2.4,
+      "am_price": 72500.0,
+      "am_value_eok": 90.17,
+      "total_value_eok": 478.09,
+      "score": 5
+     },
+     {
+      "code": "486990",
+      "name": "노타",
+      "am_pct": 9.27,
+      "am_price": 16500.0,
+      "am_value_eok": 128.41,
+      "total_value_eok": 320.67,
+      "score": 4
+     }
+    ]
    }
   }
  }
