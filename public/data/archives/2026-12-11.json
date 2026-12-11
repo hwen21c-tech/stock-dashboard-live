@@ -1,0 +1,171 @@
+{
+ "schema": 1,
+ "date": "2026-12-11",
+ "label": "2026-12-11(금)",
+ "kind": "auto",
+ "badge": "🤖 자정 자동저장",
+ "savedAt": "2026-12-11T16:11:11+09:00",
+ "generatedBy": "scripts/archive_daily_snapshot.py",
+ "title": "12/11 아카이브 — 직전 정규장(미확인) 종가 코스피 5,064.32 (-5.36%) / 코스닥 707.88 (-3.53%)",
+ "closeDate": null,
+ "closeMatchesDate": false,
+ "summaryLine": "코스피 5,064.32 (-5.36%) · 코스닥 707.88 (-3.53%) · 야간선물 795.10 (-2.92%) · 주도테마 보안주(물리), 자동차부품, 미디어(방송/신문) · 만쥬 테마 1위 엔키화이트햇 · 테마 2위 브릴스 · 테마 3위 하이젠알앤엠",
+ "indices": {
+  "kospi": {
+   "name": "코스피",
+   "value": "5,064.32",
+   "pct": "-5.36%",
+   "raw": 5064.32,
+   "pctRaw": -5.36,
+   "status": "CLOSE",
+   "asOf": "",
+   "closeDate": null,
+   "source": "fox-api /api/stock-live"
+  },
+  "kosdaq": {
+   "name": "코스닥",
+   "value": "707.88",
+   "pct": "-3.53%",
+   "raw": 707.88,
+   "pctRaw": -3.53,
+   "status": "CLOSE",
+   "asOf": "",
+   "closeDate": null,
+   "source": "fox-api /api/stock-live"
+  },
+  "source": "fox-api /api/stock-live"
+ },
+ "nightFutures": {
+  "value": "795.10",
+  "pct": "-2.92%",
+  "raw": 795.1,
+  "pctRaw": -2.92,
+  "label": "KIS 야간선물",
+  "source": "fox-api"
+ },
+ "nightFuturesNote": "생성 시점에 관제탑이 표기한 야간선물 값입니다. 세션 진행 중이면 진행 값, 마감 뒤면 마감 확정값입니다.",
+ "nasdaqFutures": {
+  "value": "25,817.25",
+  "pct": "-0.76%",
+  "asOf": "12-11 16:00",
+  "symbol": "NQ=F",
+  "source": "fox-api"
+ },
+ "fx": {
+  "value": "1,328.00",
+  "pct": "-0.34%",
+  "asOf": "2026-12-11",
+  "source": "fox-api"
+ },
+ "supply": {
+  "scanBasis": "2026-12-10(목)",
+  "scanConfirmed": true,
+  "scanSource": "sd_live/public/data/supply-latest.json"
+ },
+ "themes": [
+  {
+   "rank": 1,
+   "name": "보안주(물리)",
+   "top4Avg": 9.8,
+   "top5Avg": 9.8,
+   "avgPct": 0.7,
+   "sumValueText": "267억",
+   "riseRatio": 23.8,
+   "leader": "인텔리빅스",
+   "leaderPct": 29.96
+  },
+  {
+   "rank": 2,
+   "name": "자동차부품",
+   "top4Avg": 15.41,
+   "top5Avg": 15.41,
+   "avgPct": 0.2,
+   "sumValueText": "3,263억",
+   "riseRatio": 44.9,
+   "leader": "화신정공",
+   "leaderPct": 18.91
+  },
+  {
+   "rank": 3,
+   "name": "미디어(방송/신문)",
+   "top4Avg": 3.86,
+   "top5Avg": 3.86,
+   "avgPct": 0.65,
+   "sumValueText": "202억",
+   "riseRatio": 50,
+   "leader": "애니플러스",
+   "leaderPct": 12.12
+  }
+ ],
+ "themeBasis": null,
+ "themeSource": "fox-api /api/tabs-live",
+ "manjuPicks": [
+  {
+   "rank": "테마 1위",
+   "code": "0091L0",
+   "name": "엔키화이트햇",
+   "price": "55,200",
+   "plan": "상한가·임박 · +234.55%",
+   "source": "fox-api closingPicks.themeTrack"
+  },
+  {
+   "rank": "테마 2위",
+   "code": "468670",
+   "name": "브릴스",
+   "price": "16,630",
+   "plan": "상한가·임박 · +28.72%",
+   "source": "fox-api closingPicks.themeTrack"
+  },
+  {
+   "rank": "테마 3위",
+   "code": "160190",
+   "name": "하이젠알앤엠",
+   "price": "30,200",
+   "plan": "상한가·임박 · +19.37%",
+   "source": "fox-api closingPicks.themeTrack"
+  },
+  {
+   "rank": "수급 1위",
+   "code": "108490",
+   "name": "로보티즈",
+   "price": "290,000",
+   "plan": "+2.84% · 2462억",
+   "source": "fox-api closingPicks.supplyTrack"
+  },
+  {
+   "rank": "수급 2위",
+   "code": "034730",
+   "name": "SK",
+   "price": "575,000",
+   "plan": "-4.49% · 1102억",
+   "source": "fox-api closingPicks.supplyTrack"
+  }
+ ],
+ "manjuNote": "fox-api 2트랙 종가베팅 실측",
+ "briefings": [
+  {
+   "time": "07:23",
+   "slot": "pre",
+   "title": "[폭스기자] 뉴욕이 3% 무너졌습니다 — 오늘 시초 5,186, 지킬 선은 5,105.98입니다",
+   "file": "sd_live/public/data/content_auto_latest.json"
+  },
+  {
+   "time": "12:21",
+   "slot": "lunch",
+   "title": "[폭스기자] 아침에 −2.11% 빠졌다가 다 돌아왔습니다 — 오후 기준은 5,223.94입니다",
+   "file": "sd_live/public/data/content_auto_latest.json"
+  },
+  {
+   "time": "16:06",
+   "slot": "close",
+   "title": "정규장 마감 쇼츠 — Gemini 자동 생성 6컷 + 인포그래픽 모델(1:1). 검증기(validate_shorts_bundle) 통과.",
+   "file": "sd_live/public/data/content_auto_latest.json"
+  }
+ ],
+ "briefingCount": 3,
+ "missing": [
+  "수급 기준일 불일치( mood 20261202 ≠ 20261211 ) — 확정치로 쓰지 않음",
+  "종목별 수급 스캔 기준일(20261210)이 아카이브 날짜(20261211)와 다름"
+ ],
+ "note": "자정 23:59 브리핑 종료 후 관제탑 값 그대로 남긴 자동 아카이브입니다. 값이 없으면 null/— 이며 추정치를 넣지 않습니다."
+}
