@@ -7,14 +7,14 @@
 
   ① 기준봉 후보 (전일 = D-1) — '어제 기준봉'
      · 거래대금 300억 이상 (종가 × 거래량, 억원)
-     · 종가가 **224일선 위** (224일선 = 유목민이 정의한 바닥권)
-       돌파 유형을 함께 기록한다:
-         · `당일 돌파`   — 전일 종가 ≤ 전일 224일선 & 당일 종가 > 당일 224일선
-         · `5일 내 돌파` — 최근 5거래일 안에 224일선을 상향 돌파
-         · `224일선 위`  — 이미 위에서 300억 기준봉이 발생
+     · **D-1에 224일선을 당일 새로 돌파**한 종목만 (사용자 확정 2026-12-11)
+         · D-2 종가 ≤ D-2 224일선   또는   D-1 시가 ≤ D-1 224일선   (직전에는 224일선 아래)
+         · 그리고 D-1 종가 > D-1 224일선                              (당일 위로 마감)
+       이미 224일선 위에서 놀던 종목(`5일 내 돌파`·`224일선 위`)은 기준봉 후보에서 제외한다.
   ② 오늘(D) 조건 — 기준봉 다음날 캔들
      · ① 시가 갭상승  : 시가 > 기준봉 종가
-     · ② 긴 윗꼬리    : (고가 − max(시가, 종가)) ≥ 몸통  그리고  ≥ 종가의 0.5%
+     · ② 윗꼬리·갭음봉 : 긴 윗꼬리((고가 − max(시가, 종가)) ≥ 몸통  그리고 ≥ 종가의 0.5%)
+                        **또는** 큰 갭상승(시가 갭 ≥ +3.0%) + 음봉(종가 < 시가) — 사용자 확정 2026-12-11
      · ③ 전일 종가 위 : 종가 > 기준봉 종가
   ③ 두 날짜의 기준봉 후보를 함께 저장한다 — 오늘·내일 아침 모두 '직전 거래일 기준봉'으로 쓸 수 있게.
      · bases[] 는 (기준봉일, 종목) 단위이고, 프런트가 '오늘의 직전 거래일'과 같은 날짜만 골라 쓴다.
@@ -54,8 +54,8 @@ WD = "월화수목금토일"
 # ── 사용자 지정·원전 기준 ───────────────────────────────────────────────────
 VALUE_EOK = 300.0        # 기준봉 거래대금 (사용자 지정 — 원전은 500억/150억)
 MA_DAYS = 224            # 유목민이 정의한 바닥권 이동평균
-BREAK_LOOKBACK = 5       # '5일 내 돌파' 인정 범위
 TAIL_MIN_PCT = 0.5       # 긴 윗꼬리 최소 길이 = 종가의 0.5%
+GAP_BIG_PCT = 3.0        # '큰 갭상승' 인정 기준 — 시가 갭 +3.0% 이상 (음봉이면 ② 허용, 사용자 확정)
 MIN_BARS = MA_DAYS + 1   # 224일선 계산에 필요한 최소 봉 수
 
 ETF_PAT = re.compile(r"(KODEX|TIGER|ARIRANG|KBSTAR|HANARO|SOL |ACE |RISE |PLUS |TIMEFOLIO|BNK|ETN|레버리지|인버스|스팩|리츠|KTOP|KRX|FOCUS|히어로즈|마이다스|우리 |WON |파워|합성)", re.I)
@@ -142,28 +142,22 @@ def base_of(code, cs, dates, day, names):
     value_eok = vol * close / 1e8
     if value_eok < VALUE_EOK:
         return None
+    o = float(bar.get("o") or 0)
     ma224 = sum(closes[i - MA_DAYS + 1:i + 1]) / MA_DAYS
-    if close < ma224:
-        return None           # 224일선 아래 = 저항, 유목민 제외 대상
-    # 돌파 유형
-    break_type, break_days = "224일선 위", None
+    # 기준봉 = '당일(D-1) 224일선 신규 돌파'만 — 사용자 확정 2026-12-11
+    #   · 이미 224일선 위에서 놀던 종목(5일 내 돌파·224일선 위)은 후보에서 뺀다
     p_close = closes[i - 1]
     p_ma = sum(closes[i - MA_DAYS:i]) / MA_DAYS
-    if p_close <= p_ma and close > ma224:
-        break_type, break_days = "당일 돌파", 0
-    else:
-        for k in range(1, BREAK_LOOKBACK + 1):
-            j = i - k
-            if j - MA_DAYS < 0:
-                break
-            c1 = closes[j]
-            m1 = sum(closes[j - MA_DAYS + 1:j + 1]) / MA_DAYS
-            c0 = closes[j - 1]
-            m0 = sum(closes[j - MA_DAYS:j]) / MA_DAYS
-            if c1 > m1 and c0 <= m0:
-                break_type, break_days = "5일 내 돌파", k
-                break
-    o = float(bar.get("o") or 0)
+    if close <= ma224:
+        return None           # 당일 종가가 224일선 위여야 돌파 성립
+    via = []
+    if p_close <= p_ma:
+        via.append("전일 종가")
+    if o > 0 and o <= ma224:
+        via.append("당일 시가")
+    if not via:
+        return None           # 직전에도 224일선 위 = 새 돌파 아님
+    break_type, break_days, break_via = "당일 돌파", 0, "·".join(via)
     h = float(bar.get("h") or 0)
     pct = (close / p_close - 1) * 100 if p_close else 0.0
     upper = (h - max(o, close)) / close * 100 if close else 0.0
@@ -174,7 +168,7 @@ def base_of(code, cs, dates, day, names):
         "name": n.get("name") or code, "market": n.get("market") or "",
         "close": int(round(close)), "valueEok": round(value_eok, 1),
         "ma224": int(round(ma224)), "distMa224": round((close / ma224 - 1) * 100, 2),
-        "breakType": break_type, "breakDays": break_days,
+        "breakType": break_type, "breakDays": break_days, "breakVia": break_via,
         "pct": round(pct, 2), "upperPct": round(upper, 2), "bodyPct": round(body, 2),
         "prevClose": int(round(p_close)),
         "ma5": int(round(sma(closes[:i + 1], 5) or 0)) or None,
@@ -200,8 +194,12 @@ def day_judge(cs, day, base_close):
     prev = float(base_close)
     upper = h - max(o, c)
     body = abs(c - o)
+    gap_pct = (o / prev - 1) * 100 if prev else 0.0
+    tail_ok = (upper >= body) and (upper >= c * TAIL_MIN_PCT / 100.0)
+    # ② 는 '긴 윗꼬리' 또는 '큰 갭상승(+3%↑) + 음봉' 둘 다 허용 (사용자 확정 2026-12-11)
+    gap_neg_ok = (gap_pct >= GAP_BIG_PCT) and (c < o)
     c1 = o > prev
-    c2 = (upper >= body) and (upper >= c * TAIL_MIN_PCT / 100.0)
+    c2 = tail_ok or gap_neg_ok
     c3 = c > prev
     upper_pct = upper / c * 100
     body_pct = body / c * 100
@@ -209,9 +207,10 @@ def day_judge(cs, day, base_close):
     return {
         "date": day, "open": int(round(o)), "high": int(round(h)), "low": int(round(low)),
         "close": int(round(c)),
-        "gapPct": round((o / prev - 1) * 100, 2) if prev else 0.0,
+        "gapPct": round(gap_pct, 2),
         "upperPct": round(upper_pct, 2), "bodyPct": round(body_pct, 2),
         "holdPct": round(pct, 2), "pct": round(pct, 2),
+        "tailOk": bool(tail_ok), "gapNegOk": bool(gap_neg_ok),
         "c1": bool(c1), "c2": bool(c2), "c3": bool(c3),
         "pass": bool(c1 and c2 and c3),
     }
@@ -275,7 +274,7 @@ def build(cache, basis, uni=None, names=None, dates=None, themes=None):
             codes_used.append(code)
 
     # 오늘 조건 판정(스캔 시점 D = 기준일)
-    counts = {"c1": 0, "c2": 0, "c3": 0, "all": 0}
+    counts = {"c1": 0, "c2": 0, "c2tail": 0, "c2gap": 0, "c3": 0, "all": 0}
     matches = []
     judged = []
     if today_prev:
@@ -293,6 +292,8 @@ def build(cache, basis, uni=None, names=None, dates=None, themes=None):
             judged.append(row)
             counts["c1"] += 1 if d["c1"] else 0
             counts["c2"] += 1 if d["c2"] else 0
+            counts["c2tail"] += 1 if d.get("tailOk") else 0
+            counts["c2gap"] += 1 if d.get("gapNegOk") else 0
             counts["c3"] += 1 if d["c3"] else 0
             if d["pass"]:
                 counts["all"] += 1
@@ -321,12 +322,16 @@ def build(cache, basis, uni=None, names=None, dates=None, themes=None):
             "today": counts,
         },
         "rule": {
-            "valueEok": VALUE_EOK, "maDays": MA_DAYS, "breakLookback": BREAK_LOOKBACK,
-            "tailMinPct": TAIL_MIN_PCT, "minBars": MIN_BARS,
+            "valueEok": VALUE_EOK, "maDays": MA_DAYS,
+            "tailMinPct": TAIL_MIN_PCT, "gapBigPct": GAP_BIG_PCT, "minBars": MIN_BARS,
             "valueText": "기준봉 거래대금 {:,}억 이상".format(int(VALUE_EOK)),
-            "maText": "기준봉 종가가 {}일선 위 (224일선 = 유목민의 바닥권)".format(MA_DAYS),
+            "maText": "기준봉(D-1)이 {}일선을 당일 새로 돌파 — 직전 종가(또는 당일 시가)가 {}일선 이하 → 당일 종가 {}일선 위".format(
+                MA_DAYS, MA_DAYS, MA_DAYS),
+            "baseText": "기준봉 = {}일선 당일 돌파 + 거래대금 {:,}억 이상 (이미 {}일선 위에서 놀던 종목은 제외)".format(
+                MA_DAYS, int(VALUE_EOK), MA_DAYS),
             "c1Text": "① 시가 갭상승 — 시가 > 기준봉 종가",
-            "c2Text": "② 긴 윗꼬리 — 윗꼬리 ≥ 몸통 이고 윗꼬리 ≥ 종가의 {:.1f}%".format(TAIL_MIN_PCT),
+            "c2Text": "② 윗꼬리 ≥ 몸통 이고 ≥ 종가의 {:.1f}%  또는  큰 갭상승(시가 갭 ≥ +{:.1f}%) 음봉".format(
+                TAIL_MIN_PCT, GAP_BIG_PCT),
             "c3Text": "③ 전일 종가 위 — 종가 > 기준봉 종가",
             "filterText": "ETF·ETN·스팩·리츠·우선주 제외 · {}봉 미만(224일선 계산 불가) 제외".format(MIN_BARS),
         },
@@ -385,7 +390,8 @@ def main():
     for m in obj["matches"][:10]:
         d = m["day"] or {}
         log(f"   · {m['name']}({m['code']}) 기준봉 {m['valueEok']:,.0f}억 · 갭 {d.get('gapPct')}% · "
-            f"윗꼬리 {d.get('upperPct')}% · 보합 {d.get('holdPct')}%")
+            f"윗꼬리 {d.get('upperPct')}% · 보합 {d.get('holdPct')}%"
+            f"{' (갭음봉)' if d.get('gapNegOk') and not d.get('tailOk') else ''}")
     if obj["counts"]["base"] == 0:
         log("기준봉 후보 0종목 — 휴장·데이터 이상으로 보고 파일을 쓰지 않습니다")
         return 2
