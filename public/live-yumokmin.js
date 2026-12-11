@@ -639,9 +639,11 @@
     function t(on, label, title) {
       return '<span class="c-tag ' + (on ? 'on' : 'off') + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + (on ? '✓ ' : '✕ ') + label + '</span>';
     }
+    var c2label = ev.tailOk ? ('② 윗꼬리 ' + pct(ev.upperPct, 1))
+      : (ev.gapNegOk ? ('② 큰 갭 음봉 ' + pct(ev.gapPct, 1)) : ('② 윗꼬리 ' + pct(ev.upperPct, 1)));
     var out = [
       t(ev.c1, '① 갭 ' + pct(ev.gapPct), '시가 ' + nf(ev.open) + '원 — 기준봉 종가 ' + nf(r.close) + '원 대비'),
-      t(ev.c2, (ev.tailOk ? '② 윗꼬리 ' + pct(ev.upperPct, 1) : '② 갭음봉 ' + pct(ev.gapPct, 1)),
+      t(ev.c2, c2label,
         '고가 ' + nf(ev.high) + '원 · 몸통 ' + pct(ev.bodyPct, 1) + ' — 윗꼬리 ≥ 몸통 이고 ≥ 종가의 ' + rule().tailMinPct +
         '%  또는  시가 갭 ≥ +' + rule().gapBigPct + '% 이고 음봉(종가 < 시가)'),
       t(ev.c3, '③ 기준봉 종가 위 ' + pct(ev.holdPct), '현재가 ' + nf(ev.close) + '원 vs 기준봉(' + mdLabel(r.baseDate) + ') 종가 ' + nf(r.close) + '원')
