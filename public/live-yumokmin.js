@@ -598,7 +598,7 @@
       if (!S.data) st.textContent = '⏳ 기준봉 데이터 대기';
       else if (!e.trading) st.textContent = '🌙 휴장일 — 다음 거래일 시가부터 판정';
       else if (S.liveAt) st.textContent = '⚡ 실시간 ' + hhmm(S.liveAt) + ' 기준 · 20초마다 갱신';
-      else if (counts().wait === counts().base) st.textContent = '🕘 시가 대기 — 개장 후 자동 계산';
+      else if (counts().base > 0 && counts().wait === counts().base) st.textContent = '🕘 시가 대기 — 개장 후 자동 계산';
       else st.textContent = '⚡ 실시간 연결 대기';
     }
     if (stamp) stamp.textContent = S.lastLoad ? ('스캔 ' + hhmm(S.lastLoad) + ' 로드') : '—';
@@ -703,8 +703,14 @@
           empty.innerHTML = '🕘 <b>시가 대기</b> — 기준봉 <b>' + esc(mdLabel(e.base)) + '</b> 후보 ' + list.length + '종목이 있습니다. ' +
             '오늘 시가가 잡히면 ①갭상승·②긴 윗꼬리·③전일 종가 위를 20초마다 다시 계산해 여기에 표시합니다.';
         } else if (!list.length) {
-          empty.innerHTML = '✅ <b>오늘 조건 충족 종목이 없습니다</b> — 기준봉 <b>' + esc(mdLabel(e.base)) + '</b>에서 ' +
-            rule().valueEok + '억↑ + ' + rule().maDays + '일선 위 후보가 없습니다. 가짜 종목을 만들지 않고 <b>없다고 그대로 표시</b>합니다.';
+          var hasDate = (S.data.baseDates || []).some(function (x) { return x.date === e.base; });
+          if (!hasDate) {
+            empty.innerHTML = '⏳ <b>' + esc(mdLabel(e.base)) + ' 기준봉 스캔이 아직 없습니다</b> — 재스캔(평일 15:40) 전이거나 휴장일입니다. ' +
+              '옛 기준봉 종목을 오늘 목록으로 쓰지 않습니다(매일 리셋).';
+          } else {
+            empty.innerHTML = '✅ <b>오늘 조건 충족 종목이 없습니다</b> — 기준봉 <b>' + esc(mdLabel(e.base)) + '</b>에서 ' +
+              rule().valueEok + '억↑ + ' + rule().maDays + '일선 위 후보가 없습니다. 가짜 종목을 만들지 않고 <b>없다고 그대로 표시</b>합니다.';
+          }
         } else {
           empty.innerHTML = '✅ <b>오늘 3조건을 모두 넘은 종목이 없습니다</b> — 기준봉 후보 ' + list.length + '종목 중 ' +
             '①갭상승 ' + counts().c1 + ' · ②윗꼬리 ' + counts().c2 + ' · ③전일가 위 ' + counts().c3 + '. ' +
