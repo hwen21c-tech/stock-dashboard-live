@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updatedAt": "2026-12-11T21:32:19+09:00",
+ "updatedAt": "2026-12-11T23:59:33+09:00",
  "count": 5,
  "latest": "2026-12-11",
  "entries": [
@@ -9,7 +9,7 @@
    "label": "2026-12-11(금)",
    "kind": "auto",
    "badge": "🤖 자정 자동저장",
-   "savedAt": "2026-12-11T21:32:19+09:00",
+   "savedAt": "2026-12-11T23:59:33+09:00",
    "title": "12/11 아카이브 — 직전 정규장(미확인) 종가 코스피 5,064.32 (-5.36%) / 코스닥 707.88 (-3.53%)",
    "closeDate": null,
    "closeMatchesDate": false,
@@ -36,10 +36,10 @@
     "source": "fox-api /api/stock-live"
    },
    "nightFutures": {
-    "value": "785.25",
-    "pct": "+1.51%",
-    "raw": 785.25,
-    "pctRaw": 1.51,
+    "value": "779.45",
+    "pct": "+0.76%",
+    "raw": 779.45,
+    "pctRaw": 0.76,
     "label": "KIS 야간선물",
     "source": "fox-api"
    },
