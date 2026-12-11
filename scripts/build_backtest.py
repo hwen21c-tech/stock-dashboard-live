@@ -1052,8 +1052,23 @@ def main():
             log(f'  📚 {key} 신호 {len(ps)}건 · {len({p["date"] for p in ps})}거래일 · 고유종목 {act_counts[key]["unique"]}')
     days = sorted({p["date"] for p in (ledger + []) } | {r["date"] for r in act_scored})
 
+    # 정량 3종은 전 종목 일봉 캐시(작업공간 전용, git 미포함)가 있어야 계산된다.
+    # CI(GitHub Actions)에는 그 캐시가 없으므로, 그때는 **이전 산출물의 정량 결과를 그대로 이어 쓴다**
+    # (조용히 사라지는 것보다 '언제 기준'인지 밝히는 편이 정직하다).
+    prev_path = os.path.join(DEPLOY, "data", STATS_NAME) if os.path.isdir(DEPLOY) else os.path.join(DATA_DIR, STATS_NAME)
+    prev_payload = jload(prev_path, {}) or {}
+    prev_quant = {s.get("key"): s for s in (prev_payload.get("strategies") or []) if s.get("kind") == "quant"}
+    quant_carried = False
+
     strategies = []
     for meta in STRATEGIES:
+        if meta.get("kind") == "quant" and not act_scored and prev_quant.get(meta["key"]):
+            old = dict(prev_quant[meta["key"]])
+            old["carried"] = True
+            old["carriedFrom"] = prev_payload.get("generatedAt")
+            strategies.append(old)
+            quant_carried = True
+            continue
         pool = act_scored if meta.get("kind") == "quant" else scored
         rows = [r for r in pool if r["s"] == meta["key"]]
         done = [r for r in rows if r["status"] == "done"]
@@ -1153,10 +1168,12 @@ def main():
     if bench:
         bench_txt = f"동일가중 {bench['cumPct']:+.2f}%" + (f" · KOSPI {kospi['pct']:+.2f}%" if kospi else "")
     limit_up = sum(1 for r in scored if r.get("limitUp"))
+    quant_rows = len(act_scored) or sum(int((s.get("counts") or {}).get("total") or 0) for s in strategies if s.get("kind") == "quant")
+    quant_done = len([r for r in act_scored if r["status"] == "done"]) or sum(int((s.get("counts") or {}).get("done") or 0) for s in strategies if s.get("kind") == "quant")
     no_bar = sum(1 for s in strategies for r in (s.get("picks") or []) if r.get("status") == "no_bar")
     pitfalls = build_pitfalls({
         "days": len(days), "from": md(days[0]) if days else "—", "to": md(days[-1]) if days else "—",
-        "stratN": len(strategies), "actN": len(act_scored), "uniN": len(uni),
+        "stratN": len(strategies), "actN": quant_rows, "uniN": len(uni) or (prev_payload.get("act") or {}).get("universe") or 0,
         "limitUp": limit_up, "noBar": no_bar, "sanity": sanity,
         "mdd": f"{min(mdds):.1f}" if mdds else "—",
         "sharpe": f"{max(sharpes):.2f}" if sharpes else "—",
@@ -1172,10 +1189,9 @@ def main():
             "from": days[0] if days else None, "to": days[-1] if days else None,
             "days": len(days), "picks": len(ledger),
             "scored": len([r for r in scored if r["status"] == "done"]),
-            "quantPicks": len(act_scored),
-            "quantScored": len([r for r in act_scored if r["status"] == "done"]),
-            "allPicks": len(ledger) + len(act_scored),
-            "allScored": len([r for r in (scored + act_scored) if r["status"] == "done"]),
+            "quantPicks": quant_rows, "quantScored": quant_done,
+            "allPicks": len(ledger) + quant_rows,
+            "allScored": len([r for r in scored if r["status"] == "done"]) + quant_done,
         },
         "rules": RULES,
         "strategies": strategies,
@@ -1206,7 +1222,9 @@ def main():
             "src": "RitOnchain/awesome-claude-trading",
             "repo": "https://github.com/RitOnchain/awesome-claude-trading",
             "pitfallsUrl": "https://github.com/RitOnchain/awesome-claude-trading/blob/main/backtesting/pitfalls.md",
-            "strategies": act_counts, "perDay": ACT_PER_DAY, "liqTop": ACT_LIQ_TOP,
+            "strategies": act_counts or (prev_payload.get("act") or {}).get("strategies") or {},
+            "carried": quant_carried, "carriedFrom": prev_payload.get("generatedAt") if quant_carried else None,
+            "perDay": ACT_PER_DAY, "liqTop": ACT_LIQ_TOP,
             "universe": len(uni), "window": {"from": (win[0] if win else None), "to": (win[-1] if win else None)},
         },
         "compare": compare,
