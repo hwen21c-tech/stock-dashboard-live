@@ -666,7 +666,7 @@
     var f = [];
     if (!ev.c1) f.push('① 갭 미달');
     if (!ev.c2) f.push('② 윗꼬리 부족');
-    if (!ev.c3) f.push('③ 전일가 아래');
+    if (!ev.c3) f.push('③ 기준봉 종가 이하');
     return f.join(' · ');
   }
 
