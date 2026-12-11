@@ -1,83 +1,39 @@
 {
  "schema": "fox-stock-snapshot/v1",
- "updatedAt": "2026-12-11T07:15:03+09:00",
+ "updatedAt": "2026-12-11T20:31:59+09:00",
  "basis": "네이버 일봉 마지막 거래일 종가(장 마감 후 스냅샷) · 실시간은 /api/stock-live",
- "tradeDate": "2026-12-10",
+ "tradeDate": "2026-12-11",
  "indices": [
   {
    "key": "KOSPI",
    "name": "코스피",
-   "price": 5351.09,
-   "open": 5424.23,
-   "high": 5445.97,
-   "low": 5292.49,
-   "changePct": 1.71
+   "price": 5064.32,
+   "open": 5139.76,
+   "high": 5192.66,
+   "low": 5064.08,
+   "changePct": -5.36
   },
   {
    "key": "KOSDAQ",
    "name": "코스닥",
-   "price": 733.78,
-   "open": 740.9,
-   "high": 746.43,
-   "low": 721.36,
-   "changePct": 1.26
+   "price": 707.88,
+   "open": 709.22,
+   "high": 721.08,
+   "low": 702.59,
+   "changePct": -3.53
   }
  ],
  "stocks": [
   {
-   "code": "471800",
-   "name": "에이엘로봇",
-   "tradeDate": "2026-12-10",
-   "open": 20500.0,
-   "high": 21050.0,
-   "low": 18650.0,
-   "close": 19670.0,
-   "changePct": -4.28,
-   "valueEok": 4225.0
-  },
-  {
-   "code": "263860",
-   "name": "지니언스",
-   "tradeDate": "2026-12-10",
-   "open": 64500.0,
-   "high": 76600.0,
-   "low": 63700.0,
-   "close": 72400.0,
-   "changePct": 9.7,
-   "valueEok": 3132.0
-  },
-  {
-   "code": "437730",
-   "name": "삼현",
-   "tradeDate": "2026-12-10",
-   "open": 69300.0,
-   "high": 84800.0,
-   "low": 69100.0,
-   "close": 83000.0,
-   "changePct": 24.07,
-   "valueEok": 2601.0
-  },
-  {
-   "code": "041460",
-   "name": "한국전자인증",
-   "tradeDate": "2026-12-10",
-   "open": 5000.0,
-   "high": 5680.0,
-   "low": 4870.0,
-   "close": 5250.0,
-   "changePct": 2.54,
-   "valueEok": 1371.0
-  },
-  {
-   "code": "466100",
-   "name": "클로봇",
-   "tradeDate": "2026-12-10",
-   "open": 26400.0,
-   "high": 27500.0,
-   "low": 24600.0,
-   "close": 26050.0,
-   "changePct": 0.19,
-   "valueEok": 1352.0
+   "code": "042000",
+   "name": "카페24",
+   "tradeDate": "2026-12-11",
+   "open": 20450.0,
+   "high": 23500.0,
+   "low": 20450.0,
+   "close": 22800.0,
+   "changePct": -0.65,
+   "valueEok": 1506.0
   }
  ]
 }
