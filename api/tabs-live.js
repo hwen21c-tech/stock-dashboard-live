@@ -466,6 +466,43 @@ const CP_SUPPLY_DEFENSE_MIN_VALUE_EOK = 100;
 const CP_SUPPLY_STRONG_EOK = 300;
 const CP_SUPPLY_WEAK_SELL_RATIO = 0.2;
 const CP_SUPPLY_CACHE_KEY = 'closing_supply:v1';
+
+/* ============================================================================
+ * 🌙 NXT 유지력 — 만쥬(종가베팅) 카드 전용 필드
+ * ----------------------------------------------------------------------------
+ *  만쥬 원전 흐름은 **NXT 애프터마켓 19:30~19:50 매수 → 익일 09:00 시가 매도**다.
+ *  그래서 카드가 답해야 하는 질문은 '정규장 종가가 아니라, 시간외에서도 그 힘이 유지되는가'다.
+ *
+ *  · 넣는 값: NXT 체결가·등락률(전일 종가 대비)·NXT 체결대금·세션(PRE/AFTER)·체결시각
+ *  · 유지력(holdPt) = NXT 등락률 − 정규장 등락률
+ *      두 등락률이 같은 '전일 종가'를 기준으로 하므로, 그 차이는 곧
+ *      **NXT 체결가가 정규장 종가보다 위(+)/아래(−)에 있는 정도(%p)** 다.
+ *  · ±0.3%p 이내는 '보합'으로 묶는다(호가 단위·체결 시차 오차).
+ *  · 자료가 없으면 null — 화면은 배지를 그리지 않는다(추정값 금지).
+ * ========================================================================== */
+const NXT_HOLD_FLAT_PT = 0.3;
+function nxtHoldOf(q, regularPct) {
+  if (!q) return null;
+  const price = numOrNull(q.overPrice);          /* NXT 시간외 체결가 */
+  const pct = numOrNull(q.overPct);              /* NXT 체결가 등락률(전일 종가 대비) */
+  const session = q.overSessionType || null;     /* PRE_MARKET / AFTER_MARKET */
+  if (price === null || pct === null) return null;
+  if (session !== 'AFTER_MARKET' && session !== 'PRE_MARKET') return null;
+  const reg = numOrNull(regularPct);
+  const holdPt = reg === null ? null : round2(pct - reg);
+  const hold =
+    holdPt === null ? null : holdPt >= NXT_HOLD_FLAT_PT ? 'keep' : holdPt <= -NXT_HOLD_FLAT_PT ? 'fade' : 'flat';
+  const vn = numOrNull(q.valueNxt);
+  return {
+    price: Math.round(price),
+    pct: round2(pct),
+    holdPt,
+    hold,
+    session,
+    valueEok: vn !== null && vn > 0 ? Math.round((vn / 1e8) * 10) / 10 : null,
+    at: q.overTradedAt || null,
+  };
+}
 /* 테마 후보 풀 확장 — 상위 주도 테마 10개의 전체 구성종목을 본다.
  *  테마 랭킹·상세는 자주 바뀌지 않으니 5분 캐시한다(Vercel 콜드스타트에서도 캐시가 없으면 한 번만 받는다). */
 const CP_POOL_THEMES = 10;
@@ -6976,6 +7013,10 @@ async function buildClosingPicks(ctx) {
     asOfLabel: '',
     confirmed: false,
     rules: CP_RULES,
+    /* 🌙 만쥬 카드가 쓰는 NXT 유지력 기준 문구(화면은 서버 문구를 그대로 쓴다) */
+    nxtRule:
+      'NXT 유지력 = NXT 시간외 체결가 등락률 − 정규장 종가 등락률(둘 다 전일 종가 기준) · ' +
+      '±' + NXT_HOLD_FLAT_PT + '%p 이내는 보합 · 자료 없으면 표시하지 않음',
     sourceLabel: '/api/tabs-live closingPicks (네이버 통합 시세 + KIS 가집계)',
     notes: [],
     errors: [],
@@ -7112,6 +7153,8 @@ async function buildClosingPicks(ctx) {
     themeRank: r.themeRank || null,
     themeStrength: r.strength,
     valueBasis: r.valueBasis || null,
+    /* 🌙 만쥬 원전 — NXT 애프터마켓(19:30~19:50) 유지력. 자료 없으면 null */
+    nxt: nxtHoldOf(knownMap[r.code], r.changePct),
     ruleHint: CP_THEME_HINT,
   }));
 
@@ -7203,7 +7246,12 @@ async function buildClosingPicks(ctx) {
   out.supplyCandidates = supplyPassed.length;
   out.supplySides = sup.sides || null;
   if (ctx && ctx.debug) out.supplyRows = sup._all || [];
-  out.supplyTrack = supplyPassed.slice(0, CP_MAX_ROWS).map((r, i) => ({ rank: i + 1, ...r }));
+  out.supplyTrack = supplyPassed.slice(0, CP_MAX_ROWS).map((r, i) => ({
+    rank: i + 1,
+    ...r,
+    /* 🌙 만쥬 원전 — NXT 유지력(자료 없으면 null) */
+    nxt: nxtHoldOf(qmap[r.code], r.changePct),
+  }));
 
   /* 🔗 수급 연속성(5일) + 오늘 단기과열 — 네이버 일별 확정 수급/종가 병렬 조회.
    *  바로 아래 침착해 계산과 겹쳐 기다린다(응답 시간 거의 그대로). 실패하면 필드만 빠진다.
