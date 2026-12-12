@@ -489,7 +489,16 @@ function nxtHoldOf(q, regularPct) {
   if (price === null || pct === null) return null;
   if (session !== 'AFTER_MARKET' && session !== 'PRE_MARKET') return null;
   const reg = numOrNull(regularPct);
-  const holdPt = reg === null ? null : round2(pct - reg);
+  /* 유지력은 **가격으로 직접** 재는 것이 가장 정확하다 — NXT 체결가 ÷ 정규장 종가.
+     (두 등락률 차이는 전일 종가 반올림 때문에 소수점 둘째 자리에서 어긋난다.)
+     가격이 없고 등락률만 있으면 등락률 차이로 계산한다. */
+  const regPrice = numOrNull(q.price);
+  let holdPt = null;
+  if (regPrice !== null && regPrice > 0 && price > 0) {
+    holdPt = Math.round((price / regPrice - 1) * 10000) / 100;
+  } else if (reg !== null) {
+    holdPt = round2(pct - reg);
+  }
   const hold =
     holdPt === null ? null : holdPt >= NXT_HOLD_FLAT_PT ? 'keep' : holdPt <= -NXT_HOLD_FLAT_PT ? 'fade' : 'flat';
   const vn = numOrNull(q.valueNxt);
@@ -7015,7 +7024,7 @@ async function buildClosingPicks(ctx) {
     rules: CP_RULES,
     /* 🌙 만쥬 카드가 쓰는 NXT 유지력 기준 문구(화면은 서버 문구를 그대로 쓴다) */
     nxtRule:
-      'NXT 유지력 = NXT 시간외 체결가 등락률 − 정규장 종가 등락률(둘 다 전일 종가 기준) · ' +
+      'NXT 유지력 = NXT 체결가 ÷ 정규장 종가(가격이 없으면 등락률 차이) · ' +
       '±' + NXT_HOLD_FLAT_PT + '%p 이내는 보합 · 자료 없으면 표시하지 않음',
     sourceLabel: '/api/tabs-live closingPicks (네이버 통합 시세 + KIS 가집계)',
     notes: [],
