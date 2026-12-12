@@ -84,10 +84,10 @@ FCHART = "https://fchart.stock.naver.com/sise.nhn?symbol={code}&timeframe=day&co
 STRATEGIES = [
     {
         "key": "manju", "name": "만쥬 종가베팅", "short": "만쥬", "emoji": "🎯", "color": "#10b981",
-        "origin": "만쥬 4대기준 · 테마주도주/수급주도주 2트랙",
-        "rule": "open",
-        "ruleWhy": "원전 타임라인대로 종가(15:20) 매수 → 익일 09:05 전 청산이므로 '종가→익일 시가'가 실제 손익이다.",
-        "source": "data/archives/*.json · manjuPicks(fox-api closingPicks)",
+        "origin": "만쥬 4대기준 · 테마주도주/수급주도주 2트랙 — 17:30 탐색 → 대체거래소(NXT) 애프터마켓 19:30~19:50 매수 → 익일 09:00 시가 매도",
+        "rule": "nxt",
+        "ruleWhy": "원전 타임라인대로 대체거래소(NXT) 애프터마켓 19:30~19:50 매수 → 익일 09:00 시가 매도이므로 'NXT 애프터마켓 픽가 → 익일 시가'가 실제 손익이다(정규장 15:20 종가 매수가 아니다).",
+        "source": "data/archives/*.json · manjuPicks(fox-api closingPicks — NXT 픽가 우선)",
     },
     {
         "key": "jongbe", "name": "신정재 종가베팅", "short": "신정재", "emoji": "🏆", "color": "#f59e0b",
@@ -185,6 +185,8 @@ ACT_PER_DAY = 5          # 하루 신호 상위 5종목(개인 계좌가 실제�
 ACT_LIQ_TOP = 400        # 유동성 유니버스: 그날 거래대금 상위 400종목
 RULES = [
     {"key": "open", "label": "종가 → 익일 시가", "short": "C→O", "desc": "기준일 종가 매수 · 다음 거래일 시가 매도"},
+    {"key": "nxt", "label": "NXT 야간 → 익일 시가", "short": "NXT→O",
+     "desc": "NXT 애프터마켓(19:30~19:50) 매수 · 다음 거래일 09:00 시가 매도"},
     {"key": "d1", "label": "종가 → 익일 종가", "short": "C→C", "desc": "기준일 종가 매수 · 다음 거래일 종가 매도"},
     {"key": "d1o", "label": "익일 시가 → 익일 종가", "short": "O→C", "desc": "다음 거래일 시가 매수 · 같은 날 종가 매도"},
     {"key": "d3", "label": "종가 → 3일 종가", "short": "C→C3", "desc": "기준일 종가 매수 · 3거래일 뒤 종가 매도"},
@@ -260,6 +262,45 @@ def price_from_text(s):
         except ValueError:
             return None
     return None
+
+
+def nxt_price_from_text(s):
+    """아카이브 만쥬 픽 문자열에서 **NXT 애프터마켓 체결가**만 집어낸다.
+    예) '종가 +9.26% (885,000) / NXT 883,000 (-0.23%)' → 883000 · 'NXT 46,250 (+1.65%)' → 46250
+    NXT 표기가 없으면 None — 그때는 픽가(정규장 종가 기록)로 폴백한다."""
+    if not isinstance(s, str):
+        return None
+    m = re.search(r"NXT\s*[:：]?\s*([\d,]{3,})", s)
+    if not m:
+        return None
+    try:
+        return float(m.group(1).replace(",", ""))
+    except ValueError:
+        return None
+
+
+# 만쥬 진입가의 출처 — 화면·무결성에 그대로 적는다(숨기지 않는다)
+ENTRY_SRC_LABEL = {
+    "nxt": "NXT 애프터마켓 픽가",
+    "pick": "아카이브 픽가(정규장 종가 기록)",
+    "close": "정규장 확정 종가(폴백)",
+}
+
+
+def manju_entry(p):
+    """만쥬 픽 한 건의 진입가와 출처.
+
+    원전은 NXT 애프터마켓(19:30~19:50) 매수이므로, ① NXT 체결가가 기록돼 있으면 그 값,
+    ② 없으면 아카이브에 남은 픽 가격(정규장 종가 기록), ③ 둘 다 없으면 None(정규장 확정 종가로 폴백).
+    """
+    px = p.get("price")
+    v = nxt_price_from_text(px)
+    if v:
+        return v, "nxt"
+    v = price_from_text(px)
+    if v:
+        return v, "pick"
+    return None, "close"
 
 
 def today_kst_str():
@@ -442,8 +483,10 @@ def collect_archives(strategy, ncmap):
                 code = p.get("code")
                 if not code:
                     continue
-                out.append(pick(basis, strategy, code, p.get("name"), price_from_text(p.get("price")),
-                                {"rank": p.get("rank"), "plan": (p.get("plan") or "")[:80]}))
+                entry, src = manju_entry(p)
+                out.append(pick(basis, strategy, code, p.get("name"), entry,
+                                {"rank": p.get("rank"), "plan": (p.get("plan") or "")[:80],
+                                 "entrySrc": src, "pxText": str(p.get("price") or "")[:60]}))
         elif strategy == "theme":
             for t in j.get("themes") or []:
                 if t.get("rank") not in (1, 2, 3):
@@ -498,6 +541,32 @@ def collect_git_history():
     return out
 
 
+def refresh_manju_entries(ledger, arch_picks):
+    """만쥬 원장의 진입가를 아카이브 픽가(NXT 우선)로 **정정**한다.
+
+    원장은 '첫 기록이 이긴다'라서 옛 실행이 정규장 종가를 넣어 둔 건이 그대로 남는다.
+    기준 자체가 틀렸던 값이라, 아카이브에 더 정확한 픽가(NXT 체결가)가 있으면 그 값으로 맞춘다.
+    (기록을 지우는 게 아니라 진입 기준만 바로잡는 것 — 다른 필드는 건드리지 않는다)
+    """
+    src = {(a["date"], str(a["code"])): a for a in arch_picks if a["s"] == "manju"}
+    fixed = 0
+    for p in ledger:
+        if p.get("s") != "manju":
+            continue
+        a = src.get((p["date"], str(p["code"])))
+        if not a:
+            continue
+        want, wsrc = a.get("entry"), (a.get("extra") or {}).get("entrySrc")
+        if want and (p.get("entry") != want or (p.get("extra") or {}).get("entrySrc") != wsrc):
+            p["entry"] = want
+            ex = p.setdefault("extra", {})
+            ex["entrySrc"] = wsrc
+            if (a.get("extra") or {}).get("pxText"):
+                ex["pxText"] = a["extra"]["pxText"]
+            fixed += 1
+    return fixed
+
+
 def merge_ledger(ledger, new_picks):
     """원장 병합 — (날짜·전략·종목) 첫 기록이 이긴다(나중 보정으로 과거를 덮지 않는다)."""
     have = {(p["date"], p["s"], str(p["code"])): p for p in ledger}
@@ -540,8 +609,10 @@ def valid_bar(b):
 def score_pick(p, bars):
     """한 건의 실측 결과 — 기준일 이후 봉이 모자라면 status 로 정직하게 표시.
 
-    진입가는 **포착일 정규장 확정 종가**(네이버 일봉)를 쓴다. 화면에 떠 있던 기록가(p.entry)는
-    장중 스캔값이 섞여 실제 종가와 어긋나는 날이 있으므로 `rec`로 보관하고 dev 로 편차만 보고한다.
+    진입가는 전략 원전이 실제로 체결되는 가격을 쓴다.
+      · 만쥬      : 아카이브에 기록된 픽가 — NXT 애프터마켓(19:30~19:50) 체결가가 있으면 그 값,
+                    없으면 그날 기록된 픽 가격(정규장 종가 기록), 둘 다 없으면 정규장 확정 종가로 폴백(표에 표기)
+      · 그 외 전략 : 포착일 정규장 확정 종가(기존과 같음 — 화면 기록가는 rec 로 남겨 편차만 본다)
     """
     row = {
         "date": p["date"], "s": p["s"], "code": p["code"], "name": p["name"],
@@ -558,11 +629,21 @@ def score_pick(p, bars):
     if not valid_bar(base):
         row["status"] = "no_bar"
         return row
-    c0 = base["c"]
-    row["entry"] = round(float(c0), 2)
-    row["entrySrc"] = "실측 종가"
+    close_c = float(base["c"])
+    # 진입가 — 만쥬는 원전(NXT 애프터마켓) 체결가를 그대로 쓴다
+    src = "close"
+    if p.get("s") == "manju" and p.get("entry"):
+        src = (p.get("extra") or {}).get("entrySrc") or "pick"
+    c0 = float(p["entry"]) if src != "close" else close_c
+    row["entry"] = round(c0, 2)
+    row["entrySrc"] = ENTRY_SRC_LABEL.get(src, "기록가")
+    row["entryBasis"] = src
+    row["closeReg"] = round(close_c, 2)
     row["c0bar"] = {"o": base["o"], "h": base["h"], "l": base["l"], "c": base["c"]}
-    row["dev"] = round((c0 / float(p["entry"]) - 1) * 100, 2) if p.get("entry") else None
+    # 진입가가 정규장 확정 종가와 얼마나 벌어졌는지(NXT는 야간에 더 움직인다) — 숨기지 않고 보인다
+    row["dev"] = round((c0 / close_c - 1) * 100, 2) if close_c else None
+    if p.get("s") == "manju" and src == "close":
+        row["entryNote"] = "NXT·픽가 미기록 — 정규장 확정 종가로 채점"
     if not fwd:
         row["status"] = "pending"
         return row
@@ -594,6 +675,9 @@ def score_pick(p, bars):
         if len(fwd) >= 3 and w3[2]["c"]:
             rets["d3o"] = (w3[2]["c"] / o1["o"] - 1) * 100
     row["rets"] = {k: round(v, 2) for k, v in rets.items()}
+    # 만쥬는 'NXT 진입 → 익일 시가'가 원전 기준 — 규칙 키 nxt 로도 같은 값을 읽게 한다
+    if p.get("s") == "manju" and "open" in row["rets"]:
+        row["rets"]["nxt"] = row["rets"]["open"]
     row["status"] = "done" if "d1" in rets else "pending"
     return row
 
@@ -634,6 +718,9 @@ def legs_of(row, rule):
         return []
     o1, c1 = b.get("o1"), b.get("c1")
     if rule == "open":
+        return [(b["d1"], (o1 / c0 - 1) * 100)] if o1 else []
+    if rule == "nxt":
+        # 만쥬 — NXT 애프터마켓 체결가로 진입해 익일 09:00 시가에 나간다
         return [(b["d1"], (o1 / c0 - 1) * 100)] if o1 else []
     if rule == "d1":
         return [(b["d1"], (c1 / c0 - 1) * 100)] if c1 else []
@@ -933,7 +1020,8 @@ def build_pitfalls(ctx):
     pit = []
     pit.append({"no": 1, "k": "미래정보 사용", "en": "Look-ahead bias", "st": "pass",
                 "v": f"신호 {c['days']}거래일 · 진입 다음 봉",
-                "note": "신호는 기준일 종가까지의 봉만 쓰고, 매수는 기준일 종가(15:30 스캔) 또는 다음 거래일 시가입니다. 결과는 그 다음 봉부터 계산합니다."})
+                "note": "신호는 기준일 종가까지의 봉만 쓰고, 매수는 만쥬는 NXT 애프터마켓(19:30~19:50) 체결가, "
+                        "그 외 전략은 기준일 종가(15:30 스캔) 또는 다음 거래일 시가입니다. 결과는 그 다음 봉부터 계산합니다."})
     if c["actN"]:
         pit.append({"no": 2, "k": "생존편향", "en": "Survivorship bias", "st": "warn",
                     "v": f"정량 3종은 현재 상장 {c['uniN']}종목 스캔",
@@ -946,7 +1034,8 @@ def build_pitfalls(ctx):
                 "note": "수수료 0.015%×2 + 증권거래세 0.15%(매도) + 슬리피지 0.05%×2. 모든 승률·손익비는 비용 후(순) 값이고 비용 전(총) 값도 함께 남깁니다."})
     pit.append({"no": 4, "k": "체결·유동성 무시", "en": "Unrealistic fills", "st": "warn",
                 "v": f"상한가 마감 {c['limitUp']}건 · 호가잔량 미반영",
-                "note": "시가·종가 체결을 가정하고 주문 수량·호가잔량은 모델링하지 않습니다. 정량 3종은 상·하한가 마감 종목을 표본에서 빼고, 주도테마 대장은 상한가(종가=고가) 대신 다음 날 시가 진입으로 채점합니다."})
+                "note": "시가·종가 체결을 가정하고 주문 수량·호가잔량은 모델링하지 않습니다. 만쥬는 NXT 애프터마켓 호가 체결을 그대로 손익으로 보므로 정규장보다 호가가 얇을 수 있습니다. "
+                        "정량 3종은 상·하한가 마감 종목을 표본에서 빼고, 주도테마 대장은 상한가(종가=고가) 대신 다음 날 시가 진입으로 채점합니다."})
     pit.append({"no": 5, "k": "데이터 스누핑", "en": "Data snooping", "st": "warn",
                 "v": f"청산규칙 5 × 전략 {c['stratN']} = {5 * c['stratN']}조합 동시 열람",
                 "note": "여러 규칙·전략을 한 화면에서 비교하므로 가장 좋아 보이는 칸을 고르면 우연이 섞입니다. 그래서 전략마다 '원전 기준'을 고정해 1차 판단을 하고, 규칙 칩은 참고용으로만 보세요."})
@@ -1024,6 +1113,9 @@ def main():
         new += ps
         unresolved += un
     ledger, added = merge_ledger(ledger, new)
+    fixed = refresh_manju_entries(ledger, new)
+    if fixed:
+        log(f"  만쥬 진입가 정정 {fixed}건 → 아카이브 픽가(NXT 우선)")
     log(f"  포착 원장 {len(ledger)}건 (신규 {added})")
     if unresolved:
         log(f"  이름→코드 미확인(표본 제외) {len(unresolved)}건: "
@@ -1113,18 +1205,26 @@ def main():
     small = [s for s in strategies if 0 < primary(s).get("n", 0) < 20]
 
     # 데이터 정합성 점검 — 화면에 그대로 노출한다
-    devs = [abs(r["dev"]) for r in scored if r.get("dev") is not None]
-    big_dev = [r for r in scored if r.get("dev") is not None and abs(r["dev"]) > 2]
+    manju_rows = [r for r in scored if r["s"] == "manju"]
+    nxt_n = sum(1 for r in manju_rows if r.get("entryBasis") == "nxt")
+    pick_n = sum(1 for r in manju_rows if r.get("entryBasis") == "pick")
+    close_n = sum(1 for r in manju_rows if r.get("entryBasis") == "close")
+    mdevs = sorted(abs(r["dev"]) for r in manju_rows if r.get("dev") is not None)
+    big_dev = [r for r in manju_rows if r.get("dev") is not None and abs(r["dev"]) > 2]
     with_bar = sum(1 for r in scored if r["status"] in ("done", "pending"))
     integrity = [
         {"k": "기준일 봉 매칭", "ok": with_bar == len([r for r in scored if r.get('code')]),
          "v": f"{with_bar}/{len([r for r in scored if r.get('code')])}건",
          "note": "포착일 일봉을 찾은 비율(거래정지·결손봉은 표본에서 제외)"},
-        {"k": "진입가 기준", "ok": True,
-         "v": "포착일 확정 종가",
-         "note": "화면 기록가와 실측 종가의 중앙 편차 "
-                 + (f"{sorted(devs)[len(devs)//2]:.2f}%p" if devs else "—")
-                 + f" · 2% 넘게 벌어진 {len(big_dev)}건은 기록가가 장중값이던 건(진입가는 실측 종가 사용)"},
+        {"k": "만쥬 진입가(NXT 기준)", "ok": close_n == 0,
+         "v": f"NXT 픽가 {nxt_n} · 아카이브 픽가 {pick_n} · 정규장 폴백 {close_n}건",
+         "note": "만쥬 원전은 대체거래소(NXT) 애프터마켓 19:30~19:50 매수 → 익일 09:00 시가 매도입니다. "
+                 "아카이브 manjuPicks에 NXT 체결가가 있으면 그 값을 진입가로, 없으면 그날 기록된 픽 가격으로 채점하고, "
+                 "둘 다 없는 건만 정규장 확정 종가로 폴백해 표에 표기합니다."},
+        {"k": "진입가 vs 정규장 종가", "ok": True,
+         "v": "만쥬 중앙 편차 " + (f"{mdevs[len(mdevs)//2]:.2f}%p" if mdevs else "—") + f" · 2% 초과 {len(big_dev)}건",
+         "note": "NXT 애프터마켓은 정규장 종가 뒤에 움직이므로 그만큼 벌어집니다(방향은 양·음 모두). "
+                 "그 외 전략은 포착일 확정 종가를 그대로 진입가로 씁니다."},
         {"k": "미완성 봉 제외", "ok": True,
          "v": now_kst().strftime("%m/%d %H:%M") + " 기준",
          "note": "오늘 15:30 이전 봉은 결과 계산에서 뺀다(장중 값으로 승률을 만들지 않음)"},
@@ -1232,8 +1332,11 @@ def main():
         "pitfallCounts": pit_counts,
         "notes": [
             "표본은 관제탑이 실제로 화면에 띄운 포착만 셉니다 — 사후에 좋았던 종목을 골라 넣지 않습니다.",
+            "🎯 만쥬는 대체거래소(NXT) 애프터마켓 19:30~19:50 매수 → 익일 09:00 시가 매도가 원전입니다. "
+            "진입가는 아카이브 manjuPicks의 NXT 체결가(없으면 그날 픽가, 둘 다 없으면 정규장 확정 종가 — 폴백 표기)이고, "
+            "종목표의 '정규장 종가' 옆 %는 진입가가 정규장 종가에서 얼마나 벌어졌는지입니다.",
             "📚 awesome-claude-trading 정량 3종은 반대로 '오늘 상장된 종목'으로 같은 기간을 다시 스캔한 값입니다(생존편향 있음 — 함정 진단 2번).",
-            "진입가는 포착일 정규장 확정 종가(네이버 일봉), 결과도 그 뒤 실제 일봉입니다(수정주가 기준).",
+            "만쥬를 뺀 나머지 전략의 진입가는 포착일 정규장 확정 종가(네이버 일봉), 결과도 그 뒤 실제 일봉입니다(수정주가 기준).",
             "장중 미완성 봉·거래정지 결손봉·상장폐지로 일봉이 없는 건은 표본에서 빠지며 건수를 화면에 적습니다.",
             "표본 20건 미만 전략은 '참고용'으로 표시합니다 — 승률이 우연과 구분되지 않습니다.",
             "MDD·샤프·소르티노는 보유 기간을 일별로 평가한 동일비중 곡선 기준입니다(청산 손익만 이으면 보유 중 낙폭이 사라짐).",
